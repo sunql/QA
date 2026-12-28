@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Empty,
@@ -8,15 +8,10 @@ import {
   Modal,
   Progress,
   Form,
-  Input,
-  InputNumber,
-  Select,
   Space,
   Tag,
   Dropdown,
-  Switch,
   message,
-  Typography,
 } from "antd";
 import {
   ImportOutlined,
@@ -46,17 +41,19 @@ import type {
   DataSourceType,
   DataSourceUpdate,
 } from "../types/datasource";
-import {
-  DATASOURCE_TYPE_OPTIONS,
-  DATASOURCE_DEFAULT_PORTS,
-  ORACLE_VERSION_OPTIONS,
-} from "../types/datasource";
+import { DATASOURCE_TYPE_OPTIONS } from "../types/datasource";
 import { useTranslation } from "../i18n";
 import ImportWizard from "../components/localImport/ImportWizard";
-import VisibleRolesSelect from "../components/datasource/VisibleRolesSelect";
 import TableAclPanel from "../components/datasource/TableAclPanel";
-
-const { Title } = Typography;
+import PageHeader from "../components/layout/PageHeader";
+import { useTablePagination } from "../utils/useTablePagination";
+import { useUnsavedChangesGuard } from "../navigation/unsavedChangesGuard";
+import { ListEmptyState, ListErrorAlert } from "../components/common/ListState";
+import DatasourceToolbar from "../components/datasource/DatasourceToolbar";
+import DatasourceFormModal from "../components/datasource/DatasourceFormModal";
+import type { DatasourceStatusFilter } from "../components/datasource/DatasourceToolbar";
+import { CONN_FIELDS, EMPTY_FORM } from "../components/datasource/datasourceForm";
+import type { FormValues } from "../components/datasource/datasourceForm";
 
 // 内省 job 轮询：请求成功即视为「正常进行中」，不判超时；仅连续失败才判失联。
 const POLL_INTERVAL_MS = 1500;
@@ -73,44 +70,17 @@ const TYPE_COLORS: Record<DataSourceType, string> = {
   mysql: "green",
 };
 
-interface FormValues {
-  name: string;
-  type: DataSourceType;
-  host: string;
-  port: number;
-  databaseName: string;
-  username: string;
-  password?: string;
-  description?: string;
-  isActive: boolean;
-  isDefault: boolean;
-  oracleVersion: string | null;
-  // 空数组 = 全员可见（提交层转 null）
-  visibleRoles: string[];
-}
-
-const EMPTY_FORM: FormValues = {
-  name: "",
-  type: "postgresql",
-  host: "",
-  port: 5432,
-  databaseName: "",
-  username: "",
-  password: "",
-  description: "",
-  isActive: true,
-  isDefault: false,
-  oracleVersion: null,
-  visibleRoles: [],
-};
-
-// 连接测试所需的表单字段
-const CONN_FIELDS = ["type", "host", "port", "databaseName", "username", "password"] as const;
-
 export default function DatasourcePage() {
   const { t } = useTranslation();
   const [sources, setSources] = useState<DataSource[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [keyword, setKeyword] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<DatasourceStatusFilter>("");
+  const [formDirty, setFormDirty] = useState(false);
+  const loadSeq = useRef(0);
+  const { pagination, setPage } = useTablePagination();
   const [modalOpen, setModalOpen] = useState(false);
   const [testing, setTesting] = useState(false);
   const [editing, setEditing] = useState<DataSource | null>(null);
@@ -128,20 +98,79 @@ export default function DatasourcePage() {
   // 404 = 后端 job 已淘汰（服务重启 / 过期），与「网络失联」区分展示。
   const [jobExpired, setJobExpired] = useState(false);
   const [form] = Form.useForm<FormValues>();
-  // 监听类型字段，用于条件展示 Oracle 版本下拉
-  const currentType = Form.useWatch("type", form);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await listDataSources(false);
+      if (seq !== loadSeq.current) return;
       setSources(data);
-    } catch {
-      // 错误已由拦截器提示
+    } catch (err) {
+      if (seq !== loadSeq.current) return;
+      const appErr = err as AppError | Error;
+      if ((appErr as AppError)?.status === 403) {
+        setLoadError(t("ui05.state.forbidden"));
+      } else {
+        setLoadError(appErr.message || t("ui05.state.loadFailed"));
+      }
+      // 错误仍由拦截器提示
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
+  }, [t]);
+
+  const filteredSources = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    return sources.filter((source) => {
+      if (typeFilter && source.type !== typeFilter) return false;
+      if (statusFilter === "active" && !source.isActive) return false;
+      if (statusFilter === "inactive" && source.isActive) return false;
+      if (!kw) return true;
+      return [source.name, source.host, source.databaseName, source.username].some((field) =>
+        (field ?? "").toLowerCase().includes(kw),
+      );
+    });
+  }, [sources, keyword, typeFilter, statusFilter]);
+
+  const hasFilters = keyword.trim() !== "" || typeFilter !== "" || statusFilter !== "";
+
+  const updateFilter = useCallback(
+    <T,>(setter: (value: T) => void, value: T) => {
+      setter(value);
+      setPage(1);
+    },
+    [setPage],
+  );
+
+  const resetFilters = useCallback(() => {
+    setKeyword("");
+    setTypeFilter("");
+    setStatusFilter("");
+    setPage(1);
+  }, [setPage]);
+
+  useUnsavedChangesGuard(modalOpen && formDirty);
+
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    setFormDirty(false);
   }, []);
+
+  const requestCloseModal = useCallback(() => {
+    if (!formDirty) {
+      closeModal();
+      return;
+    }
+    Modal.confirm({
+      title: t("ui05.datasource.closeUnsavedTitle"),
+      content: t("ui05.datasource.closeUnsavedContent"),
+      okText: t("ui05.datasource.closeUnsavedOk"),
+      cancelText: t("ui05.datasource.closeUnsavedCancel"),
+      onOk: closeModal,
+    });
+  }, [closeModal, formDirty, t]);
 
   useEffect(() => {
     void load();
@@ -215,6 +244,7 @@ export default function DatasourcePage() {
     setEditing(null);
     form.resetFields();
     void form.setFieldsValue(EMPTY_FORM);
+    setFormDirty(false);
     setModalOpen(true);
   };
 
@@ -234,15 +264,8 @@ export default function DatasourcePage() {
       oracleVersion: record.oracleVersion ?? null,
       visibleRoles: record.visibleRoles ?? [],
     });
+    setFormDirty(false);
     setModalOpen(true);
-  };
-
-  const handleTypeChange = (type: DataSourceType) => {
-    void form.setFieldsValue({
-      port: DATASOURCE_DEFAULT_PORTS[type],
-      // 切换离开 Oracle 时清空版本，避免脏值残留
-      oracleVersion: type === "oracle" ? form.getFieldValue("oracleVersion") : null,
-    });
   };
 
   const handleTestConnection = async () => {
@@ -308,7 +331,7 @@ export default function DatasourcePage() {
         await createDataSource(payload);
         void message.success(t("toast.created"));
       }
-      setModalOpen(false);
+      closeModal();
       void load();
     } catch (err) {
       if (err instanceof Error && err.message.includes(t("forms.required"))) {
@@ -478,161 +501,76 @@ export default function DatasourcePage() {
     value: o.value,
     label: t(`enums.datasourceType.${o.labelKey}`),
   }));
-  const oracleVersionOptions = ORACLE_VERSION_OPTIONS.map((o) => ({
-    value: o.value,
-    label: t(`enums.oracleVersion.${o.labelKey}`),
-  }));
+  const emptyText = (
+    <ListEmptyState
+      hasFilters={hasFilters}
+      noMatchText={t("ui05.state.noMatch")}
+      noDataText={t("ui05.state.noData")}
+      clearText={t("ui05.state.clearFilters")}
+      onClear={resetFilters}
+      testIdPrefix="datasource"
+    />
+  );
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 16,
-        }}
-      >
-        <Title level={4} style={{ margin: 0 }}>
-          {t("pages.datasource")}
-        </Title>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={load}>
-            {t("common.refresh")}
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            {t("forms.datasource.addButton")}
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title={t("pages.datasource")}
+        actions={
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+              {t("common.refresh")}
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              {t("forms.datasource.addButton")}
+            </Button>
+          </Space>
+        }
+        toolbar={
+          <DatasourceToolbar
+            keyword={keyword}
+            typeFilter={typeFilter}
+            statusFilter={statusFilter}
+            typeOptions={typeOptions}
+            hasFilters={hasFilters}
+            onKeywordChange={(v) => updateFilter(setKeyword, v)}
+            onTypeChange={(v) => updateFilter(setTypeFilter, v)}
+            onStatusChange={(v) => updateFilter(setStatusFilter, v)}
+            onReset={resetFilters}
+          />
+        }
+      />
+
+      {loadError && (
+        <ListErrorAlert
+          message={t("ui05.state.loadFailed")}
+          detail={loadError}
+          retryText={t("ui05.state.retry")}
+          onRetry={() => void load()}
+        />
+      )}
 
       <Table
         rowKey="id"
         loading={loading}
-        dataSource={sources}
+        dataSource={filteredSources}
         columns={columns}
-        pagination={{ pageSize: 10 }}
+        pagination={pagination}
         scroll={{ x: 1360 }}
+        locale={{ emptyText }}
       />
 
-      <Modal
-        title={editing ? t("forms.datasource.editModalTitle") : t("forms.datasource.addModalTitle")}
+      <DatasourceFormModal
         open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        width={560}
-        destroyOnHidden
-        footer={[
-          <Button
-            key="test"
-            onClick={() => void handleTestConnection()}
-            loading={testing}
-          >
-            {t("forms.datasource.testConnection")}
-          </Button>,
-          <Button key="cancel" onClick={() => setModalOpen(false)}>
-            {t("common.cancel")}
-          </Button>,
-          <Button key="ok" type="primary" onClick={() => void handleSubmit()}>
-            {t("common.confirm")}
-          </Button>,
-        ]}
-      >
-        <Form form={form} layout="vertical" initialValues={EMPTY_FORM}>
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item
-              name="name"
-              label={t("forms.datasource.labels.name")}
-              style={{ flex: 1 }}
-              rules={[{ required: true, message: t("forms.required") }]}
-            >
-              <Input placeholder={t("forms.datasource.placeholders.name")} />
-            </Form.Item>
-            <Form.Item
-              name="type"
-              label={t("forms.datasource.labels.type")}
-              style={{ width: 160 }}
-              rules={[{ required: true, message: t("forms.required") }]}
-            >
-              <Select
-                options={typeOptions}
-                onChange={(value) => handleTypeChange(value as DataSourceType)}
-              />
-            </Form.Item>
-          </Space>
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item
-              name="host"
-              label={t("forms.datasource.labels.host")}
-              style={{ flex: 1 }}
-              rules={[{ required: true, message: t("forms.required") }]}
-            >
-              <Input placeholder={t("forms.datasource.placeholders.host")} />
-            </Form.Item>
-            <Form.Item
-              name="port"
-              label={t("forms.datasource.labels.port")}
-              rules={[
-                { required: true, message: t("forms.required") },
-                { type: "number", min: 1, max: 65535, message: t("forms.datasource.validation.portRange") },
-              ]}
-            >
-              <InputNumber min={1} max={65535} style={{ width: 120 }} />
-            </Form.Item>
-          </Space>
-          <Form.Item
-            name="databaseName"
-            label={t("forms.datasource.labels.databaseName")}
-            rules={[{ required: true, message: t("forms.required") }]}
-          >
-            <Input placeholder={t("forms.datasource.placeholders.databaseName")} />
-          </Form.Item>
-          {currentType === "oracle" && (
-            <Form.Item
-              name="oracleVersion"
-              label={t("forms.datasource.labels.oracleVersion")}
-              tooltip={t("forms.datasource.tooltips.oracleVersion")}
-            >
-              <Select
-                allowClear
-                placeholder={t("forms.datasource.placeholders.oracleVersion")}
-                options={oracleVersionOptions}
-              />
-            </Form.Item>
-          )}
-          <Space style={{ display: "flex" }} size="middle">
-            <Form.Item
-              name="username"
-              label={t("forms.datasource.labels.username")}
-              style={{ flex: 1 }}
-              rules={[{ required: true, message: t("forms.required") }]}
-            >
-              <Input autoComplete="off" />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label={editing ? t("forms.datasource.labels.passwordKeep") : t("forms.datasource.labels.password")}
-              style={{ flex: 1 }}
-              rules={editing ? [] : [{ required: true, message: t("forms.required") }]}
-            >
-              <Input.Password
-                placeholder={editing ? t("forms.datasource.placeholders.passwordKeep") : t("forms.datasource.placeholders.password")}
-                autoComplete="new-password"
-              />
-            </Form.Item>
-          </Space>
-          <Form.Item name="description" label={t("forms.datasource.labels.description")}>
-            <Input.TextArea rows={2} placeholder={t("forms.datasource.placeholders.description")} />
-          </Form.Item>
-          <VisibleRolesSelect />
-          <Space size="large">
-            <Form.Item name="isActive" label={t("common.enabled")} valuePropName="checked">
-              <Switch />
-            </Form.Item>
-            <Form.Item name="isDefault" label={t("forms.datasource.setAsDefault")} valuePropName="checked">
-              <Switch />
-            </Form.Item>
-          </Space>
-        </Form>
-      </Modal>
+        editing={editing}
+        form={form}
+        testing={testing}
+        typeOptions={typeOptions}
+        onTestConnection={() => void handleTestConnection()}
+        onSubmit={() => void handleSubmit()}
+        onClose={requestCloseModal}
+        onDirtyChange={() => setFormDirty(true)}
+      />
 
       {aclRecord !== null && (
         <TableAclPanel
@@ -647,7 +585,7 @@ export default function DatasourcePage() {
         open={layersRecord !== null}
         footer={null}
         onCancel={() => setLayersRecord(null)}
-        width={520}
+        width="min(520px, calc(100vw - 32px))"
       >
         {layersLoading ? (
           <div style={{ textAlign: "center", padding: 24 }}>

@@ -14,6 +14,7 @@ import UserMenu from "../common/UserMenu";
 import MessageBell from "../MessageBell";
 import BrandLogo from "./BrandLogo";
 import type { SidebarToggle } from "./TopBar";
+import type { NavPage } from "../../types/menuConfig";
 import styles from "./centers.module.css";
 
 const { useToken } = theme;
@@ -24,6 +25,7 @@ interface CenterTopBarProps {
   sidebarToggle: SidebarToggle;
   showHomeShortcut: boolean;
   onHomeShortcut: () => void;
+  utilities?: readonly NavPage[];
 }
 
 export default function CenterTopBar({
@@ -32,6 +34,7 @@ export default function CenterTopBar({
   sidebarToggle,
   showHomeShortcut,
   onHomeShortcut,
+  utilities,
 }: CenterTopBarProps): JSX.Element {
   const { t } = useTranslation();
   const { token } = useToken();
@@ -104,7 +107,7 @@ export default function CenterTopBar({
             onClick={onHomeShortcut}
           />
         )}
-        <UserMenu />
+        <UserMenu utilities={utilities} />
       </div>
     </header>
   );

@@ -13,7 +13,10 @@
  * 纯函数不依赖 React / 路由，可直接单测。
  */
 
-export type DataPerspective = "business" | "technical";
+import type { NavPerspective } from "../../types/menuConfig";
+
+/** 与主契约 `types/menuConfig.ts` 共用同一视角联合类型（单一真值）。 */
+export type DataPerspective = NavPerspective;
 
 export const DATA_PERSPECTIVES: readonly DataPerspective[] = ["business", "technical"];
 export const DATA_CENTER_CODE = "center.data";
@@ -68,7 +71,7 @@ export interface NavGroup {
   kind: "group";
   labelKey: string;
   sortOrder: number;
-  perspectives: (DataPerspective | null)[];
+  perspectives: DataPerspective[];
   children: NavLeaf[];
 }
 
@@ -77,7 +80,7 @@ export interface NavCenter {
   kind: "center";
   labelKey: string;
   shortLabelKey: string;
-  iconCode: string;
+  iconCode: string | null;
   sortOrder: number;
   perspectives: DataPerspective[];
   defaultPerspective: DataPerspective | null;

@@ -183,7 +183,11 @@ describe("AppLayout 七中心外壳", () => {
     expect(navGroup("group.data.tech.ingest")).toBeNull();
 
     await user.click(techButton);
-    await waitFor(() => expect(screen.getByTestId("page-path").textContent).toBe("/local-import"));
+    await waitFor(() =>
+      expect(screen.getByTestId("page-path").textContent).toBe(
+        "/local-import?perspective=technical",
+      ),
+    );
     await waitFor(() => expect(navGroup("group.data.tech.ingest")).not.toBeNull());
     expect(navGroup("group.data.business.architecture")).toBeNull();
     expect(navItem("item.localImport")?.getAttribute("aria-current")).toBe("page");

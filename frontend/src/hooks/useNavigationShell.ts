@@ -8,6 +8,9 @@
  *   不调用旧接口；重试重新请求新接口；
  * - 401 沿用认证层处理（RequireAuth 跳登录），此处不静默回退旧壳；
  * - 空授权是合法 200，不是错误。
+ * - ⚠️ 运维前置：ENABLE_NAV_CENTERS=true 前必须先完成 NAV-07 存量迁移；未迁移时
+ *   200 响应只含 OUTSIDE_CENTER 告警与空树（centers: []），前端按空授权显示空态，
+ *   不会回退旧壳。
  *
  * 换人（userId 变化）立即清空旧导航并重新请求；effect cleanup 的
  * cancelled 标志丢弃迟到响应，避免跨用户串菜单。

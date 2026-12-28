@@ -14,18 +14,15 @@ import type { ResponsiveLayout } from "../../hooks/useResponsiveLayout";
 import {
   centerEntries,
   collectRouteEntries,
-  entryMatchesPerspective,
   filterCenterByPerspective,
   isSinglePageCenter,
   resolveCenterEntryPath,
-  resolveCenterPerspective,
   resolveDefaultLandingPath,
   type NormalizedNavigation,
 } from "../../navigation/centerNavigationAdapter";
 import {
   isPathForCenter,
   resolveCenterRouteMatch,
-  type CenterRouteMatch,
 } from "../../navigation/centerRouteMatcher";
 import type { NavigationOutletContext } from "../../navigation/navigationContext";
 import {
@@ -33,6 +30,11 @@ import {
   rememberCenterPath,
 } from "../../navigation/navigationPreferences";
 import { resolvePageLayout } from "../../navigation/pageLayoutConfig";
+import {
+  readPerspectiveParam,
+  resolveCenterPerspectiveParam,
+  writePerspectiveParam,
+} from "../../navigation/perspectiveSync";
 import { hasUnsavedChanges } from "../../navigation/unsavedChangesGuard";
 import { useAuthStore } from "../../stores/authStore";
 import type { SidebarMode } from "../../stores/layoutStore";
@@ -65,29 +67,15 @@ function noop(): void {
 
 function resolveDisplayedPerspective(
   center: NavCenter | null,
-  preferredByCenter: Readonly<Record<string, NavPerspective>>,
-  activeMatch: CenterRouteMatch,
+  search: string,
 ): NavPerspective | null {
   if (!center || center.perspectives.length === 0) return null;
-  const preferred = preferredByCenter[center.code] ?? null;
-  if (preferred && center.perspectives.includes(preferred)) {
-    const activeInCenter = activeMatch.activeCenter?.code === center.code;
-    if (
-      !activeInCenter ||
-      !activeMatch.entry ||
-      entryMatchesPerspective(activeMatch.entry, preferred)
-    ) {
-      return preferred;
-    }
-    return activeMatch.perspective ?? preferred;
-  }
-  if (
-    activeMatch.activeCenter?.code === center.code &&
-    activeMatch.perspective
-  ) {
-    return activeMatch.perspective;
-  }
-  return resolveCenterPerspective(center, preferred);
+  // URL ?perspective= 是唯一真值：合法则用；不在该中心 perspectives 内则回落默认。
+  return resolveCenterPerspectiveParam(
+    search,
+    center.perspectives,
+    center.defaultPerspective,
+  );
 }
 
 function leafExistsInPerspective(
@@ -122,9 +110,6 @@ export default function CentersShell({
   const shouldFocusRef = useRef(false);
   const previousUserRef = useRef<number | null>(userId);
 
-  const [perspectiveByCenter, setPerspectiveByCenter] = useState<
-    Record<string, NavPerspective>
-  >({});
   const [flyoutCenterCode, setFlyoutCenterCode] = useState<string | null>(null);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -135,6 +120,19 @@ export default function CentersShell({
 
   const centers = navigation.centers;
   const locationKey = location.pathname + location.search;
+  const requestedPerspective = readPerspectiveParam(location.search);
+
+  // URL ?perspective= → 各中心首选视角映射（仅当该中心声明了该视角）。
+  const perspectiveByCenter = useMemo<Record<string, NavPerspective>>(() => {
+    if (!requestedPerspective) return {};
+    const map: Record<string, NavPerspective> = {};
+    for (const center of centers) {
+      if (center.perspectives.includes(requestedPerspective)) {
+        map[center.code] = requestedPerspective;
+      }
+    }
+    return map;
+  }, [centers, requestedPerspective]);
 
   const activeMatch = useMemo(
     () =>
@@ -146,8 +144,16 @@ export default function CentersShell({
   // 换人：清空视角/展开/浮层/Drawer/搜索/焦点与待确认动作（偏好按身份隔离）。
   useEffect(() => {
     if (previousUserRef.current === userId) return;
+    const hadPreviousUser = previousUserRef.current !== null;
     previousUserRef.current = userId;
-    setPerspectiveByCenter({});
+    // 换人清空视角偏好：URL ?perspective= 也要清掉（仅保留其它 query）。
+    // 首次登录恢复（null → 用户）保留深链视角，不误清。
+    if (hadPreviousUser) {
+      const clearedSearch = writePerspectiveParam(location.search, null);
+      if (clearedSearch !== location.search) {
+        navigate(`${location.pathname}${clearedSearch}`, { replace: true });
+      }
+    }
     setFlyoutCenterCode(null);
     setFlyoutOpen(false);
     setDrawerOpen(false);
@@ -160,7 +166,7 @@ export default function CentersShell({
     ) {
       activeElement.blur();
     }
-  }, [userId]);
+  }, [userId, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (activeCenter?.code) setSelectedCenterCode(activeCenter.code);
@@ -218,8 +224,7 @@ export default function CentersShell({
   const resolveCenterTarget = useCallback(
     (center: NavCenter, perspectiveOverride?: NavPerspective | null) => {
       const perspective =
-        perspectiveOverride ??
-        resolveDisplayedPerspective(center, perspectiveByCenter, activeMatch);
+        perspectiveOverride ?? resolveDisplayedPerspective(center, location.search);
       const remembered = getRememberedCenterPath(userId, center.code);
       const validRemembered =
         remembered &&
@@ -228,7 +233,7 @@ export default function CentersShell({
           : null;
       return resolveCenterEntryPath(center, perspective, validRemembered);
     },
-    [userId, perspectiveByCenter, activeMatch, navigation],
+    [userId, location.search, navigation],
   );
 
   const closeFlyout = useCallback((restoreFocus: boolean) => {
@@ -246,11 +251,7 @@ export default function CentersShell({
     center: NavCenter,
     trigger: HTMLElement,
   ): void => {
-    const perspective = resolveDisplayedPerspective(
-      center,
-      perspectiveByCenter,
-      activeMatch,
-    );
+    const perspective = resolveDisplayedPerspective(center, location.search);
     setSelectedCenterCode(center.code);
     if (layout.mode === "rail" || layout.mode === "overlay") {
       const target = resolveCenterTarget(center, perspective);
@@ -274,14 +275,25 @@ export default function CentersShell({
     center: NavCenter,
     next: NavPerspective,
   ): void => {
-    setPerspectiveByCenter((previous) => ({
-      ...previous,
-      [center.code]: next,
-    }));
-    if (activeCenter?.code !== center.code) return;
-    if (
-      leafExistsInPerspective(center, next, activeMatch.activeLeafCode)
-    ) {
+    if (!center.perspectives.includes(next)) return;
+    // 写/清 URL（保留 tab/draftKey/view/domain/q/status/page 等其它 query）：
+    // 非默认视角写入 `?perspective=`；切回该中心默认视角时清掉，避免脏参数。
+    const defaultPerspective = resolveCenterPerspectiveParam(
+      "",
+      center.perspectives,
+      center.defaultPerspective,
+    );
+    const nextSearch = writePerspectiveParam(
+      location.search,
+      next === defaultPerspective ? null : next,
+    );
+    const withSearch = (pathname: string): string => `${pathname}${nextSearch}`;
+    if (activeCenter?.code !== center.code) {
+      navigate(withSearch(location.pathname));
+      return;
+    }
+    if (leafExistsInPerspective(center, next, activeMatch.activeLeafCode)) {
+      navigate(withSearch(location.pathname));
       return;
     }
     const remembered = getRememberedCenterPath(userId, center.code);
@@ -290,7 +302,9 @@ export default function CentersShell({
         ? remembered
         : null;
     const target = resolveCenterEntryPath(center, next, validRemembered);
-    if (target) navigateWithGuard(target);
+    if (!target) return;
+    const targetPath = target.split("?")[0];
+    navigateWithGuard(withSearch(targetPath));
   };
 
   const handleFlyoutNavigate = (path: string): void => {
@@ -388,8 +402,7 @@ export default function CentersShell({
   const displayCenter = activeCenter ?? selectedCenter;
   const displayPerspective = resolveDisplayedPerspective(
     displayCenter,
-    perspectiveByCenter,
-    activeMatch,
+    location.search,
   );
   const flyoutCenter = flyoutOpen
     ? centers.find((center) => center.code === flyoutCenterCode) ??
@@ -399,8 +412,7 @@ export default function CentersShell({
     : null;
   const flyoutPerspective = resolveDisplayedPerspective(
     flyoutCenter,
-    perspectiveByCenter,
-    activeMatch,
+    location.search,
   );
   const activeGroupFor = (center: NavCenter | null): string | null =>
     center && activeCenter?.code === center.code
@@ -459,6 +471,7 @@ export default function CentersShell({
         onHomeShortcut={() => {
           if (brandTarget) navigateWithGuard(brandTarget);
         }}
+        utilities={navigation.utilities}
       />
       <div className={styles.centersBody}>
         {layout.mode !== "drawer" && centers.length > 0 && (
@@ -490,7 +503,7 @@ export default function CentersShell({
             }
             onToggleFavorite={onToggleFavorite}
             onNavigate={handleFlyoutNavigate}
-            resetKey={`${userId ?? "anon"}:${perspectiveByCenter[displayCenter.code] ?? ""}`}
+            resetKey={`${userId ?? "anon"}:${displayPerspective ?? ""}`}
           />
         )}
         {layout.mode !== "expanded" &&
@@ -527,7 +540,7 @@ export default function CentersShell({
                 }
                 onToggleFavorite={onToggleFavorite}
                 onNavigate={handleFlyoutNavigate}
-                resetKey={`${userId ?? "anon"}:${flyoutCenter.code}:${perspectiveByCenter[flyoutCenter.code] ?? ""}`}
+                resetKey={`${userId ?? "anon"}:${flyoutCenter.code}:${flyoutPerspective ?? ""}`}
               />
             </div>
           )}

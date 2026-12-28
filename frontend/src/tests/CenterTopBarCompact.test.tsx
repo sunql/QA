@@ -1,14 +1,18 @@
 /** NAV-R04：七中心顶栏窄屏收口单元测试。
  *
- * 覆盖窄屏（<768px，与外壳 Drawer 形态同断点）顶栏行为：
- * - 菜单按钮保留固定点击区（不缩成 0、不被右侧控件覆盖）；
+ * 覆盖窄屏（<768px，与外壳 Drawer 形态同断点）顶栏行为（**结构层**）：
+ * - 窄屏收口类名生效（顶栏 `topBarCompact` + 菜单按钮 `menuButtonCompact`）；
  * - 品牌缩为图标态（rail variant）；
  * - 低频工具（语言）收进「更多」下拉菜单且仍可切换语言；
  * - 右侧主题开关仍直接可见、可操作；
  * - 宽屏保持原有布局（语言选择器在顶栏、无「更多」入口）。
+ *
+ * 注：jsdom 无布局，**几何与命中层判定在 e2e 完成**
+ * （`frontend/e2e/nav-centers-touch.spec.ts` 的 `expectMenuButtonHitSelf` /
+ * `expectTopbarGroupsDoNotOverlap`）；本文件只判结构与交互，不重复几何断言。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -46,9 +50,12 @@ describe("CenterTopBar 窄屏收口", () => {
     useThemeStore.setState({ isDark: false });
   });
 
-  afterEach(() => {
-    // 语言切换是全局状态，用例结束后复原，避免污染其它断言。
-    void i18n.changeLanguage("zh-CN");
+  afterEach(async () => {
+    // 语言切换是全局状态，用例结束后复原，避免污染其它断言；
+    // 放在 act 内，避免 i18next 订阅触发未包裹的重渲染告警。
+    await act(async () => {
+      await i18n.changeLanguage("zh-CN");
+    });
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       configurable: true,
@@ -63,9 +70,11 @@ describe("CenterTopBar 窄屏收口", () => {
     const topbar = screen.getByTestId("center-topbar");
     expect(topbar.getAttribute("data-compact")).toBe("true");
 
-    // 菜单按钮：仍在、可聚焦、未被移除
+    // 菜单按钮：仍在，且带窄屏收口类名（44×44 固定点击区）
     const menuButton = screen.getByRole("button", { name: "打开菜单" });
     expect(menuButton).toBeInTheDocument();
+    expect(menuButton.className).toContain("menuButtonCompact");
+    expect(topbar.className).toContain("topBarCompact");
 
     // 品牌缩为图标态
     expect(document.querySelector('[data-brand-variant="rail"]')).not.toBeNull();

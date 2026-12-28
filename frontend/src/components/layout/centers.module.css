@@ -49,6 +49,10 @@
 
 /* 窄屏（<768px）顶栏收口：NAV-R04。
  * 移动端菜单按钮必须保留固定点击区，任何右侧控件都不得覆盖它。
+ *
+ * 宽度预算（实测，320px 最紧）：左组 44+8+52=104，右组 44+8+36+8+24+8+36=164，
+ * 合计 268 ≤ 内容区 320-24=296 ⇒ 右侧组永不向左溢出压住菜单按钮。
+ * 新增右侧控件时必须重跑 e2e 五档（nav-centers-touch.spec.ts）复核该预算。
  */
 .topBarCompact {
   padding: 0 12px;
@@ -60,8 +64,18 @@
   gap: 8px;
 }
 
-/* 触控目标不小于 44×44（WCAG 2.5.5 目标尺寸）。 */
+/* 主操作（菜单按钮）触控目标 44×44（WCAG 2.5.5 AAA）。 */
 .menuButtonCompact {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* 主题开关视觉 28×16，命中区补到 44×44（WCAG 2.5.8 AA 要求 ≥24×24）。 */
+.compactSwitchSlot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;

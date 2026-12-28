@@ -22,7 +22,13 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { bootstrap, fulfillJson, loginAsMock, shellRoot } from "./support/navCentersMock";
+import {
+  assertNoHorizontalOverflow,
+  bootstrap,
+  fulfillJson,
+  loginAsMock,
+  shellRoot,
+} from "./support/navCentersMock";
 import { ok } from "./support/mockShared";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -86,12 +92,19 @@ async function expectMenuButtonHitSelf(page: Page): Promise<void> {
   ).toBe(true);
 }
 
-/** 断言页面无横向溢出。 */
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(2);
+/**
+ * 断言窄屏主题开关的触控命中区不小于 44×44。
+ * antd `Switch size="small"` 视觉尺寸仅 28×16（低于 WCAG 2.5.8 AA 的 24×24），
+ * 故用外层 44×44 命中槽补足；此处校验命中槽的实际边界盒。
+ */
+async function expectThemeSwitchTargetSize(page: Page): Promise<void> {
+  const slot = page
+    .locator('[role="switch"][aria-label="切换暗色模式"]')
+    .locator("xpath=..");
+  const box = await slot.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 }
 
 /** 断言顶栏左右两组控件零重叠（NAV-R04 根因判据）。 */
@@ -133,6 +146,7 @@ test("390×844：顶栏菜单按钮中心命中自身，不再被主题开关手
   await page.goto("/business-objects");
   await expect(shellRoot(page)).toHaveAttribute("data-mode", "drawer");
   await expectMenuButtonHitSelf(page);
+  await expectThemeSwitchTargetSize(page);
 
   // 右侧控件组与左侧控件组不得相交（记录几何关系）
   const geometry = await page.evaluate(() => {
@@ -282,7 +296,7 @@ test("横竖屏切换：390×844 ↔ 844×390 后菜单按钮仍可触摸打开�
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(shellRoot(page)).toHaveAttribute("data-mode", "overlay");
   await expect(page.getByTestId("center-mobile-nav")).toHaveCount(0);
-  await expectNoHorizontalOverflow(page);
+  await assertNoHorizontalOverflow(page);
 
   // 横屏 → 竖屏（回到抽屉形态，菜单按钮恢复且可触摸打开）
   await page.setViewportSize(MOBILE_VIEWPORT);
@@ -293,7 +307,51 @@ test("横竖屏切换：390×844 ↔ 844×390 后菜单按钮仍可触摸打开�
 });
 
 // =============================================================================
-// 6. 五档布局回归：命中层 + 无横向溢出 + 右侧主题开关仍可操作
+// 6. 窄屏「更多」下拉：语言切换与首页快捷（触摸路径）
+// =============================================================================
+
+test("390×844：窄屏「更多」菜单可触摸打开并切换语言", async ({ page }) => {
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await loginAsMock(page);
+  await bootstrap(page);
+  await stubBusinessApis(page);
+
+  await page.goto("/business-objects");
+  await expect(shellRoot(page)).toHaveAttribute("data-mode", "drawer");
+
+  const overflow = page.getByTestId("topbar-overflow-trigger");
+  await expect(overflow).toBeVisible();
+  await overflow.tap();
+
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  const english = menu.getByRole("menuitem", { name: "EN" });
+  await expect(english).toBeVisible();
+  await english.tap();
+
+  // 语言切换后顶栏文案随之切换（i18n 生效 ⇒ 不是假绿）
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+});
+
+test("390×844：窄屏「更多」菜单的首页快捷入口可触摸跳转", async ({ page }) => {
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await loginAsMock(page);
+  await bootstrap(page);
+  await stubBusinessApis(page);
+
+  await page.goto("/business-objects");
+  await page.getByTestId("topbar-overflow-trigger").tap();
+
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitem", { name: "首页快捷入口" }).tap();
+
+  // 授权首页为 /home（品牌首页与首页快捷同一目标）
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+// =============================================================================
+// 7. 五档布局回归：命中层 + 无横向溢出 + 右侧主题开关仍可操作
 // =============================================================================
 
 for (const viewport of REGRESSION_VIEWPORTS) {
@@ -303,19 +361,19 @@ for (const viewport of REGRESSION_VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await loginAsMock(page);
     await bootstrap(page);
-  await stubBusinessApis(page);
+    await stubBusinessApis(page);
 
     await page.goto("/business-objects");
     await expect(page.getByTestId("center-topbar")).toBeVisible();
-    await expectNoHorizontalOverflow(page);
+    await assertNoHorizontalOverflow(page);
     await expectTopbarGroupsDoNotOverlap(page);
 
-    // 菜单按钮在抽屉形态存在时必须可被指针命中
-    const isDrawer = await page
-      .getByTestId("center-topbar")
-      .getAttribute("data-compact");
-    if (isDrawer === "true") {
+    // 抽屉形态下菜单按钮存在且必须可被指针命中（判据取外壳真实形态 data-mode，
+    // 不用顶栏的 data-compact，避免两者解耦后静默跳过命中层断言）
+    const shellMode = await shellRoot(page).getAttribute("data-mode");
+    if (shellMode === "drawer") {
       await expectMenuButtonHitSelf(page);
+      await expectThemeSwitchTargetSize(page);
     }
 
     // 右侧主题开关仍可见且可操作（aria-checked 翻转）

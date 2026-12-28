@@ -8,7 +8,7 @@
  * - 低频工具（语言）收进「更多」下拉菜单，仍可操作；
  * - 主题开关、站内消息、个人操作留在顶栏右侧，窄屏仍可直接操作。
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckOutlined,
   HomeOutlined,
@@ -17,7 +17,7 @@ import {
   MenuUnfoldOutlined,
   MoreOutlined,
 } from "@ant-design/icons";
-import { Button, Dropdown, Switch, theme, type MenuProps } from "antd";
+import { App, Button, Dropdown, Switch, theme, type MenuProps } from "antd";
 
 import { i18n, useTranslation } from "../../i18n";
 import { VIEWPORT_QUERIES } from "../../hooks/useResponsiveLayout";
@@ -51,6 +51,53 @@ interface CenterTopBarProps {
   sidebarToggle: SidebarToggle;
   showHomeShortcut: boolean;
   onHomeShortcut: () => void;
+}
+
+interface OverflowItemsInput {
+  /** 当前语言（来自 useTranslation 的 locale，随语言变化）。 */
+  locale: string;
+  showHomeShortcut: boolean;
+  onHomeShortcut: () => void;
+  onLanguageChange: (value: string) => void;
+  labels: { group: string; home: string };
+}
+
+/** 构造窄屏「更多」菜单项（语言分组 + 首页快捷），纯函数便于单测覆盖。 */
+function buildOverflowItems({
+  locale,
+  showHomeShortcut,
+  onHomeShortcut,
+  onLanguageChange,
+  labels,
+}: OverflowItemsInput): MenuProps["items"] {
+  const items: MenuProps["items"] = [
+    {
+      key: "language",
+      type: "group",
+      label: labels.group,
+      children: COMPACT_LANGUAGES.map((language) => ({
+        key: `lang-${language.value}`,
+        label: language.label,
+        icon:
+          locale === language.value ? (
+            <CheckOutlined />
+          ) : (
+            <span className={styles.overflowIconSpacer} />
+          ),
+        onClick: () => onLanguageChange(language.value),
+      })),
+    },
+  ];
+  if (showHomeShortcut) {
+    items.push({ type: "divider" });
+    items.push({
+      key: "home",
+      icon: <HomeOutlined />,
+      label: labels.home,
+      onClick: onHomeShortcut,
+    });
+  }
+  return items;
 }
 
 /** 订阅窄屏断点（与 useResponsiveLayout 同源），媒体信息缺失时按宽屏处理。 */
@@ -87,8 +134,9 @@ export default function CenterTopBar({
   showHomeShortcut,
   onHomeShortcut,
 }: CenterTopBarProps): JSX.Element {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { token } = useToken();
+  const { message } = App.useApp();
   const isDark = useThemeStore((state) => state.isDark);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const isCompact = useCompactTopBar();
@@ -106,39 +154,23 @@ export default function CenterTopBar({
         ? MenuFoldOutlined
         : MenuUnfoldOutlined;
 
-  const overflowItems = useMemo<MenuProps["items"]>(() => {
-    const current = i18n.language;
-    const items: MenuProps["items"] = [
-      {
-        key: "language",
-        type: "group",
-        label: t("appLayout.languageSwitch"),
-        children: COMPACT_LANGUAGES.map((language) => ({
-          key: `lang-${language.value}`,
-          label: language.label,
-          icon:
-            current === language.value ? (
-              <CheckOutlined />
-            ) : (
-              <span className={styles.overflowIconSpacer} />
-            ),
-          onClick: () => {
-            void i18n.changeLanguage(language.value);
-          },
-        })),
-      },
-    ];
-    if (showHomeShortcut) {
-      items.push({ type: "divider" });
-      items.push({
-        key: "home",
-        icon: <HomeOutlined />,
-        label: t("appLayout.homeShortcut"),
-        onClick: onHomeShortcut,
-      });
-    }
-    return items;
-  }, [onHomeShortcut, showHomeShortcut, t, i18n.language]);
+  const overflowItems = buildOverflowItems({
+    locale,
+    showHomeShortcut,
+    onHomeShortcut,
+    onLanguageChange: (value) => {
+      i18n
+        .changeLanguage(value)
+        .catch(() => {
+          // 切换失败必须显式告知用户（不得静默吞掉）。
+          message.error(t("common.errors.failed"));
+        });
+    },
+    labels: {
+      group: t("appLayout.languageSwitch"),
+      home: t("appLayout.homeShortcut"),
+    },
+  });
 
   return (
     <header
@@ -185,12 +217,18 @@ export default function CenterTopBar({
       <div className={styles.topBarRight}>
         {isCompact ? (
           <>
-            <Switch
-              size="small"
-              checked={isDark}
-              onChange={() => toggleTheme()}
-              aria-label={t("appLayout.themeToggle")}
-            />
+            {/* 视觉尺寸 28×16，但触控命中区补到 44×44（WCAG 2.5.5/2.5.8）。 */}
+            <span className={styles.compactSwitchSlot}>
+              <Switch
+                size="small"
+                checked={isDark}
+                onChange={() => toggleTheme()}
+                aria-label={t("appLayout.themeToggle")}
+                title={
+                  isDark ? t("appLayout.themeDark") : t("appLayout.themeLight")
+                }
+              />
+            </span>
             <MessageBell />
             <UserMenu compact />
             <Dropdown
@@ -203,6 +241,7 @@ export default function CenterTopBar({
                 className={styles.overflowTrigger}
                 data-testid="topbar-overflow-trigger"
                 aria-label={t("common.more")}
+                aria-haspopup="menu"
                 icon={<MoreOutlined style={{ fontSize: 18 }} />}
               />
             </Dropdown>

@@ -314,8 +314,12 @@ describe("NAV-04 AdminMenusPage 按中心预览与可理解性", () => {
         vi.mocked(listMenuTree).mockResolvedValue(NAV_TREE);
     });
 
-    it("顶部展示页面用途说明，并按中心过滤列表", async () => {
+    it("顶部按需提供帮助入口（用途说明默认收起），并按中心过滤列表", async () => {
         renderWithProviders(<AdminMenusPage />);
+        const helpTrigger = await screen.findByTestId(
+            "ui02-admin-menus-help-trigger",
+        );
+        fireEvent.click(helpTrigger);
         expect(
             await screen.findByText("本页用途与操作步骤"),
         ).toBeInTheDocument();

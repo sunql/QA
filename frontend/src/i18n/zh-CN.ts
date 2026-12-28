@@ -7368,4 +7368,14 @@ export const zhCN = {
       selectionSummary: "已选 {count} 项（父级全选 {full} · 半选 {half}）",
     },
   },
+
+  // --- UI-02 ---
+  ui02: {
+    help: {
+      open: "使用帮助",
+      close: "关闭帮助",
+      title: "{page} · 使用帮助",
+      triggerLabel: "{page} 使用帮助",
+    },
+  },
 } as const;

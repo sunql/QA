@@ -18,7 +18,6 @@ export function BusinessObjectIntro(props: { t: Translate }): JSX.Element {
       type="info"
       showIcon
       message={t("businessObject.intro.title")}
-      style={{ marginBottom: 12 }}
       description={
         <Space direction="vertical" size={2}>
           <Text>{t("businessObject.intro.purpose")}</Text>

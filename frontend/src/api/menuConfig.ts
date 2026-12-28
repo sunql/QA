@@ -5,6 +5,7 @@ import type {
   MenuCreatePayload,
   MenuRow,
   MenuUpdatePayload,
+  NavigationConfig,
 } from "../types/menuConfig";
 
 /** 调用方可见菜单（一级类 + 叶子项）。
@@ -21,6 +22,21 @@ import type {
  */
 export async function fetchMenuConfig(): Promise<MenuConfig> {
   const res = await httpClient.get<MenuConfig>("/menu-config");
+  return res.data;
+}
+
+/** 新用户导航树（NAV-01 契约 §4：GET /api/v1/menu-config/navigation）。
+ *
+ * 相对路径（httpClient.baseURL 已含 /api/v1），携带 Authorization 由请求
+ * 拦截器注入。`silentErrors: true`：404（ENABLE_NAV_CENTERS=false）是
+ * **预期信号**，由 useNavigationShell 回退旧壳，不该弹全局错误 toast；
+ * 5xx/网络错误也由导航层统一渲染「错误 + 重试」面板。
+ */
+export async function fetchNavigationConfig(): Promise<NavigationConfig> {
+  const res = await httpClient.get<NavigationConfig>(
+    "/menu-config/navigation",
+    { silentErrors: true },
+  );
   return res.data;
 }
 

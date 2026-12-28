@@ -68,6 +68,13 @@ const menuConfigMock = vi.hoisted(() =>
 );
 vi.mock("../api/menuConfig", () => ({
   fetchMenuConfig: menuConfigMock,
+  fetchNavigationConfig: vi.fn().mockImplementation(() =>
+        Promise.reject(
+          Object.assign(new Error("新导航未启用"), {
+            status: 404,
+            code: "NAV_CENTERS_DISABLED",
+          }),
+        )),
 }));
 import ChatPage from "../pages/ChatPage";
 import OntologyPage from "../pages/OntologyPage";

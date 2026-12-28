@@ -51,7 +51,7 @@ describe("ThemedRoot 主题切换", () => {
     );
 
     const root = document.documentElement.style;
-    expect(root.getPropertyValue("--color-primary")).toBe("#2563eb");
+    expect(root.getPropertyValue("--color-primary")).toBe("#316bba");
     expect(root.getPropertyValue("--color-bg-base")).toBe("#f5f7fc");
     expect(root.getPropertyValue("--color-bg-container")).toBe("#ffffff");
   });
@@ -80,7 +80,7 @@ describe("ThemedRoot 主题切换", () => {
 
     const root = document.documentElement.style;
     // 主色变 light
-    expect(root.getPropertyValue("--color-primary")).toBe("#2563eb");
+    expect(root.getPropertyValue("--color-primary")).toBe("#316bba");
     // 暗色背景不残留
     expect(root.getPropertyValue("--color-bg-base")).toBe("#f5f7fc");
     expect(root.getPropertyValue("--color-bg-base")).not.toBe("#0f172a");

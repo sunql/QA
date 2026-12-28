@@ -19,6 +19,7 @@ import type { KeyboardEvent } from "react";
 import { useTranslation } from "../../i18n";
 import type { BusinessObject } from "../../types/businessObject";
 import { explainDomain } from "./businessObjectLabels";
+import { readBusinessObjectCardMeta } from "./businessObjectCardMeta";
 import styles from "./BusinessObjectCardGrid.module.css";
 
 const { Text } = Typography;
@@ -35,6 +36,8 @@ interface BusinessObjectCardGridProps {
   onDelete: (code: string) => void;
   /** 进入详情页 */
   onOpenDetail: (row: BusinessObject) => void;
+  /** 详情链接的查询后缀（如 ?perspective=business），保持同对象上下文 */
+  detailSearch?: string;
 }
 
 export default function BusinessObjectCardGrid({
@@ -44,6 +47,7 @@ export default function BusinessObjectCardGrid({
   onEdit,
   onDelete,
   onOpenDetail,
+  detailSearch = "",
 }: BusinessObjectCardGridProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -52,11 +56,14 @@ export default function BusinessObjectCardGrid({
       {rows.map((row) => {
         const attachedDomains = row.attachedDomainIds ?? [];
         const openDetail = () => onOpenDetail(row);
-        const primaryDomain = explainDomain(
-          row.primaryDomainId ?? "",
-          nameByCode,
-          t,
-        );
+        const primaryDomain = row.primaryDomainId
+          ? explainDomain(row.primaryDomainId, nameByCode, t)
+          : { label: t("nav05.objectCard.pending"), raw: "" };
+        const cardMeta = readBusinessObjectCardMeta(row);
+        const responsibility =
+          cardMeta.responsibility ?? t("nav05.objectCard.pending");
+        const status = cardMeta.status ?? t("nav05.objectCard.pending");
+        const displayName = row.name?.trim() || t("nav05.objectCard.nameFallback");
         return (
           <Card
             key={row.code}
@@ -122,7 +129,7 @@ export default function BusinessObjectCardGrid({
             </div>
 
             <a
-              href={`/business-objects/${encodeURIComponent(row.code)}`}
+              href={`/business-objects/${encodeURIComponent(row.code)}${detailSearch}`}
               className={styles.name}
               data-testid={`ont01-link-${row.code}`}
               data-ont01-code={row.code}
@@ -134,12 +141,23 @@ export default function BusinessObjectCardGrid({
                 openDetail();
               }}
             >
-              {row.name}
+              {displayName}
               <span className={styles.code}>{row.code}</span>
             </a>
 
             <div className={styles.description}>
               {row.description || t("businessObject.card.noDescription")}
+            </div>
+
+            <div className={styles.meta}>
+              <span data-testid={`ont01-card-responsibility-${row.code}`}>
+                <Text type="secondary">{`${t("nav05.objectCard.responsibility")}：`}</Text>
+                {responsibility}
+              </span>
+              <span data-testid={`ont01-card-status-${row.code}`}>
+                <Text type="secondary">{`${t("nav05.objectCard.status")}：`}</Text>
+                <Tag color="default">{status}</Tag>
+              </span>
             </div>
 
             <div className={styles.tags}>

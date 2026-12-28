@@ -75,6 +75,76 @@ export const zhCN = {
   aiAssistApply: "应用建议",
   suggestedThresholds: "建议阈值"
 },
+  nav: {
+  center: {
+    qa: "智能问答中心",
+    app: "应用中心",
+    knowledge: "企业知识中心",
+    data: "数据中心",
+    ops: "配置及运维中心",
+    security: "安全中心",
+    system: "系统管理中心"
+  },
+  centerShort: {
+    qa: "智能问答",
+    app: "应用中心",
+    knowledge: "企业知识",
+    data: "数据中心",
+    ops: "配置运维",
+    security: "安全中心",
+    system: "系统管理"
+  },
+  group: {
+    qa: { entry: "默认入口" },
+    utility: { brand: "全局品牌入口" },
+    app: {
+      design: "应用设计",
+      usage: "应用使用",
+      procurement: "采购协同",
+      agents: "Agent 管理",
+      research: "研究分析",
+      retired: "应用使用（历史分析）"
+    },
+    knowledge: {
+      asset: "知识资产",
+      qa: "知识问答",
+      category: "知识分类",
+      governance: "知识治理",
+      import: "特殊文档导入"
+    },
+    data: {
+      business: {
+        architecture: "业务架构",
+        semantics: "业务语义",
+        metrics: "指标管理",
+        workbench: "对象工作台",
+        governance: "业务治理"
+      },
+      tech: {
+        ingest: "数据接入与初始化",
+        ontology: "本体管理",
+        ontologyGov: "本体治理",
+        semantics: "语义与映射",
+        quality: "数据治理",
+        lineage: "数据血缘"
+      }
+    },
+    ops: {
+      workflow: "流程管理",
+      config: "基础配置",
+      aiServices: "AI 服务配置",
+      storage: "存储资源",
+      monitor: "运行监控"
+    },
+    security: { audit: "审计安全" },
+    system: {
+      org: "组织与人员",
+      permission: "权限管理",
+      menu: "菜单管理",
+      personal: "个人设置"
+    }
+  }
+},
   appLayout: {
   // 注：品牌名不再放在 i18n 字典里 —— 它是**运行时参数**（system_config 的
   // BRAND_NAME / BRAND_NAME_EN / BRAND_SHORT_NAME），见 src/branding/defaults.ts。
@@ -123,6 +193,18 @@ export const zhCN = {
   secondaryNav: "二级导航",
   breadcrumb: "面包屑",
   homeShortcut: "首页快捷入口",
+  navSearchPlaceholder: "搜索功能",
+  navSearchEmpty: "没有匹配的功能",
+  perspectiveSwitchLabel: "数据中心视角",
+  perspectiveBusiness: "业务视角",
+  perspectiveTechnical: "技术视角",
+  brandHome: "返回授权首页",
+  workspaceSlotPending: "应用工作区导航由应用中心提供",
+  unsavedTitle: "有未保存的修改",
+  unsavedContent: "离开当前页面将丢失未保存的修改，确定离开吗？",
+  unsavedOk: "放弃更改并离开",
+  unsavedCancel: "留在此页",
+  loadingNavigation: "正在加载导航",
 },
   menu: {
   section: {
@@ -7002,4 +7084,213 @@ export const zhCN = {
       more: "还有 {count} 个应用未显示",
     },
   },
+  // --- NAV-06 ---
+  applicationDirectory: {
+    title: "应用目录",
+    subtitle: "按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）",
+    introTitle: "这里显示什么",
+    introDescription:
+      "这里汇总你已获权使用的应用与入口：已发布应用来自服务端运行目录；采购协同卡片与子页由当前有效菜单授权叶推导；设计权限与使用权限互不推导。加载失败会明确提示并可重试，不会当成空结果。",
+    loading: "正在加载应用目录…",
+    retry: "重试",
+    empty: "暂无可用应用",
+    menuError: "菜单加载失败，请重试（当前无法确认你的授权入口）",
+    publishedLoading: "正在加载已发布应用…",
+    publishedError: "已发布应用加载失败，请重试",
+    appsRetry: "重试已发布应用",
+    orchestrationError: "Agent 编排状态加载失败，请重试（暂不显示编排入口）",
+    orchestrationRetry: "重试检查编排开关",
+    backToDirectory: "返回应用目录",
+    sections: {
+      published: "已发布应用",
+      procurement: "采购协同",
+      design: "应用设计",
+      agents: "Agent 管理",
+      research: "研究分析",
+    },
+    published: {
+      version: "版本 v{version}",
+      enter: "进入应用",
+      enterHint: "打开该应用问答界面（进入时按服务端当前授权重新解析并锁定版本）",
+      noDescription: "暂无应用说明",
+      total: "共 {total} 个已发布应用",
+      appKeyLabel: "应用标识：{appKey}",
+    },
+    procurement: {
+      name: "采购协同",
+      description: "按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。",
+      enter: "进入采购协同",
+      authorizedCount: "已授权子功能 {count} 项",
+      leavesLabel: "可用子页",
+    },
+    workspace: {
+      title: "采购协同工作区",
+      navLabel: "采购协同工作区导航",
+      outOfScope: "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。",
+      favoriteAdd: "收藏 {name}",
+      favoriteRemove: "取消收藏 {name}",
+      favoriteError: "收藏保存失败，请重试",
+      noAccessTitle: "当前账号没有可用的采购协同功能",
+      noAccessDescription: "请联系管理员授权后再从应用目录进入。",
+    },
+    leaf: {
+      copilot: "采购 Copilot",
+      copilotDesc: "采购场景统一对话入口（默认进入）",
+      agents: "采购智能体目录",
+      agentsDesc: "查看当前可运行的采购智能体与工具能力",
+      pendingDelivery: "待到货跟踪",
+      pendingDeliveryDesc: "按明细筛选并跟踪待到货与逾期行",
+      chase: "催货管理",
+      chaseDesc: "审核、确认或取消催货单并跟踪发送状态",
+      rfq: "询价草稿",
+      rfqDesc: "询价草稿校验与审批（默认隐藏，按授权开放）",
+      bindings: "采购源绑定",
+      bindingsDesc: "采购源绑定配置（默认隐藏，按授权开放）",
+      knowledge: "采购知识检索",
+      knowledgeDesc: "采购知识检索与知识资产入口（默认隐藏，按授权开放）",
+    },
+    entries: {
+      design: "应用设计中心",
+      designDesc: "沿用原 AI 应用管理与设计器页面；设计与使用权限互不推导",
+      agents: "Agent 注册/管理",
+      agentsDesc: "沿用原 Agent 管理页面与上下文",
+      agentRuntime: "Agent 运行",
+      agentRuntimeDesc: "沿用原 Agent 运行页面",
+      agentOrchestration: "通用 Agent 编排",
+      agentOrchestrationDesc: "受 Agent 编排功能开关控制（ENABLE_AGENT_ORCHESTRATION）",
+      agentTasks: "Agent 任务",
+      agentTasksDesc: "受 Agent 编排功能开关控制（ENABLE_AGENT_ORCHESTRATION）",
+      research: "研究分析",
+      researchDesc: "沿用原研究入口；研究历史、对比与报告仍在内页",
+      researchCompare: "研究对比",
+      researchCompareDesc: "沿用原研究对比页面",
+      enter: "进入",
+    },
+    redirect: {
+      checking: "正在确认可进入的采购协同子页…",
+      noAccessTitle: "无权访问采购协同",
+      noAccessDescription: "当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+    },
+  },
+  // --- NAV-05 ---
+  nav05: {
+    perspective: {
+      switcherLabel: "数据中心视角",
+      business: "业务视角",
+      technical: "技术视角",
+      dirtyTitle: "有未保存的修改",
+      dirtyContent:
+        "切换视角会离开当前页面，未保存的修改将丢失。确定继续切换吗？",
+      dirtyOk: "继续切换",
+      dirtyCancel: "留在当前视角",
+    },
+    groups: {
+      businessArchitecture: "业务架构",
+      businessSemantics: "业务语义",
+      businessMetrics: "指标管理",
+      businessWorkbench: "对象工作台",
+      businessGovernance: "业务治理",
+      techIngest: "数据接入与初始化",
+      techOntology: "本体管理",
+      techOntologyGov: "本体治理",
+      techSemantics: "语义与映射",
+      techQuality: "数据治理",
+      techLineage: "数据血缘",
+    },
+    nav: {
+      label: "数据中心分组导航",
+      empty: "暂无可用授权菜单",
+      p1Badge: "P1",
+      p1Restricted: "独立页面/接口待确认，当前保留真实工作台入口",
+      p1Owner: "责任人管理",
+      p1OwnerHint:
+        "通过对象工作台查看主类责任部门；独立责任人接口待确认（P1）。",
+      p1GovernanceTask: "治理任务",
+      p1GovernanceTaskHint:
+        "未提供独立业务治理任务接口（P1），仅显示有权的真实待办入口。",
+      p1MetricDefinition: "指标定义",
+      p1MetricDefinitionHint:
+        "指标定义与指标目录同页（同一 item.kpiCatalog），不复制指标实体。",
+      noAuthorizedEntry: "当前身份没有该入口的授权",
+      p1EntryWorkbench: "对象工作台（发布治理）",
+      p1EntryKpiGovernance: "KPI 治理",
+      p1EntrySemanticRelease: "语义发布",
+      p1QualityGovernance: "质量治理联查",
+    },
+    leaves: {
+      item: {
+        dataDomains: "业务域管理",
+        businessObjects: "业务对象管理",
+        kpiCatalog: "业务指标",
+        kpiGovernance: "指标治理",
+        objectWorkbench: "对象工作台",
+        localImport: "本地数据初始化",
+        ontology: "本体管理",
+        ontologyProperties: "本体属性管理",
+        discoveryReview: "本体发现",
+        semanticRelease: "语义发布",
+        features: "Feature 目录",
+        entityMapping: "编码映射",
+        adminFeatureRules: "Feature 规则",
+        dataQuality: "数据质量管理",
+        dataQualityRuleParams: "规则参数",
+        dataQualityGenerate: "质量生成",
+        dataQualityReport: "质量报告",
+        lineage: "数据血缘",
+      },
+    },
+    objectCard: {
+      pending: "待维护",
+      responsibility: "责任人",
+      status: "状态",
+      primaryDomain: "主域",
+      attachedDomains: "关联域",
+      nameFallback: "待维护",
+    },
+    businessObject: {
+      readOnlyTitle: "业务视角只读说明",
+      readOnlyDesc:
+        "当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。",
+    },
+    ontology: {
+      businessTitle: "业务语义管理",
+      businessReadOnlyTitle: "业务语义只读说明",
+      businessReadOnlyDesc:
+        "当前身份没有本体写权限，业务属性与业务关系保持只读。服务端写入口仍按既有 admin / 责任范围校验，不会因业务视角放开。",
+      businessTabHint:
+        "业务视角聚焦业务类、业务属性定义与业务关系；物理 Join、画布与草稿页签属于技术视角。",
+    },
+    workbench: {
+      businessNoticeTitle: "业务视角字段编辑范围",
+      businessNoticeDesc:
+        "业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。",
+      technicalFieldsLocked:
+        "业务视角不能修改技术字段（来源列、数据类型等），请切换到技术视角并在技术权限下修改。",
+      draftBlocks:
+        "该字段已有未发布草稿（{draftKey}），请先在本体管理 → 草稿管理中处理。未发布草稿不会进入问答。",
+      technicalMapping: "查看技术映射（本体 Join 页签）",
+      technicalMappingHint:
+        "打开技术视角的本体 Join 页签查看物理映射；浏览器后退可回到当前对象与原先筛选。",
+      quickEntriesTitle: "业务治理快捷入口（P1）",
+      quickEntriesNote:
+        "以下入口复用真实工作台/有权页面；独立业务治理接口尚未提供，受限动作在此说明。",
+      quickOwnerLabel: "责任人管理",
+      quickOwnerAction: "查看对象责任信息",
+      quickGovernanceLabel: "治理任务",
+      quickMetricLabel: "指标定义",
+      quickMetricAction: "打开指标目录/指标定义",
+      quickRestricted: "受限：需技术视角或相应管理员权限处理",
+    },
+    kpiCatalog: {
+      businessNoticeTitle: "指标管理（业务视角）",
+      businessNoticeDesc:
+        "指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。",
+    },
+    dataDomain: {
+      businessTitle: "业务域管理",
+      businessNotice:
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。",
+    },
+  },
+
 } as const;

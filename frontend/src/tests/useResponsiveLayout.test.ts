@@ -94,6 +94,9 @@ describe("useResponsiveLayout 断点", () => {
   );
 
   it("断点常量与设计 §4 对齐", () => {
-    expect(BREAKPOINTS).toEqual({ wide: 1440, desktop: 1024, tablet: 768 });
+    expect(BREAKPOINTS).toEqual({ wide: 1280, desktop: 1024, tablet: 768 });
+    expect(VIEWPORT_QUERIES.wide).toBe("(min-width: 1280px)");
+    expect(VIEWPORT_QUERIES.desktop).toBe("(min-width: 1024px)");
+    expect(VIEWPORT_QUERIES.tablet).toBe("(min-width: 768px)");
   });
 });

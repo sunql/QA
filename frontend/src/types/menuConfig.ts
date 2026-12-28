@@ -73,3 +73,76 @@ export interface MenuConfigTreeNode {
   parentCode: string | null;
   children: MenuConfigTreeNode[];
 }
+
+/* ------------------------------------------------------------------ *
+ * NAV-01 冻结契约：新用户导航树（GET /api/v1/menu-config/navigation）
+ * 与旧两层 MenuConfig 并存；权限真值仍是后端有效叶码 E(user)。
+ * ------------------------------------------------------------------ */
+
+export type NavPerspective = "business" | "technical";
+export type NavPlacement = "global" | "workspace" | "utility";
+
+/** 定位已存在页签/深链；不是第二套业务路由或权限。 */
+export interface NavFocusTarget {
+  path: string;
+  query?: Record<string, string>;
+  allowedQuery?: Record<string, string[]>;
+}
+
+export interface NavPresentation {
+  id: string;
+  perspective: NavPerspective | null;
+  canonical: boolean;
+  labelKey: string;
+  focusTarget?: NavFocusTarget;
+}
+
+export interface NavPage {
+  code: string;
+  kind: "page";
+  labelKey: string;
+  iconCode: string | null;
+  sortOrder: number;
+  path: string;
+  placement: NavPlacement;
+  flag: string | null;
+  presentationId: string;
+  canonical: boolean;
+  aliasOf: string | null;
+  focusTarget?: NavFocusTarget;
+  presentations: NavPresentation[];
+}
+
+export interface NavGroup {
+  code: string;
+  kind: "group";
+  labelKey: string;
+  sortOrder: number;
+  perspectives: NavPerspective[];
+  children: NavPage[];
+}
+
+export interface NavCenter {
+  code: string;
+  kind: "center";
+  labelKey: string;
+  shortLabelKey: string;
+  iconCode: string | null;
+  sortOrder: number;
+  perspectives: NavPerspective[];
+  defaultPerspective: NavPerspective | null;
+  children: (NavGroup | NavPage)[];
+}
+
+export interface NavWarning {
+  code: string;
+  reason: string;
+}
+
+export interface NavigationConfig {
+  version: string;
+  configVersion: string;
+  centers: NavCenter[];
+  utilities: NavPage[];
+  warnings: NavWarning[];
+}

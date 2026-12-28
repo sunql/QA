@@ -17,7 +17,16 @@ import AppLayout from "../components/common/AppLayout";
 const menuConfigMock = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ version: "2026-11-27", sections: [] }),
 );
-vi.mock("../api/menuConfig", () => ({ fetchMenuConfig: menuConfigMock }));
+vi.mock("../api/menuConfig", () => ({
+  fetchMenuConfig: menuConfigMock,
+  fetchNavigationConfig: vi.fn().mockImplementation(() =>
+        Promise.reject(
+          Object.assign(new Error("新导航未启用"), {
+            status: 404,
+            code: "NAV_CENTERS_DISABLED",
+          }),
+        )),
+}));
 
 import { DEFAULT_BRAND_NAME } from "../branding/defaults";
 import { useBrandingStore } from "../stores/brandingStore";

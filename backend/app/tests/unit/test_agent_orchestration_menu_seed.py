@@ -384,9 +384,10 @@ def test_orchestration_seed_declares_exactly_two_items():
 
 
 def test_orchestration_seed_targets_agent_management_section():
-    """编排入口挂「Agent 管理」（agentmg）—— 菜单基线快照里的分区。"""
+    """编排入口挂目标分组 group.app.agents（旧分区 agentmg 由迁移重挂）。"""
     module = _loadSeedModule()
-    assert module.SECTION_CODE == "agentmg"
+    assert module.GROUP_CODE == "group.app.agents"
+    assert module.SECTION_CODE == module.GROUP_CODE
 
 
 def test_default_menu_seed_does_not_expose_orchestration_items():
@@ -396,7 +397,7 @@ def test_default_menu_seed_does_not_expose_orchestration_items():
     （编排能力默认关闭 ⇒ 后端不注册路由 ⇒ 菜单入口必须由运维显式播种。）
     """
     module = _loadSeedModule()
-    assert module.SECTION_CODE == "agentmg"
+    assert module.GROUP_CODE == "group.app.agents"
     from scripts import seed_menu_config as defaultSeed
 
     defaultCodes = {item["code"] for item in defaultSeed.ITEMS}

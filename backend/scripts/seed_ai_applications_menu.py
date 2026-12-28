@@ -1,5 +1,9 @@
 """seed_ai_applications_menu — 显式播种 AI 应用管理菜单（灰度期手动执行）。
 
+NAV-07：目标父级改为中心分组 ``group.app.design``（缺父级明确失败）；
+默认关闭（不并入默认 seed，由 ``ENABLE_AI_APPLICATIONS`` 灰度）；
+UI 优先：重复执行不覆盖管理员编辑。
+
 ⚠️ 刻意**不**并入 ``seed_menu_config.ITEMS``：AI 应用管理与路由由
 ``ENABLE_AI_APPLICATIONS`` 开关（默认关）控制；默认 seed 是「新装库即有」，
 提前放进去会让未启用功能的入口出现在菜单里。需要时由运维显式执行本脚本。
@@ -27,7 +31,8 @@ from sqlalchemy.ext.asyncio import (
 from app.config import getSettings
 from app.models.menu_config import MenuConfig
 
-SECTION_CODE = "agentmg"
+GROUP_CODE = "group.app.design"
+SECTION_CODE = GROUP_CODE  # 兼容旧名（NAV-07：目标改为中心分组）
 
 ITEMS: list[dict[str, Any]] = [
     {
@@ -47,12 +52,12 @@ async def seed_ai_applications_menu(
     async with session_factory() as session:
         parentId = (
             await session.execute(
-                select(MenuConfig.id).where(MenuConfig.code == SECTION_CODE)
+                select(MenuConfig.id).where(MenuConfig.code == GROUP_CODE)
             )
         ).scalar_one_or_none()
         if parentId is None:
             raise RuntimeError(
-                f"父菜单 {SECTION_CODE} 不存在：请先执行 seed_menu_config，再执行本脚本"
+                f"父分组 {GROUP_CODE} 不存在：请先执行 seed_menu_config（或完成 NAV-07 迁移），再执行本脚本"
             )
 
         inserted = 0

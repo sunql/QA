@@ -20,9 +20,15 @@ import { listBusinessObjects } from "../../api/businessObject";
 import type { BusinessObject } from "../../types/businessObject";
 import ObjectModelingWizard from "./ObjectModelingWizard";
 import { useAuthStore } from "../../stores/authStore";
+import { useDataPerspective } from "../data-perspective/DataPerspectiveContext";
+import PerspectiveSwitcher from "../data-perspective/PerspectiveSwitcher";
+import { appendPerspective } from "../data-perspective/dataPerspective";
 
 export default function ObjectWorkbenchListPage(): JSX.Element {
   const { t } = useTranslation();
+  const { perspective } = useDataPerspective();
+  const detailHref = (code: string): string =>
+    appendPerspective(`/business-objects/${encodeURIComponent(code)}`, perspective);
   const [rows, setRows] = useState<BusinessObject[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +75,19 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
 
   return (
     <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 8 }}>{t("objectWorkbench.list.title")}</h2>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: 8,
+        }}
+      >
+        <h2 style={{ margin: 0 }}>{t("objectWorkbench.list.title")}</h2>
+        <PerspectiveSwitcher />
+      </div>
       <Alert
         type="info"
         showIcon
@@ -163,7 +181,7 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
                   ) : null}
                 </Space>
                 <Tooltip title={t("objectWorkbench.actionHint.listEnter")}>
-                  <Link to={`/business-objects/${encodeURIComponent(row.code)}`}>
+                  <Link to={detailHref(row.code)}>
                     {t("objectWorkbench.list.enter")}
                   </Link>
                 </Tooltip>
@@ -178,7 +196,12 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
         onClose={() => setWizardOpen(false)}
         onCreated={(created) => {
           setWizardOpen(false);
-          navigate(`/business-objects/${encodeURIComponent(created)}`);
+          navigate(
+            appendPerspective(
+              `/business-objects/${encodeURIComponent(created)}`,
+              perspective,
+            ),
+          );
         }}
       />
     </div>

@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, App, Button, Drawer, Empty, Space } from "antd";
+import { Link } from "react-router-dom";
 import { useTranslation } from "../../i18n";
 import { listClasses } from "../../api/ontology";
 import { useTablePagination } from "../../utils/useTablePagination";
@@ -24,6 +25,7 @@ import {
 import { WorkbenchConflictError } from "../../api/objectWorkbench";
 import type { OntologyClass } from "../../types/ontology";
 import type {
+  WorkbenchConflictDetails,
   WorkbenchField,
   WorkbenchKpiOption,
 } from "../../types/objectWorkbench";
@@ -54,6 +56,17 @@ import {
 import ObjectWorkbenchNav from "./ObjectWorkbenchNav";
 import { useObjectWorkbench } from "./useObjectWorkbench";
 import { EXTRA_WORKBENCH_SECTIONS } from "./objectWorkbenchSections";
+import {
+  buildWorkbenchFieldUpdatePayload,
+  describeDisallowedBusinessFieldChange,
+} from "./workbenchFieldPolicy";
+import { useDataPerspective } from "../data-perspective/DataPerspectiveContext";
+import PerspectiveSwitcher from "../data-perspective/PerspectiveSwitcher";
+import BusinessQuickEntries from "../data-perspective/BusinessQuickEntries";
+import {
+  appendPerspective,
+  isCodeAuthorized,
+} from "../data-perspective/dataPerspective";
 
 const SECTION_KEYS = {
   definition: "objectWorkbench.sections.definition",
@@ -80,8 +93,11 @@ export default function ObjectWorkbenchPage({
 }: ObjectWorkbenchPageProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
+  const { perspective, availablePerspectives, navigation } = useDataPerspective();
+  const businessPerspective = perspective === "business";
   const { workbench, loading, error, reload } = useObjectWorkbench(code);
   const [section, setSection] = useState<SectionKey | string>("definition");
+  const [drawerDirty, setDrawerDirty] = useState(false);
   // ONT-03 · 公共页签注册：探测哪些扩展页签**当前可用**（服务端开关关闭 ⇒
   // 该页签不出现 ⇒ 工作台回落到原页面，验收 C05 / C12）。
   const [enabledExtraKeys, setEnabledExtraKeys] = useState<string[]>([]);
@@ -181,31 +197,51 @@ export default function ObjectWorkbenchPage({
   const saveField = useCallback(
     async (draft: FieldDraft) => {
       if (!workbench || !selectedField) return;
+      const disallowed = describeDisallowedBusinessFieldChange(
+        draft,
+        selectedField,
+        perspective,
+      );
+      if (disallowed) {
+        void message.error(t(disallowed));
+        return;
+      }
+      const payload = buildWorkbenchFieldUpdatePayload(
+        draft,
+        selectedField.revision,
+        perspective,
+      );
       setSaving(true);
       try {
-        await updateObjectWorkbenchField(workbench.code, selectedField.id, {
-          expectedRevision: selectedField.revision,
-          businessName: draft.businessName,
-          description: draft.description,
-          unit: draft.unit,
-          allowedValues: draft.allowedValues,
-          sourceColumn: draft.sourceColumn,
-        });
+        await updateObjectWorkbenchField(workbench.code, selectedField.id, payload);
         setConflict(null);
         void message.success(t("objectWorkbench.messages.saved"));
         await reload();
       } catch (cause: unknown) {
         if (cause instanceof WorkbenchConflictError) {
+          const details = cause.details as WorkbenchConflictDetails & {
+            draftKey?: string;
+          };
+          const code = details.code as string;
+          if (code === "DRAFT_BLOCKS_DIRECT_WRITE") {
+            setConflict({
+              code,
+              message: t("nav05.workbench.draftBlocks", {
+                draftKey: details.draftKey ?? "-",
+              }),
+            });
+            return;
+          }
           // 冲突：保留用户输入，展示服务端当前值。
           setConflict({
-            code: cause.details.code,
+            code,
             message:
-              cause.details.code === "SHARED_FIELD_BLOCKED"
+              code === "SHARED_FIELD_BLOCKED"
                 ? t("objectWorkbench.messages.sharedBlocked", {
-                    objects: (cause.details.impactObjectCodes ?? []).join("、"),
+                    objects: (details.impactObjectCodes ?? []).join("、"),
                   })
                 : t("objectWorkbench.messages.conflict"),
-            current: cause.details.current,
+            current: details.current,
           });
           return;
         }
@@ -218,7 +254,7 @@ export default function ObjectWorkbenchPage({
         setSaving(false);
       }
     },
-    [message, reload, selectedField, t, workbench],
+    [message, perspective, reload, selectedField, t, workbench],
   );
 
   const loadKpiOptions = useCallback(async () => {
@@ -385,6 +421,55 @@ export default function ObjectWorkbenchPage({
         onOpenWizard={() => setWizardOpen(true)}
       />
 
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginTop: 12,
+        }}
+      >
+        <PerspectiveSwitcher isDirty={() => drawerDirty || wizardOpen} />
+        {perspective !== null &&
+        availablePerspectives.includes("technical") &&
+        (!navigation || isCodeAuthorized(navigation, "technical", "item.ontology")) ? (
+          <Link
+            to={appendPerspective("/ontology?tab=join", "technical")}
+            data-testid="nav05-technical-mapping-link"
+            title={t("nav05.workbench.technicalMappingHint")}
+          >
+            {t("nav05.workbench.technicalMapping")}
+          </Link>
+        ) : null}
+      </div>
+
+      {businessPerspective ? (
+        <Alert
+          type="info"
+          showIcon
+          data-testid="nav05-workbench-business-notice"
+          style={{ marginTop: 12 }}
+          message={t("nav05.workbench.businessNoticeTitle")}
+          description={t("nav05.workbench.businessNoticeDesc")}
+        />
+      ) : null}
+
+      {businessPerspective ? (
+        <div style={{ marginTop: 12 }}>
+          <BusinessQuickEntries
+            perspective={perspective}
+            navigation={navigation}
+            ownerName={
+              workbench.classes.find((item) => item.role === "HEADER")
+                ?.objectOwner ?? null
+            }
+            onSelectWorkbenchSection={(next) => setSection(next)}
+          />
+        </div>
+      ) : null}
+
       <div style={{ display: "flex", gap: 16, marginTop: 16, alignItems: "flex-start" }}>
         <ObjectWorkbenchNav
           t={t}
@@ -412,6 +497,8 @@ export default function ObjectWorkbenchPage({
         onSave={(draft) => void saveField(draft)}
         onClose={closeDrawer}
         onReloadServerValue={() => void reload()}
+        perspective={perspective}
+        onDirtyChange={setDrawerDirty}
       />
 
       {/* 管理型本体页签：宽抽屉按需打开（避免宽表压窄内容区） */}

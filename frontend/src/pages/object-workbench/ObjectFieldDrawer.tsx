@@ -23,6 +23,7 @@ import { useTranslation } from "../../i18n";
 import type { WorkbenchField } from "../../types/objectWorkbench";
 import { enumLabel } from "./objectWorkbenchLabels";
 import { ownedFieldLabel } from "./objectWorkbenchUi";
+import type { DataPerspective } from "../data-perspective/dataPerspective";
 
 /** 抽屉内的可写草稿。 */
 export interface FieldDraft {
@@ -48,6 +49,10 @@ export interface ObjectFieldDrawerProps {
   onSave: (draft: FieldDraft) => void;
   onClose: () => void;
   onReloadServerValue: () => void;
+  /** 当前数据中心视角：业务视角下技术字段（源列）只读。 */
+  perspective?: DataPerspective | null;
+  /** 脏状态变化回调（供切换视角前的脏表单确认）。 */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 function draftOf(field: WorkbenchField | null): FieldDraft {
@@ -68,11 +73,18 @@ export default function ObjectFieldDrawer({
   onSave,
   onClose,
   onReloadServerValue,
+  perspective = null,
+  onDirtyChange,
 }: ObjectFieldDrawerProps) {
   const { t } = useTranslation();
   const { modal } = App.useApp();
   const [form] = Form.useForm<FieldDraft>();
   const [dirty, setDirty] = useState(false);
+  const businessPerspective = perspective === "business";
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const initial = useMemo(() => draftOf(field), [field]);
 
@@ -293,9 +305,13 @@ export default function ObjectFieldDrawer({
                 t("objectWorkbench.field.sourceColumn"),
                 t("objectWorkbench.fieldOwner.sourceColumn"),
               )}
-              extra={t("objectWorkbench.blankHint.sourceColumn")}
+              extra={
+                businessPerspective
+                  ? t("nav05.workbench.technicalFieldsLocked")
+                  : t("objectWorkbench.blankHint.sourceColumn")
+              }
             >
-              <Input maxLength={100} />
+              <Input maxLength={100} disabled={businessPerspective} />
             </Form.Item>
           </Form>
           <Space style={{ marginTop: 12 }}>

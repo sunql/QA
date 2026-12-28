@@ -71,6 +71,7 @@ function renderDomain(
  * @param options.onOpenDetail 进入详情（列表视图的代码链接）。
  * @param options.onEdit 编辑。
  * @param options.onDelete 删除。
+ * @param options.detailSearch 详情链接查询后缀（保持视角上下文，旧链接为空）。
  */
 export function buildBusinessObjectColumns(options: {
   t: Translate;
@@ -79,6 +80,7 @@ export function buildBusinessObjectColumns(options: {
   onOpenDetail: (code: string) => void;
   onEdit: (row: BusinessObject) => void;
   onDelete: (code: string) => void;
+  detailSearch?: string;
 }): ColumnsType<BusinessObject> {
   const {
     t,
@@ -87,6 +89,7 @@ export function buildBusinessObjectColumns(options: {
     onOpenDetail,
     onEdit,
     onDelete,
+    detailSearch = "",
   } = options;
   return [
     {
@@ -99,7 +102,7 @@ export function buildBusinessObjectColumns(options: {
       render: (value: string) => (
         <Space direction="vertical" size={0}>
           <a
-            href={`/business-objects/${encodeURIComponent(value)}`}
+            href={`/business-objects/${encodeURIComponent(value)}${detailSearch}`}
             data-testid={`ont01-link-${value}`}
             data-ont01-code={value}
             onClick={(event) => {

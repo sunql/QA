@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import {
+  Alert,
   Table,
   Button,
   Space,
@@ -27,6 +28,9 @@ import FilterBar from "../components/ontology/FilterBar";
 import type { FilterField } from "../components/ontology/FilterBar";
 import { contains, matchSelect } from "../utils/ontologyFilter";
 import type { FilterValues } from "../utils/ontologyFilter";
+import { useDataPerspective } from "./data-perspective/DataPerspectiveContext";
+import PerspectiveSwitcher from "./data-perspective/PerspectiveSwitcher";
+import { hasOpenDialog } from "./data-perspective/dialogDirty";
 
 /** 状态 Tag 配色（Phase 4.1）。 */
 const KPI_STATUS_TAG_COLOR: Record<KpiStatus, string> = {
@@ -43,6 +47,7 @@ const METRIC_STATUS_TAG_COLOR: Record<MetricStatus, string> = {
 
 export default function KpiCatalogPage() {
   const { t } = useTranslation();
+  const { perspective } = useDataPerspective();
   // 写入口（新建/编辑/删除）一律 admin：KPI 名称与 semantic_keywords 决定
   // L1 匹配与 B3 契约注入方向（feat-kpi-match-v2 评审 HIGH-1）。后端同样强制。
   const user = useAuthStore((s) => s.user);
@@ -269,7 +274,7 @@ export default function KpiCatalogPage() {
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-        <span />
+        <PerspectiveSwitcher isDirty={hasOpenDialog} />
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>
             {t("common.refresh")}
@@ -318,6 +323,15 @@ export default function KpiCatalogPage() {
           ) : null}
         </Space>
       </div>
+      {perspective === "business" ? (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={t("nav05.kpiCatalog.businessNoticeTitle")}
+          description={t("nav05.kpiCatalog.businessNoticeDesc")}
+        />
+      ) : null}
       <FilterBar
         fields={filterFields}
         values={filters}

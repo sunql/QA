@@ -7211,4 +7211,127 @@ export const enUS = {
         "No procurement feature is granted to the current account. Please contact your administrator.",
     },
   },
+  // --- NAV-05 ---
+  nav05: {
+    perspective: {
+      switcherLabel: "Data center perspective",
+      business: "Business view",
+      technical: "Technical view",
+      dirtyTitle: "Unsaved changes",
+      dirtyContent:
+        "Switching perspective leaves this page and discards unsaved changes. Continue?",
+      dirtyOk: "Switch anyway",
+      dirtyCancel: "Stay on this view",
+    },
+    groups: {
+      businessArchitecture: "Business architecture",
+      businessSemantics: "Business semantics",
+      businessMetrics: "Metrics",
+      businessWorkbench: "Object workbench",
+      businessGovernance: "Business governance",
+      techIngest: "Ingest & initialization",
+      techOntology: "Ontology",
+      techOntologyGov: "Ontology governance",
+      techSemantics: "Semantics & mapping",
+      techQuality: "Data quality governance",
+      techLineage: "Data lineage",
+    },
+    nav: {
+      label: "Data center navigation",
+      empty: "No authorized menu available",
+      p1Badge: "P1",
+      p1Restricted:
+        "Dedicated page/API is pending confirmation; real workbench entries are kept for now",
+      p1Owner: "Owner management",
+      p1OwnerHint:
+        "View the header-class owner department in the object workbench; a dedicated owner API is pending (P1).",
+      p1GovernanceTask: "Governance tasks",
+      p1GovernanceTaskHint:
+        "No standalone business governance task API yet (P1); only authorized real entries are shown.",
+      p1MetricDefinition: "Metric definition",
+      p1MetricDefinitionHint:
+        "Metric definition shares the KPI catalog page (same item.kpiCatalog); no duplicated metric entity.",
+      noAuthorizedEntry: "No authorization for this entry",
+      p1EntryWorkbench: "Object workbench (release governance)",
+      p1EntryKpiGovernance: "KPI governance",
+      p1EntrySemanticRelease: "Semantic release",
+      p1QualityGovernance: "Quality governance lookup",
+    },
+    leaves: {
+      item: {
+        dataDomains: "Business domains",
+        businessObjects: "Business objects",
+        kpiCatalog: "Business metrics",
+        kpiGovernance: "Metric governance",
+        objectWorkbench: "Object workbench",
+        localImport: "Local data initialization",
+        ontology: "Ontology",
+        ontologyProperties: "Ontology properties",
+        discoveryReview: "Ontology discovery",
+        semanticRelease: "Semantic release",
+        features: "Feature catalog",
+        entityMapping: "Entity mapping",
+        adminFeatureRules: "Feature rules",
+        dataQuality: "Data quality",
+        dataQualityRuleParams: "Rule parameters",
+        dataQualityGenerate: "Quality generation",
+        dataQualityReport: "Quality reports",
+        lineage: "Data lineage",
+      },
+    },
+    objectCard: {
+      pending: "To maintain",
+      responsibility: "Owner",
+      status: "Status",
+      primaryDomain: "Primary domain",
+      attachedDomains: "Attached domains",
+      nameFallback: "To maintain",
+    },
+    businessObject: {
+      readOnlyTitle: "Business view is read-only",
+      readOnlyDesc:
+        "Your identity has no business-object maintenance permission, so this page stays read-only. Maintenance still requires admin/maintenance-scope authorization (P-06 business-owner permission model pending); switching perspective never opens write access.",
+    },
+    ontology: {
+      businessTitle: "Business semantics",
+      businessReadOnlyTitle: "Business semantics is read-only",
+      businessReadOnlyDesc:
+        "Your identity has no ontology write permission, so business properties and relations stay read-only. Server write endpoints keep existing admin/owner checks; the business view never relaxes them.",
+      businessTabHint:
+        "The business view focuses on classes, business property definitions and business relations; physical joins, canvas and drafts belong to the technical view.",
+    },
+    workbench: {
+      businessNoticeTitle: "Business field edit scope",
+      businessNoticeDesc:
+        "The business view only enables business fields (business name, description, unit, allowed values); source column, data type, key flags and other technical fields stay read-only and are never overwritten by business edits. Server writes still require admin (P-06); insufficient permission stays read-only.",
+      technicalFieldsLocked:
+        "The business view cannot modify technical fields (source column, data type, etc.). Switch to the technical view with technical permission.",
+      draftBlocks:
+        "This field has an unpublished draft ({draftKey}). Please handle it in Ontology → Draft management first. Unpublished drafts are never used by Q&A.",
+      technicalMapping: "View technical mapping (ontology Join tab)",
+      technicalMappingHint:
+        "Open the technical ontology Join tab for physical mapping; browser Back returns to this object and the original filters.",
+      quickEntriesTitle: "Business governance shortcuts (P1)",
+      quickEntriesNote:
+        "These entries reuse the real workbench/authorized pages; no standalone business governance API is available yet, so restricted actions are explained here.",
+      quickOwnerLabel: "Owner management",
+      quickOwnerAction: "View object owner info",
+      quickGovernanceLabel: "Governance tasks",
+      quickMetricLabel: "Metric definition",
+      quickMetricAction: "Open KPI catalog / metric definition",
+      quickRestricted:
+        "Restricted: requires the technical view or the corresponding admin permission",
+    },
+    kpiCatalog: {
+      businessNoticeTitle: "Metrics (business view)",
+      businessNoticeDesc:
+        "Metric definition and the KPI catalog share this page (same item.kpiCatalog, P-02); no duplicated metric entity. Writes remain guarded by the server admin check, and non-admins stay read-only.",
+    },
+    dataDomain: {
+      businessTitle: "Business domains",
+      businessNotice:
+        "Business domains determine each object's primary domain and authorization scope; this page reuses the existing data-domain management.",
+    },
+  },
+
 } as const;

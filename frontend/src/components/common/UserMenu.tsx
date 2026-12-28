@@ -1,11 +1,14 @@
-import { Avatar, Badge, Dropdown, type MenuProps } from "antd";
+import { Avatar, Badge, Dropdown, message, type MenuProps } from "antd";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "../../i18n";
-import { UserOutlined } from "@ant-design/icons";
+import { i18n, useTranslation } from "../../i18n";
+import { CheckOutlined, UserOutlined } from "@ant-design/icons";
 import { useAuthStore } from "../../stores/authStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { translateNavLabel } from "../../navigation/navigationI18n";
 import { renderIcon } from "./menuIcons";
+import { buildLanguageMenuItems } from "./languageMenu";
 import type { NavPage } from "../../types/menuConfig";
+import styles from "./userMenu.module.css";
 
 interface UserMenuProps {
   /** 图标轨/窄容器模式：只留头像，不渲染用户名（标题栏仍有完整菜单）。 */
@@ -23,12 +26,19 @@ const KNOWN_UTILITY_CODES = new Set([
   "item.changePassword",
 ]);
 
+/** 未选中主题项图标占位，与语言项左对齐。 */
+const THEME_ICON_SPACER = (
+  <span style={{ display: "inline-block", width: 14 }} />
+);
+
 export default function UserMenu({ compact = false, utilities = [] }: UserMenuProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const nav = useNavigate();
   const user = useAuthStore((s) => s.user);
   const mustChange = useAuthStore((s) => s.mustChangePassword);
   const logout = useAuthStore((s) => s.logout);
+  const isDark = useThemeStore((s) => s.isDark);
+  const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
   const profileUtility = utilities.find(
     (page) => page.code === "item.profile" && Boolean(page.path),
@@ -40,6 +50,17 @@ export default function UserMenu({ compact = false, utilities = [] }: UserMenuPr
     .filter((page) => page.path && !KNOWN_UTILITY_CODES.has(page.code))
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+
+  const languageItems = buildLanguageMenuItems({
+    locale,
+    keyPrefix: "user-lang",
+    onLanguageChange: (value) => {
+      i18n.changeLanguage(value).catch(() => {
+        // 切换失败必须显式告知用户（不得静默吞掉）。
+        message.error(t("common.errors.failed"));
+      });
+    },
+  });
 
   const items: MenuProps["items"] = [
     {
@@ -78,6 +99,30 @@ export default function UserMenu({ compact = false, utilities = [] }: UserMenuPr
     })),
     { type: "divider" },
     {
+      key: "language",
+      type: "group",
+      label: t("ui04.language"),
+      children: languageItems,
+    },
+    {
+      key: "theme",
+      type: "group",
+      label: t("ui04.theme"),
+      children: [
+        {
+          key: "theme-toggle",
+          icon: isDark ? <CheckOutlined /> : THEME_ICON_SPACER,
+          label: (
+            <span data-testid="user-menu-theme-toggle">
+              {t("ui04.themeDark")}
+            </span>
+          ),
+          onClick: () => toggleTheme(),
+        },
+      ],
+    },
+    { type: "divider" },
+    {
       key: "logout",
       label: t("userMenu.logout"),
       onClick: async () => {
@@ -91,10 +136,16 @@ export default function UserMenu({ compact = false, utilities = [] }: UserMenuPr
 
   return (
     <Dropdown menu={{ items }} placement="bottomRight" trigger={["click"]}>
-      <span style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <button
+        type="button"
+        className={styles.trigger}
+        data-testid="user-menu-trigger"
+        aria-label={t("ui04.accountMenu")}
+        aria-haspopup="menu"
+      >
         <Avatar size="small">{initial}</Avatar>
         {!compact && <span>{user?.username ?? "—"}</span>}
-      </span>
+      </button>
     </Dropdown>
   );
 }

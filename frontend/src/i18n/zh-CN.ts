@@ -7368,4 +7368,11 @@ export const zhCN = {
       selectionSummary: "已选 {count} 项（父级全选 {full} · 半选 {half}）",
     },
   },
+  // --- UI-04 ---
+  ui04: {
+    language: "语言",
+    theme: "主题",
+    themeDark: "深色模式",
+    accountMenu: "个人菜单",
+  },
 } as const;

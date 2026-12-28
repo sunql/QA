@@ -7409,4 +7409,11 @@ export const enUS = {
       selectionSummary: "Selected {count} item(s) (parents fully selected {full} · half selected {half})",
     },
   },
+  // --- UI-04 ---
+  ui04: {
+    language: "Language",
+    theme: "Theme",
+    themeDark: "Dark mode",
+    accountMenu: "Account menu",
+  },
 } as const;

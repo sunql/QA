@@ -1,4 +1,4 @@
-/** 236px 二级导航面板（当前中心）：中心名 + 视角切换 + 搜索 + 可折叠分组。 */
+/** 236px 二级导航面板（当前中心）：中心名 → 数据视角（仅数据中心）→ 搜索 → 可折叠分组/叶子。 */
 import { useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
@@ -22,6 +22,9 @@ import CenterNavGroup from "./CenterNavGroup";
 import NavItem from "./NavItem";
 import layoutStyles from "./layout.module.css";
 import styles from "./centers.module.css";
+
+/** 数据视角切换只属于数据中心（契约 §5.3 / UI-04）。 */
+const DATA_CENTER_CODE = "center.data";
 
 export interface CenterSecondaryNavProps {
   variant: NavigationVariant;
@@ -126,6 +129,8 @@ export default function CenterSecondaryNav({
     [filteredCenter],
   );
 
+  const centerLabel = translateNavLabel(t, center.labelKey);
+  const isDataCenter = center.code === DATA_CENTER_CODE;
   const availablePerspectives = center.perspectives;
   const activePerspective =
     perspective ?? resolveCenterPerspective(center, null);
@@ -269,10 +274,11 @@ export default function CenterSecondaryNav({
         <div
           className={styles.secondaryTitle}
           data-testid="center-secondary-title"
+          title={centerLabel}
         >
-          {translateNavLabel(t, center.labelKey)}
+          {centerLabel}
         </div>
-        {availablePerspectives.length > 1 && (
+        {isDataCenter && availablePerspectives.length > 1 && (
           <PerspectiveComponent
             center={center}
             perspective={activePerspective}
@@ -285,6 +291,7 @@ export default function CenterSecondaryNav({
         <input
           type="search"
           className={styles.searchInput}
+          data-testid="center-secondary-search"
           value={query}
           aria-label={t("appLayout.navSearchPlaceholder")}
           placeholder={t("appLayout.navSearchPlaceholder")}

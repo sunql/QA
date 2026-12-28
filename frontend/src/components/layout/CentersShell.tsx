@@ -325,6 +325,21 @@ export default function CentersShell({
     setDrawerOpen(false);
   };
 
+  // 抽屉关闭后若焦点未回到触发位置（rc-dialog 在「键盘打开 + Esc」组合下有竞态），
+  // 显式把焦点还给顶栏菜单按钮（UI-04 关闭后焦点检查项）。
+  const handleDrawerAfterOpenChange = useCallback((open: boolean) => {
+    if (open) return;
+    const active = document.activeElement;
+    const focusLost =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLElement && active.closest(".ant-drawer") !== null);
+    if (!focusLost) return;
+    rootRef.current
+      ?.querySelector<HTMLButtonElement>('[data-testid="center-menu-button"]')
+      ?.focus();
+  }, []);
+
   const handleConfirmLeave = (): void => {
     const target = pendingPath;
     setPendingPath(null);
@@ -570,6 +585,7 @@ export default function CentersShell({
         <Drawer
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
+          afterOpenChange={handleDrawerAfterOpenChange}
           placement="left"
           width={LAYOUT_TOKENS.sidebarWidth}
           styles={{ body: { padding: 0 } }}

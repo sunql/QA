@@ -26,19 +26,23 @@ export default function DataPerspectiveSwitch({
       aria-label={t("appLayout.perspectiveSwitchLabel")}
       data-testid="perspective-switch"
     >
-      {availablePerspectives.map((item) => (
-        <button
-          key={item}
-          type="button"
-          className={styles.perspectiveButton}
-          data-perspective={item}
-          data-active={perspective === item}
-          aria-pressed={perspective === item}
-          onClick={() => onChange(item)}
-        >
-          {t(PERSPECTIVE_LABEL_KEYS[item])}
-        </button>
-      ))}
+      {availablePerspectives.map((item) => {
+        const label = t(PERSPECTIVE_LABEL_KEYS[item]);
+        return (
+          <button
+            key={item}
+            type="button"
+            className={styles.perspectiveButton}
+            data-perspective={item}
+            data-active={perspective === item}
+            aria-pressed={perspective === item}
+            title={label}
+            onClick={() => onChange(item)}
+          >
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
 }

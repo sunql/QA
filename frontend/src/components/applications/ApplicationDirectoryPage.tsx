@@ -40,12 +40,27 @@ import {
 const { Title, Text } = Typography;
 
 export interface ApplicationDirectoryPageProps {
-  /** 有效导航叶（NAV-03 从 `GET /menu-config/navigation` 传入；缺省回退旧菜单）。 */
+  /**
+   * 有效导航叶。
+   *
+   * - `navigation` 来源：直接可传 nav-v1 响应的 `Page[]`（字段结构兼容）；
+   *   服务端已按「授权 ∩ 全祖先可见 ∩ 功能开关」过滤 ⇒ 叶在即有权且开关已开。
+   * - `legacy` 来源：旧 `/menu-config` 两层菜单转换结果。
+   */
   leaves?: readonly ApplicationLeafInput[];
   /** 叶来源：navigation（新导航已按开关过滤）/ legacy（旧 /menu-config）。 */
   leavesSource?: "navigation" | "legacy";
   /** 显式开关状态（不传时按运行期信号推断）。 */
   flags?: ApplicationFlags;
+  /**
+   * `navigation` 来源的叶加载态（导航请求由上层持有）。
+   * 缺省按 `leaves` 是否就绪推断（undefined ⇒ loading）。
+   */
+  leavesStatus?: "loading" | "ready" | "error";
+  /** `navigation` 来源的加载失败详情（显式错误 + 重试，不冒充空结果）。 */
+  leavesError?: string | null;
+  /** `navigation` 来源加载失败后的重试回调。 */
+  onRetryLeaves?: () => void;
 }
 
 const DISABLED_DIRECTORY: AiAppDirectoryView = {

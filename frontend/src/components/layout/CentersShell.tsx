@@ -144,7 +144,16 @@ export default function CentersShell({
   // 换人：清空视角/展开/浮层/Drawer/搜索/焦点与待确认动作（偏好按身份隔离）。
   useEffect(() => {
     if (previousUserRef.current === userId) return;
+    const hadPreviousUser = previousUserRef.current !== null;
     previousUserRef.current = userId;
+    // 换人清空视角偏好：URL ?perspective= 也要清掉（仅保留其它 query）。
+    // 首次登录恢复（null → 用户）保留深链视角，不误清。
+    if (hadPreviousUser) {
+      const clearedSearch = writePerspectiveParam(location.search, null);
+      if (clearedSearch !== location.search) {
+        navigate(`${location.pathname}${clearedSearch}`, { replace: true });
+      }
+    }
     setFlyoutCenterCode(null);
     setFlyoutOpen(false);
     setDrawerOpen(false);
@@ -157,7 +166,7 @@ export default function CentersShell({
     ) {
       activeElement.blur();
     }
-  }, [userId]);
+  }, [userId, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (activeCenter?.code) setSelectedCenterCode(activeCenter.code);

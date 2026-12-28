@@ -1,6 +1,6 @@
 /** NAV-09 · 视角单一真值（URL）与 DataPerspectiveProvider 集成测试。 */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, useLocation } from "react-router-dom";
 
@@ -247,6 +247,47 @@ describe("NAV-09 视角 URL 单一真值与 Provider", () => {
     expect(url.searchParams.get("draftKey")).toBe("k");
     expect(navGroup("group.data.business.architecture")).not.toBeNull();
     expect(navGroup("group.data.tech.ingest")).toBeNull();
+  });
+
+  it("换人清空 URL 视角（保留其它 query）", async () => {
+    renderShell({
+      path: "/business-objects?perspective=technical&view=card",
+      extraRoutes: probeRoutes,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("perspective-probe")).toBeInTheDocument(),
+    );
+    expect(screen.getByTestId("probe-path").textContent).toBe(
+      "/business-objects?perspective=technical&view=card",
+    );
+    act(() => {
+      useAuthStore.setState({
+        user: { id: 2, username: "u2" } as never,
+      });
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("probe-path").textContent).toBe(
+        "/business-objects?view=card",
+      ),
+    );
+  });
+
+  it("首次登录恢复（null → 用户）不清深链 URL 视角", async () => {
+    useAuthStore.setState({ user: null });
+    renderShell({
+      path: "/local-import?perspective=technical",
+      extraRoutes: probeRoutes,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("perspective-probe")).toBeInTheDocument(),
+    );
+    act(() => {
+      useAuthStore.setState({ user: { id: 3, username: "u3" } as never });
+    });
+    await waitFor(() => expect(railCenter("center.data")).not.toBeNull());
+    expect(screen.getByTestId("probe-path").textContent).toBe(
+      "/local-import?perspective=technical",
+    );
   });
 
   it("legacy 模式 Provider 收到 null 导航与空视角，不伪造新导航", async () => {

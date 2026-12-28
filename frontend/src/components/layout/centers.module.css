@@ -448,3 +448,9 @@
 .centerWorkspace .workspaceScroll {
   padding: var(--page-content-padding, 24px);
 }
+
+/* UI-01：二级栏宽度按 border-box 计（88 + 236 = 主区起点 324），
+ * 避免 border-right 把主区推到 325px。仅追加；与 #353 顶栏规则不重叠。 */
+.secondaryNav {
+  box-sizing: border-box;
+}

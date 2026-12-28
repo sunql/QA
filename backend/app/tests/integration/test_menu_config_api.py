@@ -49,10 +49,12 @@ pytestmark = pytest.mark.integration
 
 
 def _visibleSectionCount() -> int:
-    """基线里**可见**的一级类数量（隐藏的一级类不出现在侧边栏）。"""
-    from scripts.seed_menu_config import SECTIONS
+    """迁移后旧接口投影里可见旧分区数量（由种子条目 + 旧父级推导）。"""
+    from scripts.seed_menu_config import ITEMS
 
-    return len([sec for sec in SECTIONS if sec.get("visible", True)])
+    return len({
+        item["legacy_parent"] for item in ITEMS if item.get("visible", True)
+    })
 
 
 ADMIN_HEADERS = {"X-User-Id": "test-admin", "X-User-Roles": "admin"}
@@ -454,8 +456,9 @@ async def test_navigation_pre_migration_seed_is_empty_with_outside_center_warnin
     client: AsyncClient, dbSession: AsyncSession, enableNavCenters: None
 ) -> None:
     """迁移前旧根（section.* 等）即使误开开关也按 OUTSIDE_CENTER 排除，不当作中心。"""
-    await _clean(dbSession)
-    await _seedMenuConfig(dbSession)
+    from app.tests._nav_migration_fixture import seedLegacyTree
+
+    await seedLegacyTree(dbSession)
     resp = await client.get(NAV_PATH, headers=ADMIN_HEADERS)
     assert resp.status_code == 200, resp.text
     body = resp.json()

@@ -113,7 +113,9 @@ describe("AppLayout 七中心外壳补充交互", () => {
     const flyout = await screen.findByTestId("center-flyout");
     await user.click(within(flyout).getByRole("button", { name: "技术视角" }));
     await waitFor(() =>
-      expect(screen.getByTestId("page-path").textContent).toBe("/local-import"),
+      expect(screen.getByTestId("page-path").textContent).toBe(
+        "/local-import?perspective=technical",
+      ),
     );
     // 点击浮层外（工作区）关闭浮层
     const workspace = screen.getByTestId("center-workspace");

@@ -279,7 +279,7 @@ async def test_optional_flagged_leaf_respects_feature_flag_everywhere(
     try:
         section = (
             await dbSession.execute(
-                select(MenuConfig).where(MenuConfig.code == "section.aiAgent")
+                select(MenuConfig).where(MenuConfig.code == "group.app.design")
             )
         ).scalar_one()
         dbSession.add(

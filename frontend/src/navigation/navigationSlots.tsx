@@ -9,6 +9,7 @@ import { createContext, useContext } from "react";
 import type { ComponentType, ReactNode } from "react";
 
 import type { NavCenter, NavPage, NavPerspective } from "../types/menuConfig";
+import ApplicationWorkspaceSlot from "./ApplicationWorkspaceSlot";
 
 export interface DataPerspectiveSwitchProps {
   center: NavCenter;
@@ -49,5 +50,7 @@ export function useNavigationSlots(): NavigationSlots {
   return useContext(NavigationSlotsContext);
 }
 
-/** App.tsx 默认注入；后续接入 C 线组件时在此登记。 */
-export const DEFAULT_NAVIGATION_SLOTS: NavigationSlots = {};
+/** App.tsx 默认注入：NAV-09 登记应用工作区默认适配器（视角切换仍用内置兜底）。 */
+export const DEFAULT_NAVIGATION_SLOTS: NavigationSlots = {
+  applicationWorkspace: ApplicationWorkspaceSlot,
+};

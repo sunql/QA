@@ -210,6 +210,15 @@ C5 无新增 integration 文件（只扩既有 `test_v152_int02_projection.py` +
 其余 R 包（R12/R14/R16/R17/R19/R20）未新增 integration 文件、未改核心套件节点数 ⇒ 不触发额外轮转。
 ⇒ 本批 +2 integration / +1 unit / +8 核心节点，**一次合并重算**完成。
 
+**✅ 第十七次重算（2026-12-28，main `bb657e10`；NAV 整改 #349 NAV-07 + #350 NAV-04 + #352 NAV-R03 + #355/#356/#358 合并后）**：
+`baseline.csv` 1444 → **1445 行**（unit 文件 709 不变、核心节点 675→**676**（+1）、核心套件 51 / 作业 9 不变）；
+**integration 566 → 567 个文件**（142/142/142/141）；**362 个既有核心节点轮转**
+（0→1:49、1→2:146、2→3:97、3→0:70）——
+新增 1 个 integration 文件 #349 `test_nav_migration.py`（字母序在核心套件之前）⇒ 其后节点换片；
+新增 1 个核心节点 = #352 回归 `test_data_access_guard.py::test_recycledDatasourceIdDoesNotInheritStaleAdapter`（既有核心套件内 +1）。
+另：`frontend.timeout-minutes` 20→40 已随 #358 同步进 job 行（见本次重算前的补充说明）。
+⇒ 本批 +1 integration / +1 核心节点，**一次合并重算**完成。
+
 **补充（2026-12-28，NAV 整改）**：`frontend.timeout-minutes` 20→40（`ci.yml` + `baseline.csv` 的 job 行 timeout_min 同步；
 `gen_baseline.py` 复核输出逐字节一致），根因见 `Harness/changes/2026-12-28-nav-frontend-timeout/summary.md`。
 

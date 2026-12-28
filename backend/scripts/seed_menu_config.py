@@ -1,29 +1,35 @@
-"""seed_menu_config - 幂等 upsert **12 类 65 项**菜单（共 77 行）= 菜单基线。
+"""seed_menu_config - 幂等 upsert **7 中心 34 分组 65 项**菜单（共 106 行）= 菜单基线。
 
-**基线来源（2026-12-16 快照；2026-12-27 收口「智能分析」分区）**：本清单由**本地库现状**导出 —— 即用户在
-「菜单管理」里调整后的最终结构：一级类从 9 个增加到 13 个（新增
-「本体治理」ontologycon / 「数据治理」serviceconfig / 「流程管理」sectionprocess /
-「Agent 管理」agentmg 四个自定义分区），本体/数据质量/工作流/Agent 相关叶子项
-**改挂到这四个分区下**（原先挂在「本体配置」section.bizConfig / 「AI Agent」
-section.aiAgent），并保留用户改过的文案、图标、排序与隐藏项。
-2026-12-27 收口：移除一级类「智能分析」（section.analytics）及供应商 360° /
-供应商风险 / 报告三个入口；``item.adminFeatureRules`` 改挂「本体配置」
-（section.bizConfig）。存量库由 ``scripts/collapse_analytics_menu.py`` 幂等收口
-（只隐藏 / 改挂，不删行）。
+**双路径（新装 / 存量）**：
+
+1. **新装或已迁移库**（目标树）：按 ``app/nav/nav_config_v1.json``（只读消费，NAV-02）
+   创建 7 个 ``center.*`` 根、34 个 ``group.*`` 分组与 65 个叶子项（叶子按
+   canonical presentation 的 ``groupCode`` 挂到目标分组）。旧叶码、path、文案、
+   图标、排序、隐藏状态全部沿用旧基线（``LEGACY_ITEMS``）。
+2. **存量未迁移库**（旧 12 类）：库中尚无 ``center.*`` 根但已有旧分区根时，
+   沿用旧 ``LEGACY_SECTIONS`` / ``LEGACY_ITEMS`` 只补缺失行 —— **不会**在启动时
+   半迁移成「中心已建但叶子仍挂旧分区」的坏状态；物理迁移由
+   ``scripts/migrate_menu_centers_v1.py`` 显式执行。
+
+**基线来源（2026-12-16 快照；2026-12-27 收口「智能分析」分区）**：旧 12 类 65 项
+清单见 ``LEGACY_SECTIONS`` / ``LEGACY_ITEMS``（升级输入夹具）。2026-12-27 收口：
+移除一级类「智能分析」（``section.analytics``）及供应商 360° / 供应商风险 / 报告
+三个入口；``item.adminFeatureRules`` 改挂「本体配置」（``section.bizConfig``）。存量
+库由 ``scripts/collapse_analytics_menu.py`` 幂等收口（只隐藏 / 改挂，不删行）。
 
 **与编排灰度脚本的分工**：编排入口（``item.agentOrchestration`` /
 ``item.agentTasks``）**刻意不在本清单** —— 编排能力默认关闭
 （``ENABLE_AGENT_ORCHESTRATION=false`` ⇒ 后端不注册路由、Worker 不启动），
-默认 seed 是「新装库即有」的清单，把编排入口放进去 = 提前上线 ⇒ 由运维在
-灰度时显式跑 ``scripts/seed_agent_orchestration_menu.py``。
-**两个脚本合起来 = 现状基线的全部 79 行**（守卫：
-``app/tests/integration/test_menu_baseline_snapshot.py``）。
+灰度时显式跑 ``scripts/seed_agent_orchestration_menu.py``（目标组
+``group.app.agents``）。AI 应用管理同理（``seed_ai_applications_menu.py`` →
+``group.app.design``）。**默认 seed 7 中心 + 34 分组 + 65 项 = 106 行**；+ 编排 2 项
+= 108 行（基线快照守卫 ``app/tests/integration/test_menu_baseline_snapshot.py``）。
 
 UI 优先策略：本 seed 只在「行不存在」时 INSERT 默认值；行已存在时
 **不覆盖任何 UI 可编辑字段**（label_key / icon_code / path / visible /
 sort_order / parent_id），让 AdminMenusPage 的用户编辑持久化。
 - 字段语义：seed 提供「初始值 / SSOT 起点」，DB 是「运行时真值」。
-- 新加菜单项：把 ITEMS / SECTIONS 追加一行；INSERT 时写入全套 seed 默认。
+- 新加菜单项：把条目追加一行；INSERT 时写入全套 seed 默认。
 - 改菜单文案 / 图标 / URL：去 /admin/menus 改，seed 不回滚。
 - 改 sort_order / 拖动改父级：去 /admin/menus 改，seed 不回滚。
 - ⚠️ **别再按「不在种子清单里」清理 menu_config 行**（2026-12-16 事故）：
@@ -47,9 +53,10 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import getSettings
 from app.models.menu_config import MenuConfig
+from app.services.nav_metadata import loadNavConfig
 
-# sort_order 间隔 10，便于插入新项。
-SECTIONS: list[dict[str, Any]] = [
+# 旧 12 类 / 65 项基线（2026-12-27 收口后）。保留为「存量升级输入夹具」与旧库路径。
+LEGACY_SECTIONS: list[dict[str, Any]] = [
     {"code": "section.aiAgent", "label_key": "menu.section.aiAgent", "icon_code": "robot", "sort_order": 100},
     {"code": "section.enterpriseWiki", "label_key": "menu.section.enterpriseWiki", "icon_code": "book", "sort_order": 240},
     {"code": "section.research", "label_key": "menu.section.research", "icon_code": "experiment", "sort_order": 250},
@@ -64,7 +71,7 @@ SECTIONS: list[dict[str, Any]] = [
     {"code": "section.systemConfig", "label_key": "系统管理", "icon_code": "setting", "sort_order": 900},
 ]
 
-ITEMS: list[dict[str, Any]] = [
+LEGACY_ITEMS: list[dict[str, Any]] = [
     # ---- menu.section.aiAgent（section.aiAgent）----
     {"parent": "section.aiAgent", "code": "item.chat", "label_key": "SI智脑", "icon_code": "message", "sort_order": 1001, "path": "/chat"},
     {"parent": "section.aiAgent", "code": "item.home", "label_key": "首页", "icon_code": "appstore", "sort_order": 1002, "path": "/home"},
@@ -144,70 +151,201 @@ ITEMS: list[dict[str, Any]] = [
     {"parent": "section.systemConfig", "code": "item.adminTools", "label_key": "menu.item.adminTools", "icon_code": "tool", "sort_order": 590, "path": "/admin/tools"},
 ]
 
+# ---------------------------------------------------------------------------
+# 目标中心树（新装路径）；全部从 nav_config_v1.json 只读派生，避免第二份映射漂移
+# ---------------------------------------------------------------------------
+
+_NAV_CONFIG = loadNavConfig()
+
+
+def _buildCenters() -> list[dict[str, Any]]:
+    metas = sorted(_NAV_CONFIG.centers.values(), key=lambda m: (m.sort_order, m.code))
+    return [
+        {
+            "code": meta.code,
+            "label_key": meta.label_key,
+            "icon_code": meta.icon_code,
+            "sort_order": meta.sort_order,
+        }
+        for meta in metas
+    ]
+
+
+def _buildGroups() -> list[dict[str, Any]]:
+    centerSort = {code: meta.sort_order for code, meta in _NAV_CONFIG.centers.items()}
+    metas = sorted(
+        _NAV_CONFIG.groups.values(),
+        key=lambda m: (centerSort.get(m.center_code, 999), m.sort_order, m.code),
+    )
+    return [
+        {
+            "code": meta.code,
+            "center": meta.center_code,
+            "label_key": meta.label_key,
+            "icon_code": None,
+            "sort_order": meta.sort_order,
+        }
+        for meta in metas
+    ]
+
+
+def _targetGroupCode(leafCode: str) -> str:
+    leaf = _NAV_CONFIG.leaves.get(leafCode)
+    if leaf is None:
+        raise RuntimeError(f"nav_config_v1.json 缺少叶子映射: {leafCode}")
+    canonical = [p for p in leaf.presentations if p.canonical]
+    if len(canonical) != 1 or not canonical[0].group_code:
+        raise RuntimeError(f"叶子 {leafCode} 必须恰有一个带 groupCode 的 canonical 投影")
+    return str(canonical[0].group_code)
+
+
+CENTERS: list[dict[str, Any]] = _buildCenters()
+
+GROUPS: list[dict[str, Any]] = _buildGroups()
+
+#: 目标种子叶子（65 项）：旧叶码/字段不变，仅把 parent 改为目标分组；
+#: ``legacy_parent`` 保留旧分区码（旧库路径 / 升级夹具）。
+ITEMS: list[dict[str, Any]] = [
+    {**item, "parent": _targetGroupCode(item["code"]), "legacy_parent": item["parent"]}
+    for item in LEGACY_ITEMS
+]
+
+_LEGACY_ROOT_CODES: frozenset[str] = frozenset(s["code"] for s in LEGACY_SECTIONS)
+_CENTER_CODES: frozenset[str] = frozenset(c["code"] for c in CENTERS)
+
+
+async def _detectMode(session: AsyncSession) -> str:
+    """返回 ``target``（空库 / 已有中心根）或 ``legacy``（存量旧分区库）。"""
+    roots = (
+        await session.execute(
+            select(MenuConfig.code).where(MenuConfig.parent_id.is_(None))
+        )
+    ).scalars().all()
+    if not roots:
+        return "target"
+    if any(code in _CENTER_CODES for code in roots):
+        return "target"
+    if any(code in _LEGACY_ROOT_CODES for code in roots):
+        return "legacy"
+    return "target"
+
+
+async def _upsertRow(
+    session: AsyncSession,
+    *,
+    code: str,
+    parentId: int | None,
+    labelKey: str,
+    iconCode: str | None,
+    sortOrder: int,
+    path: str | None,
+    visible: bool,
+) -> None:
+    """INSERT 一行；code 冲突时 DO NOTHING（UI 优先，绝不覆盖用户编辑）。"""
+    await session.execute(
+        pg_insert(MenuConfig)
+        .values(
+            code=code,
+            parent_id=parentId,
+            label_key=labelKey,
+            icon_code=iconCode,
+            sort_order=sortOrder,
+            path=path,
+            visible=visible,
+        )
+        .on_conflict_do_nothing(index_elements=["code"])
+    )
+
+
+async def _parentIdByCode(
+    session: AsyncSession, codes: list[str]
+) -> dict[str, int]:
+    rows = (
+        await session.execute(
+            select(MenuConfig.code, MenuConfig.id).where(MenuConfig.code.in_(codes))
+        )
+    ).all()
+    return {code: rowId for code, rowId in rows}
+
+
+async def _seedLegacyPath(session: AsyncSession) -> int:
+    for section in LEGACY_SECTIONS:
+        await _upsertRow(
+            session, code=section["code"], parentId=None,
+            labelKey=section["label_key"], iconCode=section["icon_code"],
+            sortOrder=section["sort_order"], path=None,
+            visible=section.get("visible", True),
+        )
+    oldIds = await _parentIdByCode(session, [s["code"] for s in LEGACY_SECTIONS])
+    for item in LEGACY_ITEMS:
+        await _upsertRow(
+            session, code=item["code"], parentId=oldIds[item["parent"]],
+            labelKey=item["label_key"], iconCode=item["icon_code"],
+            sortOrder=item["sort_order"], path=item["path"],
+            visible=item.get("visible", True),
+        )
+    return len(LEGACY_SECTIONS) + len(LEGACY_ITEMS)
+
+
+async def _seedTargetGroups(session: AsyncSession) -> dict[str, int]:
+    for center in CENTERS:
+        await _upsertRow(
+            session, code=center["code"], parentId=None,
+            labelKey=center["label_key"], iconCode=center["icon_code"],
+            sortOrder=center["sort_order"], path=None,
+            visible=center.get("visible", True),
+        )
+    centerIds = await _parentIdByCode(session, [c["code"] for c in CENTERS])
+    for group in GROUPS:
+        parentCode = group["center"]
+        if parentCode not in centerIds:
+            raise RuntimeError(
+                f"父中心 {parentCode} 不存在，无法挂载 {group['code']}"
+            )
+        await _upsertRow(
+            session, code=group["code"], parentId=centerIds[parentCode],
+            labelKey=group["label_key"], iconCode=group["icon_code"],
+            sortOrder=group["sort_order"], path=None,
+            visible=group.get("visible", True),
+        )
+    return await _parentIdByCode(session, [g["code"] for g in GROUPS])
+
+
+async def _seedTargetItems(session: AsyncSession, groupIds: dict[str, int]) -> None:
+    for item in ITEMS:
+        targetGroup = item["parent"]
+        if targetGroup not in groupIds:
+            raise RuntimeError(
+                f"父分组 {targetGroup} 不存在，无法挂载 {item['code']}"
+            )
+        await _upsertRow(
+            session, code=item["code"], parentId=groupIds[targetGroup],
+            labelKey=item["label_key"], iconCode=item["icon_code"],
+            sortOrder=item["sort_order"], path=item["path"],
+            visible=item.get("visible", True),
+        )
+
 
 async def seed_menu_config(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> int:
-    """幂等 upsert 12 个一级类 + 65 个叶子项。返回总行数（77）。
+    """幂等 upsert 7 个中心 34 个分组 + 65 个叶子项（总行数（106））。
 
     冲突键：`code`（全局唯一）。重复运行不新增行，也不刷新任何字段 —— 已存在的行
     完全交给菜单管理 UI 维护（见文件头「UI 优先策略」）。
+
+    存量未迁移库（无 center.* 根、有旧分区根）走旧 12 类清单（只补缺失行），
+    不在启动时半迁移；物理迁移由 ``scripts.migrate_menu_centers_v1.py`` 执行。
     """
     async with session_factory() as session:
-        # 1) upsert sections：仅在「行不存在」时写入 seed 默认；冲突时 DO NOTHING
-        #    —— 所有 UI 可编辑字段（label_key / icon_code / sort_order / visible）
-        #    一律由 AdminMenusPage 维护，seed 不回滚。
-        for s in SECTIONS:
-            stmt = (
-                pg_insert(MenuConfig)
-                .values(
-                    code=s["code"],
-                    parent_id=None,
-                    label_key=s["label_key"],
-                    icon_code=s["icon_code"],
-                    sort_order=s["sort_order"],
-                    path=None,
-                    # 分区也可能在菜单管理里被关掉（visible=False）
-                    visible=s.get("visible", True),
-                )
-                .on_conflict_do_nothing(index_elements=["code"])
-            )
-            await session.execute(stmt)
-
-        # 2) resolve parent_id by code（一次性查所有一级类的 id）
-        section_codes = [s["code"] for s in SECTIONS]
-        rows = (
-            await session.execute(
-                select(MenuConfig.code, MenuConfig.id).where(
-                    MenuConfig.code.in_(section_codes)
-                )
-            )
-        ).all()
-        code_to_id = {code: rid for code, rid in rows}
-
-        # 3) upsert items：仅 INSERT；冲突时 DO NOTHING，让 UI 编辑（label_key /
-        #    icon_code / path / visible / sort_order / parent_id）持久化。
-        for it in ITEMS:
-            parent_id = code_to_id[it["parent"]]
-            stmt = (
-                pg_insert(MenuConfig)
-                .values(
-                    code=it["code"],
-                    parent_id=parent_id,
-                    label_key=it["label_key"],
-                    icon_code=it["icon_code"],
-                    sort_order=it["sort_order"],
-                    path=it["path"],
-                    # visible 仅对首次 INSERT 生效（冲突即 DO NOTHING，不回滚 UI 编辑）
-                    visible=it.get("visible", True),
-                )
-                .on_conflict_do_nothing(index_elements=["code"])
-            )
-            await session.execute(stmt)
-
+        if await _detectMode(session) == "legacy":
+            count = await _seedLegacyPath(session)
+        else:
+            groupIds = await _seedTargetGroups(session)
+            await _seedTargetItems(session, groupIds)
+            count = len(CENTERS) + len(GROUPS) + len(ITEMS)
         await session.commit()
-    return len(SECTIONS) + len(ITEMS)
-
+    return count
 
 async def main() -> None:
     """CLI 入口：独立引擎跑种子，跑完释放连接池。"""

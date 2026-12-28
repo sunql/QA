@@ -37,10 +37,11 @@ async def _clean(dbSession: AsyncSession) -> None:
 
 
 async def _seed(dbSession: AsyncSession) -> int:
-    from scripts.seed_menu_config import seed_menu_config
+    """旧 2 层管理树夹具（旧 12 类升级输入；管理端 3 层属 NAV-04）。"""
+    from app.tests._nav_migration_fixture import seedLegacyTree
 
-    factory = dbModule.getSessionFactory()
-    return await seed_menu_config(factory)
+    ids = await seedLegacyTree(dbSession)
+    return len(ids)
 
 
 def _find_section(sections: list[dict], code: str) -> dict:

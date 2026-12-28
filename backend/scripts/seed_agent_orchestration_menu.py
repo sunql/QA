@@ -6,10 +6,10 @@
    菜单入口必须与它一起由运维显式打开（跑一次本脚本）。
    灰度流程见 Harness/changes/feat-agent-orchestration/deploy-gray-rollout.md。
 
-**2026-12-16 基线对齐**：编排入口在菜单基线里挂在用户自定义分区
-「Agent 管理」（``agentmg``）下（此前挂在 ``section.aiAgent``），
+**2026-12-16 基线对齐 / NAV-07 目标组**：编排入口在菜单基线里挂在中心分组
+「Agent 管理」（``group.app.agents``）下（旧分区 ``agentmg`` 由迁移重挂），
 文案/排序取自菜单管理里的最终状态 ⇒ **本脚本 + seed_menu_config 合起来
-= 菜单基线快照的 83 行**（守卫：
+= 菜单基线快照的 108 行**（7 中心 34 分组 65 项 + 编排 2 项）**（守卫：
 ``app/tests/integration/test_menu_baseline_snapshot.py``）。
 
 UI 优先策略（与 seed_menu_config 一致）：本 seed 只在「行不存在」时 INSERT 默认值；
@@ -37,7 +37,8 @@ from app.config import getSettings
 from app.models.menu_config import MenuConfig
 
 #: 编排菜单挂在「Agent 管理」一级类下（2026-12-16 基线：用户自定义分区）。
-SECTION_CODE = "agentmg"
+GROUP_CODE = "group.app.agents"
+SECTION_CODE = GROUP_CODE  # 兼容旧名（NAV-07：目标改为中心分组）
 
 #: 两个菜单项。sort_order 383/384 落在 agentmg 现有子项（120/130）之后，
 #: 不与任何既有项冲突（值取自菜单管理里的最终状态 = 菜单基线快照）。
@@ -71,12 +72,12 @@ async def seed_agent_orchestration_menu(
     async with session_factory() as session:
         parentId = (
             await session.execute(
-                select(MenuConfig.id).where(MenuConfig.code == SECTION_CODE)
+                select(MenuConfig.id).where(MenuConfig.code == GROUP_CODE)
             )
         ).scalar_one_or_none()
         if parentId is None:
             raise RuntimeError(
-                f"父菜单 {SECTION_CODE} 不存在：请先执行 seed_menu_config，再执行本脚本"
+                f"父分组 {GROUP_CODE} 不存在：请先执行 seed_menu_config（或完成 NAV-07 迁移），再执行本脚本"
             )
 
         inserted = 0

@@ -13,7 +13,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConfigProvider } from "antd";
 import antdZhCN from "antd/locale/zh_CN";
@@ -204,6 +204,24 @@ describe("NAV-06 应用目录身份×开关矩阵", () => {
     await waitFor(() => expect(aiApi.listMyAiApplications).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId("application-directory-entry-item.aiApplications")).toBeNull();
     expect(screen.queryByTestId("application-directory-published-error")).toBeNull();
+  });
+
+  it("UI-02：页面说明默认收起，点击「使用帮助」展开原文", async () => {
+    const user = userEvent.setup();
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={FULL_PROCUREMENT}
+        flags={{ enableAiApplications: false }}
+      />,
+    );
+    await screen.findByTestId("application-directory-procurement-card");
+    expect(screen.queryByText("这里显示什么")).toBeNull();
+    await user.click(screen.getByTestId("ui02-app-directory-help-trigger"));
+    const help = await screen.findByTestId("ui02-app-directory-help-content");
+    expect(within(help).getByText("这里显示什么")).toBeInTheDocument();
+    expect(
+      within(help).getByText(/这里汇总你已获权使用的应用与入口/),
+    ).toBeInTheDocument();
   });
 
   it("ENABLE_AI_APPLICATIONS 关闭：设计入口隐藏，已发布应用不请求，采购协同照常可用", async () => {

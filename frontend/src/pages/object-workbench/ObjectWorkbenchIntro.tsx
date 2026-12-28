@@ -8,6 +8,7 @@
  *   主类版本）⇒ 每个都要**保留原键 + 旁注中文解释**，逻辑独立。
  */
 
+import type { ReactNode } from "react";
 import { Alert, Button, Space, Tag, Tooltip, Typography } from "antd";
 import type { ObjectWorkbench, WorkbenchClass } from "../../types/objectWorkbench";
 import { enumLabel, type Translate } from "./objectWorkbenchLabels";
@@ -19,25 +20,30 @@ export interface WorkbenchIntroProps {
   t: Translate;
 }
 
-/** 顶部说明：这页干什么 / 几步工作流 / 副作用边界。 */
-export function WorkbenchIntro({ t }: WorkbenchIntroProps): JSX.Element {
+/** 使用帮助抽屉正文（UI-02）：用途 / 类比 / 三步（原文与顺序不变）。 */
+export function WorkbenchHelpContent({ t }: WorkbenchIntroProps): JSX.Element {
+  return (
+    <Space direction="vertical" size={4} style={{ width: "100%" }}>
+      <Text strong>{t("objectWorkbench.intro.title")}</Text>
+      <Text>{t("objectWorkbench.intro.purpose")}</Text>
+      <Text type="secondary">{t("objectWorkbench.intro.analogy")}</Text>
+      <Text>{t("objectWorkbench.intro.step1")}</Text>
+      <Text>{t("objectWorkbench.intro.step2")}</Text>
+      <Text>{t("objectWorkbench.intro.step3")}</Text>
+    </Space>
+  );
+}
+
+/** 副作用边界与只读分区说明（UI-02 拆分）：执行后果留在操作附近，不依赖帮助。 */
+export function WorkbenchBoundaryNotice({ t }: WorkbenchIntroProps): JSX.Element {
   return (
     <Alert
       type="info"
       showIcon
+      data-testid="ui02-workbench-boundary"
       style={{ marginBottom: 12 }}
-      message={t("objectWorkbench.intro.title")}
-      description={
-        <Space direction="vertical" size={2}>
-          <Text>{t("objectWorkbench.intro.purpose")}</Text>
-          <Text>{t("objectWorkbench.intro.analogy")}</Text>
-          <Text>{t("objectWorkbench.intro.step1")}</Text>
-          <Text>{t("objectWorkbench.intro.step2")}</Text>
-          <Text>{t("objectWorkbench.intro.step3")}</Text>
-          <Text strong>{t("objectWorkbench.intro.sideEffect")}</Text>
-          <Text type="secondary">{t("objectWorkbench.intro.readOnly")}</Text>
-        </Space>
-      }
+      message={t("objectWorkbench.intro.sideEffect")}
+      description={t("objectWorkbench.intro.readOnly")}
     />
   );
 }
@@ -47,6 +53,8 @@ export interface WorkbenchIdentityProps {
   t: Translate;
   onBack?: () => void;
   onOpenWizard: () => void;
+  /** 标题区右侧的额外插槽（UI-02：使用帮助入口）。 */
+  helpSlot?: ReactNode;
 }
 
 /** 页头身份区：对象名 + 契约标识符（保留原键 + 中文解释）。 */
@@ -55,6 +63,7 @@ export function WorkbenchIdentity({
   t,
   onBack,
   onOpenWizard,
+  helpSlot,
 }: WorkbenchIdentityProps): JSX.Element {
   const headerClass: WorkbenchClass | undefined = workbench.classes.find(
     (item) => item.role === "HEADER",
@@ -116,6 +125,7 @@ export function WorkbenchIdentity({
         </Space>
       </Space>
       <Space wrap>
+        {helpSlot}
         {onBack ? (
           <Button onClick={onBack}>{t("objectWorkbench.back")}</Button>
         ) : null}

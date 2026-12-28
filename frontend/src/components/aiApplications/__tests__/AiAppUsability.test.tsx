@@ -266,14 +266,19 @@ describe("AI 应用管理 · 可用性", () => {
   // -------------------------------------------------------------------------
   // ③ 页面顶部中文说明
   // -------------------------------------------------------------------------
-  it("页面顶部说明「这页干什么 / 几步 / 副作用边界」", async () => {
+  it("副作用边界默认可见；用途与几步工作流收进「使用帮助」", async () => {
     renderPage();
     const intro = screen.getByTestId("ai-app-page-intro");
-    expect(within(intro).getByText("这页是干什么的")).toBeInTheDocument();
-    expect(within(intro).getByText(/几步工作流/)).toBeInTheDocument();
     expect(within(intro).getByText(/副作用边界/)).toBeInTheDocument();
     // 副作用边界必须说清「发布前只生成草稿、生效本体不变」
     expect(within(intro).getByText(/生效本体一个字都不变/)).toBeInTheDocument();
+    // 长篇教程默认收起
+    expect(screen.queryByText("这页是干什么的")).toBeNull();
+    await userEvent.click(screen.getByTestId("ui02-ai-applications-help-trigger"));
+    const help = await screen.findByTestId("ui02-ai-applications-help-content");
+    expect(within(help).getByText("这页是干什么的")).toBeInTheDocument();
+    expect(within(help).getByText(/几步工作流/)).toBeInTheDocument();
+    expect(within(help).getByText(/「AI 应用」是一个容器/)).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------

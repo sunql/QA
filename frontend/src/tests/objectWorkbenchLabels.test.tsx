@@ -7,7 +7,7 @@
  * 3. **界面真的说人话**：顶部中文说明、列说明、动作说明、字段归属都在页面上。
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App as AntApp, ConfigProvider } from "antd";
 import zhCNLocale from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -231,14 +231,26 @@ describe("对象工作台 · 界面说明到位", () => {
     api.listAttachableKpis.mockResolvedValue([]);
   });
 
-  it("页面顶部有中文说明（干什么 / 几步 / 副作用边界）", async () => {
+  it("副作用边界默认可见；用途 / 类比 / 三步收进「使用帮助」", async () => {
     renderPage();
+    // 执行后果留在页面（不依赖打开帮助）
     expect(
-      await screen.findByText("对象工作台：一个业务对象的完整档案"),
+      await screen.findByText(/副作用边界：这一页有三处会写入本体/),
     ).toBeInTheDocument();
+    // 长篇教程默认收起
+    expect(screen.queryByText("对象工作台：一个业务对象的完整档案")).toBeNull();
+    fireEvent.click(screen.getByTestId("ui02-workbench-help-trigger"));
+    const help = await screen.findByTestId("ui02-workbench-help-content");
     expect(
-      screen.getByText(/副作用边界：这一页有三处会写入本体/),
+      within(help).getByText("对象工作台：一个业务对象的完整档案"),
     ).toBeInTheDocument();
+    expect(within(help).getByText(/打个比方/)).toBeInTheDocument();
+    const text = help.textContent ?? "";
+    const positions = ["第 1 步", "第 2 步", "第 3 步"].map((step) =>
+      text.indexOf(step),
+    );
+    expect(positions.every((pos) => pos >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   it("契约标识符保留原键并旁注中文解释", async () => {

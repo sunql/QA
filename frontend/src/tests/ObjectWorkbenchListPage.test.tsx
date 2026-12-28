@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ConfigProvider } from "antd";
@@ -95,6 +95,34 @@ describe("对象工作台落地页", () => {
     await user.click(entry);
     // 建模向导（自己会建类 + 属性 + 对象）：出现向导弹窗即可
     await waitFor(() => expect(document.querySelector(".ant-modal")).toBeTruthy());
+  });
+
+  it("UI-02：帮助默认收起；用途收进帮助，副作用边界仍可见；开关不重置搜索、不重复请求", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("到货单")).toBeInTheDocument());
+    expect(api.listBusinessObjects).toHaveBeenCalledTimes(1);
+    // 长篇用途说明默认收起；执行后果仍留在页面
+    expect(screen.queryByText("对象工作台入口")).toBeNull();
+    expect(screen.getByText(/副作用边界：这一页本身只读/)).toBeInTheDocument();
+
+    const search = screen.getByPlaceholderText(/搜索/);
+    await user.type(search, "AR");
+    await waitFor(() => expect(screen.queryByText("收货")).toBeNull());
+
+    await user.click(screen.getByTestId("ui02-workbench-list-help-trigger"));
+    const help = await screen.findByTestId("ui02-workbench-list-help-content");
+    expect(within(help).getByText("对象工作台入口")).toBeInTheDocument();
+    expect(
+      within(help).getByText(/这一页列出你能看到的全部业务对象/),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(document.querySelector(".ant-drawer.ant-drawer-open")).toBeNull(),
+    );
+    expect(search).toHaveValue("AR");
+    expect(api.listBusinessObjects).toHaveBeenCalledTimes(1);
   });
 
   it("加载失败给出可读提示", async () => {

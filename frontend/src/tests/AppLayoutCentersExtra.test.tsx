@@ -61,7 +61,7 @@ describe("AppLayout 七中心外壳补充交互", () => {
     clearNavigationPreferences();
   });
 
-  it("顶栏与面包屑交互：主题切换、首页快捷入口、面包屑中心返回、根路径默认落地", async () => {
+  it("顶栏与面包屑交互：个人菜单切主题、品牌回首页（无冗余首页快捷）、面包屑中心返回、根路径默认落地", async () => {
     const user = userEvent.setup();
     renderShell({ path: "/business-objects" });
     await waitFor(() => expect(navItem("item.businessObjects")).not.toBeNull());
@@ -75,11 +75,16 @@ describe("AppLayout 七中心外壳补充交互", () => {
       expect(screen.getByTestId("page-path").textContent).toBe("/business-objects"),
     );
 
+    // 宽屏顶栏精简：没有顶层主题开关与冗余首页快捷；主题在个人菜单中切换。
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByTestId("topbar-home-shortcut")).toBeNull();
     useThemeStore.setState({ isDark: false });
-    await user.click(screen.getByRole("switch"));
+    await user.click(screen.getByTestId("user-menu-trigger"));
+    await user.click(await screen.findByTestId("user-menu-theme-toggle"));
     expect(useThemeStore.getState().isDark).toBe(true);
 
-    await user.click(screen.getByTestId("topbar-home-shortcut"));
+    // 品牌已可回授权首页，不再需要并排的首页快捷按钮。
+    await user.click(screen.getByTestId("brand-home"));
     await waitFor(() =>
       expect(screen.getByTestId("page-path").textContent).toBe("/home"),
     );

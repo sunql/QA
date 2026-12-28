@@ -607,4 +607,120 @@ describe("AppLayout 七中心外壳", () => {
     );
     expect(screen.queryByTestId("perspective-switch")).toBeNull();
   });
+  it("二级区域顺序：中心标题 → 数据视角（仅数据中心）→ 搜索 → 分组/叶子", async () => {
+    navMock.mockResolvedValue(dualPerspectiveNav());
+    const { unmount } = renderShell({ path: "/business-objects" });
+    await waitFor(() => expect(screen.getByTestId("center-secondary")).toBeInTheDocument());
+    const secondary = screen.getByTestId("center-secondary");
+    const title = within(secondary).getByTestId("center-secondary-title");
+    const perspective = within(secondary).getByTestId("perspective-switch");
+    const search = within(secondary).getByTestId("center-secondary-search");
+    const group = secondary.querySelector<HTMLElement>(
+      '[data-nav-group="group.data.business.architecture"]',
+    )!;
+    const leafNode = secondary.querySelector<HTMLElement>(
+      '[data-nav-item="item.businessObjects"]',
+    )!;
+    expect(
+      title.compareDocumentPosition(perspective) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      perspective.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      search.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      group.compareDocumentPosition(leafNode) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    unmount();
+
+    // 数据中心之外即使响应带多个视角，也不渲染数据视角开关。
+    navMock.mockResolvedValue(
+      navConfig([
+        center(
+          "center.qa",
+          10,
+          [
+            {
+              code: "group.qa.basic",
+              kind: "group",
+              labelKey: "问答",
+              sortOrder: 10,
+              perspectives: ["business", "technical"],
+              children: [leaf("item.qaDemo", "/qa", 10, { labelKey: "问答页" })],
+            },
+          ],
+          { perspectives: ["business", "technical"], defaultPerspective: "business" },
+        ),
+      ]),
+    );
+    renderShell({ path: "/qa" });
+    await waitFor(() => expect(screen.getByTestId("center-secondary")).toBeInTheDocument());
+    expect(screen.queryByTestId("perspective-switch")).toBeNull();
+  });
+
+  it("二级分组允许同时展开多组；搜索命中叶子在结果中可见且带分组上下文", async () => {
+    const user = userEvent.setup();
+    navMock.mockResolvedValue(loadFixture("business"));
+    renderShell({ path: "/business-objects" });
+    await waitFor(() => expect(navGroup("group.data.business.architecture")).not.toBeNull());
+    expect(navGroup("group.data.business.architecture")?.getAttribute("aria-expanded")).toBe("true");
+
+    await user.click(navGroup("group.data.business.metrics")!);
+    await user.click(navGroup("group.data.business.workbench")!);
+    expect(navGroup("group.data.business.architecture")?.getAttribute("aria-expanded")).toBe("true");
+    expect(navGroup("group.data.business.metrics")?.getAttribute("aria-expanded")).toBe("true");
+    expect(navGroup("group.data.business.workbench")?.getAttribute("aria-expanded")).toBe("true");
+    expect(navItem("item.kpiCatalog")).not.toBeNull();
+    expect(navItem("item.objectWorkbench")).not.toBeNull();
+
+    const input = screen.getByTestId("center-secondary-search");
+    await user.type(input, "业务");
+    await waitFor(() => expect(navItem("item.businessObjects")).not.toBeNull());
+    expect(navItem("item.kpiCatalog")).not.toBeNull();
+    expect(navItem("item.businessObjects")?.closest("ul")).not.toBeNull();
+    expect(navItem("item.kpiCatalog")?.closest("ul")).not.toBeNull();
+  });
+
+  it("二级长标签：单行省略并带 title 提示，展开箭头与收藏入口保留", async () => {
+    const longGroup = "超长分组名称用于验证省略与悬停提示不会换成两行显示";
+    const longLeaf = "超长叶子功能名称用于验证收藏按钮与文本不会互相遮挡";
+    navMock.mockResolvedValue(
+      navConfig([
+        center(
+          "center.data",
+          10,
+          [
+            {
+              code: "group.data.long",
+              kind: "group",
+              labelKey: longGroup,
+              sortOrder: 10,
+              perspectives: [],
+              children: [
+                leaf("item.longLeaf", "/long-leaf", 10, { labelKey: longLeaf }),
+              ],
+            },
+          ],
+          { perspectives: ["business"], defaultPerspective: "business" },
+        ),
+      ]),
+    );
+    renderShell({ path: "/long-leaf" });
+    await waitFor(() => expect(navGroup("group.data.long")).not.toBeNull());
+    const groupButton = navGroup("group.data.long")!;
+    const groupLabel = within(groupButton).getByText(longGroup);
+    expect(groupLabel.getAttribute("title")).toBe(longGroup);
+    expect(groupButton.querySelector(".anticon-right")).not.toBeNull();
+
+    const leafButton = navItem("item.longLeaf")!;
+    const leafLabel = within(leafButton).getByText(longLeaf);
+    expect(leafLabel.getAttribute("title")).toBe(longLeaf);
+    const favorite = document.querySelector<HTMLElement>(
+      '[data-nav-favorite="item.longLeaf"]',
+    );
+    expect(favorite).not.toBeNull();
+    expect(favorite?.getAttribute("aria-pressed")).toBe("false");
+  });
 });

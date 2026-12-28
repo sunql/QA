@@ -42,6 +42,7 @@ export default function CenterNavGroup({
   onNavigate,
 }: CenterNavGroupProps): JSX.Element {
   const { t } = useTranslation();
+  const groupLabel = translateNavLabel(t, group.labelKey);
   const panelId = `center-nav-group-${group.code}`;
   const containsActive = pages.some((page) =>
     isPageActive(page, activeLeafCode, activePresentationId),
@@ -59,8 +60,8 @@ export default function CenterNavGroup({
         data-nav-group={group.code}
         onClick={() => onToggle(group.code)}
       >
-        <span className={layoutStyles.navGroupLabel}>
-          {translateNavLabel(t, group.labelKey)}
+        <span className={layoutStyles.navGroupLabel} title={groupLabel}>
+          {groupLabel}
         </span>
         <RightOutlined
           className={`${layoutStyles.navChevron} ${

@@ -15,8 +15,11 @@ import { NAVIGATION_WARNINGS_LOG_TAG } from "../navigation/navigationDiagnostics
 import type { NavigationResponse } from "../pages/data-perspective/dataPerspective";
 import { loadNavFixture } from "./navTestFixtures";
 import {
+  center,
   dualPerspectiveNav,
   httpError,
+  leaf,
+  navConfig,
   navGroup,
   navItem,
   originalMatchMedia,
@@ -224,6 +227,71 @@ describe("NAV-09 视角 URL 单一真值与 Provider", () => {
     expect(navGroup("group.data.tech.ingest")).not.toBeNull();
     expect(navGroup("group.data.business.architecture")).toBeNull();
     expect(screen.getByTestId("probe-perspective")).toHaveTextContent("technical");
+  });
+
+  it("视角切换保留对象上下文：目标视角可见同一叶子时原地保留路径/筛选/草稿参数", async () => {
+    const user = userEvent.setup();
+    const sharedPage = (perspective: "business" | "technical") =>
+      leaf("item.businessObjects", "/business-objects", 10, {
+        labelKey: "业务对象",
+        presentationId: `item.businessObjects#${perspective}`,
+        presentations: [
+          {
+            id: `item.businessObjects#${perspective}`,
+            perspective,
+            canonical: true,
+            labelKey: "业务对象",
+          },
+        ],
+      });
+    navMock.mockResolvedValue(
+      navConfig([
+        center(
+          "center.data",
+          40,
+          [
+            {
+              code: "group.data.business.architecture",
+              kind: "group",
+              labelKey: "业务架构",
+              sortOrder: 10,
+              perspectives: ["business"],
+              children: [sharedPage("business")],
+            },
+            {
+              code: "group.data.tech.ingest",
+              kind: "group",
+              labelKey: "数据接入与初始化",
+              sortOrder: 60,
+              perspectives: ["technical"],
+              children: [sharedPage("technical")],
+            },
+          ],
+          { perspectives: ["business", "technical"], defaultPerspective: "business" },
+        ),
+      ]),
+    );
+    renderShell({
+      path: "/business-objects/OBJ-001?view=card&draftKey=d1&q=%E4%BE%9B&perspective=business",
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("page-path")).toHaveTextContent(
+        "/business-objects/OBJ-001?view=card",
+      ),
+    );
+    const switcher = screen.getByTestId("perspective-switch");
+    await user.click(
+      within(switcher).getByRole("button", { name: "技术视角" }),
+    );
+    await waitFor(() => {
+      const path = screen.getByTestId("page-path").textContent ?? "";
+      const url = new URL(`http://example.test${path}`);
+      expect(url.pathname).toBe("/business-objects/OBJ-001");
+      expect(url.searchParams.get("perspective")).toBe("technical");
+      expect(url.searchParams.get("view")).toBe("card");
+      expect(url.searchParams.get("draftKey")).toBe("d1");
+      expect(url.searchParams.get("q")).toBe("供");
+    });
   });
 
   it("切回默认视角清除 ?perspective= 并保留其它 query", async () => {

@@ -282,7 +282,9 @@ test("路由高亮：重定向、query 页签深链、详情内页与旧书签�
   await bootstrap(page);
 
   // 1) query 页签深链：/data-quality?tab=reports → 评估报告
-  await page.goto("/data-quality?tab=reports");
+  //    （数据治理分组属技术视角；不带 ?perspective=technical 时按该中心默认业务视角渲染，
+  //     该叶子不在当前视角侧栏中 —— 见 docs/nav/contract.md §7.1 与 NAV-09 URL 视角同步）
+  await page.goto("/data-quality?tab=reports&perspective=technical");
   await expect(page.locator('[data-nav-item="item.dataQualityReport"]')).toHaveAttribute(
     "aria-current",
     "page",
@@ -295,22 +297,22 @@ test("路由高亮：重定向、query 页签深链、详情内页与旧书签�
     page.getByTestId("center-breadcrumb").locator('[data-breadcrumb-kind="group"]'),
   ).toHaveText("数据治理");
 
-  // 2) 已注册重定向：/data-quality/generate → /data-quality?tab=generate
-  await page.goto("/data-quality/generate");
-  await expect(page).toHaveURL(/\/data-quality\?tab=generate$/);
+  // 2) 已注册重定向：/data-quality/generate → /data-quality?tab=generate（保留 perspective）
+  await page.goto("/data-quality/generate?perspective=technical");
+  await expect(page).toHaveURL(/\/data-quality\?.*tab=generate$/);
   await expect(
     page.locator('[data-nav-item="item.dataQualityGenerate"]'),
   ).toHaveAttribute("aria-current", "page");
 
-  // 3) 内页映射：规则批量创建归属数据质量主叶
-  await page.goto("/data-quality/rules/batch-create");
+  // 3) 内页映射：规则批量创建归属数据质量主叶（技术视角）
+  await page.goto("/data-quality/rules/batch-create?perspective=technical");
   await expect(page.locator('[data-nav-item="item.dataQuality"]')).toHaveAttribute(
     "aria-current",
     "page",
   );
 
-  // 4) 本体页签深链（含 draftKey）归属本体管理叶
-  await page.goto("/ontology?tab=drafts&draftKey=nav08-demo");
+  // 4) 本体页签深链（含 draftKey）归属本体管理叶（技术视角）
+  await page.goto("/ontology?tab=drafts&draftKey=nav08-demo&perspective=technical");
   await expect(page.locator('[data-nav-item="item.ontology"]')).toHaveAttribute(
     "aria-current",
     "page",
@@ -448,7 +450,7 @@ test("双视角：默认业务、切换技术不重复实体、切回业务保�
     page.locator('[data-nav-group="group.data.business.architecture"]'),
   ).toHaveCount(0);
   await expect(page.locator('[data-nav-group="group.data.tech.ingest"]')).toBeVisible();
-  await expect(page).toHaveURL(/\/local-import$/);
+  await expect(page).toHaveURL(/\/local-import\?perspective=technical$/);
   await expect(page.locator('[data-nav-item="item.localImport"]')).toHaveAttribute(
     "aria-current",
     "page",

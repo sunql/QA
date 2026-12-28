@@ -2,6 +2,9 @@
  *
  * NAV-R04：窄屏（<768px，移动 Drawer 形态）下顶栏左右两组控件会互相重叠，
  * 右侧 `flex-shrink: 0` 的主题开关会盖住左侧菜单按钮的真实点击区。
+ * UI-04 宽屏精简：顶栏右侧只保留站内消息与个人入口；主题/语言收进个人菜单，
+ * 品牌可回授权首页时不再并排冗余「首页快捷」（仅品牌不可回首页时保留），
+ * 无真实全局搜索时不放搜索图标。
  * 窄屏收口策略（见 docs/nav/evidence/NAV-R04.md）：
  * - 菜单按钮保留固定 44×44 点击区（`flex-shrink: 0`），永不被压缩/覆盖；
  * - 品牌缩为图标态（BrandLogo rail variant）；
@@ -10,7 +13,6 @@
  */
 import { useEffect, useState } from "react";
 import {
-  CheckOutlined,
   HomeOutlined,
   MenuFoldOutlined,
   MenuOutlined,
@@ -22,7 +24,7 @@ import { App, Button, Dropdown, Switch, theme, type MenuProps } from "antd";
 import { i18n, useTranslation } from "../../i18n";
 import { VIEWPORT_QUERIES } from "../../hooks/useResponsiveLayout";
 import { useThemeStore } from "../../stores/themeStore";
-import LanguageSwitch from "../common/LanguageSwitch";
+import { buildLanguageMenuItems } from "../common/languageMenu";
 import UserMenu from "../common/UserMenu";
 import MessageBell from "../MessageBell";
 import BrandLogo from "./BrandLogo";
@@ -34,17 +36,6 @@ const { useToken } = theme;
 
 /** 窄屏判定与外壳 Drawer 形态共用同一断点（<768px）。 */
 const COMPACT_QUERY = VIEWPORT_QUERIES.mobile;
-
-/**
- * 窄屏「更多」菜单里的语言项（与 components/common/LanguageSwitch.tsx 同一
- * i18n 实例）。这里不用 LanguageSwitch 组件：antd Select 嵌在 antd Dropdown
- * 菜单项内时，选项列表（rc-virtual-list）实测高度为 0、选项不可见，
- * 触摸场景下无法完成切换，故改用无二级弹层的菜单项直调 i18n.changeLanguage。
- */
-const COMPACT_LANGUAGES = [
-  { value: "zh-CN", label: "中文" },
-  { value: "en-US", label: "EN" },
-] as const;
 
 interface CenterTopBarProps {
   brandTarget: string | null;
@@ -62,6 +53,7 @@ interface OverflowItemsInput {
   onHomeShortcut: () => void;
   onLanguageChange: (value: string) => void;
   labels: { group: string; home: string };
+  spacerClassName: string;
 }
 
 /** 构造窄屏「更多」菜单项（语言分组 + 首页快捷），纯函数便于单测覆盖。 */
@@ -71,23 +63,18 @@ function buildOverflowItems({
   onHomeShortcut,
   onLanguageChange,
   labels,
+  spacerClassName,
 }: OverflowItemsInput): MenuProps["items"] {
   const items: MenuProps["items"] = [
     {
       key: "language",
       type: "group",
       label: labels.group,
-      children: COMPACT_LANGUAGES.map((language) => ({
-        key: `lang-${language.value}`,
-        label: language.label,
-        icon:
-          locale === language.value ? (
-            <CheckOutlined />
-          ) : (
-            <span className={styles.overflowIconSpacer} />
-          ),
-        onClick: () => onLanguageChange(language.value),
-      })),
+      children: buildLanguageMenuItems({
+        locale,
+        onLanguageChange,
+        spacerClassName,
+      }),
     },
   ];
   if (showHomeShortcut) {
@@ -173,6 +160,7 @@ export default function CenterTopBar({
       group: t("appLayout.languageSwitch"),
       home: t("appLayout.homeShortcut"),
     },
+    spacerClassName: styles.overflowIconSpacer,
   });
 
   return (
@@ -195,6 +183,7 @@ export default function CenterTopBar({
                 ? `${styles.menuButton} ${styles.menuButtonCompact}`
                 : styles.menuButton
             }
+            data-testid="center-menu-button"
             aria-label={toggleLabel}
             icon={<ToggleIcon />}
             onClick={sidebarToggle.onClick}
@@ -251,16 +240,9 @@ export default function CenterTopBar({
           </>
         ) : (
           <>
-            <Switch
-              checked={isDark}
-              onChange={() => toggleTheme()}
-              aria-label={t("appLayout.themeToggle")}
-              checkedChildren={t("appLayout.themeDark")}
-              unCheckedChildren={t("appLayout.themeLight")}
-            />
-            <LanguageSwitch />
             <MessageBell />
-            {showHomeShortcut && (
+            {/* 宽屏品牌已可点回授权首页 ⇒ 首页快捷冗余；仅品牌不可回首页时保留。 */}
+            {showHomeShortcut && brandTarget === null && (
               <Button
                 type="text"
                 className={styles.homeShortcut}

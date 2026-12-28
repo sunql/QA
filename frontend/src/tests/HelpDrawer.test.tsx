@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConfigProvider } from "antd";
-import zhCN from "antd/locale/zh_CN";
+import zhCNLocale from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
 import { enUS, i18n, zhCN } from "../i18n";
 import HelpDrawer from "../components/common/HelpDrawer";
@@ -30,7 +30,7 @@ function isDrawerOpen(): boolean {
 
 function renderHelp(children: React.ReactNode) {
   return render(
-    <ConfigProvider locale={zhCN}>
+    <ConfigProvider locale={zhCNLocale}>
       <I18nextProvider i18n={i18n}>
         <HelpDrawer
           title="业务对象 · 使用帮助"

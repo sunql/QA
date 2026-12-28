@@ -124,8 +124,7 @@ describe("AdminMenusPage 编辑表单 labelKey 预填", () => {
         expect(screen.queryByDisplayValue("menu.section.systemConfig")).toBeNull();
     });
 
-    it("点击叶子项行「编辑」后，labelKey 输入框同样展示翻译后的中文文案", async () => {
-        render(
+    it("点击叶子项行「编辑」后，labelKey 输入框同样展示翻译后的中文文案", async () => {        render(
             <ConfigProvider locale={zhCN}>
                 <I18nextProvider i18n={i18n}>
                     <AdminMenusPage />
@@ -163,6 +162,20 @@ describe("AdminMenusPage 编辑表单 labelKey 预填", () => {
         });
 
         expect(screen.queryByDisplayValue("menu.item.adminUsers")).toBeNull();
+    });
+
+    it("UI-01：使用 PageHeader 输出唯一 h1 主标题与操作区，不重复输出面包屑", async () => {
+        render(
+            <ConfigProvider locale={zhCN}>
+                <I18nextProvider i18n={i18n}>
+                    <AdminMenusPage />
+                </I18nextProvider>
+            </ConfigProvider>,
+        );
+        await waitFor(() => expect(screen.getByTestId("page-header")).toBeInTheDocument());
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("菜单管理");
+        expect(screen.queryByTestId("center-breadcrumb")).toBeNull();
     });
 });
 

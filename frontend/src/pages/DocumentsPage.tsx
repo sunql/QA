@@ -77,6 +77,7 @@ import { listBusinessObjects } from "../api/businessObject";
 import { toIsoDateParam } from "../utils/dateParam";
 import type { FilterValues } from "../utils/ontologyFilter";
 import type { EntityType } from "../types/entityMapping";
+import PageHeader from "../components/layout/PageHeader";
 import { DocumentQaPanel } from "../components/documents/DocumentQaPanel";
 import DocumentUploadModal from "../components/documents/DocumentUploadModal";
 import DocumentVersionDrawer from "../components/documents/DocumentVersionDrawer";
@@ -901,26 +902,22 @@ export default function DocumentsPage() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 16,
-        }}
-      >
-        <span />
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => void loadDocs()}>
-            {t("common.refresh")}
-          </Button>
-          <Button icon={<UploadOutlined />} onClick={() => setUploadModal(true)}>
-            上传文档
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDoc}>
-            新建文档
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title={t("appLayout.menu.documents")}
+        actions={
+          <Space>
+            <Button icon={<ReloadOutlined />} onClick={() => void loadDocs()}>
+              {t("common.refresh")}
+            </Button>
+            <Button icon={<UploadOutlined />} onClick={() => setUploadModal(true)}>
+              上传文档
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateDoc}>
+              新建文档
+            </Button>
+          </Space>
+        }
+      />
 
       <Tabs activeKey={activeTab} onChange={setActiveTab}>
         <TabPane tab="文档目录" key="documents">

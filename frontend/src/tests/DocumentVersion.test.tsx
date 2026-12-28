@@ -195,6 +195,15 @@ describe("文档版本（批 1 前端）", () => {
     mockPageLoads();
   });
 
+  it("UI-01：使用 PageHeader 输出唯一 h1 主标题与操作区，不重复输出面包屑", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByTestId("page-header")).toBeInTheDocument());
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("文档中心");
+    expect(screen.getByRole("button", { name: /新建文档/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("center-breadcrumb")).toBeNull();
+  });
+
   it("admin 可见「换版」并提交到 POST /versions（multipart + Idempotency-Key）", async () => {
     const successSpy = vi
       .spyOn(message, "success")

@@ -1,0 +1,21 @@
+/* UI-03 · 多页面共享的轻边框卡片外观（业务对象卡片 / 应用目录采购协同卡 / 知识检索卡）。
+ * 白底、1px #DFE6EF 边框、10px 圆角；不引入悬浮位移或装饰色条。
+ * 颜色走主题变量：--nav-divider 浅色即 #DFE6EF，暗色自动切到暗色分隔线。
+ */
+.surface {
+  background: var(--color-bg-container, #FFFFFF);
+  border: 1px solid var(--nav-divider, #DFE6EF);
+  border-radius: 10px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 14px 16px;
+  color: var(--color-text, #0f172a);
+}
+
+.header {
+  margin-bottom: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

@@ -1025,7 +1025,7 @@ describe("dataPerspective · 业务对象页面适配", () => {
       await screen.findByTestId("ont01-card-responsibility-SUPPLIER"),
     ).toHaveTextContent("采购部");
     expect(screen.getByTestId("ont01-card-status-SUPPLIER")).toHaveTextContent(
-      "PUBLISHED",
+      "已发布",
     );
     expect(readBusinessObjectCardMeta(SUPPLIER_ROW)).toEqual({
       responsibility: null,

@@ -1,0 +1,3084 @@
+{
+  "schema": "nav-ui-coverage/v1",
+  "generatedAt": "2026-12-29",
+  "generatedFrom": [
+    "docs/1227/QA_Harness_NAV_UI-01-UI-06_V1.2/参考/截图矩阵.json",
+    "docs/nav/menu-map.json",
+    "frontend/src/App.tsx",
+    "backend/app/nav/nav_config_v1.json"
+  ],
+  "candidate": {
+    "branch": "nav/ui-06",
+    "sha": "f15ac59cf9c82810e3272626efc7effc1f82ce5c",
+    "originMain": "f15ac59cf9c82810e3272626efc7effc1f82ce5c"
+  },
+  "statusEnum": [
+    "待验",
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "N/A"
+  ],
+  "statusRule": "N/A 仅用于隐藏或退役项并附不可见证据；未部署/无账号/接口异常必须记 BLOCKED",
+  "viewports": {
+    "desktop": [
+      "1440x900",
+      "1920x1080"
+    ],
+    "focusExtra": [
+      "1280x800",
+      "1024x768",
+      "390x844"
+    ],
+    "rule": "固定浅色、中文、100% 缩放、deviceScaleFactor=1；390 使用触屏上下文"
+  },
+  "counts": {
+    "total": 76,
+    "leafRows": 68,
+    "stateRows": 8,
+    "focusRows": 11,
+    "desktopRows": 65,
+    "hiddenRows": 7,
+    "retiredCodes": 3,
+    "addedRows": 0
+  },
+  "tiers": {
+    "F": [
+      "V01",
+      "V07",
+      "V17",
+      "V31",
+      "V34",
+      "V51",
+      "V62",
+      "V66",
+      "V69",
+      "V70",
+      "V71"
+    ],
+    "D": [
+      "V02",
+      "V03",
+      "V04",
+      "V05",
+      "V06",
+      "V08",
+      "V09",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "V29",
+      "V30",
+      "V32",
+      "V33",
+      "V35",
+      "V36",
+      "V37",
+      "V38",
+      "V39",
+      "V40",
+      "V41",
+      "V42",
+      "V43",
+      "V44",
+      "V45",
+      "V46",
+      "V47",
+      "V48",
+      "V49",
+      "V50",
+      "V52",
+      "V53",
+      "V54",
+      "V55",
+      "V56",
+      "V57",
+      "V58",
+      "V59",
+      "V60",
+      "V61",
+      "V63",
+      "V64",
+      "V65",
+      "V67",
+      "V68",
+      "V72",
+      "V73",
+      "V74",
+      "V75",
+      "V76"
+    ]
+  },
+  "reconciliation": {
+    "routesCheckedAgainst": "frontend/src/App.tsx",
+    "menuMapCheckedAgainst": "docs/nav/menu-map.json",
+    "navConfigCheckedAgainst": "backend/app/nav/nav_config_v1.json",
+    "unmatchedRoutes": [],
+    "matrixCodesMissingInMenuMap": [],
+    "menuMapItemsMissingInMatrix": [],
+    "hiddenConditionMatchesMenuMap": true,
+    "authorizedNavVerification": "隔离环境真实响应 200：已授权中心 7 个（center.qa、center.app、center.knowledge、center.data、center.ops、center.security、center.system），叶码 61 个（合成 admin 身份）；本地共享栈仍 BLOCKED（旧构建/未迁移/未开启 ENABLE_NAV_CENTERS）",
+    "notes": [
+      "68 个叶码（V01～V68）全部在 menu-map.json items 中且 App.tsx 路由存在；7 个隐藏条件行与 menu-map hidden=true 一致",
+      "8 个补充状态行（V69～V76）无授权叶码，对应 App.tsx 路由全部存在（V73 为动态详情 /business-objects/:code）",
+      "无新增页面编号；退役 3 条单列原因（不删除、保留隐藏 tombstone 与授权/收藏引用）"
+    ]
+  },
+  "retired": [
+    {
+      "code": "item.supplier360",
+      "path": "/supplier-360",
+      "reason": "基线已下线（#343 移除 seed 与前端路由；存量库由 collapse_analytics_menu 置 visible=false 并保留行/授权）"
+    },
+    {
+      "code": "item.supplierRisk",
+      "path": "/supplier-risk",
+      "reason": "基线已下线（#343 移除 seed 与前端路由；存量库由 collapse_analytics_menu 置 visible=false 并保留行/授权）"
+    },
+    {
+      "code": "item.reports",
+      "path": "/reports",
+      "reason": "基线已下线（#343 移除 seed 与前端路由；存量库由 collapse_analytics_menu 置 visible=false 并保留行/授权）"
+    }
+  ],
+  "added": [],
+  "rows": [
+    {
+      "id": "V01",
+      "center": "智能问答",
+      "code": "item.chat",
+      "name": "智能问答",
+      "path": "/chat",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "会话与引用可读，输入栏不遮挡最后消息",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.qa",
+        "group": "group.qa.entry",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V01_default_1440x900_before_f15ac59c.png",
+          "shots/before/V01_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V01_default_1280x800_before_f15ac59c.png",
+          "shots/before/V01_default_1024x768_before_f15ac59c.png",
+          "shots/before/V01_default_390x844_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（5 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V02",
+      "center": "智能问答",
+      "code": "item.home",
+      "name": "首页",
+      "path": "/home",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "会话与引用可读，输入栏不遮挡最后消息",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.qa",
+        "group": "group.utility.brand",
+        "flag": null,
+        "placement": "utility",
+        "hidden": false,
+        "disposition": "保持",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V02_default_1440x900_before_f15ac59c.png",
+          "shots/before/V02_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V02_default_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V03",
+      "center": "应用",
+      "code": "item.aiApplications",
+      "name": "应用设计中心",
+      "path": "/admin/ai-applications",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "ENABLE_AI_APPLICATIONS",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.design",
+        "flag": "ENABLE_AI_APPLICATIONS",
+        "placement": "global",
+        "hidden": false,
+        "disposition": "保持",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V03_default_1440x900_before_f15ac59c.png",
+          "shots/before/V03_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V04",
+      "center": "应用",
+      "code": "item.procurementCopilot",
+      "name": "采购协同（采购 Copilot）",
+      "path": "/procurement/copilot",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V04_default_1440x900_before_f15ac59c.png",
+          "shots/before/V04_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V05",
+      "center": "应用",
+      "code": "item.procurementAgents",
+      "name": "采购智能体目录",
+      "path": "/procurement/agents",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V05_default_1440x900_before_f15ac59c.png",
+          "shots/before/V05_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V06",
+      "center": "应用",
+      "code": "item.procurementPendingDelivery",
+      "name": "待到货跟踪",
+      "path": "/procurement/pending-delivery",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V06_default_1440x900_before_f15ac59c.png",
+          "shots/before/V06_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V07",
+      "center": "应用",
+      "code": "item.procurementChase",
+      "name": "催货管理",
+      "path": "/procurement/chase",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V07_default_1440x900_before_f15ac59c.png",
+          "shots/before/V07_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V07_default_1280x800_before_f15ac59c.png",
+          "shots/before/V07_default_1024x768_before_f15ac59c.png",
+          "shots/before/V07_default_390x844_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（5 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V08",
+      "center": "应用",
+      "code": "item.procurementRfq",
+      "name": "询价草稿",
+      "path": "/procurement/rfq",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": true,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.procurementRfq",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V09",
+      "center": "应用",
+      "code": "item.procurementBindings",
+      "name": "采购源绑定",
+      "path": "/procurement/bindings",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": true,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.procurementBindings",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V10",
+      "center": "应用",
+      "code": "item.procurementKnowledge",
+      "name": "采购知识检索",
+      "path": "/procurement/knowledge",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "flag": null,
+        "placement": "workspace",
+        "hidden": true,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.procurementKnowledge",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V11",
+      "center": "应用",
+      "code": "item.agents",
+      "name": "Agent 注册/管理",
+      "path": "/agents",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V11_default_1440x900_before_f15ac59c.png",
+          "shots/before/V11_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V12",
+      "center": "应用",
+      "code": "item.agentRuntime",
+      "name": "Agent 运行",
+      "path": "/agents/run",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V12_default_1440x900_before_f15ac59c.png",
+          "shots/before/V12_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V13",
+      "center": "应用",
+      "code": "item.agentOrchestration",
+      "name": "Agent 编排",
+      "path": "/agent-orchestrations",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "ENABLE_AGENT_ORCHESTRATION",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "flag": "ENABLE_AGENT_ORCHESTRATION",
+        "placement": "global",
+        "hidden": false,
+        "disposition": "保持",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V13_default_1440x900_before_f15ac59c.png",
+          "shots/before/V13_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V14",
+      "center": "应用",
+      "code": "item.agentTasks",
+      "name": "Agent 任务",
+      "path": "/agent-tasks",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "ENABLE_AGENT_ORCHESTRATION",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "flag": "ENABLE_AGENT_ORCHESTRATION",
+        "placement": "global",
+        "hidden": false,
+        "disposition": "保持",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V14_default_1440x900_before_f15ac59c.png",
+          "shots/before/V14_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V15",
+      "center": "应用",
+      "code": "item.researchSession",
+      "name": "研究分析",
+      "path": "/research",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.research",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V15_default_1440x900_before_f15ac59c.png",
+          "shots/before/V15_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V16",
+      "center": "应用",
+      "code": "item.researchCompare",
+      "name": "研究对比",
+      "path": "/research/compare",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "应用入口唯一，局部导航不重复，返回保留状态",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.app",
+        "group": "group.app.research",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V16_default_1440x900_before_f15ac59c.png",
+          "shots/before/V16_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V17",
+      "center": "企业知识",
+      "code": "item.documents",
+      "name": "文档管理",
+      "path": "/documents",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.asset",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V17_default_1440x900_before_f15ac59c.png",
+          "shots/before/V17_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V17_default_1280x800_before_f15ac59c.png",
+          "shots/before/V17_default_1024x768_before_f15ac59c.png",
+          "shots/before/V17_default_390x844_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（5 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V18",
+      "center": "企业知识",
+      "code": "item.wikiPages",
+      "name": "知识条目",
+      "path": "/admin/wiki-pages",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.asset",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V18_default_1440x900_before_f15ac59c.png",
+          "shots/before/V18_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V19",
+      "center": "企业知识",
+      "code": "item.wikiChat",
+      "name": "知识问答",
+      "path": "/wiki-chat",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.qa",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V19_default_1440x900_before_f15ac59c.png",
+          "shots/before/V19_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V20",
+      "center": "企业知识",
+      "code": "item.wikiCategories",
+      "name": "知识分类管理",
+      "path": "/admin/wiki-categories",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.category",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V20_default_1440x900_before_f15ac59c.png",
+          "shots/before/V20_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V21",
+      "center": "企业知识",
+      "code": "item.wikiLinks",
+      "name": "知识链接管理",
+      "path": "/admin/wiki-links",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V21_default_1440x900_before_f15ac59c.png",
+          "shots/before/V21_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V22",
+      "center": "企业知识",
+      "code": "item.wikiGraph",
+      "name": "知识图谱",
+      "path": "/admin/wiki-graph",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V22_default_1440x900_before_f15ac59c.png",
+          "shots/before/V22_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V22_default_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V23",
+      "center": "企业知识",
+      "code": "item.documentRelationReview",
+      "name": "文档关系复核",
+      "path": "/admin/document-relations-review",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V23_default_1440x900_before_f15ac59c.png",
+          "shots/before/V23_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V24",
+      "center": "企业知识",
+      "code": "item.retrievalEval",
+      "name": "检索评估",
+      "path": "/retrieval-evals",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V24_default_1440x900_before_f15ac59c.png",
+          "shots/before/V24_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V25",
+      "center": "企业知识",
+      "code": "item.wikiConflicts",
+      "name": "冲突检测",
+      "path": "/admin/wiki-conflicts",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": true,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.wikiConflicts",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V26",
+      "center": "企业知识",
+      "code": "item.wikiSuggestions",
+      "name": "结构化建议",
+      "path": "/admin/wiki-suggestions",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": true,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.wikiSuggestions",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V27",
+      "center": "企业知识",
+      "code": "item.wikiCoverage",
+      "name": "覆盖度看板",
+      "path": "/admin/wiki-coverage",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "flag": null,
+        "placement": "global",
+        "hidden": true,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.wikiCoverage",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V28",
+      "center": "企业知识",
+      "code": "item.wikiImport",
+      "name": "知识导入",
+      "path": "/admin/wiki-import",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.import",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V28_default_1440x900_before_f15ac59c.png",
+          "shots/before/V28_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V28_default_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V29",
+      "center": "企业知识",
+      "code": "item.contractClauses",
+      "name": "合同条款复核",
+      "path": "/contract-clauses",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "分类、版本、复核状态与引用可追溯",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.knowledge",
+        "group": "group.knowledge.import",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V29_default_1440x900_before_f15ac59c.png",
+          "shots/before/V29_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V30",
+      "center": "数据",
+      "code": "item.dataDomains",
+      "name": "业务域管理",
+      "path": "/data-domains",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "business",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.business.architecture",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V30_business_1440x900_before_f15ac59c.png",
+          "shots/before/V30_business_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V31",
+      "center": "数据",
+      "code": "item.businessObjects",
+      "name": "业务对象管理",
+      "path": "/business-objects",
+      "reference": "直接对照",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "business",
+      "focus": "业务视角，帮助收起，搜索后可见轻边框卡片。追加帮助展开、列表切换、待维护及技术视角",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.business.architecture",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V31_business_1440x900_before_f15ac59c.png",
+          "shots/before/V31_business_1920x1080_before_f15ac59c.png",
+          "shots/before/V31_business_1280x800_before_f15ac59c.png",
+          "shots/before/V31_business_1024x768_before_f15ac59c.png",
+          "shots/before/V31_business_390x844_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V31_business_1440x900_before_f15ac59c_full.png",
+          "shots/before/V31_business_1280x800_before_f15ac59c_full.png",
+          "shots/before/V31_business_1024x768_before_f15ac59c_full.png",
+          "shots/before/V31_business_390x844_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（5 视口，另含长页 fullPage 4 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V32",
+      "center": "数据",
+      "code": "item.kpiCatalog",
+      "name": "指标目录",
+      "path": "/kpi-catalog",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "business",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.business.metrics",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V32_business_1440x900_before_f15ac59c.png",
+          "shots/before/V32_business_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V33",
+      "center": "数据",
+      "code": "item.kpiGovernance",
+      "name": "指标治理",
+      "path": "/kpi-governance",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "business",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.business.metrics",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V33_business_1440x900_before_f15ac59c.png",
+          "shots/before/V33_business_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V34",
+      "center": "数据",
+      "code": "item.objectWorkbench",
+      "name": "对象工作台",
+      "path": "/object-workbench",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "business",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.business.workbench",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V34_business_1440x900_before_f15ac59c.png",
+          "shots/before/V34_business_1920x1080_before_f15ac59c.png",
+          "shots/before/V34_business_1280x800_before_f15ac59c.png",
+          "shots/before/V34_business_1024x768_before_f15ac59c.png",
+          "shots/before/V34_business_390x844_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（5 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V35",
+      "center": "数据",
+      "code": "item.localImport",
+      "name": "本地数据初始化",
+      "path": "/local-import",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.ingest",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V35_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V35_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V36",
+      "center": "数据",
+      "code": "item.ontology",
+      "name": "本体类/模型管理",
+      "path": "/ontology",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.ontology",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V36_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V36_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V36_technical_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V37",
+      "center": "数据",
+      "code": "item.ontologyProperties",
+      "name": "本体属性管理",
+      "path": "/ontology-properties",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.ontology",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V37_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V37_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V38",
+      "center": "数据",
+      "code": "item.discoveryReview",
+      "name": "本体发现",
+      "path": "/discovery-review",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.ontologyGov",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V38_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V38_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V39",
+      "center": "数据",
+      "code": "item.semanticRelease",
+      "name": "语义发布",
+      "path": "/semantic-release",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.ontologyGov",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V39_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V39_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V40",
+      "center": "数据",
+      "code": "item.features",
+      "name": "Feature 目录",
+      "path": "/features",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.semantics",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V40_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V40_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V41",
+      "center": "数据",
+      "code": "item.entityMapping",
+      "name": "编码映射",
+      "path": "/entity-mapping",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.semantics",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V41_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V41_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V42",
+      "center": "数据",
+      "code": "item.adminFeatureRules",
+      "name": "Feature 规则",
+      "path": "/admin/feature-rules",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.semantics",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V42_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V42_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V43",
+      "center": "数据",
+      "code": "item.dataQuality",
+      "name": "数据质量管理",
+      "path": "/data-quality",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.quality",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V43_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V43_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V44",
+      "center": "数据",
+      "code": "item.dataQualityRuleParams",
+      "name": "规则参数",
+      "path": "/data-quality/rule-params",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.quality",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V44_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V44_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V45",
+      "center": "数据",
+      "code": "item.dataQualityGenerate",
+      "name": "质量生成",
+      "path": "/data-quality/generate",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.quality",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V45_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V45_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V46",
+      "center": "数据",
+      "code": "item.dataQualityReport",
+      "name": "质量报告",
+      "path": "/data-quality/reports",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.quality",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V46_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V46_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V47",
+      "center": "数据",
+      "code": "item.lineage",
+      "name": "数据血缘",
+      "path": "/lineage",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": "technical",
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.data",
+        "group": "group.data.tech.lineage",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V47_technical_1440x900_before_f15ac59c.png",
+          "shots/before/V47_technical_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V48",
+      "center": "配置运维",
+      "code": "item.workflowDefinitions",
+      "name": "流程定义",
+      "path": "/workflow/definitions",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.workflow",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V48_default_1440x900_before_f15ac59c.png",
+          "shots/before/V48_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V49",
+      "center": "配置运维",
+      "code": "item.workflowInstances",
+      "name": "流程实例",
+      "path": "/workflow",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.workflow",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V49_default_1440x900_before_f15ac59c.png",
+          "shots/before/V49_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V50",
+      "center": "配置运维",
+      "code": "item.workflowApprovals",
+      "name": "流程审批",
+      "path": "/workflow/approvals",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.workflow",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V50_default_1440x900_before_f15ac59c.png",
+          "shots/before/V50_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V51",
+      "center": "配置运维",
+      "code": "item.datasource",
+      "name": "数据源管理",
+      "path": "/datasource",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.config",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V51_default_1440x900_before_f15ac59c.png",
+          "shots/before/V51_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V51_default_1280x800_before_f15ac59c.png",
+          "shots/before/V51_default_1024x768_before_f15ac59c.png",
+          "shots/before/V51_default_390x844_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（5 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V52",
+      "center": "配置运维",
+      "code": "item.dictionaryConfig",
+      "name": "字典管理",
+      "path": "/dictionaries",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.config",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V52_default_1440x900_before_f15ac59c.png",
+          "shots/before/V52_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V52_default_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V53",
+      "center": "配置运维",
+      "code": "item.adminSystemConfig",
+      "name": "系统参数",
+      "path": "/admin/system-config",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.config",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V53_default_1440x900_before_f15ac59c.png",
+          "shots/before/V53_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V53_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V53_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V54",
+      "center": "配置运维",
+      "code": "item.models",
+      "name": "模型管理",
+      "path": "/models",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.aiServices",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V54_default_1440x900_before_f15ac59c.png",
+          "shots/before/V54_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V55",
+      "center": "配置运维",
+      "code": "item.embeddings",
+      "name": "Embedding 服务管理",
+      "path": "/embeddings",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.aiServices",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V55_default_1440x900_before_f15ac59c.png",
+          "shots/before/V55_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V56",
+      "center": "配置运维",
+      "code": "item.adminTools",
+      "name": "工具管理",
+      "path": "/admin/tools",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.aiServices",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V56_default_1440x900_before_f15ac59c.png",
+          "shots/before/V56_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V56_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V56_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V57",
+      "center": "配置运维",
+      "code": "item.graph",
+      "name": "Neo4j 图库",
+      "path": "/graph",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.storage",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V57_default_1440x900_before_f15ac59c.png",
+          "shots/before/V57_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V57_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V57_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V58",
+      "center": "配置运维",
+      "code": "item.vectors",
+      "name": "Milvus 向量库",
+      "path": "/vectors",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.storage",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V58_default_1440x900_before_f15ac59c.png",
+          "shots/before/V58_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V58_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V58_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V59",
+      "center": "配置运维",
+      "code": "item.status",
+      "name": "服务状态",
+      "path": "/status",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.monitor",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V59_default_1440x900_before_f15ac59c.png",
+          "shots/before/V59_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V59_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V59_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V60",
+      "center": "配置运维",
+      "code": "item.usage",
+      "name": "用量看板",
+      "path": "/usage",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.monitor",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V60_default_1440x900_before_f15ac59c.png",
+          "shots/before/V60_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V60_default_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V61",
+      "center": "配置运维",
+      "code": "item.opsDashboard",
+      "name": "运行看板",
+      "path": "/ops-dashboard",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "连接信息脱敏，长参数和图表不撑破布局",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.ops",
+        "group": "group.ops.monitor",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V61_default_1440x900_before_f15ac59c.png",
+          "shots/before/V61_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V61_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V61_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V62",
+      "center": "安全",
+      "code": "item.adminAudit",
+      "name": "审计安全",
+      "path": "/admin/audit",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "筛选与时间清楚，审计详情完整且无越权",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.security",
+        "group": "group.security.audit",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V62_default_1440x900_before_f15ac59c.png",
+          "shots/before/V62_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V62_default_1280x800_before_f15ac59c.png",
+          "shots/before/V62_default_1024x768_before_f15ac59c.png",
+          "shots/before/V62_default_390x844_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V62_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V62_default_1280x800_before_f15ac59c_full.png",
+          "shots/before/V62_default_1024x768_before_f15ac59c_full.png",
+          "shots/before/V62_default_390x844_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（5 视口，另含长页 fullPage 4 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V63",
+      "center": "系统管理",
+      "code": "item.adminOrganizations",
+      "name": "组织管理",
+      "path": "/admin/organizations",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "授权半选、禁用、保存反馈清楚，树可滚动",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.system",
+        "group": "group.system.org",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V63_default_1440x900_before_f15ac59c.png",
+          "shots/before/V63_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V64",
+      "center": "系统管理",
+      "code": "item.adminUsers",
+      "name": "用户管理",
+      "path": "/admin/users",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "授权半选、禁用、保存反馈清楚，树可滚动",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.system",
+        "group": "group.system.org",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V64_default_1440x900_before_f15ac59c.png",
+          "shots/before/V64_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V65",
+      "center": "系统管理",
+      "code": "item.adminRoles",
+      "name": "角色管理",
+      "path": "/admin/roles",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "授权半选、禁用、保存反馈清楚，树可滚动",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.system",
+        "group": "group.system.permission",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V65_default_1440x900_before_f15ac59c.png",
+          "shots/before/V65_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V66",
+      "center": "系统管理",
+      "code": "item.adminMenus",
+      "name": "菜单管理",
+      "path": "/admin/menus",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "授权半选、禁用、保存反馈清楚，树可滚动",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.system",
+        "group": "group.system.menu",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V66_default_1440x900_before_f15ac59c.png",
+          "shots/before/V66_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V66_default_1280x800_before_f15ac59c.png",
+          "shots/before/V66_default_1024x768_before_f15ac59c.png",
+          "shots/before/V66_default_390x844_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V66_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V66_default_1920x1080_before_f15ac59c_full.png",
+          "shots/before/V66_default_1280x800_before_f15ac59c_full.png",
+          "shots/before/V66_default_1024x768_before_f15ac59c_full.png",
+          "shots/before/V66_default_390x844_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（5 视口，另含长页 fullPage 5 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V67",
+      "center": "系统管理",
+      "code": "item.profile",
+      "name": "个人信息",
+      "path": "/profile",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "授权测试角色",
+      "perspective": null,
+      "focus": "授权半选、禁用、保存反馈清楚，树可滚动",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.system",
+        "group": "group.system.personal",
+        "flag": null,
+        "placement": "global",
+        "hidden": false,
+        "disposition": "迁移",
+        "canonical": true
+      },
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V67_default_1440x900_before_f15ac59c.png",
+          "shots/before/V67_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V68",
+      "center": "系统管理",
+      "code": "item.changePassword",
+      "name": "修改密码",
+      "path": "/change-password",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "隐藏，验证不可见",
+      "perspective": null,
+      "focus": "授权半选、禁用、保存反馈清楚，树可滚动",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": true,
+      "mapped": {
+        "center": "center.system",
+        "group": "group.system.personal",
+        "flag": null,
+        "placement": "utility",
+        "hidden": true,
+        "disposition": "保持",
+        "canonical": true
+      },
+      "status": "N/A",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "隐藏项：已核验授权导航响应不含该叶码（未放开权限）；不可见证据见 docs/nav/ui/run-before.json",
+      "hiddenEvidence": {
+        "leafCode": "item.changePassword",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      }
+    },
+    {
+      "id": "V69",
+      "center": "应用",
+      "code": "state.directory",
+      "name": "应用目录",
+      "path": "/applications",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "只有一个采购卡片，设计和运行权限分离",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V69_default_1440x900_before_f15ac59c.png",
+          "shots/before/V69_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V69_default_1280x800_before_f15ac59c.png",
+          "shots/before/V69_default_1024x768_before_f15ac59c.png",
+          "shots/before/V69_default_390x844_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V69_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V69_default_1920x1080_before_f15ac59c_full.png",
+          "shots/before/V69_default_1280x800_before_f15ac59c_full.png",
+          "shots/before/V69_default_1024x768_before_f15ac59c_full.png",
+          "shots/before/V69_default_390x844_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（5 视口，另含长页 fullPage 5 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V70",
+      "center": "应用",
+      "code": "state.workspace",
+      "name": "采购工作区入口",
+      "path": "/procurement",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "截实际落地子页，记录重定向；仅催货权限另截",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V70_default_1440x900_before_f15ac59c.png",
+          "shots/before/V70_default_1920x1080_before_f15ac59c.png",
+          "shots/before/V70_default_1280x800_before_f15ac59c.png",
+          "shots/before/V70_default_1024x768_before_f15ac59c.png",
+          "shots/before/V70_default_390x844_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（5 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V71",
+      "center": "智能问答",
+      "code": "state.answer",
+      "name": "答案与授权引用",
+      "path": "/chat",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080",
+        "1280x800",
+        "1024x768",
+        "390x844"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "截已返回的答案及引用区，不展示客户文本",
+      "tier": "F",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "BLOCKED",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "未提供真实模型/获准问题（NAV_UI_CHAT_PROMPT），无法截取已返回答案及引用区",
+      "runStatus": "blocked"
+    },
+    {
+      "id": "V72",
+      "center": "系统管理",
+      "code": "state.grant",
+      "name": "授权弹窗",
+      "path": "/admin/roles",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "角色授权半选，不暴露真实账号",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V72_default_1440x900_before_f15ac59c.png",
+          "shots/before/V72_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": []
+      },
+      "note": "改前实图已采（2 视口）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V73",
+      "center": "数据",
+      "code": "state.detail",
+      "name": "对象详情与列表返回",
+      "path": "/business-objects/:code",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "用真实测试对象替换参数，返回后定位原卡片",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V73_default_1440x900_before_f15ac59c.png",
+          "shots/before/V73_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V73_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V73_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V74",
+      "center": "数据",
+      "code": "state.draft",
+      "name": "草稿页签",
+      "path": "/ontology?tab=drafts",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "业务与技术字段分离，详情返回保留筛选",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V74_default_1440x900_before_f15ac59c.png",
+          "shots/before/V74_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V74_default_1440x900_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 1 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    },
+    {
+      "id": "V75",
+      "center": "企业知识",
+      "code": "state.preview",
+      "name": "已授权文档预览",
+      "path": "/preview",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "从测试文档进入并记录实际路由",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "BLOCKED",
+      "shots": {
+        "before": [],
+        "after": []
+      },
+      "note": "无已授权测试文档（NAV_UI_DOCUMENT_KEY 未提供），无法进入预览页",
+      "runStatus": "blocked"
+    },
+    {
+      "id": "V76",
+      "center": "应用",
+      "code": "state.designer",
+      "name": "设计器打开态",
+      "path": "/admin/ai-applications",
+      "reference": "风格延展",
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "condition": "核验上游权限及开关",
+      "perspective": null,
+      "focus": "设计页与运行目录分离，画布无裁切",
+      "tier": "D",
+      "routeInApp": true,
+      "inMenuMap": false,
+      "mapped": null,
+      "status": "待验",
+      "shots": {
+        "before": [
+          "shots/before/V76_default_1440x900_before_f15ac59c.png",
+          "shots/before/V76_default_1920x1080_before_f15ac59c.png"
+        ],
+        "after": [],
+        "beforeFullPage": [
+          "shots/before/V76_default_1440x900_before_f15ac59c_full.png",
+          "shots/before/V76_default_1920x1080_before_f15ac59c_full.png"
+        ]
+      },
+      "note": "改前实图已采（2 视口，另含长页 fullPage 2 张）；待整改后同路由同视口复拍并人工逐页对照",
+      "runStatus": "captured"
+    }
+  ],
+  "lastRun": {
+    "phase": "before",
+    "sha": "f15ac59c",
+    "baseUrl": "http://localhost:5180",
+    "startedAt": "2026-12-28T16:48:37.129Z",
+    "updatedAt": "2026-12-28T17:03:52.909Z",
+    "navApiStatus": 200,
+    "authorizedCenters": [
+      "center.qa",
+      "center.app",
+      "center.knowledge",
+      "center.data",
+      "center.ops",
+      "center.security",
+      "center.system"
+    ],
+    "authorizedLeafCount": 61,
+    "counts": {
+      "captured": 67,
+      "blocked": 2,
+      "failed": 0,
+      "hidden-verified": 7
+    }
+  }
+}

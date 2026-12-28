@@ -16,10 +16,11 @@ from __future__ import annotations
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models import (
+    AuditOutbox,
     Organization,
     PermissionGrant,
     Role,
@@ -933,3 +934,237 @@ class TestMenuConfigFiltering:
         r = await client.get("/api/v1/menu-config", headers=_auth_as("dave"))
         assert r.status_code == 200, r.text
         assert r.json()["sections"] == []
+
+
+# ------------------------------------------------- NAV-04: 授权树后端契约
+
+
+async def _policyVersion(dbSession: AsyncSession) -> int:
+    await dbSession.rollback()
+    value = (
+        await dbSession.execute(
+            text(
+                "SELECT version FROM permission_policy_version "
+                "WHERE scope_key = 'global'"
+            )
+        )
+    ).scalar_one_or_none()
+    return int(value or 0)
+
+
+async def _outboxRows(dbSession: AsyncSession) -> list[AuditOutbox]:
+    await dbSession.rollback()
+    return list(
+        (
+            await dbSession.execute(
+                select(AuditOutbox)
+                .where(AuditOutbox.event_type == "permission_grant_updated")
+                .order_by(AuditOutbox.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
+class TestNav04GrantTreeBackend:
+    """NAV-04：用户/角色/组织分别回读、仅叶码、隐藏项、审计与缓存版本。"""
+
+    async def test_permission_readback_user_role_org_separately(
+        self, client: AsyncClient
+    ) -> None:
+        role = (
+            await client.post(
+                "/api/v1/roles",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_analyst", "name": "分析师"},
+            )
+        ).json()
+        org = (
+            await client.post(
+                "/api/v1/organizations",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_procurement", "name": "采购部"},
+            )
+        ).json()
+        alice = await _mkUser(client, "nav04_alice")
+
+        await _grant(client, f"/api/v1/roles/{role['id']}/permissions", [MENU_A, MENU_B])
+        roleView = await client.get(
+            f"/api/v1/roles/{role['id']}/permissions", headers=AUTH_ADMIN
+        )
+        assert roleView.status_code == 200, roleView.text
+        assert roleView.json()["menuCodes"] == [MENU_A, MENU_B]
+
+        await _grant(
+            client,
+            f"/api/v1/organizations/{org['id']}/permissions",
+            [MENU_B, MENU_C, MENU_C],
+        )
+        orgView = await client.get(
+            f"/api/v1/organizations/{org['id']}/permissions", headers=AUTH_ADMIN
+        )
+        assert orgView.status_code == 200, orgView.text
+        assert orgView.json()["menuCodes"] == [MENU_B, MENU_C]
+
+        await _grant(
+            client, f"/api/v1/users/{alice['id']}/permissions", [MENU_D, MENU_A, MENU_D]
+        )
+        userView = await client.get(
+            f"/api/v1/users/{alice['id']}/permissions", headers=AUTH_ADMIN
+        )
+        assert userView.status_code == 200, userView.text
+        eff = userView.json()
+        assert eff["directGrants"] == [MENU_A, MENU_D]
+        assert eff["roleGrants"] == []
+        assert eff["organizationGrants"] == []
+        assert eff["menuCodes"] == [MENU_A, MENU_D]
+
+        await _setUserRoles(client, alice["id"], [role["id"]])
+        await _setUserOrgs(client, alice["id"], [org["id"]])
+        eff2 = (
+            await client.get(
+                f"/api/v1/users/{alice['id']}/permissions", headers=AUTH_ADMIN
+            )
+        ).json()
+        assert eff2["directGrants"] == [MENU_A, MENU_D]
+        assert eff2["roleGrants"][0]["menuCodes"] == [MENU_A, MENU_B]
+        assert eff2["organizationGrants"][0]["menuCodes"] == [MENU_B, MENU_C]
+        assert eff2["menuCodes"] == sorted(LEAF_MENUS)
+
+    async def test_permission_only_accepts_leaf_codes_and_dedupes(
+        self, client: AsyncClient
+    ) -> None:
+        role = (
+            await client.post(
+                "/api/v1/roles",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_leaf_only", "name": "只认叶码"},
+            )
+        ).json()
+        # 目录/一级类不是可授权叶码 → 422，且不产生部分写入。
+        bad = await client.put(
+            f"/api/v1/roles/{role['id']}/permissions",
+            headers=AUTH_ADMIN,
+            json={"menu_codes": ["adminsys", MENU_A]},
+        )
+        assert bad.status_code == 422, bad.text
+        view = await client.get(
+            f"/api/v1/roles/{role['id']}/permissions", headers=AUTH_ADMIN
+        )
+        assert view.json()["menuCodes"] == []
+
+        ok = await client.put(
+            f"/api/v1/roles/{role['id']}/permissions",
+            headers=AUTH_ADMIN,
+            json={"menu_codes": [MENU_A, MENU_A, MENU_B, MENU_B]},
+        )
+        assert ok.status_code == 204, ok.text
+        view2 = await client.get(
+            f"/api/v1/roles/{role['id']}/permissions", headers=AUTH_ADMIN
+        )
+        assert view2.json()["menuCodes"] == [MENU_A, MENU_B]
+
+    async def test_hidden_leaf_grant_accepted_and_not_silently_dropped(
+        self, client: AsyncClient
+    ) -> None:
+        hide = await client.put(
+            "/api/v1/menu-config/menu_b",
+            headers=AUTH_ADMIN,
+            json={"visible": False},
+        )
+        assert hide.status_code == 200, hide.text
+        role = (
+            await client.post(
+                "/api/v1/roles",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_hidden", "name": "隐藏项"},
+            )
+        ).json()
+        await _grant(
+            client,
+            f"/api/v1/roles/{role['id']}/permissions",
+            [MENU_A, MENU_B, MENU_B],
+        )
+        view = await client.get(
+            f"/api/v1/roles/{role['id']}/permissions", headers=AUTH_ADMIN
+        )
+        assert view.status_code == 200, view.text
+        assert view.json()["menuCodes"] == [MENU_A, MENU_B]
+
+    async def test_permission_write_bumps_policy_version_and_audits(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        role = (
+            await client.post(
+                "/api/v1/roles",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_audit_role", "name": "审计角色"},
+            )
+        ).json()
+        org = (
+            await client.post(
+                "/api/v1/organizations",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_audit_org", "name": "审计组织"},
+            )
+        ).json()
+        alice = await _mkUser(client, "nav04_audit_alice")
+
+        before = await _policyVersion(dbSession)
+        await _grant(client, f"/api/v1/roles/{role['id']}/permissions", [MENU_A])
+        afterRole = await _policyVersion(dbSession)
+        assert afterRole > before
+
+        await _grant(
+            client, f"/api/v1/organizations/{org['id']}/permissions", [MENU_B]
+        )
+        afterOrg = await _policyVersion(dbSession)
+        assert afterOrg > afterRole
+
+        await _grant(client, f"/api/v1/users/{alice['id']}/permissions", [MENU_C])
+        afterUser = await _policyVersion(dbSession)
+        assert afterUser > afterOrg
+
+        rows = await _outboxRows(dbSession)
+        subjects = {(r.payload["after"]["subject_type"], r.payload["after"]["subject_id"]) for r in rows}
+        assert ("ROLE", role["id"]) in subjects
+        assert ("ORGANIZATION", org["id"]) in subjects
+        assert ("USER", alice["id"]) in subjects
+        latest = rows[-1]
+        assert latest.actor == "admin"
+        assert latest.payload["after"]["menu_codes"] == [MENU_C]
+        assert latest.payload["before"]["menu_codes"] == [DEFAULT_NEW_USER_MENU_CODE]
+
+    async def test_permission_writes_403_for_non_admin(
+        self, client: AsyncClient, dbSession: AsyncSession
+    ) -> None:
+        alice = await _mkUser(client, "nav04_non_admin")
+        role = (
+            await client.post(
+                "/api/v1/roles",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_non_admin_role", "name": "普通角色"},
+            )
+        ).json()
+        org = (
+            await client.post(
+                "/api/v1/organizations",
+                headers=AUTH_ADMIN,
+                json={"code": "nav04_non_admin_org", "name": "普通组织"},
+            )
+        ).json()
+        before = await _policyVersion(dbSession)
+        paths = [
+            f"/api/v1/users/{alice['id']}/permissions",
+            f"/api/v1/roles/{role['id']}/permissions",
+            f"/api/v1/organizations/{org['id']}/permissions",
+        ]
+        for path in paths:
+            resp = await client.put(
+                path, headers=_auth_as("nav04_non_admin"), json={"menu_codes": [MENU_A]}
+            )
+            assert resp.status_code == 403, f"{path}: {resp.status_code} {resp.text}"
+        assert await _policyVersion(dbSession) == before
+        rows = await _outboxRows(dbSession)
+        assert rows == []

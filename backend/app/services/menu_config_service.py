@@ -5,15 +5,18 @@ list_sections() 单查询 + 内存分组构造嵌套结构；MenuAdminService �
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import UTC, datetime
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationError
+from app.domain.models import PermissionGrant
 from app.domain.role_codes import parse_role_codes
+from app.models.home_favorite import UserMenuFavorite
 from app.models.menu_config import MenuConfig
 from app.schemas.menu_config import (
     MenuConfigCreate,
@@ -24,8 +27,17 @@ from app.schemas.menu_config import (
     MenuRowRead,
     MenuSectionRead,
 )
+from app.services.menu_admin_validation import (
+    formatMenuIssues,
+    isLegacyRootRow,
+    menuNodeKind,
+    validateMenuTree,
+)
 from app.services.menu_structure import MenuRowData, analyzeMenuStructure
 from app.services.outbox_service import OutboxService
+
+#: 菜单管理写事务的 PG advisory lock 键（固定 int64，跨进程串行化）。
+_MENU_ADMIN_LOCK_KEY = 20260404
 
 
 class MenuConfigError(RuntimeError):
@@ -107,7 +119,10 @@ class MenuConfigService:
         return MenuConfigRead(version=version, sections=sections)
 
     async def list_admin_rows(self) -> list[MenuRowRead]:
-        """管理页全量扁平列表（含不可见项），供菜单管理 / 授权勾选树使用。"""
+        """管理页全量扁平列表（含不可见项），供菜单管理 / 授权勾选树使用。
+
+        NAV-04 增补：kind / legacy_root / has_grants / favorite_count。
+        """
         rows = (
             await self._session.execute(
                 select(MenuConfig).order_by(MenuConfig.sort_order, MenuConfig.id)
@@ -119,6 +134,26 @@ class MenuConfigService:
             code_by_id[row.id] = row.code
             if row.parent_id is not None:
                 child_counts[row.parent_id] = child_counts.get(row.parent_id, 0) + 1
+        grant_counts = {
+            code: int(count)
+            for code, count in (
+                await self._session.execute(
+                    select(PermissionGrant.menu_code, func.count()).group_by(
+                        PermissionGrant.menu_code
+                    )
+                )
+            ).all()
+        }
+        favorite_counts = {
+            code: int(count)
+            for code, count in (
+                await self._session.execute(
+                    select(UserMenuFavorite.menu_code, func.count()).group_by(
+                        UserMenuFavorite.menu_code
+                    )
+                )
+            ).all()
+        }
         return [
             MenuRowRead(
                 id=row.id,
@@ -132,6 +167,10 @@ class MenuConfigService:
                 permission_code=row.permission_code,
                 visible=row.visible,
                 has_children=child_counts.get(row.id, 0) > 0,
+                kind=menuNodeKind(row.path, row.parent_id),
+                legacy_root=isLegacyRootRow(row.path, row.parent_id, row.code),
+                has_grants=grant_counts.get(row.code, 0) > 0,
+                favorite_count=favorite_counts.get(row.code, 0),
             )
             for row in rows
         ]
@@ -209,6 +248,8 @@ class MenuConfigService:
                 permission_code=r.permission_code,
                 visible=r.visible,
                 parent_code=None,  # 第二趟 fill
+                kind=menuNodeKind(r.path, r.parent_id),
+                legacy_root=isLegacyRootRow(r.path, r.parent_id, r.code),
                 children=[],
             )
         roots: list[MenuConfigTreeNode] = []
@@ -251,85 +292,96 @@ def _row_payload(row: MenuConfig) -> dict:
 
 
 class MenuAdminService:
-    """菜单管理 CRUD（动态增删改菜单，admin only）。code 创建后不可变（权限授予以 code 为键）。"""
+    """菜单管理 CRUD（动态增删改菜单，admin only）。code 创建后不可变（权限授予以 code 为键）。
+
+    NAV-04：create / update / delete 统一在**提交后的完整节点状态**上校验
+    （``menu_admin_validation.validateMenuTree``）；移动前用
+    ``SELECT ... FOR UPDATE`` 锁住全部菜单行，保证并发移动在同一事务内重读重验，
+    失败不产生部分写入；删除守卫拒绝含子项 / 被授权 / 被收藏引用的节点。
+    """
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._outbox = OutboxService()
 
-    async def _get_by_code(self, code: str) -> MenuConfig:
-        row = (
-            await self._session.execute(
-                select(MenuConfig).where(MenuConfig.code == code)
-            )
-        ).scalar_one_or_none()
-        if row is None:
-            raise NotFoundError(f"菜单不存在: {code}")
-        return row
+    async def _lockAllRows(self) -> list[MenuConfig]:
+        """串行化菜单写事务并读取全量菜单行（事务内重读后统一校验）。
 
-    async def _resolve_parent(self, parent_code: str | None) -> int | None:
-        if parent_code is None:
-            return None
-        parent = await self._get_by_code(parent_code)
-        if parent.path is not None:
-            raise ValidationError(f"父级必须是 section（一级类）：{parent_code!r}")
-        return parent.id
-
-    async def _would_create_menu_cycle(
-        self, code: str, new_parent_code: str | None
-    ) -> bool:
-        """若 new_parent_code 是 code 的后代（含自身），把 code.parent 改成它会成环。
-
-        仅在 new_parent_code 非 None 时调用；new_parent_code 解析后必须是
-        section（_resolve_parent 校验）。section→section 的移动当前被
-        MenuAdminService.update 的「section 不能挂 parent」规则拒绝，所以
-        实际上该检查只在叶子项移动时触发，section 移动走不到这里。
-
-        SQL 递归 CTE：从 new_parent_id 向上追溯到根，看是否能遇到 code.id。
-        O(深度) 一步查询，n≤几百行足够快。
+        1) 事务级 advisory lock：把 create/update/delete 全部串行化。仅靠
+           ``SELECT ... FOR UPDATE`` 在 READ COMMITTED 下会被「新插入行」
+           绕过（写事务 A 插入新中心并提交后，排队中的 B 仍看不到该行 ⇒
+           第七/第八中心并发双写）。advisory lock 在独立语句中先取得，
+           随后的 SELECT 才取快照 ⇒ 看得到前一个事务提交的增/删。
+        2) 行锁：与其它按行加锁的路径互斥，保证读到的行状态不被并发修改。
         """
-        if new_parent_code is None:
-            return False
-        new_parent = await self._get_by_code(new_parent_code)
-        if new_parent.path is not None:
-            # 双层防御：_resolve_parent 已校验，再查一遍保护直接调用者
-            raise ValidationError(f"父级必须是 section（一级类）：{new_parent_code!r}")
-        if new_parent.code == code:
-            return True
-        target = await self._get_by_code(code)
-        cte = text(
-            """
-            WITH RECURSIVE ancestors AS (
-                SELECT id, parent_id
-                FROM menu_config
-                WHERE id = :new_parent_id
-                UNION ALL
-                SELECT m.id, m.parent_id
-                FROM menu_config m
-                JOIN ancestors a ON m.id = a.parent_id
-            )
-            SELECT EXISTS (
-                SELECT 1 FROM ancestors WHERE id = :code_id
-            )
-            """
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(:key)"),
+            {"key": _MENU_ADMIN_LOCK_KEY},
         )
         result = await self._session.execute(
-            cte, {"code_id": target.id, "new_parent_id": new_parent.id}
+            select(MenuConfig).order_by(MenuConfig.id).with_for_update()
         )
-        return bool(result.scalar_one())
+        return list(result.scalars().all())
+
+    @staticmethod
+    def _fromOrm(row: MenuConfig) -> MenuRowData:
+        return MenuRowData(
+            id=row.id,
+            code=row.code,
+            parent_id=row.parent_id,
+            label_key=row.label_key,
+            icon_code=row.icon_code,
+            sort_order=row.sort_order,
+            path=row.path,
+            permission_code=row.permission_code,
+            roles=row.roles,
+            visible=row.visible,
+        )
+
+    @staticmethod
+    def _resolveParentRow(
+        byCode: dict[str, MenuConfig], parentCode: str | None
+    ) -> MenuConfig | None:
+        if parentCode is None:
+            return None
+        parent = byCode.get(parentCode)
+        if parent is None:
+            raise NotFoundError(f"菜单不存在: {parentCode}")
+        return parent
+
+    @staticmethod
+    def _assertValid(rows: list[MenuRowData]) -> None:
+        issues = validateMenuTree(rows)
+        if issues:
+            raise ValidationError(formatMenuIssues(issues))
 
     async def create(self, dto: MenuConfigCreate, actor: CurrentUser) -> MenuConfig:
-        """新增菜单节点。path 为空 → section；否则为叶子项。"""
-        is_section = not dto.path
-        if is_section and dto.parent_code is not None:
-            raise ValidationError("section 不能挂 parent（仅一层分组）")
-        if dto.parent_code is None and not is_section:
-            raise ValidationError("叶子项必须指定 parent_code")
-        parent_id = await self._resolve_parent(dto.parent_code)
+        """新增菜单节点。path 为空 → 目录（中心/分组）；否则为页面。"""
+        rows = await self._lockAllRows()
+        byCode = {row.code: row for row in rows}
+        if dto.code in byCode:
+            raise ConflictError(f"菜单 code 已存在: {dto.code}")
+        parent = self._resolveParentRow(byCode, dto.parent_code)
+        if parent is not None and parent.path is not None:
+            raise ValidationError(f"父级必须是目录节点（中心/分组）：{dto.parent_code!r}")
+        newId = max((row.id for row in rows), default=0) + 1
+        candidate = MenuRowData(
+            id=newId,
+            code=dto.code,
+            parent_id=parent.id if parent is not None else None,
+            label_key=dto.label_key,
+            icon_code=dto.icon_code,
+            sort_order=dto.sort_order,
+            path=dto.path,
+            permission_code=dto.permission_code,
+            roles=None,
+            visible=dto.visible,
+        )
+        self._assertValid([*(self._fromOrm(row) for row in rows), candidate])
 
         row = MenuConfig(
             code=dto.code,
-            parent_id=parent_id,
+            parent_id=parent.id if parent is not None else None,
             label_key=dto.label_key,
             icon_code=dto.icon_code,
             sort_order=dto.sort_order,
@@ -343,7 +395,7 @@ class MenuAdminService:
         except IntegrityError as e:
             await self._session.rollback()
             if "menu_config" in str(e.orig) and "unique" in str(e.orig).lower():
-                raise ConflictError(f"菜单 code 已存在: {dto.code}")
+                raise ConflictError(f"菜单 code 已存在: {dto.code}") from e
             raise
         await self._outbox.enqueue(
             self._session,
@@ -355,35 +407,86 @@ class MenuAdminService:
         )
         return row
 
-    async def update(self, code: str, dto: MenuConfigUpdate, actor: CurrentUser) -> MenuConfig:
-        """更新菜单节点；可迁移父级 / 改 visible / 调整字段。"""
-        row = await self._get_by_code(code)
+    def _resolveUpdateTarget(
+        self,
+        row: MenuConfig,
+        dto: MenuConfigUpdate,
+        provided: set[str],
+        byCode: dict[str, MenuConfig],
+    ) -> tuple[int | None, str | None]:
+        """计算提交后的 parent_id / path，并拦截非法改 path 与旧根移动。"""
+        newPath = row.path
+        if "path" in provided:
+            newPath = dto.path
+            if row.path is None and newPath is not None:
+                raise ValidationError("目录节点不能改成页面（path 不可由空改为非空）")
+            if row.path is not None and newPath is None:
+                raise ValidationError("页面不能清空 path（会变成目录）")
+        newParentId = row.parent_id
+        if "parent_code" in provided:
+            if dto.parent_code == row.code:
+                raise ValidationError("parent 不能是自己")
+            if (
+                isLegacyRootRow(row.path, row.parent_id, row.code)
+                and dto.parent_code is not None
+            ):
+                raise ValidationError(f"旧根（迁移存档）不能移动为子节点: {row.code}")
+            parent = self._resolveParentRow(byCode, dto.parent_code)
+            if parent is not None and parent.path is not None:
+                raise ValidationError(
+                    f"父级必须是目录节点（中心/分组）：{dto.parent_code!r}"
+                )
+            newParentId = parent.id if parent is not None else None
+        return newParentId, newPath
+
+    def _collectUpdateChanges(
+        self,
+        dto: MenuConfigUpdate,
+        provided: set[str],
+        newParentId: int | None,
+        newPath: str | None,
+    ) -> dict[str, object]:
+        changes: dict[str, object] = {
+            "parent_id": newParentId,
+            "path": newPath,
+        }
+        if "label_key" in provided and dto.label_key is not None:
+            changes["label_key"] = dto.label_key
+        if "icon_code" in provided:
+            changes["icon_code"] = dto.icon_code
+        if "sort_order" in provided and dto.sort_order is not None:
+            changes["sort_order"] = dto.sort_order
+        if "permission_code" in provided:
+            changes["permission_code"] = dto.permission_code
+        if "visible" in provided and dto.visible is not None:
+            changes["visible"] = dto.visible
+        return changes
+
+    async def update(
+        self, code: str, dto: MenuConfigUpdate, actor: CurrentUser
+    ) -> MenuConfig:
+        """编辑菜单节点；补丁语义 + 提交后完整状态统一校验。"""
+        rows = await self._lockAllRows()
+        byCode = {row.code: row for row in rows}
+        row = byCode.get(code)
+        if row is None:
+            raise NotFoundError(f"菜单不存在: {code}")
         before = _row_payload(row)
         provided = dto.model_fields_set
-        if "parent_code" in provided:
-            if row.path is None and dto.parent_code is not None:
-                raise ValidationError("section 不能移动到其它 section 下")
-            if row.path is not None and dto.parent_code is None:
-                raise ValidationError("叶子项必须挂在 section 下，不能置顶")
-            new_parent = await self._resolve_parent(dto.parent_code)
-            if new_parent == row.id:
-                raise ValidationError("parent 不能是自己")
-            if await self._would_create_menu_cycle(code, dto.parent_code):
-                raise ValidationError("不能将节点移动到自身下级（会导致循环引用）")
-            row.parent_id = new_parent
-        if "label_key" in provided and dto.label_key is not None:
-            row.label_key = dto.label_key
-        if "icon_code" in provided:
-            row.icon_code = dto.icon_code
-        if "sort_order" in provided and dto.sort_order is not None:
-            row.sort_order = dto.sort_order
-        if "path" in provided:
-            row.path = dto.path
-        if "permission_code" in provided:
-            row.permission_code = dto.permission_code
-        if "visible" in provided and dto.visible is not None:
-            row.visible = dto.visible
-        row.updated_time = datetime.now(timezone.utc)
+        if "code" in provided and dto.code is not None and dto.code != code:
+            raise ValidationError("菜单 code 创建后不可变")
+
+        newParentId, newPath = self._resolveUpdateTarget(row, dto, provided, byCode)
+        changes = self._collectUpdateChanges(dto, provided, newParentId, newPath)
+        candidate = [
+            replace(self._fromOrm(r), **changes) if r.id == row.id else self._fromOrm(r)
+            for r in rows
+        ]
+        self._assertValid(candidate)
+
+        for field, value in changes.items():
+            setattr(row, field, value)
+        row.updated_time = datetime.now(UTC)
         await self._session.flush()
         await self._outbox.enqueue(
             self._session,
@@ -395,17 +498,46 @@ class MenuAdminService:
         )
         return row
 
-    async def delete(self, code: str, actor: CurrentUser) -> None:
-        """删除菜单节点。section 含子项 → 409（需先删子项）。
-        叶子项删除时 FK 级联清掉 permission_grant。"""
-        row = await self._get_by_code(code)
-        has_children = (
-            await self._session.execute(
-                select(MenuConfig.id).where(MenuConfig.parent_id == row.id).limit(1)
-            )
-        ).scalars().first()
-        if has_children is not None:
+    async def _assertDeletable(
+        self, code: str, row: MenuConfig, rows: list[MenuConfig]
+    ) -> None:
+        hasChildren = any(r.parent_id == row.id for r in rows)
+        if hasChildren:
             raise ConflictError(f"菜单含子项，请先删除子项: {code}")
+        grantCount = int(
+            (
+                await self._session.execute(
+                    select(func.count())
+                    .select_from(PermissionGrant)
+                    .where(PermissionGrant.menu_code == code)
+                )
+            ).scalar_one()
+        )
+        if grantCount:
+            raise ConflictError(
+                f"菜单仍被授权引用（{grantCount} 条授权），请先撤销授权后再删除: {code}"
+            )
+        favoriteCount = int(
+            (
+                await self._session.execute(
+                    select(func.count())
+                    .select_from(UserMenuFavorite)
+                    .where(UserMenuFavorite.menu_code == code)
+                )
+            ).scalar_one()
+        )
+        if favoriteCount:
+            raise ConflictError(
+                f"菜单仍被收藏引用（{favoriteCount} 条收藏），请先清理收藏后再删除: {code}"
+            )
+
+    async def delete(self, code: str, actor: CurrentUser) -> None:
+        """删除菜单节点。含子项 / 被授权 / 被收藏引用 → 409（防 FK 级联误删）。"""
+        rows = await self._lockAllRows()
+        row = next((r for r in rows if r.code == code), None)
+        if row is None:
+            raise NotFoundError(f"菜单不存在: {code}")
+        await self._assertDeletable(code, row, rows)
         before = _row_payload(row)
         await self._session.delete(row)
         await self._session.flush()

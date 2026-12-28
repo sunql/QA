@@ -7409,4 +7409,55 @@ export const enUS = {
       selectionSummary: "Selected {count} item(s) (parents fully selected {full} · half selected {half})",
     },
   },
+
+  // --- UI-05 ---
+  ui05: {
+    filter: {
+      keyword: "Keyword",
+      type: "Type",
+      status: "Status",
+      reset: "Reset",
+      more: "More filters",
+      moreCount: "More filters ({count})",
+      clearFilters: "Clear filters",
+      allTypes: "All types",
+      allStatuses: "All statuses",
+      active: "Enabled",
+      inactive: "Disabled",
+      roleType: "Role type",
+    },
+    state: {
+      loadFailed: "Failed to load",
+      forbidden: "No permission to view",
+      noMatch: "No matching results",
+      noData: "No data",
+      retry: "Retry",
+      clearFilters: "Clear filters",
+    },
+    datasource: {
+      searchPlaceholder: "Search name / host / database / username",
+      closeUnsavedTitle: "Discard unsaved changes?",
+      closeUnsavedContent: "This form has unsaved changes that will be lost if you close it.",
+      closeUnsavedOk: "Discard changes",
+      closeUnsavedCancel: "Keep editing",
+    },
+    audit: {
+      exportFailed: "Export failed, please try again later",
+    },
+    roles: {
+      searchPlaceholder: "Search role code / name / description",
+      typeBuiltin: "Built-in",
+      typeCustom: "Custom",
+      closeUnsavedTitle: "Discard unsaved changes?",
+      closeUnsavedContent: "This role form has unsaved changes that will be lost if you close it.",
+      closeUnsavedOk: "Discard changes",
+      closeUnsavedCancel: "Keep editing",
+    },
+    grant: {
+      dirtyTitle: "Discard unsaved grant changes?",
+      dirtyContent: "Grant selections have not been saved; closing will discard these changes.",
+      dirtyOk: "Discard changes",
+      dirtyCancel: "Keep editing",
+    },
+  },
 } as const;

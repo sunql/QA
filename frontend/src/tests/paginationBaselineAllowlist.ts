@@ -41,11 +41,9 @@
 export const PAGINATION_BASELINE_ALLOWLIST: Readonly<Record<string, number>> = {
   // ── admin 批量表（行数可控，改动风险低）→ 优先迁移 ─────────────────
   "pages/AdminOrganizationsPage.tsx": 1, // admin 组织列表：client 分页，pageSize 20
-  "pages/AdminRolesPage.tsx": 1, // admin 角色列表：client 分页，pageSize 20
   "pages/AdminToolsPage.tsx": 1, // admin 工具列表：client 分页，pageSize 20
   "pages/AdminUsersPage.tsx": 1, // admin 用户列表：client 分页，pageSize 20
   "pages/AgentRegistryPage.tsx": 1, // Agent 注册表：client 分页，pageSize 20
-  "pages/DatasourcePage.tsx": 1, // 数据源列表：client 分页，pageSize 10
   "pages/EmbeddingProvidersPage.tsx": 1, // 嵌入供应商列表：client 分页，pageSize 10
   "pages/ModelConfigPage.tsx": 1, // 模型配置列表：client 分页，pageSize 10
 

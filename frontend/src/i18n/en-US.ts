@@ -7418,5 +7418,9 @@ export const enUS = {
       title: "{page} · Help",
       triggerLabel: "{page} help",
     },
+    notices: {
+      qualityScope:
+        "Writes the quality ledger only, never business data; non-admin users can only view and maintain issues within their own scope.",
+    },
   },
 } as const;

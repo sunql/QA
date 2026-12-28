@@ -38,6 +38,7 @@ import {
   Tabs,
   Tag,
   Tooltip,
+  Typography,
 } from "antd";
 import { ReloadOutlined, ScanOutlined } from "@ant-design/icons";
 import GovernanceQualityIssueDetail from "./GovernanceQualityIssueDetail";
@@ -49,6 +50,7 @@ import {
 import type { EChartsOption } from "echarts";
 import EChart from "../../components/EChart";
 import { useTranslation } from "../../i18n";
+import HelpDrawer from "../../components/common/HelpDrawer";
 import { useAuthStore } from "../../stores/authStore";
 import { useTablePagination } from "../../utils/useTablePagination";
 import { statusOf } from "../../api/document";
@@ -502,8 +504,7 @@ export default function GovernanceQualityPanel() {
           type="info"
           showIcon
           data-testid="govq-page-intro"
-          message={t("governanceQuality.pageIntro.title")}
-          description={t("governanceQuality.pageIntro.body")}
+          message={t("ui02.notices.qualityScope")}
         />
         <Row gutter={[16, 16]} align="middle">
           <Col flex="auto">
@@ -516,6 +517,23 @@ export default function GovernanceQualityPanel() {
           </Col>
           <Col>
             <Space>
+              <HelpDrawer
+                title={t("ui02.help.title", { page: t("pages.dataQuality") })}
+                triggerAriaLabel={t("ui02.help.triggerLabel", {
+                  page: t("pages.dataQuality"),
+                })}
+                triggerTestId="ui02-quality-help-trigger"
+                drawerTestId="ui02-quality-help-content"
+              >
+                <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                  <Typography.Text strong>
+                    {t("governanceQuality.pageIntro.title")}
+                  </Typography.Text>
+                  <Typography.Text>
+                    {t("governanceQuality.pageIntro.body")}
+                  </Typography.Text>
+                </Space>
+              </HelpDrawer>
               <Button
                 icon={<ReloadOutlined />}
                 onClick={() => void load()}

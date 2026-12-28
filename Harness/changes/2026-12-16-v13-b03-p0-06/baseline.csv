@@ -1,5 +1,5 @@
 kind,job,shard,node,depends_on,timeout_min,baseline_status,notes
-job,Frontend / typecheck + coverage,-,,"node22,npm",20,static,期望作业（本轮未拉远程三轮 CI ⇒ B03.04 待跑）
+job,Frontend / typecheck + coverage,-,,"node22,npm",40,static,期望作业（本轮未拉远程三轮 CI ⇒ B03.04 待跑）
 job,Backend / unit shard 0,0,,"postgres,neo4j",90,static,期望作业（本轮未拉远程三轮 CI ⇒ B03.04 待跑）
 job,Backend / unit shard 1,1,,"postgres,neo4j",90,static,期望作业（本轮未拉远程三轮 CI ⇒ B03.04 待跑）
 job,Backend / unit shard 2,2,,"postgres,neo4j",90,static,期望作业（本轮未拉远程三轮 CI ⇒ B03.04 待跑）

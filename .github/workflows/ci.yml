@@ -21,7 +21,13 @@ jobs:
   frontend:
     name: Frontend / typecheck + coverage
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # ⚠️ 上限已从 20 提到 40 分钟（2026-12-28，NAV 整改）：
+    # 前端全量套件（385 文件 / 4021 用例）在 CI 4 vCPU runner 上约 16 分钟；
+    # 并发/负载波动时常到 19–20 分钟 ⇒ 原 20 分钟上限下多次被记 cancelled 或
+    # 超时失败（#348 20m08s / #353 20m02s / #354 19m55s 失败）⇒ 与后端
+    # 40→90 的先例一致，把上限提到 40 留出 ~2 倍余量。
+    # 不降任何覆盖率/测试门禁；只是给 job 留足运行时间。
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend

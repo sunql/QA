@@ -18,6 +18,7 @@ import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 import { useTranslation } from "../../i18n";
 import { normalizeNavigation } from "../../navigation/centerNavigationAdapter";
 import type { NavigationOutletContext } from "../../navigation/navigationContext";
+import { DataPerspectiveProvider } from "../../pages/data-perspective/DataPerspectiveContext";
 import { useAuthStore } from "../../stores/authStore";
 import { useHomeFavoritesStore } from "../../stores/homeFavoritesStore";
 import { useLayoutStore } from "../../stores/layoutStore";
@@ -93,11 +94,34 @@ export default function AppLayout(): JSX.Element {
     void handleToggleFavorite(code);
   };
 
+  // NAV-09：视角单一真值（URL ?perspective=）由 Provider 提供给页面/局部组件；
+  // centers 模式传真实导航（NAV-05 视角推导），legacy 模式传 null（不伪造）。
+  const perspectiveNavigation = shell.mode === "centers" ? navigation : null;
+
   if (showCenters) {
     return (
-      <CentersShell
-        navigation={navigation}
-        loading={shell.loading || shell.mode === "loading"}
+      <DataPerspectiveProvider navigation={perspectiveNavigation}>
+        <CentersShell
+          navigation={navigation}
+          loading={shell.loading || shell.mode === "loading"}
+          error={shell.error}
+          onRetry={shell.reload}
+          favoriteCodes={favoriteCodes}
+          onToggleFavorite={onToggleFavorite}
+          layout={layout}
+          sidebarMode={sidebarMode}
+          setSidebarMode={setSidebarMode}
+          outletContext={outletContext}
+        />
+      </DataPerspectiveProvider>
+    );
+  }
+
+  return (
+    <DataPerspectiveProvider navigation={perspectiveNavigation}>
+      <LegacyShell
+        sections={shell.legacySections}
+        loading={shell.loading}
         error={shell.error}
         onRetry={shell.reload}
         favoriteCodes={favoriteCodes}
@@ -107,21 +131,6 @@ export default function AppLayout(): JSX.Element {
         setSidebarMode={setSidebarMode}
         outletContext={outletContext}
       />
-    );
-  }
-
-  return (
-    <LegacyShell
-      sections={shell.legacySections}
-      loading={shell.loading}
-      error={shell.error}
-      onRetry={shell.reload}
-      favoriteCodes={favoriteCodes}
-      onToggleFavorite={onToggleFavorite}
-      layout={layout}
-      sidebarMode={sidebarMode}
-      setSidebarMode={setSidebarMode}
-      outletContext={outletContext}
-    />
+    </DataPerspectiveProvider>
   );
 }

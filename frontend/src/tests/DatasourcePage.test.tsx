@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { ConfigProvider, message } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import DatasourcePage from "../pages/DatasourcePage";
+import { hasUnsavedChanges, resetUnsavedChangesGuard } from "../navigation/unsavedChangesGuard";
 import type { DataSource } from "../types/datasource";
 
 // vi.mock 工厂会被提升到顶部，用 vi.hoisted 保证 mockDataSource 先初始化
@@ -36,6 +37,7 @@ const api = vi.hoisted(() => ({
   introspectDatasource: vi.fn(),
   startIntrospectJob: vi.fn(),
   getIntrospectJob: vi.fn(),
+  getDatasourceLayers: vi.fn(),
 }));
 
 vi.mock("../api/datasource", () => api);
@@ -62,6 +64,7 @@ function renderPage() {
 describe("DatasourcePage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetUnsavedChangesGuard();
     api.listDataSources.mockResolvedValue([mockDataSource]);
     rolesApi.listRoles.mockResolvedValue([]);
     api.startIntrospectJob.mockReset();
@@ -371,8 +374,9 @@ describe("DatasourcePage", () => {
 
     await user.click(screen.getByText("新增数据源"));
     // 类型下拉（Modal 内）
-    await user.click(screen.getByRole("combobox", { name: /类型/ }));
-    await user.click(screen.getByText("Oracle", { selector: ".ant-select-item-option-content" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox", { name: /类型/ }));
+    await user.click(await screen.findByText("Oracle", { selector: ".ant-select-item-option-content" }));
 
     // 端口字段自动填 1521（InputNumber 通过 aria-label 或 spinbutton 定位）
     await waitFor(() => {
@@ -480,6 +484,159 @@ describe("DatasourcePage", () => {
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("网络异常"));
     });
     errorSpy.mockRestore();
+  });
+
+  function makeSource(id: number, overrides: Partial<DataSource> = {}): DataSource {
+    return {
+      ...mockDataSource,
+      id,
+      name: `src-${id}`,
+      host: `host-${id}.example.com`,
+      databaseName: `db${id}`,
+      username: `user${id}`,
+      isDefault: false,
+      ...overrides,
+    };
+  }
+
+  // ---- UI-05：检索 / 筛选 / 分页模板 / 状态态 / 未保存 / scroll.x ----
+
+  it("UI-05：按关键词搜索 name/host/databaseName/username 并区分无匹配态", async () => {
+    const user = userEvent.setup();
+    const rows = [
+      makeSource(1, { name: "Alpha-PG", host: "pg.internal" }),
+      makeSource(2, { name: "Beta-Oracle", host: "oracle.internal" }),
+      makeSource(3, { name: "Gamma-MySQL", databaseName: "wms_orders", username: "wms_ro" }),
+    ];
+    api.listDataSources.mockResolvedValue(rows);
+    renderPage();
+    await waitFor(() => expect(screen.getByText("Alpha-PG")).toBeInTheDocument());
+
+    const search = screen.getByPlaceholderText("搜索名称 / 主机 / 库名 / 用户名");
+    await user.type(search, "wms_ro");
+    await waitFor(() => expect(screen.getByText("Gamma-MySQL")).toBeInTheDocument());
+    expect(screen.queryByText("Alpha-PG")).not.toBeInTheDocument();
+    expect(screen.queryByText("Beta-Oracle")).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "no-such-thing");
+    await waitFor(() => expect(screen.getByText("无匹配结果")).toBeInTheDocument());
+    const clearBtn = screen.getByRole("button", { name: "清除筛选" });
+    await user.click(clearBtn);
+    await waitFor(() => expect(screen.getByText("Alpha-PG")).toBeInTheDocument());
+  });
+
+  it("UI-05：接入 useTablePagination（总量口径 + 翻页），筛选变更回第 1 页", async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => makeSource(i + 1));
+    api.listDataSources.mockResolvedValue(rows);
+    const user = userEvent.setup();
+    const { container } = renderPage();
+    await waitFor(() => expect(screen.getByText("src-1")).toBeInTheDocument());
+
+    // 模板默认 pageSize=20（不再是硬编码 10）
+    expect(screen.getByText("共 25 条")).toBeInTheDocument();
+    expect(screen.getAllByText(/^src-\d+$/)).toHaveLength(20);
+    expect(container.querySelector(".ant-pagination-options")).toBeTruthy();
+    expect(container.querySelector(".ant-pagination-options-quick-jumper")).toBeTruthy();
+
+    // 翻到第 2 页
+    const page2 = container.querySelector('li[title="2"]');
+    expect(page2).toBeTruthy();
+    fireEvent.click(page2 as Element);
+    await waitFor(() => expect(screen.getByText("src-25")).toBeInTheDocument());
+    expect(container.querySelector('li[title="2"]')).toHaveClass("ant-pagination-item-active");
+
+    // 输入关键词后必须回到第 1 页
+    await user.type(screen.getByPlaceholderText("搜索名称 / 主机 / 库名 / 用户名"), "src-1");
+    await waitFor(() => expect(container.querySelector('li[title="1"]')).toHaveClass("ant-pagination-item-active"));
+    expect(screen.getAllByText(/^src-\d+$/).length).toBeLessThanOrEqual(20);
+  });
+
+  it("UI-05：类型/状态筛选靠左且重置按钮无筛选时禁用，重置后回到第 1 页", async () => {
+    const rows = [
+      makeSource(1, { type: "oracle", isActive: true }),
+      makeSource(2, { type: "postgresql", isActive: false }),
+    ];
+    api.listDataSources.mockResolvedValue(rows);
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("src-1")).toBeInTheDocument());
+
+    const resetBtn = screen.getByRole("button", { name: /重\s?置/ });
+    expect(resetBtn).toBeDisabled();
+
+    const typeSelect = screen.getByTestId("datasource-type-filter");
+    fireEvent.mouseDown(typeSelect.querySelector(".ant-select-selector") as Element);
+    fireEvent.click(await screen.findByText("Oracle", { selector: ".ant-select-item-option-content" }));
+    await waitFor(() => expect(screen.queryByText("src-2")).not.toBeInTheDocument());
+    expect(screen.getByText("src-1")).toBeInTheDocument();
+    expect(resetBtn).toBeEnabled();
+
+    const statusSelect = screen.getByTestId("datasource-status-filter");
+    fireEvent.mouseDown(statusSelect.querySelector(".ant-select-selector") as Element);
+    fireEvent.click(await screen.findByText("启用", { selector: ".ant-select-item-option-content" }));
+    await waitFor(() => expect(screen.getByText("src-1")).toBeInTheDocument());
+
+    await user.click(resetBtn);
+    await waitFor(() => expect(screen.getByText("src-2")).toBeInTheDocument());
+    expect(resetBtn).toBeDisabled();
+  });
+
+  it("UI-05：列表加载失败显示内联错误与重试按钮，重试成功后恢复列表", async () => {
+    api.listDataSources
+      .mockRejectedValueOnce(new Error("服务不可用"))
+      .mockResolvedValue([mockDataSource]);
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("加载失败")).toBeInTheDocument();
+    expect(screen.queryByText("ZJTH-Oracle")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /重\s?试/ }));
+
+    await waitFor(() => expect(screen.getByText("ZJTH-Oracle")).toBeInTheDocument());
+    expect(api.listDataSources).toHaveBeenCalledTimes(2);
+  });
+
+  it("UI-05：编辑表单 dirty 时关闭需确认并接入 useUnsavedChangesGuard", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("ZJTH-Oracle")).toBeInTheDocument());
+
+    await user.click(screen.getByText("新增数据源"));
+    await user.type(screen.getByPlaceholderText("如 ZJTH-Oracle / RuoYi-MySQL"), "Dirty-Name");
+    expect(hasUnsavedChanges()).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: /取\s?消/ }));
+    const confirmTitle = () =>
+      screen.queryByText("放弃未保存的修改？", { selector: ".ant-modal-confirm-title" });
+    expect(await screen.findByText("放弃未保存的修改？", { selector: ".ant-modal-confirm-title" })).toBeInTheDocument();
+    expect(hasUnsavedChanges()).toBe(true);
+
+    // 继续编辑：弹窗保留，未保存状态仍在
+    await user.click(screen.getByRole("button", { name: "继续编辑" }));
+    await waitFor(() => {
+      const el = confirmTitle();
+      if (el) expect(el).not.toBeVisible();
+    });
+    expect(screen.getByDisplayValue("Dirty-Name")).toBeInTheDocument();
+    expect(hasUnsavedChanges()).toBe(true);
+
+    // 再次关闭并放弃
+    await user.click(screen.getByRole("button", { name: /取\s?消/ }));
+    await user.click(await screen.findByRole("button", { name: "放弃修改" }));
+    await waitFor(() => expect(screen.queryByDisplayValue("Dirty-Name")).not.toBeInTheDocument());
+    expect(hasUnsavedChanges()).toBe(false);
+  });
+
+  it("UI-05：保留表宽局部滚动 scroll.x=1360 与行操作（缓存/导入/更多）", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByText("ZJTH-Oracle")).toBeInTheDocument());
+    const table = document.querySelector(".ant-table-content table");
+    expect(table).toBeTruthy();
+    expect((table as HTMLElement).getAttribute("style") ?? "").toContain("1360");
+    expect(screen.getByRole("button", { name: /缓存 Schema/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /智能导入到本体/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /更\s?多/ })).toBeInTheDocument();
   });
 
   it("刷新按钮重新调用 listDataSources", async () => {

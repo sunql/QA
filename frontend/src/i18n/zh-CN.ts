@@ -7368,6 +7368,64 @@ export const zhCN = {
       selectionSummary: "已选 {count} 项（父级全选 {full} · 半选 {half}）",
     },
   },
+  // --- UI-04 ---
+  ui04: {
+    language: "语言",
+    theme: "主题",
+    themeDark: "深色模式",
+    accountMenu: "个人菜单",
+  },
+
+  // --- UI-05 ---
+  ui05: {
+    filter: {
+      keyword: "关键词",
+      type: "类型",
+      status: "状态",
+      reset: "重置",
+      more: "更多筛选",
+      moreCount: "更多筛选 ({count})",
+      clearFilters: "清除筛选",
+      allTypes: "全部类型",
+      allStatuses: "全部状态",
+      active: "启用",
+      inactive: "停用",
+      roleType: "角色类型",
+    },
+    state: {
+      loadFailed: "加载失败",
+      forbidden: "无权限查看",
+      noMatch: "无匹配结果",
+      noData: "暂无数据",
+      retry: "重试",
+      clearFilters: "清除筛选",
+    },
+    datasource: {
+      searchPlaceholder: "搜索名称 / 主机 / 库名 / 用户名",
+      closeUnsavedTitle: "放弃未保存的修改？",
+      closeUnsavedContent: "当前表单有未保存的修改，关闭后将丢失。",
+      closeUnsavedOk: "放弃修改",
+      closeUnsavedCancel: "继续编辑",
+    },
+    audit: {
+      exportFailed: "导出失败，请稍后重试",
+    },
+    roles: {
+      searchPlaceholder: "搜索角色代码 / 名称 / 描述",
+      typeBuiltin: "内置",
+      typeCustom: "自定义",
+      closeUnsavedTitle: "放弃未保存的修改？",
+      closeUnsavedContent: "当前角色表单有未保存的修改，关闭后将丢失。",
+      closeUnsavedOk: "放弃修改",
+      closeUnsavedCancel: "继续编辑",
+    },
+    grant: {
+      dirtyTitle: "放弃未保存的授权变更？",
+      dirtyContent: "授权勾选尚未保存，关闭后将丢失本次修改。",
+      dirtyOk: "放弃变更",
+      dirtyCancel: "继续编辑",
+    },
+  },
 
   // --- UI-02 ---
   ui02: {
@@ -7407,6 +7465,27 @@ export const zhCN = {
       helpTitle: "菜单授权使用帮助",
       helpIntro: "勾选分组=全选其下页面；仅保存页面级授权码。",
       keepNotice: "隐藏项不会被静默授权或撤权。",
+    },
+  },
+
+  // --- UI-03 ---
+  ui03: {
+    objectStatus: {
+      PUBLISHED: "已发布",
+      DRAFT: "草稿",
+      PENDING: "待维护",
+      ARCHIVED: "已归档",
+      DEPRECATED: "已废弃",
+    },
+    documentStatus: {
+      ACTIVE: "有效",
+      EXPIRED: "已失效",
+      unknown: "状态未知",
+    },
+    knowledge: {
+      versionLabel: "版本",
+      versionUnknown: "版本未知",
+      statusLabel: "状态",
     },
   },
 } as const;

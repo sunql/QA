@@ -7409,6 +7409,64 @@ export const enUS = {
       selectionSummary: "Selected {count} item(s) (parents fully selected {full} · half selected {half})",
     },
   },
+  // --- UI-04 ---
+  ui04: {
+    language: "Language",
+    theme: "Theme",
+    themeDark: "Dark mode",
+    accountMenu: "Account menu",
+  },
+
+  // --- UI-05 ---
+  ui05: {
+    filter: {
+      keyword: "Keyword",
+      type: "Type",
+      status: "Status",
+      reset: "Reset",
+      more: "More filters",
+      moreCount: "More filters ({count})",
+      clearFilters: "Clear filters",
+      allTypes: "All types",
+      allStatuses: "All statuses",
+      active: "Enabled",
+      inactive: "Disabled",
+      roleType: "Role type",
+    },
+    state: {
+      loadFailed: "Failed to load",
+      forbidden: "No permission to view",
+      noMatch: "No matching results",
+      noData: "No data",
+      retry: "Retry",
+      clearFilters: "Clear filters",
+    },
+    datasource: {
+      searchPlaceholder: "Search name / host / database / username",
+      closeUnsavedTitle: "Discard unsaved changes?",
+      closeUnsavedContent: "This form has unsaved changes that will be lost if you close it.",
+      closeUnsavedOk: "Discard changes",
+      closeUnsavedCancel: "Keep editing",
+    },
+    audit: {
+      exportFailed: "Export failed, please try again later",
+    },
+    roles: {
+      searchPlaceholder: "Search role code / name / description",
+      typeBuiltin: "Built-in",
+      typeCustom: "Custom",
+      closeUnsavedTitle: "Discard unsaved changes?",
+      closeUnsavedContent: "This role form has unsaved changes that will be lost if you close it.",
+      closeUnsavedOk: "Discard changes",
+      closeUnsavedCancel: "Keep editing",
+    },
+    grant: {
+      dirtyTitle: "Discard unsaved grant changes?",
+      dirtyContent: "Grant selections have not been saved; closing will discard these changes.",
+      dirtyOk: "Discard changes",
+      dirtyCancel: "Keep editing",
+    },
+  },
 
   // --- UI-02 ---
   ui02: {
@@ -7448,6 +7506,27 @@ export const enUS = {
       helpTitle: "Menu grant help",
       helpIntro: "Checking a group selects all pages beneath it; only page-level grant codes are saved.",
       keepNotice: "Hidden items are never silently granted or revoked.",
+    },
+  },
+
+  // --- UI-03 ---
+  ui03: {
+    objectStatus: {
+      PUBLISHED: "Published",
+      DRAFT: "Draft",
+      PENDING: "Pending maintenance",
+      ARCHIVED: "Archived",
+      DEPRECATED: "Deprecated",
+    },
+    documentStatus: {
+      ACTIVE: "Active",
+      EXPIRED: "Expired",
+      unknown: "Status unknown",
+    },
+    knowledge: {
+      versionLabel: "Version",
+      versionUnknown: "Version unknown",
+      statusLabel: "Status",
     },
   },
 } as const;

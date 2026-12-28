@@ -219,6 +219,21 @@ export function mergeGrantCodes(
     return normalizeGrantCodes([...checkedVisible, ...hiddenPreserved]);
 }
 
+/** UI-05：判定授权勾选相对初始可见授权是否已变更（按归一集合比较）。 */
+export function isGrantSelectionDirty(
+    initialVisible: readonly string[],
+    userChecked: readonly string[] | null,
+): boolean {
+    if (userChecked === null) return false;
+    const initial = new Set(normalizeGrantCodes(initialVisible));
+    const next = new Set(normalizeGrantCodes(userChecked));
+    if (initial.size !== next.size) return true;
+    for (const code of initial) {
+        if (!next.has(code)) return true;
+    }
+    return false;
+}
+
 export interface ParentCheckState {
     code: string;
     state: "checked" | "indeterminate" | "unchecked";
@@ -321,12 +336,14 @@ export function MenuGrantModal({
     const [loadError, setLoadError] = useState<string | null>(null);
     const [userChecked, setUserChecked] = useState<string[] | null>(null);
     const [expandedKeys, setExpandedKeys] = useState<Key[]>([]);
+    const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
 
     useEffect(() => {
         if (!open) {
             return;
         }
         setUserChecked(null);
+        setConfirmCloseOpen(false);
         setLoadError(null);
         let alive = true;
         setLoading(true);
@@ -385,6 +402,18 @@ export function MenuGrantModal({
         setUserChecked(pickLeafCodes(raw, leafSet));
     };
 
+    const isDirty =
+        !readOnly &&
+        isGrantSelectionDirty(selection.checkedVisible, userChecked);
+
+    const handleCancel = () => {
+        if (isDirty) {
+            setConfirmCloseOpen(true);
+            return;
+        }
+        onCancel();
+    };
+
     const ok = async () => {
         if (!onSave) {
             return;
@@ -398,13 +427,13 @@ export function MenuGrantModal({
         <Modal
             open={open}
             title={title}
-            onCancel={onCancel}
+            onCancel={handleCancel}
             onOk={() => void ok()}
             okText={t("rbac.common.save")}
             cancelText={t("rbac.common.cancel")}
             okButtonProps={{ hidden: readOnly || !onSave }}
             confirmLoading={saving}
-            width={560}
+            width="min(560px, calc(100vw - 32px))"
         >
             <Spin spinning={loading}>
                 {loadError ? (
@@ -413,7 +442,12 @@ export function MenuGrantModal({
                     <Empty description={t("rbac.menu.noMenus")} />
                 ) : (
                     <>
-                        <div style={{ marginBottom: 8, color: "#666" }}>
+                        <div
+                            style={{
+                                marginBottom: 8,
+                                color: "var(--color-text-secondary, #666)",
+                            }}
+                        >
                             {t("nav04.grant.treeHint")}
                         </div>
                         {selection.hiddenLeafSet.size > 0 && (
@@ -436,19 +470,35 @@ export function MenuGrantModal({
                                 half: halfCount,
                             })}
                         </div>
-                        <Tree
-                            checkable
-                            disabled={readOnly}
-                            expandedKeys={expandedKeys}
-                            onExpand={(keys) => setExpandedKeys(keys)}
-                            selectable={false}
-                            checkedKeys={checkedVisible}
-                            onCheck={onCheck}
-                            treeData={treeData}
-                        />
+                        <div style={{ maxHeight: "50vh", overflow: "auto" }}>
+                            <Tree
+                                checkable
+                                disabled={readOnly}
+                                expandedKeys={expandedKeys}
+                                onExpand={(keys) => setExpandedKeys(keys)}
+                                selectable={false}
+                                checkedKeys={checkedVisible}
+                                onCheck={onCheck}
+                                treeData={treeData}
+                            />
+                        </div>
                     </>
                 )}
             </Spin>
+            <Modal
+                open={confirmCloseOpen}
+                destroyOnHidden
+                title={t("ui05.grant.dirtyTitle")}
+                okText={t("ui05.grant.dirtyOk")}
+                cancelText={t("ui05.grant.dirtyCancel")}
+                onOk={() => {
+                    setConfirmCloseOpen(false);
+                    onCancel();
+                }}
+                onCancel={() => setConfirmCloseOpen(false)}
+            >
+                {t("ui05.grant.dirtyContent")}
+            </Modal>
         </Modal>
     );
 }

@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, it, expect, beforeEach } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import UserMenu from "../components/common/UserMenu";
+import { i18n } from "../i18n";
 import { useAuthStore } from "../stores/authStore";
+import { useThemeStore } from "../stores/themeStore";
 import type { NavPage } from "../types/menuConfig";
 
 function LocationProbe(): JSX.Element {
@@ -37,7 +39,16 @@ function utilityPage(
 
 describe("UserMenu", () => {
   beforeEach(() => {
+    localStorage.clear();
+    useThemeStore.setState({ isDark: false });
     useAuthStore.setState({ token: "t", user: { username: "alice", displayName: "Alice" } as any, mustChangePassword: false });
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage("zh-CN");
+    });
+    useThemeStore.setState({ isDark: false });
   });
 
   it("mustChangePassword=true 时改密项有红点", async () => {
@@ -79,6 +90,33 @@ describe("UserMenu", () => {
     expect(screen.getByTestId("user-menu-location").textContent).toBe(
       "/export-center",
     );
+  });
+
+  it("个人菜单提供主题与语言入口（UI-04）：切换生效且保留既有菜单项", async () => {
+    render(
+      <MemoryRouter>
+        <UserMenu />
+      </MemoryRouter>,
+    );
+    const trigger = screen.getByTestId("user-menu-trigger");
+    expect(trigger.tagName).toBe("BUTTON");
+    expect(trigger).toHaveAttribute("aria-haspopup");
+    await userEvent.click(trigger);
+
+    expect(await screen.findByTestId("user-menu-theme-toggle")).toBeTruthy();
+    expect(screen.getByText("中文")).toBeTruthy();
+    expect(screen.getByText("EN")).toBeTruthy();
+    expect(screen.getByText("修改密码")).toBeTruthy();
+    expect(screen.getByText("个人信息")).toBeTruthy();
+    expect(screen.getByText("登出")).toBeTruthy();
+
+    await userEvent.click(screen.getByTestId("user-menu-theme-toggle"));
+    expect(useThemeStore.getState().isDark).toBe(true);
+
+    await userEvent.click(trigger);
+    await waitFor(() => expect(screen.getByText("EN")).toBeTruthy());
+    await userEvent.click(screen.getByText("EN"));
+    await waitFor(() => expect(i18n.language).toBe("en-US"));
   });
 
   it("无 utilities 时保持现有默认项与路径", async () => {

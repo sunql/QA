@@ -304,7 +304,7 @@ export default function TableAclPanel(props: TableAclPanelProps) {
       open={open}
       footer={null}
       onCancel={onClose}
-      width={760}
+      width="min(760px, calc(100vw - 32px))"
     >
       <Space direction="vertical" style={{ width: "100%" }} size={12}>
         <Alert

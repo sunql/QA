@@ -107,6 +107,38 @@ async function expectThemeSwitchTargetSize(page: Page): Promise<void> {
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 }
 
+/** 读取 zustand 持久化的暗色主题状态。 */
+async function readStoredDarkTheme(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem("qa-system-theme");
+    if (!raw) return false;
+    try {
+      return Boolean(
+        (JSON.parse(raw) as { state?: { isDark?: boolean } }).state?.isDark,
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** 宽屏（UI-04 精简后）经个人菜单切换主题并复位。 */
+async function toggleThemeViaUserMenu(page: Page): Promise<void> {
+  const before = await readStoredDarkTheme(page);
+  const trigger = page.getByTestId("user-menu-trigger");
+  const themeItem = page.getByTestId("user-menu-theme-toggle");
+
+  await trigger.click();
+  await expect(themeItem).toBeVisible();
+  await themeItem.click();
+  await expect.poll(() => readStoredDarkTheme(page)).toBe(!before);
+
+  await trigger.click();
+  await expect(themeItem).toBeVisible();
+  await themeItem.click();
+  await expect.poll(() => readStoredDarkTheme(page)).toBe(before);
+}
+
 /** 断言顶栏左右两组控件零重叠（NAV-R04 根因判据）。 */
 async function expectTopbarGroupsDoNotOverlap(page: Page): Promise<void> {
   const geometry = await page.evaluate(() => {
@@ -262,10 +294,11 @@ test("390×844：Esc 关闭抽屉并把焦点还给菜单按钮", async ({ page 
   await stubBusinessApis(page);
 
   await page.goto("/business-objects");
-  // 指针打开（与移动端真实手势一致）。注：antd `rc-dialog` 在「键盘打开 + Esc
-  // 关闭」组合下有竞态（打开瞬间抽屉已接管焦点时不再回焦），属既有缺陷，
-  // 与 NAV-R04 无关，详见 docs/nav/evidence/NAV-R04.md §6。
-  await menuButton(page).click();
+  // 键盘打开（Enter）+ Esc 关闭：UI-04 在 CentersShell Drawer
+  // afterOpenChange 显式回焦菜单按钮，修复 rc-dialog 既有回焦竞态
+  // （原 #353 记录见 docs/nav/evidence/NAV-R04.md §2.5-3）。
+  await menuButton(page).focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("center-mobile-nav")).toBeVisible();
 
   await page.keyboard.press("Escape");
@@ -364,7 +397,8 @@ for (const viewport of REGRESSION_VIEWPORTS) {
     await stubBusinessApis(page);
 
     await page.goto("/business-objects");
-    await expect(page.getByTestId("center-topbar")).toBeVisible();
+    const topbar = page.getByTestId("center-topbar");
+    await expect(topbar).toBeVisible();
     await assertNoHorizontalOverflow(page);
     await expectTopbarGroupsDoNotOverlap(page);
 
@@ -376,13 +410,22 @@ for (const viewport of REGRESSION_VIEWPORTS) {
       await expectThemeSwitchTargetSize(page);
     }
 
-    // 右侧主题开关仍可见且可操作（aria-checked 翻转）
-    const themeSwitch = page.getByRole("switch", { name: "切换暗色模式" });
-    await expect(themeSwitch).toBeVisible();
-    const before = await themeSwitch.getAttribute("aria-checked");
-    await themeSwitch.click();
-    await expect(themeSwitch).not.toHaveAttribute("aria-checked", before ?? "");
-    await themeSwitch.click();
-    await expect(themeSwitch).toHaveAttribute("aria-checked", before ?? "");
+    const compact = await topbar.getAttribute("data-compact");
+    if (compact === "true") {
+      // 窄屏保留 #353 的右侧主题开关（命中区 44×44，aria-checked 可翻转）
+      const themeSwitch = page.getByRole("switch", { name: "切换暗色模式" });
+      await expect(themeSwitch).toBeVisible();
+      const before = await themeSwitch.getAttribute("aria-checked");
+      await themeSwitch.click();
+      await expect(themeSwitch).not.toHaveAttribute("aria-checked", before ?? "");
+      await themeSwitch.click();
+      await expect(themeSwitch).toHaveAttribute("aria-checked", before ?? "");
+    } else {
+      // 宽屏（UI-04 精简）：顶栏不再放主题/语言/首页快捷，主题经个人菜单可操作
+      await expect(topbar.locator('[role="switch"]')).toHaveCount(0);
+      await expect(topbar.locator(".ant-select")).toHaveCount(0);
+      await expect(page.getByTestId("topbar-home-shortcut")).toHaveCount(0);
+      await toggleThemeViaUserMenu(page);
+    }
   });
 }

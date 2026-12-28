@@ -1,11 +1,12 @@
-/** 角色管理页（feat-rbac-identity Phase E）。
+/** 角色管理页（feat-rbac-identity Phase E；UI-05 样板）。
  *
  * 能力（需求 #2/#3/#4）：
  *  - 角色 CRUD（code 创建后不可变；code=admin 为内置超管角色，服务端限制删除）
  *  - 角色菜单授权（MenuGrantModal set-replace）
  *  - 查看任意角色当前权限（readOnly，需求 #4）
+ *  - 关键词/类型客户端筛选 + 通用分页模板（useTablePagination）
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Table,
     Button,
@@ -16,7 +17,10 @@ import {
     message,
     Popconfirm,
     Space,
+    Select,
+    Tooltip,
 } from "antd";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import {
@@ -28,6 +32,10 @@ import {
     getRolePermissions,
 } from "../api/roles";
 import { MenuGrantModal } from "../components/rbac/MenuGrantModal";
+import PageHeader from "../components/layout/PageHeader";
+import { useTablePagination } from "../utils/useTablePagination";
+import { useUnsavedChangesGuard } from "../navigation/unsavedChangesGuard";
+import { ListEmptyState, ListErrorAlert } from "../components/common/ListState";
 import type {
     RoleRow,
     RoleCreatePayload,
@@ -37,6 +45,21 @@ import type {
 const { TextArea } = Input;
 // 同步后端 app/schemas/rbac.py::_CODE_PATTERN（命名空间风格）
 const CODE_RE = /^[a-z][a-zA-Z0-9_]*(?:\.[a-z][a-zA-Z0-9_]*)*$/;
+
+const ROLE_COLUMN_WIDTHS = {
+    code: 180,
+    name: 180,
+    description: 320,
+    builtin: 110,
+    actions: 300,
+} as const;
+
+const ROLES_SCROLL_X =
+    ROLE_COLUMN_WIDTHS.code +
+    ROLE_COLUMN_WIDTHS.name +
+    ROLE_COLUMN_WIDTHS.description +
+    ROLE_COLUMN_WIDTHS.builtin +
+    ROLE_COLUMN_WIDTHS.actions;
 
 interface PermSelection {
     role: RoleRow;
@@ -48,22 +71,38 @@ export default function AdminRolesPage(): JSX.Element {
     const { t } = useTranslation();
     const [roles, setRoles] = useState<RoleRow[]>([]);
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
+    const [formDirty, setFormDirty] = useState(false);
     const [editing, setEditing] = useState<RoleRow | null>(null);
     const [perm, setPerm] = useState<PermSelection | null>(null);
     const [permSaving, setPermSaving] = useState(false);
+    const [keyword, setKeyword] = useState("");
+    const [typeFilter, setTypeFilter] = useState<"" | "builtin" | "custom">("");
+    const fetchSeq = useRef(0);
     const [form] = Form.useForm();
+    const { pagination, setPage } = useTablePagination();
 
     const fetchRoles = useCallback(async () => {
+        const seq = ++fetchSeq.current;
         setLoading(true);
+        setLoadError(null);
         try {
-            setRoles(await listRoles());
+            const data = await listRoles();
+            if (seq !== fetchSeq.current) return;
+            setRoles(data);
         } catch (e) {
-            const err = e as Error & { message?: string };
-            message.error(`${t("rbac.errors.loadFailed")}: ${err.message ?? String(e)}`);
+            if (seq !== fetchSeq.current) return;
+            const err = e as Error & { message?: string; status?: number };
+            const msg =
+                err.status === 403
+                    ? t("ui05.state.forbidden")
+                    : err.message ?? String(e);
+            setLoadError(msg);
+            message.error(`${t("rbac.errors.loadFailed")}: ${msg}`);
         } finally {
-            setLoading(false);
+            if (seq === fetchSeq.current) setLoading(false);
         }
     }, [t]);
 
@@ -71,9 +110,50 @@ export default function AdminRolesPage(): JSX.Element {
         void fetchRoles();
     }, [fetchRoles]);
 
+    const filteredRoles = useMemo(() => {
+        const kw = keyword.trim().toLowerCase();
+        return roles.filter((role) => {
+            if (typeFilter === "builtin" && !role.isBuiltin) return false;
+            if (typeFilter === "custom" && role.isBuiltin) return false;
+            if (!kw) return true;
+            return [role.code, role.name, role.description ?? ""].some((field) =>
+                field.toLowerCase().includes(kw),
+            );
+        });
+    }, [roles, keyword, typeFilter]);
+
+    const hasFilters = keyword.trim() !== "" || typeFilter !== "";
+    const resetFilters = useCallback(() => {
+        setKeyword("");
+        setTypeFilter("");
+        setPage(1);
+    }, [setPage]);
+
+    useUnsavedChangesGuard(modalOpen && formDirty);
+
+    const closeModal = useCallback(() => {
+        setModalOpen(false);
+        setFormDirty(false);
+    }, []);
+
+    const requestCloseModal = useCallback(() => {
+        if (!formDirty) {
+            closeModal();
+            return;
+        }
+        Modal.confirm({
+            title: t("ui05.roles.closeUnsavedTitle"),
+            content: t("ui05.roles.closeUnsavedContent"),
+            okText: t("ui05.roles.closeUnsavedOk"),
+            cancelText: t("ui05.roles.closeUnsavedCancel"),
+            onOk: closeModal,
+        });
+    }, [closeModal, formDirty, t]);
+
     const onCreate = () => {
         setEditing(null);
         form.resetFields();
+        setFormDirty(false);
         setModalOpen(true);
     };
 
@@ -84,6 +164,7 @@ export default function AdminRolesPage(): JSX.Element {
             name: rec.name,
             description: rec.description ?? undefined,
         });
+        setFormDirty(false);
         setModalOpen(true);
     };
 
@@ -106,7 +187,7 @@ export default function AdminRolesPage(): JSX.Element {
                 await createRole(payload);
                 message.success(t("rbac.messages.created"));
             }
-            setModalOpen(false);
+            closeModal();
             void fetchRoles();
         } catch (e) {
             const err = e as Error & { message?: string };
@@ -155,17 +236,36 @@ export default function AdminRolesPage(): JSX.Element {
     };
 
     const columns: ColumnsType<RoleRow> = [
-        { title: t("rbac.role.code"), dataIndex: "code" },
-        { title: t("rbac.role.name"), dataIndex: "name" },
+        {
+            title: t("rbac.role.code"),
+            dataIndex: "code",
+            width: ROLE_COLUMN_WIDTHS.code,
+            ellipsis: true,
+        },
+        {
+            title: t("rbac.role.name"),
+            dataIndex: "name",
+            width: ROLE_COLUMN_WIDTHS.name,
+            ellipsis: true,
+        },
         {
             title: t("rbac.role.description"),
             dataIndex: "description",
-            ellipsis: true,
-            render: (v: string | null) => v || "—",
+            width: ROLE_COLUMN_WIDTHS.description,
+            ellipsis: { showTitle: false },
+            render: (v: string | null) =>
+                v ? (
+                    <Tooltip placement="topLeft" title={v}>
+                        {v}
+                    </Tooltip>
+                ) : (
+                    "—"
+                ),
         },
         {
             title: t("rbac.role.builtin"),
             dataIndex: "isBuiltin",
+            width: ROLE_COLUMN_WIDTHS.builtin,
             render: (v: boolean) =>
                 v ? (
                     <Tag color="gold">{t("rbac.role.isBuiltin")}</Tag>
@@ -176,8 +276,9 @@ export default function AdminRolesPage(): JSX.Element {
         {
             title: t("rbac.common.actions"),
             key: "actions",
+            width: ROLE_COLUMN_WIDTHS.actions,
             render: (_, rec) => (
-                <Space>
+                <Space size={4} wrap>
                     <Button size="small" onClick={() => onEdit(rec)}>
                         {t("rbac.common.edit")}
                     </Button>
@@ -200,22 +301,87 @@ export default function AdminRolesPage(): JSX.Element {
         },
     ];
 
+    const emptyText = (
+        <ListEmptyState
+            hasFilters={hasFilters}
+            noMatchText={t("ui05.state.noMatch")}
+            noDataText={t("ui05.state.noData")}
+            clearText={t("ui05.state.clearFilters")}
+            onClear={resetFilters}
+            testIdPrefix="roles"
+        />
+    );
+
     return (
-        <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" onClick={onCreate}>
-                    {t("rbac.role.create")}
-                </Button>
-                <Button onClick={() => void fetchRoles()}>
-                    {t("rbac.common.refresh")}
-                </Button>
-            </Space>
+        <div>
+            <PageHeader
+                title={t("menu.item.adminRoles")}
+                actions={
+                    <Space wrap>
+                        <Button
+                            icon={<ReloadOutlined />}
+                            onClick={() => void fetchRoles()}
+                        >
+                            {t("rbac.common.refresh")}
+                        </Button>
+                        <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
+                            {t("rbac.role.create")}
+                        </Button>
+                    </Space>
+                }
+                toolbar={
+                    <Space wrap>
+                        <Input
+                            allowClear
+                            aria-label={t("ui05.filter.keyword")}
+                            placeholder={t("ui05.roles.searchPlaceholder")}
+                            style={{ width: 260, maxWidth: "100%" }}
+                            value={keyword}
+                            onChange={(e) => {
+                                setKeyword(e.target.value);
+                                setPage(1);
+                            }}
+                        />
+                        <Select
+                            allowClear
+                            data-testid="roles-type-filter"
+                            aria-label={t("ui05.filter.roleType")}
+                            placeholder={t("ui05.filter.roleType")}
+                            style={{ width: 160, maxWidth: "100%" }}
+                            options={[
+                                { value: "builtin", label: t("ui05.roles.typeBuiltin") },
+                                { value: "custom", label: t("ui05.roles.typeCustom") },
+                            ]}
+                            value={typeFilter || undefined}
+                            onChange={(v) => {
+                                setTypeFilter((v ?? "") as "" | "builtin" | "custom");
+                                setPage(1);
+                            }}
+                        />
+                        <Button disabled={!hasFilters} onClick={resetFilters}>
+                            {t("ui05.filter.reset")}
+                        </Button>
+                    </Space>
+                }
+            />
+
+            {loadError && (
+                <ListErrorAlert
+                    message={t("ui05.state.loadFailed")}
+                    detail={loadError}
+                    retryText={t("ui05.state.retry")}
+                    onRetry={() => void fetchRoles()}
+                />
+            )}
+
             <Table
                 rowKey="id"
                 loading={loading}
-                dataSource={roles}
+                dataSource={filteredRoles}
                 columns={columns}
-                pagination={{ pageSize: 20 }}
+                pagination={pagination}
+                scroll={{ x: ROLES_SCROLL_X }}
+                locale={{ emptyText }}
             />
 
             <Modal
@@ -223,15 +389,17 @@ export default function AdminRolesPage(): JSX.Element {
                 title={
                     editing ? t("rbac.role.edit") : t("rbac.role.create")
                 }
-                onCancel={() => setModalOpen(false)}
+                onCancel={requestCloseModal}
                 onOk={() => form.submit()}
                 confirmLoading={saving}
+                width="min(520px, calc(100vw - 32px))"
                 destroyOnHidden
             >
                 <Form
                     form={form}
                     layout="vertical"
                     onFinish={(v) => void onSubmit(v)}
+                    onValuesChange={() => setFormDirty(true)}
                 >
                     <Form.Item
                         name="code"

@@ -60,7 +60,9 @@ export default function NavItem({
             {renderIcon(item.iconCode)}
           </span>
         )}
-        <span className={styles.navItemLabel}>{itemLabel}</span>
+        <span className={styles.navItemLabel} title={itemLabel}>
+          {itemLabel}
+        </span>
       </button>
       {onToggleFavorite ? (
         <button

@@ -241,6 +241,7 @@
 }
 
 .navChevron {
+  flex-shrink: 0;
   font-size: 12px;
   transition: transform var(--motion-fast) var(--motion-easing);
 }

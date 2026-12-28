@@ -13,10 +13,17 @@ import userEvent from "@testing-library/user-event";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
-import { i18n } from "../i18n";
+import { enUS, i18n, zhCN } from "../i18n";
 import HelpDrawer from "../components/common/HelpDrawer";
 
 /** 抽屉关闭后内容仍挂载（保留状态、不重复请求），因此以 antd 的 open 类判断开合。 */
+function leafKeys(value: unknown, prefix = ""): string[] {
+  if (typeof value !== "object" || value === null) return [prefix];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+    leafKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
 function isDrawerOpen(): boolean {
   return document.querySelector(".ant-drawer.ant-drawer-open") !== null;
 }
@@ -106,5 +113,11 @@ describe("UI-02 · HelpDrawer（公共帮助抽屉）", () => {
     const reopened = await screen.findByLabelText("备注");
     expect(reopened).toHaveValue("保留我");
     expect(onMount).toHaveBeenCalledTimes(1);
+  });
+
+  it("UI-02 文案键 zh-CN 与 en-US 完全同步", () => {
+    expect(leafKeys(enUS.ui02).sort()).toEqual(leafKeys(zhCN.ui02).sort());
+    expect(zhCN.ui02.help.open).toBe("使用帮助");
+    expect(enUS.ui02.help.open).toBe("Help");
   });
 });

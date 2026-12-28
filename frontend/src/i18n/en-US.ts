@@ -7414,7 +7414,6 @@ export const enUS = {
   ui02: {
     help: {
       open: "Help",
-      close: "Close help",
       title: "{page} · Help",
       triggerLabel: "{page} help",
     },

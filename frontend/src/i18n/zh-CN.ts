@@ -7373,7 +7373,6 @@ export const zhCN = {
   ui02: {
     help: {
       open: "使用帮助",
-      close: "关闭帮助",
       title: "{page} · 使用帮助",
       triggerLabel: "{page} 使用帮助",
     },

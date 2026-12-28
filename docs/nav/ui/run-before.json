@@ -1,0 +1,2032 @@
+{
+  "schema": "nav-ui-run/v1",
+  "phase": "before",
+  "sha": "f15ac59c",
+  "baseUrl": "http://localhost:5180",
+  "startedAt": "2026-12-28T16:48:37.129Z",
+  "updatedAt": "2026-12-28T17:03:52.909Z",
+  "navApiStatus": 200,
+  "authorizedCenters": [
+    "center.qa",
+    "center.app",
+    "center.knowledge",
+    "center.data",
+    "center.ops",
+    "center.security",
+    "center.system"
+  ],
+  "authorizedLeafCount": 61,
+  "rows": {
+    "V01": {
+      "id": "V01",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V01_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:41.524Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V01_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:43.615Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V01_default_1280x800_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:45.598Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V01_default_1024x768_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:47.603Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V01_default_390x844_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:49.713Z"
+        }
+      ]
+    },
+    "V02": {
+      "id": "V02",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/home",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V02_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V02_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:56:52.003Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/home",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V02_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:54.184Z"
+        }
+      ]
+    },
+    "V03": {
+      "id": "V03",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/ai-applications",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V03_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:56.259Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/ai-applications",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V03_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:56:58.281Z"
+        }
+      ]
+    },
+    "V04": {
+      "id": "V04",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V04_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:00.199Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V04_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:02.264Z"
+        }
+      ]
+    },
+    "V05": {
+      "id": "V05",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/agents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V05_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:04.269Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/agents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V05_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:06.281Z"
+        }
+      ]
+    },
+    "V06": {
+      "id": "V06",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/pending-delivery",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V06_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:08.290Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/pending-delivery",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V06_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:10.325Z"
+        }
+      ]
+    },
+    "V07": {
+      "id": "V07",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/chase",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V07_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:12.252Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/chase",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V07_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:14.140Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/chase",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V07_default_1280x800_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:16.124Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/chase",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V07_default_1024x768_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:18.020Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/chase",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V07_default_390x844_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:19.907Z"
+        }
+      ]
+    },
+    "V08": {
+      "id": "V08",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.procurementRfq",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V09": {
+      "id": "V09",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.procurementBindings",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V10": {
+      "id": "V10",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.procurementKnowledge",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V11": {
+      "id": "V11",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V11_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:21.826Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V11_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:23.745Z"
+        }
+      ]
+    },
+    "V12": {
+      "id": "V12",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agents/run",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V12_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:25.695Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agents/run",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V12_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:27.575Z"
+        }
+      ]
+    },
+    "V13": {
+      "id": "V13",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agent-orchestrations",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V13_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:29.744Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agent-orchestrations",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V13_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:32.025Z"
+        }
+      ]
+    },
+    "V14": {
+      "id": "V14",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agent-tasks",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V14_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:33.993Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/agent-tasks",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V14_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:36.007Z"
+        }
+      ]
+    },
+    "V15": {
+      "id": "V15",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/research",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V15_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:37.984Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/research",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V15_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:39.973Z"
+        }
+      ]
+    },
+    "V16": {
+      "id": "V16",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/research/compare",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V16_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:41.823Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/research/compare",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V16_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:43.737Z"
+        }
+      ]
+    },
+    "V17": {
+      "id": "V17",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/documents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V17_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:45.868Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/documents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V17_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:47.988Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/documents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V17_default_1280x800_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:50.257Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/documents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V17_default_1024x768_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:52.278Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/documents",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V17_default_390x844_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:54.289Z"
+        }
+      ]
+    },
+    "V18": {
+      "id": "V18",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-pages",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V18_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:56.370Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-pages",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V18_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:57:58.384Z"
+        }
+      ]
+    },
+    "V19": {
+      "id": "V19",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/wiki-chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V19_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:00.333Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/wiki-chat",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V19_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:02.316Z"
+        }
+      ]
+    },
+    "V20": {
+      "id": "V20",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-categories",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V20_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:04.278Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-categories",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V20_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:06.236Z"
+        }
+      ]
+    },
+    "V21": {
+      "id": "V21",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-links",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V21_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:08.283Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-links",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V21_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:10.222Z"
+        }
+      ]
+    },
+    "V22": {
+      "id": "V22",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-graph",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V22_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V22_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:12.547Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-graph",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V22_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:14.809Z"
+        }
+      ]
+    },
+    "V23": {
+      "id": "V23",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/document-relations-review",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V23_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:16.815Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/document-relations-review",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V23_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:18.360Z"
+        }
+      ]
+    },
+    "V24": {
+      "id": "V24",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/retrieval-evals",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V24_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:19.973Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/retrieval-evals",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V24_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:21.585Z"
+        }
+      ]
+    },
+    "V25": {
+      "id": "V25",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.wikiConflicts",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V26": {
+      "id": "V26",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.wikiSuggestions",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V27": {
+      "id": "V27",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.wikiCoverage",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V28": {
+      "id": "V28",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-import",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V28_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V28_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:23.357Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/wiki-import",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V28_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:24.909Z"
+        }
+      ]
+    },
+    "V29": {
+      "id": "V29",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/contract-clauses",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V29_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:26.422Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/contract-clauses",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V29_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:28.010Z"
+        }
+      ]
+    },
+    "V30": {
+      "id": "V30",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-domains",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V30_business_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:29.700Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-domains",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V30_business_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:31.296Z"
+        }
+      ]
+    },
+    "V31": {
+      "id": "V31",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V31_business_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V31_business_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:33.081Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V31_business_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:34.709Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V31_business_1280x800_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V31_business_1280x800_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:36.514Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V31_business_1024x768_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V31_business_1024x768_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:38.288Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V31_business_390x844_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V31_business_390x844_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:40.067Z"
+        }
+      ]
+    },
+    "V32": {
+      "id": "V32",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/kpi-catalog",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V32_business_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:41.627Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/kpi-catalog",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V32_business_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:43.183Z"
+        }
+      ]
+    },
+    "V33": {
+      "id": "V33",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/kpi-governance",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V33_business_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:44.740Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/kpi-governance",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V33_business_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:46.294Z"
+        }
+      ]
+    },
+    "V34": {
+      "id": "V34",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/object-workbench",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V34_business_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:47.799Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/object-workbench",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V34_business_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:49.316Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/object-workbench",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V34_business_1280x800_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:50.822Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/object-workbench",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V34_business_1024x768_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:52.297Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/object-workbench",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V34_business_390x844_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:53.784Z"
+        }
+      ]
+    },
+    "V35": {
+      "id": "V35",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/local-import",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V35_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:55.262Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/local-import",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V35_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:58:56.759Z"
+        }
+      ]
+    },
+    "V36": {
+      "id": "V36",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ontology",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V36_technical_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V36_technical_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:58:58.612Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ontology",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V36_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:00.238Z"
+        }
+      ]
+    },
+    "V37": {
+      "id": "V37",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ontology-properties",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V37_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:01.783Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ontology-properties",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V37_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:03.269Z"
+        }
+      ]
+    },
+    "V38": {
+      "id": "V38",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/discovery-review",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V38_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:04.813Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/discovery-review",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V38_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:06.354Z"
+        }
+      ]
+    },
+    "V39": {
+      "id": "V39",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/semantic-release",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V39_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:07.844Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/semantic-release",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V39_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:09.372Z"
+        }
+      ]
+    },
+    "V40": {
+      "id": "V40",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/features",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V40_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:10.885Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/features",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V40_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:12.447Z"
+        }
+      ]
+    },
+    "V41": {
+      "id": "V41",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/entity-mapping",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V41_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:13.934Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/entity-mapping",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V41_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:15.437Z"
+        }
+      ]
+    },
+    "V42": {
+      "id": "V42",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/feature-rules",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V42_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:16.967Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/feature-rules",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V42_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:18.499Z"
+        }
+      ]
+    },
+    "V43": {
+      "id": "V43",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V43_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:20.073Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V43_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:21.685Z"
+        }
+      ]
+    },
+    "V44": {
+      "id": "V44",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality/rule-params",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V44_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:23.183Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality/rule-params",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V44_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:24.698Z"
+        }
+      ]
+    },
+    "V45": {
+      "id": "V45",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality?tab=generate",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V45_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:26.292Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality?tab=generate",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V45_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:27.795Z"
+        }
+      ]
+    },
+    "V46": {
+      "id": "V46",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality?tab=reports",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V46_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:29.334Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/data-quality?tab=reports",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V46_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:30.841Z"
+        }
+      ]
+    },
+    "V47": {
+      "id": "V47",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/lineage",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V47_technical_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:32.343Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/lineage",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V47_technical_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:33.852Z"
+        }
+      ]
+    },
+    "V48": {
+      "id": "V48",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/workflow/definitions",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V48_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:35.353Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/workflow/definitions",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V48_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:36.827Z"
+        }
+      ]
+    },
+    "V49": {
+      "id": "V49",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/workflow",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V49_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:38.329Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/workflow",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V49_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:39.840Z"
+        }
+      ]
+    },
+    "V50": {
+      "id": "V50",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/workflow/approvals",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V50_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:41.337Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/workflow/approvals",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V50_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:42.823Z"
+        }
+      ]
+    },
+    "V51": {
+      "id": "V51",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/datasource",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V51_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:44.320Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/datasource",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V51_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:45.862Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/datasource",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V51_default_1280x800_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:47.356Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/datasource",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V51_default_1024x768_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:48.814Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/datasource",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V51_default_390x844_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:50.296Z"
+        }
+      ]
+    },
+    "V52": {
+      "id": "V52",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/dictionaries",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V52_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V52_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:59:52.047Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/dictionaries",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V52_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:53.610Z"
+        }
+      ]
+    },
+    "V53": {
+      "id": "V53",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/system-config",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V53_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V53_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:59:55.399Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/system-config",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V53_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V53_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T16:59:57.192Z"
+        }
+      ]
+    },
+    "V54": {
+      "id": "V54",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/models",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V54_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T16:59:58.682Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/models",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V54_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:00.167Z"
+        }
+      ]
+    },
+    "V55": {
+      "id": "V55",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/embeddings",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V55_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:01.665Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/embeddings",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V55_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:03.169Z"
+        }
+      ]
+    },
+    "V56": {
+      "id": "V56",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/tools",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V56_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V56_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:04.982Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/tools",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V56_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V56_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:06.838Z"
+        }
+      ]
+    },
+    "V57": {
+      "id": "V57",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/graph",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V57_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V57_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:08.630Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/graph",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V57_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V57_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:10.396Z"
+        }
+      ]
+    },
+    "V58": {
+      "id": "V58",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/vectors",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V58_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V58_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:12.860Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/vectors",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V58_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V58_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:15.373Z"
+        }
+      ]
+    },
+    "V59": {
+      "id": "V59",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/status",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V59_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V59_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:17.358Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/status",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V59_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V59_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:19.141Z"
+        }
+      ]
+    },
+    "V60": {
+      "id": "V60",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/usage",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V60_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V60_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:20.930Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/usage",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V60_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:22.524Z"
+        }
+      ]
+    },
+    "V61": {
+      "id": "V61",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ops-dashboard",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V61_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V61_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:24.317Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ops-dashboard",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V61_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V61_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:26.130Z"
+        }
+      ]
+    },
+    "V62": {
+      "id": "V62",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/audit",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V62_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V62_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:27.909Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/audit",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V62_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:29.476Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/audit",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V62_default_1280x800_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V62_default_1280x800_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:31.230Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/audit",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V62_default_1024x768_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V62_default_1024x768_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:32.972Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/audit",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V62_default_390x844_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V62_default_390x844_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:00:34.656Z"
+        }
+      ]
+    },
+    "V63": {
+      "id": "V63",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/organizations",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V63_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:36.102Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/organizations",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V63_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:00:37.565Z"
+        }
+      ]
+    },
+    "V64": {
+      "id": "V64",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/users",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V64_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:02:38.863Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/users",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V64_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:02:40.363Z"
+        }
+      ]
+    },
+    "V65": {
+      "id": "V65",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/roles",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V65_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:02:41.839Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/roles",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V65_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:02:43.310Z"
+        }
+      ]
+    },
+    "V66": {
+      "id": "V66",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/menus",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V66_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V66_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:45.330Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/menus",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V66_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V66_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:47.412Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/menus",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V66_default_1280x800_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V66_default_1280x800_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:49.460Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/menus",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V66_default_1024x768_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V66_default_1024x768_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:51.490Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/menus",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V66_default_390x844_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V66_default_390x844_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:53.466Z"
+        }
+      ]
+    },
+    "V67": {
+      "id": "V67",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/profile",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V67_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:02:54.932Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/profile",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "screenshot": "shots/before/V67_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:02:56.359Z"
+        }
+      ]
+    },
+    "V68": {
+      "id": "V68",
+      "status": "hidden-verified",
+      "reason": "授权导航响应不含该隐藏叶码（未放开权限）",
+      "hiddenEvidence": {
+        "leafCode": "item.changePassword",
+        "leafCodePresentInNav": false,
+        "navApiStatus": 200,
+        "authorizedLeafCount": 61
+      },
+      "viewports": []
+    },
+    "V69": {
+      "id": "V69",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V69_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V69_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:58.047Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V69_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V69_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:02:59.744Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V69_default_1280x800_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V69_default_1280x800_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:01.409Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V69_default_1024x768_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V69_default_1024x768_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:03.062Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V69_default_390x844_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V69_default_390x844_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:04.672Z"
+        }
+      ]
+    },
+    "V70": {
+      "id": "V70",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V70_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:06.097Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V70_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:07.583Z"
+        },
+        {
+          "viewport": "1280x800",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V70_default_1280x800_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:09.026Z"
+        },
+        {
+          "viewport": "1024x768",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V70_default_1024x768_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:10.466Z"
+        },
+        {
+          "viewport": "390x844",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/procurement/copilot",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V70_default_390x844_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:11.912Z"
+        }
+      ]
+    },
+    "V71": {
+      "id": "V71",
+      "status": "blocked",
+      "reason": "未提供真实模型/获准问题（NAV_UI_CHAT_PROMPT），无法截取已返回答案及引用区",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "blocked",
+          "blockedReason": "未提供真实模型/获准问题（NAV_UI_CHAT_PROMPT），无法截取已返回答案及引用区",
+          "finalUrl": "http://localhost:5180/chat"
+        }
+      ]
+    },
+    "V72": {
+      "id": "V72",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/roles",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V72_default_1440x900_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:15.984Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/roles",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V72_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:17.623Z"
+        }
+      ]
+    },
+    "V73": {
+      "id": "V73",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects/UI06DEMO",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V73_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V73_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:20.321Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/business-objects/UI06DEMO",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V73_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V73_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:23.053Z"
+        }
+      ]
+    },
+    "V74": {
+      "id": "V74",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ontology?tab=drafts",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V74_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V74_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:24.924Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/ontology?tab=drafts",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V74_default_1920x1080_before_f15ac59c.png",
+          "capturedAt": "2026-12-28T17:03:26.569Z"
+        }
+      ]
+    },
+    "V75": {
+      "id": "V75",
+      "status": "blocked",
+      "reason": "无已授权测试文档（NAV_UI_DOCUMENT_KEY 未提供），无法进入预览页",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "blocked",
+          "blockedReason": "无已授权测试文档（NAV_UI_DOCUMENT_KEY 未提供），无法进入预览页",
+          "finalUrl": "http://localhost:5180/preview"
+        }
+      ]
+    },
+    "V76": {
+      "id": "V76",
+      "status": "captured",
+      "viewports": [
+        {
+          "viewport": "1440x900",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/ai-applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V76_default_1440x900_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V76_default_1440x900_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:50.927Z"
+        },
+        {
+          "viewport": "1920x1080",
+          "status": "captured",
+          "finalUrl": "http://localhost:5180/admin/ai-applications",
+          "navApiStatus": 200,
+          "screenshot": "shots/before/V76_default_1920x1080_before_f15ac59c.png",
+          "fullPageScreenshot": "shots/before/V76_default_1920x1080_before_f15ac59c_full.png",
+          "capturedAt": "2026-12-28T17:03:52.814Z"
+        }
+      ]
+    }
+  }
+}

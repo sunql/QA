@@ -23,6 +23,7 @@ import {
     Tabs,
     Tag,
     Tooltip,
+    Typography,
     message,
     Popconfirm,
     Space,
@@ -38,6 +39,7 @@ import {
 } from "../api/menuConfig";
 import { buildMenuLabelMap } from "../components/rbac/MenuGrantModal";
 import { ICON_REGISTRY, renderIcon } from "../components/common/menuIcons";
+import HelpDrawer from "../components/common/HelpDrawer";
 import PageHeader from "../components/layout/PageHeader";
 import { MenuTree } from "../components/rbac/MenuTree";
 import {
@@ -57,6 +59,8 @@ import type {
     MenuRow,
     MenuUpdatePayload,
 } from "../types/menuConfig";
+
+const { Text } = Typography;
 
 // 命名空间风格：首段小写开头，后续段允许 camelCase（与现有 menu seed 一致）。
 // 不接受大写开头、下划线/数字开头、空段或连续点。
@@ -583,12 +587,27 @@ export default function AdminMenusPage(): JSX.Element {
                     </Space>
                 }
                 help={
-                    <Alert
-                        type="info"
-                        showIcon
-                        message={t("nav04.menus.guideTitle")}
-                        description={t("nav04.menus.guideDesc")}
-                    />
+                    <HelpDrawer
+                        title={t("ui02.help.title", {
+                            page: t("menu.item.adminMenus"),
+                        })}
+                        triggerAriaLabel={t("ui02.help.triggerLabel", {
+                            page: t("menu.item.adminMenus"),
+                        })}
+                        triggerTestId="ui02-admin-menus-help-trigger"
+                        drawerTestId="ui02-admin-menus-help-content"
+                    >
+                        <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                            <Text strong>{t("nav04.menus.guideTitle")}</Text>
+                            <Text>{t("ui02B.adminMenus.intro")}</Text>
+                            <Text>{t("ui02B.adminMenus.step1")}</Text>
+                            <Text>{t("ui02B.adminMenus.step2")}</Text>
+                            <Text>{t("ui02B.adminMenus.step3")}</Text>
+                            <Text type="secondary">
+                                {t("ui02B.adminMenus.legacyNote")}
+                            </Text>
+                        </Space>
+                    </HelpDrawer>
                 }
                 toolbar={
                     <>
@@ -613,6 +632,13 @@ export default function AdminMenusPage(): JSX.Element {
                         </div>
                     </>
                 }
+            />
+            <Alert
+                type="info"
+                showIcon
+                data-testid="admin-menus-keep-notice"
+                message={t("ui02B.adminMenus.keepNotice")}
+                style={{ marginBottom: 12 }}
             />
             <Tabs
                 activeKey={activeTab}

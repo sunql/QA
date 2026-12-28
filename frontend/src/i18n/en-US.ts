@@ -7422,4 +7422,32 @@ export const enUS = {
         "Writes the quality ledger only, never business data; non-admin users can only view and maintain issues within their own scope.",
     },
   },
+
+  // --- UI-02-B ---
+  ui02B: {
+    adminMenus: {
+      keepNotice:
+        "Menu changes only affect navigation and grant entry points; existing grants and favorites are not removed. Nodes with children or referenced by grants/favorites cannot be deleted, to avoid accidental cascading deletion.",
+      intro: "Maintain the navigation menu structure (center → group → page):",
+      step1: "① Select a center to preview;",
+      step2: "② Create or edit a node;",
+      step3: "③ Drag to change its parent (the target level and impact are confirmed before moving).",
+      legacyNote: "Legacy roots are archived migrations: their fields can be viewed and edited, and they are not counted in the product center rail.",
+    },
+    workflowDefinitions: {
+      intro: "A definition (template) determines the steps and approval levels of instances.",
+      keepNotice: "Only PUBLISHED definitions appear in the submission candidates.",
+    },
+    opsFeedback: {
+      purpose: "This panel shows feedback-loop cases and the official scoring denominator (unique samples).",
+      step1: "Click Trace to view feedback → quality issue → original question identifiers and the authorized back-link.",
+      step2: "You can jump in-site to the quality ledger (contract parameters only).",
+      keepNotice: "Write actions such as ingest/approval are admin-only.",
+    },
+    menuGrant: {
+      helpTitle: "Menu grant help",
+      helpIntro: "Checking a group selects all pages beneath it; only page-level grant codes are saved.",
+      keepNotice: "Hidden items are never silently granted or revoked.",
+    },
+  },
 } as const;

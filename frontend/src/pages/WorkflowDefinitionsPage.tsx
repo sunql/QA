@@ -31,6 +31,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import { useTablePagination } from "../utils/useTablePagination";
+import HelpDrawer from "../components/common/HelpDrawer";
 import {
   createWorkflowDefinition,
   disableWorkflowDefinition,
@@ -327,8 +328,32 @@ export default function WorkflowDefinitionsPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 8 }}>{t("workflowDefinition.title")}</h2>
-      <p style={{ marginBottom: 16 }}>{t("workflowDefinition.hint")}</p>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: 8,
+        }}
+      >
+        <h2 style={{ margin: 0 }}>{t("workflowDefinition.title")}</h2>
+        <HelpDrawer
+          title={t("ui02.help.title", {
+            page: t("workflowDefinition.title"),
+          })}
+          triggerAriaLabel={t("ui02.help.triggerLabel", {
+            page: t("workflowDefinition.title"),
+          })}
+          triggerTestId="ui02-workflow-definitions-help-trigger"
+          drawerTestId="ui02-workflow-definitions-help-content"
+        >
+          <div>{t("ui02B.workflowDefinitions.intro")}</div>
+        </HelpDrawer>
+      </div>
+      <p data-testid="workflow-definitions-keep-notice" style={{ marginBottom: 16 }}>
+        {t("ui02B.workflowDefinitions.keepNotice")}
+      </p>
       <Space style={{ marginBottom: 16 }} wrap>
         <Button type="primary" onClick={openCreate}>
           {t("workflowDefinition.actions.create")}

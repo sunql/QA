@@ -21,7 +21,6 @@ import {
     Popconfirm,
     Space,
     Tabs,
-    Alert,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
@@ -34,6 +33,7 @@ import {
     setOrganizationPermissions,
     getOrganizationPermissions,
 } from "../api/organizations";
+import HelpDrawer from "../components/common/HelpDrawer";
 import { OrganizationTree } from "../components/rbac/OrganizationTree";
 import { MenuGrantModal } from "../components/rbac/MenuGrantModal";
 import type {
@@ -266,6 +266,18 @@ export default function AdminOrganizationsPage(): JSX.Element {
                 >
                     {t("rbac.common.refresh")}
                 </Button>
+                <HelpDrawer
+                    title={t("ui02.help.title", {
+                        page: t("menu.item.adminOrganizations"),
+                    })}
+                    triggerAriaLabel={t("ui02.help.triggerLabel", {
+                        page: t("menu.item.adminOrganizations"),
+                    })}
+                    triggerTestId="ui02-admin-organizations-help-trigger"
+                    drawerTestId="ui02-admin-organizations-help-content"
+                >
+                    <div>{t("rbac.organization.dragHint")}</div>
+                </HelpDrawer>
             </Space>
             <Tabs
                 defaultActiveKey="tree"
@@ -274,22 +286,14 @@ export default function AdminOrganizationsPage(): JSX.Element {
                         key: "tree",
                         label: t("rbac.organization.treeView"),
                         children: (
-                            <>
-                                <Alert
-                                    type="info"
-                                    showIcon
-                                    message={t("rbac.organization.dragHint")}
-                                    style={{ marginBottom: 12 }}
-                                />
-                                <OrganizationTree
-                                    tree={tree}
-                                    loading={loading}
-                                    onChanged={() => {
-                                        void fetchOrgs();
-                                        void fetchTree();
-                                    }}
-                                />
-                            </>
+                            <OrganizationTree
+                                tree={tree}
+                                loading={loading}
+                                onChanged={() => {
+                                    void fetchOrgs();
+                                    void fetchTree();
+                                }}
+                            />
                         ),
                     },
                     {

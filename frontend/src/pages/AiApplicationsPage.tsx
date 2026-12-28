@@ -22,6 +22,7 @@ import {
   Typography,
 } from "antd";
 import { useTranslation } from "../i18n";
+import HelpDrawer from "../components/common/HelpDrawer";
 import AiApplicationCard from "../components/aiApplications/AiApplicationCard";
 import AiApplicationDetailPanel from "../components/aiApplications/AiApplicationDetailPanel";
 import AiAppDesignerWizard from "../components/aiApplications/AiAppDesignerWizard";
@@ -230,24 +231,50 @@ export default function AiApplicationsPage() {
             {t("aiApplications.subtitle")}
           </Typography.Text>
         </div>
-        <Tooltip title={t("aiApplications.actionHints.refresh")}>
-          <Button
-            data-testid="ai-app-refresh"
-            data-hint={t("aiApplications.actionHints.refresh")}
-            onClick={() => void refreshAll()}
+        <Space wrap align="center">
+          <Tooltip title={t("aiApplications.actionHints.refresh")}>
+            <Button
+              data-testid="ai-app-refresh"
+              data-hint={t("aiApplications.actionHints.refresh")}
+              onClick={() => void refreshAll()}
+            >
+              {t("aiApplications.refresh")}
+            </Button>
+          </Tooltip>
+          <Tooltip title={t("aiApplications.actionHints.newApp")}>
+            <Button
+              data-testid="ai-app-designer-open"
+              data-hint={t("aiApplications.actionHints.newApp")}
+              onClick={() => setCreateOpen(true)}
+            >
+              {t("aiApplications.designer.newApp")}
+            </Button>
+          </Tooltip>
+          <HelpDrawer
+            title={t("ui02.help.title", { page: t("aiApplications.title") })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("aiApplications.title"),
+            })}
+            triggerTestId="ui02-ai-applications-help-trigger"
+            drawerTestId="ui02-ai-applications-help-content"
           >
-            {t("aiApplications.refresh")}
-          </Button>
-        </Tooltip>
-        <Tooltip title={t("aiApplications.actionHints.newApp")}>
-          <Button
-            data-testid="ai-app-designer-open"
-            data-hint={t("aiApplications.actionHints.newApp")}
-            onClick={() => setCreateOpen(true)}
-          >
-            {t("aiApplications.designer.newApp")}
-          </Button>
-        </Tooltip>
+            <Space direction="vertical" size={4} style={{ width: "100%" }}>
+              <Typography.Text strong>
+                {t("aiApplications.guideTitle")}
+              </Typography.Text>
+              <Typography.Text>{t("aiApplications.guidePurpose")}</Typography.Text>
+              <Typography.Text>
+                <Typography.Text strong>
+                  {t("aiApplications.guideWorkflowTitle")}
+                </Typography.Text>
+                {`：${t("aiApplications.guideWorkflow")}`}
+              </Typography.Text>
+              <Typography.Text type="secondary">
+                {t("aiApplications.guideContractHint")}
+              </Typography.Text>
+            </Space>
+          </HelpDrawer>
+        </Space>
       </Space>
 
       <Alert
@@ -255,27 +282,8 @@ export default function AiApplicationsPage() {
         showIcon
         data-testid="ai-app-page-intro"
         role="note"
-        message={t("aiApplications.guideTitle")}
-        description={
-          <Space direction="vertical" size={2}>
-            <Typography.Text>{t("aiApplications.guidePurpose")}</Typography.Text>
-            <Typography.Text>
-              <Typography.Text strong>
-                {t("aiApplications.guideWorkflowTitle")}
-              </Typography.Text>
-              {`：${t("aiApplications.guideWorkflow")}`}
-            </Typography.Text>
-            <Typography.Text>
-              <Typography.Text strong>
-                {t("aiApplications.guideSideEffectTitle")}
-              </Typography.Text>
-              {`：${t("aiApplications.guideSideEffect")}`}
-            </Typography.Text>
-            <Typography.Text type="secondary">
-              {t("aiApplications.guideContractHint")}
-            </Typography.Text>
-          </Space>
-        }
+        message={t("aiApplications.guideSideEffectTitle")}
+        description={t("aiApplications.guideSideEffect")}
       />
 
       {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}

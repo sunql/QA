@@ -294,18 +294,24 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
     expect(selected?.textContent).not.toContain("scope-abc123");
   });
 
-  it("顶部说明写清三步工作流与「只生成草稿」", async () => {
+  it("「只生成草稿」默认可见；三步工作流收进「使用帮助」", async () => {
     renderPanel();
 
     await waitFor(() => {
-      expect(
-        screen.getByText("这个页签是干什么的：让模型先提「建模候选」，人来把关"),
-      ).toBeTruthy();
+      expect(screen.getByText("接受候选只生成草稿，不改生效本体")).toBeTruthy();
     });
-    expect(screen.getByText(/第 1 步 · 发起建模/)).toBeTruthy();
-    expect(screen.getByText(/第 2 步 · 逐条处置/)).toBeTruthy();
-    expect(screen.getByText(/第 3 步 · 去画布发布/)).toBeTruthy();
-    expect(screen.getByText("接受候选只生成草稿，不改生效本体")).toBeTruthy();
+    // 长篇三步教程默认收起
+    expect(
+      screen.queryByText("这个页签是干什么的：让模型先提「建模候选」，人来把关"),
+    ).toBeNull();
+    fireEvent.click(screen.getByTestId("ui02-modeling-help-trigger"));
+    const help = await screen.findByTestId("ui02-modeling-help-content");
+    expect(
+      within(help).getByText("这个页签是干什么的：让模型先提「建模候选」，人来把关"),
+    ).toBeTruthy();
+    expect(within(help).getByText(/第 1 步 · 发起建模/)).toBeTruthy();
+    expect(within(help).getByText(/第 2 步 · 逐条处置/)).toBeTruthy();
+    expect(within(help).getByText(/第 3 步 · 去画布发布/)).toBeTruthy();
   });
 
   it("效果基线补一句自评说明", async () => {
@@ -440,9 +446,7 @@ describe("pages/discovery/ModelingPanel · 中文说明呈现", () => {
 
     // 页面仍在渲染（没有因 `.map` 抛错而白屏）
     await waitFor(() => {
-      expect(
-        screen.getByText("这个页签是干什么的：让模型先提「建模候选」，人来把关"),
-      ).toBeTruthy();
+      expect(screen.getByText("接受候选只生成草稿，不改生效本体")).toBeTruthy();
     });
     // 候选表（空列表）也照常渲染 ⇒ 没有白屏
     expect(screen.getByText("建模候选")).toBeTruthy();

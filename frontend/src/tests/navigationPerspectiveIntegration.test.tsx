@@ -10,7 +10,8 @@ import { useLayoutStore } from "../stores/layoutStore";
 import { useThemeStore } from "../stores/themeStore";
 import { clearNavigationPreferences } from "../navigation/navigationPreferences";
 import { resetUnsavedChangesGuard } from "../navigation/unsavedChangesGuard";
-import type { NavigationConfig } from "../types/menuConfig";
+import type { NavPage, NavigationConfig } from "../types/menuConfig";
+import { NAVIGATION_WARNINGS_LOG_TAG } from "../navigation/navigationDiagnostics";
 import type { NavigationResponse } from "../pages/data-perspective/dataPerspective";
 import { loadNavFixture } from "./navTestFixtures";
 import {
@@ -95,6 +96,28 @@ const LEGACY_CONFIG = {
     },
   ],
 };
+
+function utilityPage(
+  code: string,
+  labelKey: string,
+  path: string,
+  sortOrder = 10,
+): NavPage {
+  return {
+    code,
+    kind: "page",
+    labelKey,
+    iconCode: null,
+    sortOrder,
+    path,
+    placement: "utility",
+    flag: null,
+    presentationId: `${code}#utility`,
+    canonical: true,
+    aliasOf: null,
+    presentations: [],
+  };
+}
 
 describe("NAV-09 视角 URL 单一真值与 Provider", () => {
   beforeEach(() => {
@@ -283,5 +306,34 @@ describe("NAV-09 视角 URL 单一真值与 Provider", () => {
     const response: NavigationResponse = navWithNullIcon;
     expect(response.centers[0].iconCode).toBeNull();
     expect(PageProbe).toBeDefined();
+  });
+
+  it("外壳消费导航 utilities（UserMenu）并记录 warnings 诊断但不展示给用户", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const nav = dualPerspectiveNav();
+    const base = loadNavFixture("business").utilities[0];
+    navMock.mockResolvedValue({
+      ...nav,
+      utilities: [
+        base,
+        utilityPage("item.changePassword", "menu.item.changePassword", "/change-password", 20),
+        utilityPage("item.exportCenter", "导出中心", "/export-center", 30),
+      ],
+      warnings: [{ code: "item.bad", reason: "DUPLICATE_CODE" }],
+    });
+    const user = userEvent.setup();
+    renderShell({ path: "/business-objects" });
+    await waitFor(() => expect(navItem("item.businessObjects")).not.toBeNull());
+    expect(warnSpy).toHaveBeenCalledWith(NAVIGATION_WARNINGS_LOG_TAG, [
+      { code: "item.bad", reason: "DUPLICATE_CODE" },
+    ]);
+    expect(screen.queryByText(/DUPLICATE_CODE/)).toBeNull();
+    await user.click(screen.getByText("u1"));
+    expect(await screen.findByText("导出中心")).toBeInTheDocument();
+    await user.click(screen.getByText("导出中心"));
+    await waitFor(() =>
+      expect(screen.getByTestId("page-path").textContent).toBe("/export-center"),
+    );
+    warnSpy.mockRestore();
   });
 });

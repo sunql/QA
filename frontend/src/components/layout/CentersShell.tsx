@@ -462,6 +462,7 @@ export default function CentersShell({
         onHomeShortcut={() => {
           if (brandTarget) navigateWithGuard(brandTarget);
         }}
+        utilities={navigation.utilities}
       />
       <div className={styles.centersBody}>
         {layout.mode !== "drawer" && centers.length > 0 && (

@@ -18,6 +18,7 @@ import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 import { useTranslation } from "../../i18n";
 import { normalizeNavigation } from "../../navigation/centerNavigationAdapter";
 import type { NavigationOutletContext } from "../../navigation/navigationContext";
+import { reportNavigationWarnings } from "../../navigation/navigationDiagnostics";
 import { DataPerspectiveProvider } from "../../pages/data-perspective/DataPerspectiveContext";
 import { useAuthStore } from "../../stores/authStore";
 import { useHomeFavoritesStore } from "../../stores/homeFavoritesStore";
@@ -72,6 +73,13 @@ export default function AppLayout(): JSX.Element {
       setLastKind("legacy");
     }
   }, [shell.mode, shell.errorSource]);
+
+  // shell.warnings 只做开发诊断（console.warn），不向用户展示坏节点。
+  useEffect(() => {
+    if (shell.mode === "centers") {
+      reportNavigationWarnings(shell.warnings);
+    }
+  }, [shell.mode, shell.warnings]);
 
   const outletContext = useMemo<NavigationOutletContext>(() => {
     const legacyError =

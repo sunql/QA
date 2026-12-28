@@ -210,6 +210,9 @@ C5 无新增 integration 文件（只扩既有 `test_v152_int02_projection.py` +
 其余 R 包（R12/R14/R16/R17/R19/R20）未新增 integration 文件、未改核心套件节点数 ⇒ 不触发额外轮转。
 ⇒ 本批 +2 integration / +1 unit / +8 核心节点，**一次合并重算**完成。
 
+**补充（2026-12-28，NAV 整改）**：`frontend.timeout-minutes` 20→40（`ci.yml` + `baseline.csv` 的 job 行 timeout_min 同步；
+`gen_baseline.py` 复核输出逐字节一致），根因见 `Harness/changes/2026-12-28-nav-frontend-timeout/summary.md`。
+
 ## 既有证据（V1.3 已归档，直接引用不重跑）
 
 - G1 代码维度三轮：`Harness/changes/2026-12-17-v13-three-round-g1/`

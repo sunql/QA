@@ -34,6 +34,8 @@ import {
   resolveProcurementEntryPath,
   resolveProcurementLeaves,
   type ApplicationLeafInput,
+  type LeavesLoadStatus,
+  type LeavesSource,
   type ProcurementWorkspaceLeaf,
 } from "./applicationDirectoryModel";
 
@@ -42,8 +44,17 @@ const { Title, Text } = Typography;
 export interface ProcurementWorkspaceProps {
   /** 有效导航叶（NAV-03 传入；缺省回退旧 /menu-config）。 */
   leaves?: readonly ApplicationLeafInput[];
-  /** 叶来源（保留给上层语义对齐；本壳不按来源改行为）。 */
-  leavesSource?: "navigation" | "legacy";
+  /** 叶来源（navigation = 服务端 E(user) 已过滤）；不影响局部导航口径。 */
+  leavesSource?: LeavesSource;
+  /**
+   * `navigation`/受控叶加载态（导航请求由上层持有）。
+   * 缺省按 `leaves` 是否就绪推断（undefined ⇒ loading）。
+   */
+  leavesStatus?: LeavesLoadStatus;
+  /** 受控叶加载失败详情（显式错误 + 重试，不冒充无权）。 */
+  leavesError?: string | null;
+  /** 受控叶加载失败后的重试回调。 */
+  onRetryLeaves?: () => void;
   /** 返回应用目录的目标路径（默认 /applications）。 */
   directoryPath?: string;
   /** 覆盖当前路径（测试/受控挂载用；缺省取 useLocation）。 */
@@ -291,7 +302,7 @@ function LegacyMenuError({
   onRetry,
 }: {
   error: string;
-  onRetry: () => void;
+  onRetry?: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -302,13 +313,15 @@ function LegacyMenuError({
       message={t("applicationDirectory.menuError")}
       description={error ? `错误详情：${error}` : undefined}
       action={
-        <Button
-          size="small"
-          data-testid="procurement-workspace-retry"
-          onClick={onRetry}
-        >
-          {t("applicationDirectory.retry")}
-        </Button>
+        onRetry ? (
+          <Button
+            size="small"
+            data-testid="procurement-workspace-retry"
+            onClick={onRetry}
+          >
+            {t("applicationDirectory.retry")}
+          </Button>
+        ) : undefined
       }
     />
   );
@@ -342,24 +355,59 @@ function LegacyMenuWorkspace(props: ProcurementWorkspaceProps): JSX.Element {
   return <WorkspaceWithFavorites {...props} leaves={leaves} leavesSource="legacy" />;
 }
 
+function WorkspaceLoading(): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <WorkspaceRootShell>
+      <div data-testid="procurement-workspace-loading">
+        <Spin size="small" />{" "}
+        <Text type="secondary">{t("applicationDirectory.loading")}</Text>
+      </div>
+    </WorkspaceRootShell>
+  );
+}
+
 /** 采购协同工作区布局（包住旧 /procurement/* 子路由；显式 leaves 时零旧菜单请求）。 */
 export default function ProcurementWorkspaceLayout(
   props: ProcurementWorkspaceProps,
 ): JSX.Element {
-  if (props.leaves !== undefined) {
+  const isControlled =
+    props.leavesSource === "navigation" || props.leaves !== undefined;
+  if (!isControlled) {
+    return <LegacyMenuWorkspace {...props} />;
+  }
+  const status: LeavesLoadStatus =
+    props.leavesStatus ?? (props.leaves === undefined ? "loading" : "ready");
+  if (status === "loading") return <WorkspaceLoading />;
+  if (status === "error") {
     return (
-      <WorkspaceWithFavorites
-        {...props}
-        leaves={props.leaves}
-        leavesSource={props.leavesSource ?? "legacy"}
-      />
+      <WorkspaceRootShell>
+        <LegacyMenuError
+          error={props.leavesError ?? ""}
+          onRetry={props.onRetryLeaves}
+        />
+      </WorkspaceRootShell>
     );
   }
-  return <LegacyMenuWorkspace {...props} />;
+  return (
+    <WorkspaceWithFavorites
+      {...props}
+      leaves={props.leaves ?? []}
+      leavesSource={props.leavesSource ?? "legacy"}
+    />
+  );
 }
 
 export interface ProcurementWorkspaceRedirectProps {
   leaves?: readonly ApplicationLeafInput[];
+  /** 叶来源（navigation = 服务端 E(user) 已过滤）。 */
+  leavesSource?: LeavesSource;
+  /** 受控叶加载态；缺省按 `leaves` 是否就绪推断（undefined ⇒ loading）。 */
+  leavesStatus?: LeavesLoadStatus;
+  /** 受控叶加载失败详情（显式错误 + 重试，不冒充无权）。 */
+  leavesError?: string | null;
+  /** 受控叶加载失败后的重试回调。 */
+  onRetryLeaves?: () => void;
   directoryPath?: string;
 }
 
@@ -397,7 +445,7 @@ function LegacyRedirectError({
   onRetry,
 }: {
   error: string;
-  onRetry: () => void;
+  onRetry?: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -408,9 +456,15 @@ function LegacyRedirectError({
       message={t("applicationDirectory.menuError")}
       description={error ? `错误详情：${error}` : undefined}
       action={
-        <Button size="small" onClick={onRetry}>
-          {t("applicationDirectory.retry")}
-        </Button>
+        onRetry ? (
+          <Button
+            size="small"
+            data-testid="procurement-workspace-redirect-retry"
+            onClick={onRetry}
+          >
+            {t("applicationDirectory.retry")}
+          </Button>
+        ) : undefined
       }
     />
   );
@@ -442,13 +496,41 @@ function LegacyMenuRedirect({
   return <RedirectWithLeaves leaves={leaves} directoryPath={directoryPath} />;
 }
 
+function RedirectLoading(): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div data-testid="procurement-workspace-redirect-loading">
+      <Spin size="small" />{" "}
+      <Text type="secondary">{t("applicationDirectory.redirect.checking")}</Text>
+    </div>
+  );
+}
+
 /** 工作区根入口重定向：默认 Copilot，无权时首个合法子页；无授权叶给 403（不重定向）。 */
 export function ProcurementWorkspaceRedirect(
   props: ProcurementWorkspaceRedirectProps,
 ): JSX.Element {
   const directoryPath = props.directoryPath ?? APPLICATION_DIRECTORY_PATH;
-  if (props.leaves !== undefined) {
-    return <RedirectWithLeaves leaves={props.leaves} directoryPath={directoryPath} />;
+  const isControlled =
+    props.leavesSource === "navigation" || props.leaves !== undefined;
+  if (isControlled) {
+    const status: LeavesLoadStatus =
+      props.leavesStatus ?? (props.leaves === undefined ? "loading" : "ready");
+    if (status === "loading") return <RedirectLoading />;
+    if (status === "error") {
+      return (
+        <LegacyRedirectError
+          error={props.leavesError ?? ""}
+          onRetry={props.onRetryLeaves}
+        />
+      );
+    }
+    return (
+      <RedirectWithLeaves
+        leaves={props.leaves ?? []}
+        directoryPath={directoryPath}
+      />
+    );
   }
   return <LegacyMenuRedirect directoryPath={directoryPath} />;
 }

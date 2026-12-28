@@ -1,12 +1,16 @@
-/** 菜单管理页（feat-rbac-identity Phase E，需求 #3 动态增删改菜单）。
+/** 菜单管理页（feat-rbac-identity Phase E；NAV-04 中心/分组/页面 + 授权树支撑）。
  *
  * 管理后端 GET /menu-config/admin 全量扁平行；新建/编辑按节点类型区分：
- *  - section：path 为空的一级类，只能挂叶子项
- *  - item：挂 parentCode（section）的叶子，path 为前端路由
- * 代码 code 创建后不可变（权限授予以 code 为键）。删除 section 含子项 → 409。
+ *  - center（中心）：顶层无 path 目录（顶层中心上限 7，旧根存档不计入）
+ *  - group（分组）：挂在中心下的无 path 目录
+ *  - page（页面）：挂在中心/分组下、带 path 路由的授权叶子
+ * 代码 code 创建后不可变（权限授予以 code 为键）。
+ * 删除守卫：含子项 / 有授权引用 / 有收藏引用 → 按钮禁用且后端 409 兜底
+ * （禁止 FK 级联误删）。拖动前由 MenuTree 预览目标层级与影响并确认。
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+    Alert,
     Table,
     Button,
     Modal,
@@ -18,6 +22,7 @@ import {
     Switch,
     Tabs,
     Tag,
+    Tooltip,
     message,
     Popconfirm,
     Space,
@@ -34,9 +39,20 @@ import {
 import { buildMenuLabelMap } from "../components/rbac/MenuGrantModal";
 import { ICON_REGISTRY, renderIcon } from "../components/common/menuIcons";
 import { MenuTree } from "../components/rbac/MenuTree";
+import {
+    MAX_TOP_LEVEL_CENTERS,
+    canCreateTopLevelCenter,
+    collectMenuSubtreeCodes,
+    countTopLevelCenters,
+    filterMenuTreeByRoot,
+    isValidMenuPath,
+    menuKindLabelKey,
+    resolveMenuNodeKind,
+} from "../components/rbac/menuTreeUtils";
 import type {
     MenuConfigTreeNode,
     MenuCreatePayload,
+    MenuNodeKind,
     MenuRow,
     MenuUpdatePayload,
 } from "../types/menuConfig";
@@ -46,9 +62,10 @@ import type {
 // 同步至后端 app/schemas/rbac.py::_CODE_PATTERN。
 const CODE_RE = /^[a-z][a-zA-Z0-9_]*(?:\.[a-z][a-zA-Z0-9_]*)*$/;
 const ICON_OPTIONS = Object.keys(ICON_REGISTRY).map((v) => ({ value: v }));
+const ALL_CENTERS = "all";
 
 interface RowFormValues {
-    nodeType: "section" | "item";
+    nodeType: MenuNodeKind;
     code: string;
     labelKey: string;
     iconCode?: string | null;
@@ -59,7 +76,26 @@ interface RowFormValues {
     visible?: boolean;
 }
 
-const toSection = (r: MenuRow): boolean => r.path == null;
+const sortRows = (a: MenuRow, b: MenuRow): number =>
+    a.sortOrder - b.sortOrder || a.code.localeCompare(b.code);
+
+const rowKind = (r: MenuRow): MenuNodeKind =>
+    resolveMenuNodeKind({
+        path: r.path,
+        parentCode: r.parentCode ?? (r.parentId == null ? null : ""),
+        kind: r.kind,
+    });
+
+const isLegacyRow = (r: MenuRow): boolean => {
+    if (r.legacyRoot != null) return r.legacyRoot;
+    return r.path == null && r.parentId == null && !r.code.startsWith("center.");
+};
+
+const kindColor = (kind: MenuNodeKind): string => {
+    if (kind === "center") return "blue";
+    if (kind === "group") return "purple";
+    return "green";
+};
 
 export default function AdminMenusPage(): JSX.Element {
     const { t } = useTranslation();
@@ -70,9 +106,11 @@ export default function AdminMenusPage(): JSX.Element {
     const [saving, setSaving] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState<MenuRow | null>(null);
-    const [nodeType, setNodeType] = useState<"section" | "item">("section");
+    const [nodeType, setNodeType] = useState<MenuNodeKind>("center");
     const [activeTab, setActiveTab] = useState<"list" | "tree">("tree");
+    const [centerFilter, setCenterFilter] = useState<string>(ALL_CENTERS);
     const [form] = Form.useForm();
+    const watchedCode = Form.useWatch("code", form);
 
     const fetchRows = useCallback(async () => {
         setLoading(true);
@@ -80,7 +118,9 @@ export default function AdminMenusPage(): JSX.Element {
             setRows(await listMenuRows());
         } catch (e) {
             const err = e as Error & { message?: string };
-            message.error(`${t("rbac.errors.loadFailed")}: ${err.message ?? String(e)}`);
+            message.error(
+                `${t("rbac.errors.loadFailed")}: ${err.message ?? String(e)}`,
+            );
         } finally {
             setLoading(false);
         }
@@ -92,7 +132,9 @@ export default function AdminMenusPage(): JSX.Element {
             setTree(await listMenuTree());
         } catch (e) {
             const err = e as Error & { message?: string };
-            message.error(`${t("rbac.errors.loadFailed")}: ${err.message ?? String(e)}`);
+            message.error(
+                `${t("rbac.errors.loadFailed")}: ${err.message ?? String(e)}`,
+            );
         } finally {
             setTreeLoading(false);
         }
@@ -108,54 +150,153 @@ export default function AdminMenusPage(): JSX.Element {
         void fetchTree();
     }, [fetchRows, fetchTree]);
 
-    // 展示顺序：一级类按 sortOrder → 其下叶子按 sortOrder；孤儿叶子兜底。
-    const displayRows = useMemo(() => {
-        const sortRows = (a: MenuRow, b: MenuRow) =>
-            a.sortOrder - b.sortOrder || a.code.localeCompare(b.code);
-        const sections = rows.filter(toSection).sort(sortRows);
-        const leaves = rows.filter((r) => !toSection(r)).sort(sortRows);
-        const byParent = new Map<string, MenuRow[]>();
-        for (const leaf of leaves) {
-            const bucket = byParent.get(leaf.parentCode ?? "");
-            if (bucket) {
-                bucket.push(leaf);
-            } else {
-                byParent.set(leaf.parentCode ?? "", [leaf]);
-            }
-        }
-        const ordered: MenuRow[] = [];
-        const sectionCodes = new Set(sections.map((s) => s.code));
-        for (const s of sections) {
-            ordered.push(s);
-            ordered.push(...(byParent.get(s.code) ?? []));
-        }
-        ordered.push(...leaves.filter((l) => !sectionCodes.has(l.parentCode ?? "")));
-        return ordered;
-    }, [rows]);
-
     const labelMap = useMemo(
         () => buildMenuLabelMap(rows, (labelKey) => t(labelKey)),
         [rows, t],
     );
 
-    const sectionOptions = useMemo(
+    const centerRoots = useMemo(
         () =>
             rows
-                .filter(toSection)
-                .map((s) => ({ value: s.code, label: labelMap.get(s.code) ?? s.code })),
-        [rows, labelMap],
+                .filter((r) => r.path == null && r.parentId == null)
+                .sort(sortRows),
+        [rows],
     );
+
+    const centerOptions = useMemo(
+        () => [
+            { value: ALL_CENTERS, label: t("nav04.menus.allCenters") },
+            ...centerRoots.map((root) => ({
+                value: root.code,
+                label: `${labelMap.get(root.code) ?? root.code}${
+                    isLegacyRow(root)
+                        ? `（${t("nav04.menus.legacyRoot")}）`
+                        : ""
+                }`,
+            })),
+        ],
+        [centerRoots, labelMap, t],
+    );
+
+    const subtreeCodes = useMemo(
+        () =>
+            centerFilter === ALL_CENTERS
+                ? null
+                : collectMenuSubtreeCodes(rows, centerFilter),
+        [rows, centerFilter],
+    );
+
+    // 展示顺序：一级类按 sortOrder → 其下叶子按 sortOrder；孤儿叶子兜底。
+    const displayRows = useMemo(() => {
+        const sections = rows
+            .filter((r) => r.path == null && r.parentId == null)
+            .sort(sortRows);
+        const others = rows
+            .filter((r) => !(r.path == null && r.parentId == null))
+            .sort(sortRows);
+        const byParent = new Map<string, MenuRow[]>();
+        for (const row of others) {
+            const key = row.parentCode ?? "";
+            const bucket = byParent.get(key);
+            if (bucket) {
+                bucket.push(row);
+            } else {
+                byParent.set(key, [row]);
+            }
+        }
+        const ordered: MenuRow[] = [];
+        const rootCodes = new Set(sections.map((s) => s.code));
+        const visit = (section: MenuRow) => {
+            ordered.push(section);
+            for (const child of byParent.get(section.code) ?? []) {
+                visit(child);
+            }
+        };
+        for (const s of sections) {
+            visit(s);
+        }
+        const emitted = new Set(ordered.map((r) => r.code));
+        ordered.push(
+            ...others.filter(
+                (l) =>
+                    !emitted.has(l.code) &&
+                    !rootCodes.has(l.parentCode ?? "") &&
+                    !byParent.has(l.parentCode ?? ""),
+            ),
+        );
+        if (subtreeCodes) {
+            return ordered.filter((r) => subtreeCodes.has(r.code));
+        }
+        return ordered;
+    }, [rows, subtreeCodes]);
+
+    const previewSummary = useMemo(() => {
+        let centers = 0;
+        let groups = 0;
+        let pages = 0;
+        for (const row of displayRows) {
+            const kind = rowKind(row);
+            if (kind === "center") centers += 1;
+            else if (kind === "group") groups += 1;
+            else pages += 1;
+        }
+        return { total: displayRows.length, centers, groups, pages };
+    }, [displayRows]);
+
+    const previewTree = useMemo(
+        () =>
+            filterMenuTreeByRoot(
+                tree,
+                centerFilter === ALL_CENTERS ? null : centerFilter,
+            ),
+        [tree, centerFilter],
+    );
+
+    const directoryRows = useMemo(
+        () => rows.filter((r) => r.path == null).sort(sortRows),
+        [rows],
+    );
+
+    const parentOptions = useMemo(() => {
+        const source =
+            nodeType === "group"
+                ? directoryRows.filter((r) => r.parentId == null)
+                : directoryRows;
+        return source
+            .filter((r) => !editing || r.code !== editing.code)
+            .map((r) => ({
+                value: r.code,
+                label: `${labelMap.get(r.code) ?? r.code}${
+                    isLegacyRow(r)
+                        ? `（${t("nav04.menus.legacyRoot")}）`
+                        : ""
+                }`,
+            }));
+    }, [nodeType, directoryRows, editing, labelMap, t]);
+
+    const topLevelCenterCount = useMemo(
+        () => countTopLevelCenters(rows),
+        [rows],
+    );
+
+    const centerLimitReached =
+        !editing && nodeType === "center" && topLevelCenterCount >= MAX_TOP_LEVEL_CENTERS;
+    const centerCreateBlocked =
+        modalOpen &&
+        !editing &&
+        nodeType === "center" &&
+        !canCreateTopLevelCenter(rows, String(watchedCode || "center."));
 
     const onCreate = () => {
         setEditing(null);
-        setNodeType("section");
+        setNodeType("center");
         form.resetFields();
-        form.setFieldsValue({ nodeType: "section", sortOrder: 0, visible: true });
+        form.setFieldsValue({ nodeType: "center", sortOrder: 0, visible: true });
         setModalOpen(true);
     };
 
     const onEdit = (rec: MenuRow) => {
-        const type = toSection(rec) ? "section" : "item";
+        const type = rowKind(rec);
         setEditing(rec);
         setNodeType(type);
         // 把列表视图同列看到的已解析文案（labelMap.get(code)）写回 labelKey 输入框，
@@ -175,6 +316,14 @@ export default function AdminMenusPage(): JSX.Element {
     };
 
     const onSubmit = async (values: RowFormValues) => {
+        if (
+            !editing &&
+            values.nodeType === "center" &&
+            topLevelCenterCount >= MAX_TOP_LEVEL_CENTERS
+        ) {
+            message.error(t("nav04.menus.maxCentersReached"));
+            return;
+        }
         setSaving(true);
         try {
             const base = {
@@ -184,9 +333,13 @@ export default function AdminMenusPage(): JSX.Element {
                 permissionCode: values.permissionCode ?? null,
                 visible: values.visible ?? true,
             };
-            if (values.nodeType === "item") {
+            if (values.nodeType === "page") {
                 if (!values.path) {
                     message.error(t("rbac.menuPage.pathRequired"));
+                    return;
+                }
+                if (!isValidMenuPath(values.path)) {
+                    message.error(t("nav04.menus.pathInvalid"));
                     return;
                 }
                 if (!values.parentCode) {
@@ -211,19 +364,38 @@ export default function AdminMenusPage(): JSX.Element {
                     await createMenu(payload);
                     message.success(t("rbac.messages.created"));
                 }
-            } else {
+            } else if (values.nodeType === "group") {
+                if (!values.parentCode) {
+                    message.error(t("nav04.menus.groupParentRequired"));
+                    return;
+                }
                 if (editing) {
-                    const payload: MenuUpdatePayload = { ...base };
+                    const payload: MenuUpdatePayload = {
+                        ...base,
+                        parentCode: values.parentCode,
+                    };
                     await updateMenu(editing.code, payload);
                     message.success(t("rbac.messages.updated"));
                 } else {
                     const payload: MenuCreatePayload = {
                         code: values.code,
                         ...base,
+                        parentCode: values.parentCode,
                     };
                     await createMenu(payload);
                     message.success(t("rbac.messages.created"));
                 }
+            } else if (editing) {
+                const payload: MenuUpdatePayload = { ...base };
+                await updateMenu(editing.code, payload);
+                message.success(t("rbac.messages.updated"));
+            } else {
+                const payload: MenuCreatePayload = {
+                    code: values.code,
+                    ...base,
+                };
+                await createMenu(payload);
+                message.success(t("rbac.messages.created"));
             }
             setModalOpen(false);
             refreshAll();
@@ -246,40 +418,86 @@ export default function AdminMenusPage(): JSX.Element {
         }
     };
 
+    const deleteBlockReasons = (rec: MenuRow): string[] => {
+        const reasons: string[] = [];
+        if (rec.hasChildren) {
+            reasons.push(t("nav04.menus.deleteBlockedChildren"));
+        }
+        if (rec.hasGrants) {
+            reasons.push(t("nav04.menus.deleteBlockedGrants"));
+        }
+        if ((rec.favoriteCount ?? 0) > 0) {
+            reasons.push(
+                t("nav04.menus.deleteBlockedFavorites", {
+                    count: rec.favoriteCount,
+                }),
+            );
+        }
+        return reasons;
+    };
+
+    const colTitle = (labelKey: string, hintKey: string) => (
+        <Tooltip title={t(hintKey)}>
+            <span>{t(labelKey)}</span>
+        </Tooltip>
+    );
+
     const columns: ColumnsType<MenuRow> = [
-        { title: t("rbac.menuPage.code"), dataIndex: "code" },
         {
-            title: t("rbac.menuPage.label"),
+            title: colTitle("rbac.menuPage.code", "nav04.menus.colHint.code"),
+            dataIndex: "code",
+        },
+        {
+            title: colTitle("rbac.menuPage.label", "nav04.menus.colHint.label"),
             dataIndex: "labelKey",
             render: (_: string, rec: MenuRow) => (
-                <span>
-                    {toSection(rec) ? <Tag color="blue">{t("rbac.menuPage.section")}</Tag> : null}
-                    {labelMap.get(rec.code) ?? rec.code}
-                </span>
+                <span>{labelMap.get(rec.code) ?? rec.code}</span>
             ),
         },
         {
-            title: t("rbac.menuPage.icon"),
+            title: colTitle("nav04.menus.columnKind", "nav04.menus.colHint.kind"),
+            key: "kind",
+            render: (_: unknown, rec: MenuRow) => {
+                const kind = rowKind(rec);
+                return (
+                    <Space size={4}>
+                        <Tag color={kindColor(kind)}>
+                            {t(menuKindLabelKey(kind))}
+                        </Tag>
+                        {isLegacyRow(rec) && (
+                            <Tag color="default">
+                                {t("nav04.menus.legacyRoot")}
+                            </Tag>
+                        )}
+                    </Space>
+                );
+            },
+        },
+        {
+            title: colTitle("rbac.menuPage.icon", "nav04.menus.colHint.icon"),
             dataIndex: "iconCode",
             render: (v: string | null) => renderIcon(v ?? undefined),
         },
         {
-            title: t("rbac.menuPage.parent"),
+            title: colTitle("rbac.menuPage.parent", "nav04.menus.colHint.parent"),
             dataIndex: "parentCode",
             render: (v: string | null) => (v ? labelMap.get(v) ?? v : "—"),
         },
         {
-            title: t("rbac.menuPage.path"),
+            title: colTitle("rbac.menuPage.path", "nav04.menus.colHint.path"),
             dataIndex: "path",
             render: (v: string | null) => v || "—",
         },
         {
-            title: t("rbac.menuPage.sortOrder"),
+            title: colTitle(
+                "rbac.menuPage.sortOrder",
+                "nav04.menus.colHint.sortOrder",
+            ),
             dataIndex: "sortOrder",
             width: 90,
         },
         {
-            title: t("rbac.menuPage.visible"),
+            title: colTitle("rbac.menuPage.visible", "nav04.menus.colHint.visible"),
             dataIndex: "visible",
             render: (v: boolean) =>
                 v ? (
@@ -289,41 +507,102 @@ export default function AdminMenusPage(): JSX.Element {
                 ),
         },
         {
-            title: t("rbac.menuPage.hasChildren"),
+            title: colTitle(
+                "rbac.menuPage.hasChildren",
+                "nav04.menus.colHint.hasChildren",
+            ),
             dataIndex: "hasChildren",
             render: (v: boolean) => (v ? <Tag color="orange">✓</Tag> : "—"),
         },
         {
-            title: t("rbac.common.actions"),
+            title: colTitle("rbac.common.actions", "nav04.menus.colHint.actions"),
             key: "actions",
-            render: (_, rec) => (
-                <Space>
-                    <Button size="small" onClick={() => onEdit(rec)}>
-                        {t("rbac.common.edit")}
-                    </Button>
-                    <Popconfirm
-                        title={`${t("rbac.common.confirmDelete")} ${rec.code}?`}
-                        onConfirm={() => void onDelete(rec)}
+            render: (_, rec) => {
+                const reasons = deleteBlockReasons(rec);
+                const deleteButton = (
+                    <Button
+                        size="small"
+                        danger
+                        disabled={reasons.length > 0}
+                        title={
+                            reasons.length > 0
+                                ? reasons.join("；")
+                                : t("nav04.menus.deleteHint")
+                        }
                     >
-                        <Button size="small" danger disabled={rec.hasChildren}>
-                            {t("rbac.common.delete")}
+                        {t("rbac.common.delete")}
+                    </Button>
+                );
+                return (
+                    <Space>
+                        <Button
+                            size="small"
+                            onClick={() => onEdit(rec)}
+                            title={t("nav04.menus.editHint")}
+                        >
+                            {t("rbac.common.edit")}
                         </Button>
-                    </Popconfirm>
-                </Space>
-            ),
+                        {reasons.length > 0 ? (
+                            <Tooltip title={reasons.join("；")}>
+                                <span>{deleteButton}</span>
+                            </Tooltip>
+                        ) : (
+                            <Popconfirm
+                                title={`${t("rbac.common.confirmDelete")} ${rec.code}?`}
+                                onConfirm={() => void onDelete(rec)}
+                            >
+                                {deleteButton}
+                            </Popconfirm>
+                        )}
+                    </Space>
+                );
+            },
         },
     ];
 
     return (
         <div style={{ padding: 24 }}>
+            <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+                message={t("nav04.menus.guideTitle")}
+                description={t("nav04.menus.guideDesc")}
+            />
             <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" onClick={onCreate}>
+                <Button
+                    type="primary"
+                    onClick={onCreate}
+                    title={t("nav04.menus.createHint")}
+                >
                     {t("rbac.menuPage.create")}
                 </Button>
-                <Button onClick={() => refreshAll()}>
+                <Button
+                    onClick={() => refreshAll()}
+                    title={t("nav04.menus.refreshHint")}
+                >
                     {t("rbac.common.refresh")}
                 </Button>
             </Space>
+            <div style={{ marginBottom: 8 }}>
+                <span style={{ marginRight: 8 }}>
+                    {t("nav04.menus.centerPreview")}:
+                </span>
+                <Radio.Group
+                    value={centerFilter}
+                    onChange={(e) => setCenterFilter(String(e.target.value))}
+                    options={centerOptions}
+                    aria-label={t("nav04.menus.centerPreview")}
+                />
+            </div>
+            <div style={{ marginBottom: 12, color: "#666" }}>
+                {t("nav04.menus.previewSummary", {
+                    total: previewSummary.total,
+                    centers: previewSummary.centers,
+                    groups: previewSummary.groups,
+                    pages: previewSummary.pages,
+                })}
+            </div>
             <Tabs
                 activeKey={activeTab}
                 onChange={(k) => setActiveTab(k as "list" | "tree")}
@@ -333,7 +612,7 @@ export default function AdminMenusPage(): JSX.Element {
                         label: t("rbac.menuPage.treeView"),
                         children: (
                             <MenuTree
-                                tree={tree}
+                                tree={previewTree}
                                 loading={treeLoading}
                                 onChanged={refreshAll}
                             />
@@ -365,6 +644,7 @@ export default function AdminMenusPage(): JSX.Element {
                 onCancel={() => setModalOpen(false)}
                 onOk={() => form.submit()}
                 confirmLoading={saving}
+                okButtonProps={{ disabled: centerCreateBlocked }}
                 destroyOnHidden
             >
                 <Form
@@ -372,26 +652,55 @@ export default function AdminMenusPage(): JSX.Element {
                     layout="vertical"
                     onFinish={(v) => void onSubmit(v)}
                 >
+                    {modalOpen &&
+                        !editing &&
+                        nodeType === "center" &&
+                        centerLimitReached && (
+                            <Alert
+                                type="warning"
+                                showIcon
+                                style={{ marginBottom: 12 }}
+                                message={t("nav04.menus.maxCentersReached")}
+                            />
+                        )}
                     <Form.Item
                         name="nodeType"
                         label={t("rbac.menuPage.nodeType")}
+                        extra={t("nav04.menus.nodeTypeHint")}
                         rules={[{ required: true }]}
                     >
                         <Radio.Group
                             disabled={!!editing}
                             onChange={(e) => setNodeType(e.target.value)}
                             options={[
-                                { label: t("rbac.menuPage.section"), value: "section" },
-                                { label: t("rbac.menuPage.item"), value: "item" },
+                                {
+                                    label: t("nav04.menus.kinds.center"),
+                                    value: "center",
+                                },
+                                {
+                                    label: t("nav04.menus.kinds.group"),
+                                    value: "group",
+                                },
+                                {
+                                    label: t("nav04.menus.kinds.page"),
+                                    value: "page",
+                                },
                             ]}
                         />
                     </Form.Item>
+                    <div style={{ marginBottom: 12, color: "#666" }}>
+                        {t("nav04.menus.parentHint")}
+                    </div>
                     <Form.Item
                         name="code"
                         label={t("rbac.menuPage.code")}
+                        extra={t("nav04.menus.codeHint")}
                         rules={[{ required: true, pattern: CODE_RE }]}
                     >
-                        <Input disabled={!!editing} />
+                        <Input
+                            disabled={!!editing}
+                            placeholder={t("nav04.menus.codePlaceholder")}
+                        />
                     </Form.Item>
                     <Form.Item
                         name="labelKey"
@@ -401,20 +710,39 @@ export default function AdminMenusPage(): JSX.Element {
                     >
                         <Input />
                     </Form.Item>
-                    {nodeType === "item" && (
+                    {nodeType !== "center" && (
                         <Form.Item
                             name="parentCode"
-                            label={t("rbac.menuPage.parent")}
-                            rules={[{ required: true }]}
+                            label={
+                                nodeType === "group"
+                                    ? t("nav04.menus.parentGroup")
+                                    : t("nav04.menus.parentPage")
+                            }
+                            rules={[
+                                {
+                                    required: true,
+                                    message:
+                                        nodeType === "group"
+                                            ? t("nav04.menus.groupParentRequired")
+                                            : t("rbac.menuPage.parentRequired"),
+                                },
+                            ]}
                         >
-                            <Select options={sectionOptions} />
+                            <Select options={parentOptions} />
                         </Form.Item>
                     )}
-                    {nodeType === "item" && (
+                    {nodeType === "page" && (
                         <Form.Item
                             name="path"
                             label={t("rbac.menuPage.path")}
-                            rules={[{ required: true }]}
+                            extra={t("nav04.menus.pathHint")}
+                            rules={[
+                                { required: true },
+                                {
+                                    pattern: /^\/[^\s]*$/,
+                                    message: t("nav04.menus.pathInvalid"),
+                                },
+                            ]}
                         >
                             <Input placeholder="/xxx" />
                         </Form.Item>

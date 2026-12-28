@@ -29,6 +29,7 @@ from app.domain.models import (
 )
 from app.models.rbac import ADMIN_ROLE_CODE
 from app.services.outbox_service import OutboxService
+from app.services.policy_version_service import bumpPolicyVersion
 
 _GRANT_SUBJECT_VALUES: frozenset[str] = frozenset(t.value for t in GrantSubjectType)
 
@@ -243,13 +244,17 @@ class PermissionService:
         if unknown:
             raise ValueError(f"未知菜单 code: {', '.join(sorted(unknown))}")
 
+        beforeCodes = await self.listSubjectMenuCodes(
+            session, subject_type, subject_id
+        )
         await session.execute(
             delete(PermissionGrant).where(
                 PermissionGrant.subject_type == subject_type,
                 PermissionGrant.subject_id == subject_id,
             )
         )
-        for code in sorted(set(menu_codes)):
+        distinctCodes = sorted(set(menu_codes))
+        for code in distinctCodes:
             session.add(
                 PermissionGrant(
                     subject_type=subject_type,
@@ -264,11 +269,20 @@ class PermissionService:
             entity_id=subject_id,
             actor=actor,
             payload={
-                "before": None,
+                "before": {
+                    "subject_type": subject_type,
+                    "subject_id": subject_id,
+                    "menu_codes": beforeCodes,
+                },
                 "after": {
                     "subject_type": subject_type,
                     "subject_id": subject_id,
-                    "menu_codes": sorted(set(menu_codes)),
+                    "menu_codes": distinctCodes,
                 },
             },
+        )
+        # NAV-04：授权变更在同一事务内推进权限策略版本（提交才广播）
+        # ⇒ 跨进程缓存/数据权限缓存按版本失效；回滚不推进版本。
+        await bumpPolicyVersion(
+            session, reason="permission_grant:set-replace"
         )

@@ -9,6 +9,7 @@
  * - 工作区根地址重定向：默认 Copilot / 首个合法子页 / 无授权 403。
  */
 
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -419,6 +420,282 @@ describe("NAV-06 采购协同工作区入口重定向", () => {
     expect(
       await screen.findByTestId("procurement-workspace-redirect-no-access"),
     ).toHaveTextContent("无权访问采购协同");
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/procurement");
+  });
+});
+
+describe("NAV-R05 采购工作区 navigation 来源与加载态", () => {
+  const NAV_LEAVES: ApplicationLeafInput[] = [
+    {
+      code: "item.procurementChase",
+      path: "/procurement/chase",
+      placement: "workspace",
+      flag: null,
+    },
+    {
+      code: "item.procurementCopilot",
+      path: "/procurement/copilot",
+      placement: "workspace",
+      flag: null,
+    },
+    {
+      code: "item.procurementBindings",
+      path: "/procurement/bindings",
+      placement: "utility",
+      flag: null,
+    },
+    {
+      code: "item.aiApplications",
+      path: "/admin/ai-applications",
+      placement: "global",
+      flag: "ENABLE_AI_APPLICATIONS",
+    },
+  ];
+
+  it("仅渲染有效 workspace 叶（契约顺序）；utility/global 不入局部导航；保留旧路径、高亮、返回目录与收藏交集", async () => {
+    const user = userEvent.setup();
+    renderWorkspace(
+      <ProcurementWorkspaceLayout
+        leaves={NAV_LEAVES}
+        leavesSource="navigation"
+        favoriteCodes={["item.procurementBindings", "item.procurementChase"]}
+        onToggleFavorite={vi.fn()}
+      >
+        <div data-testid="child-page">子页内容</div>
+      </ProcurementWorkspaceLayout>,
+      "/procurement/chase?tab=1",
+    );
+
+    await screen.findByTestId("procurement-workspace");
+    expect(screen.getByTestId("child-page")).toBeInTheDocument();
+    expect(screen.getByTestId("location-probe")).toHaveTextContent(
+      "/procurement/chase?tab=1",
+    );
+    const navItems = Array.from(
+      document.querySelectorAll("[data-workspace-leaf]"),
+    ).map((node) => node.getAttribute("data-workspace-leaf"));
+    expect(navItems).toEqual([
+      "item.procurementCopilot",
+      "item.procurementChase",
+    ]);
+    expect(
+      screen.queryByTestId("procurement-workspace-nav-item.procurementBindings"),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("procurement-workspace-nav-item.aiApplications"),
+    ).toBeNull();
+    // 已撤权（不在有效叶）收藏不暴露；有效收藏保留
+    expect(
+      screen.queryByTestId("procurement-workspace-favorite-item.procurementBindings"),
+    ).toBeNull();
+    expect(
+      screen.getByTestId("procurement-workspace-favorite-item.procurementChase"),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByTestId("procurement-workspace-nav-item.procurementChase"),
+    ).toHaveAttribute("aria-current", "page");
+
+    // 零旧菜单 / 收藏请求
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+    expect(homeApi.fetchHomeFavorites).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId("procurement-workspace-back"));
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe")).toHaveTextContent("/applications"),
+    );
+  });
+
+  it("navigation 重复叶码去重：局部导航每个子页仅渲染一项", async () => {
+    renderWorkspace(
+      <ProcurementWorkspaceLayout
+        leaves={[CHASE, CHASE, COPILOT, CHASE]}
+        leavesSource="navigation"
+      />,
+      "/procurement/chase",
+    );
+    await screen.findByTestId("procurement-workspace-nav");
+    const navItems = Array.from(
+      document.querySelectorAll("[data-workspace-leaf]"),
+    ).map((node) => node.getAttribute("data-workspace-leaf"));
+    expect(navItems).toEqual([
+      "item.procurementCopilot",
+      "item.procurementChase",
+    ]);
+  });
+
+  it("navigation 来源直达未授权子页：不高亮、不回落首个；无授权叶为空时才显示无权", async () => {
+    renderWorkspace(
+      <ProcurementWorkspaceLayout leaves={[CHASE]} leavesSource="navigation">
+        <div data-testid="child-page">子页内容</div>
+      </ProcurementWorkspaceLayout>,
+      "/procurement/copilot",
+    );
+    expect(
+      await screen.findByTestId("procurement-workspace-out-of-scope"),
+    ).toBeInTheDocument();
+    const nav = screen.getByTestId("procurement-workspace-nav");
+    expect(nav.querySelector('[aria-current="page"]')).toBeNull();
+    expect(
+      screen.queryByTestId("procurement-workspace-nav-item.procurementCopilot"),
+    ).toBeNull();
+  });
+
+  it("navigation 加载中：显示加载态，不冒充无权/不渲染子页与导航；加载中零旧菜单请求", async () => {
+    renderWorkspace(
+      <ProcurementWorkspaceLayout
+        leaves={[]}
+        leavesSource="navigation"
+        leavesStatus="loading"
+      >
+        <div data-testid="child-page">子页内容</div>
+      </ProcurementWorkspaceLayout>,
+    );
+    expect(
+      await screen.findByTestId("procurement-workspace-loading"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("procurement-workspace-no-access")).toBeNull();
+    expect(screen.queryByTestId("procurement-workspace-nav")).toBeNull();
+    expect(screen.queryByTestId("child-page")).toBeNull();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation 未传 leaves 且未传 leavesStatus：缺省按加载中处理（不回落旧菜单）", async () => {
+    renderWorkspace(
+      <ProcurementWorkspaceLayout leavesSource="navigation" />,
+    );
+    expect(
+      await screen.findByTestId("procurement-workspace-loading"),
+    ).toBeInTheDocument();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation 加载失败：显式错误 + 重试，不冒充无权（不显示 403）；重试后恢复导航", async () => {
+    const user = userEvent.setup();
+    const retrySpy = vi.fn();
+
+    function NavWorkspaceHarness(): JSX.Element {
+      const [status, setStatus] = useState<"error" | "ready">("error");
+      return (
+        <ProcurementWorkspaceLayout
+          leaves={status === "ready" ? [CHASE] : []}
+          leavesSource="navigation"
+          leavesStatus={status}
+          leavesError={status === "error" ? "导航接口 500：内部错误" : null}
+          onRetryLeaves={() => {
+            retrySpy();
+            setStatus("ready");
+          }}
+        />
+      );
+    }
+
+    renderWorkspace(<NavWorkspaceHarness />, "/procurement/chase");
+    const errorBox = await screen.findByTestId("procurement-workspace-error");
+    expect(errorBox).toHaveTextContent("菜单加载失败");
+    expect(errorBox).toHaveTextContent("导航接口 500：内部错误");
+    expect(screen.queryByTestId("procurement-workspace-no-access")).toBeNull();
+    expect(screen.queryByTestId("procurement-workspace-nav")).toBeNull();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId("procurement-workspace-retry"));
+    expect(retrySpy).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByTestId("procurement-workspace-nav-item.procurementChase"),
+    ).toBeInTheDocument();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+    expect(homeApi.fetchHomeFavorites).toHaveBeenCalledTimes(1);
+  });
+
+  it("navigation 重复渲染不重复请求（旧菜单零次、收藏仅一次）", async () => {
+    const user = userEvent.setup();
+    function RerenderHarness(): JSX.Element {
+      const [, setTick] = useState(0);
+      return (
+        <>
+          <button
+            data-testid="ws-force-rerender"
+            onClick={() => setTick((value) => value + 1)}
+          >
+            重绘
+          </button>
+          <ProcurementWorkspaceLayout leaves={[CHASE]} leavesSource="navigation" />
+        </>
+      );
+    }
+    renderWorkspace(<RerenderHarness />, "/procurement/chase");
+    expect(
+      await screen.findByTestId("procurement-workspace-nav-item.procurementChase"),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(homeApi.fetchHomeFavorites).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByTestId("ws-force-rerender"));
+    await user.click(screen.getByTestId("ws-force-rerender"));
+    expect(homeApi.fetchHomeFavorites).toHaveBeenCalledTimes(1);
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+});
+
+describe("NAV-R05 采购工作区入口重定向（navigation 加载态）", () => {
+  it("navigation loading：显示检查中，不重定向也不显示无权", async () => {
+    renderRedirect(
+      <ProcurementWorkspaceRedirect
+        leaves={[]}
+        leavesSource="navigation"
+        leavesStatus="loading"
+      />,
+    );
+    expect(
+      await screen.findByTestId("procurement-workspace-redirect-loading"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("procurement-workspace-redirect-no-access")).toBeNull();
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/procurement");
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation error：显式错误 + 重试，不冒充无权", async () => {
+    const user = userEvent.setup();
+    const retry = vi.fn();
+    renderRedirect(
+      <ProcurementWorkspaceRedirect
+        leaves={[]}
+        leavesSource="navigation"
+        leavesStatus="error"
+        leavesError="导航接口 500"
+        onRetryLeaves={retry}
+      />,
+    );
+    const errorBox = await screen.findByTestId("procurement-workspace-redirect-error");
+    expect(errorBox).toHaveTextContent("导航接口 500");
+    expect(screen.queryByTestId("procurement-workspace-redirect-no-access")).toBeNull();
+    await user.click(screen.getByTestId("procurement-workspace-redirect-retry"));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation ready：仅催货直达 /procurement/chase；无叶时显示无权不重定向", async () => {
+    const first = renderRedirect(
+      <ProcurementWorkspaceRedirect
+        leaves={[CHASE]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe")).toHaveTextContent(
+        "/procurement/chase",
+      ),
+    );
+    first.unmount();
+
+    renderRedirect(
+      <ProcurementWorkspaceRedirect
+        leaves={[]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
+    expect(
+      await screen.findByTestId("procurement-workspace-redirect-no-access"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("location-probe")).toHaveTextContent("/procurement");
   });
 });

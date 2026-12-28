@@ -33,6 +33,8 @@ import {
   type ApplicationLeafInput,
   type DirectoryEntryModel,
   type FlagState,
+  type LeavesLoadStatus,
+  type LeavesSource,
   type ProcurementCardModel,
   type ProcurementWorkspaceLeaf,
 } from "./applicationDirectoryModel";
@@ -40,12 +42,27 @@ import {
 const { Title, Text } = Typography;
 
 export interface ApplicationDirectoryPageProps {
-  /** 有效导航叶（NAV-03 从 `GET /menu-config/navigation` 传入；缺省回退旧菜单）。 */
+  /**
+   * 有效导航叶。
+   *
+   * - `navigation` 来源：直接可传 nav-v1 响应的 `Page[]`（字段结构兼容）；
+   *   服务端已按「授权 ∩ 全祖先可见 ∩ 功能开关」过滤 ⇒ 叶在即有权且开关已开。
+   * - `legacy` 来源：旧 `/menu-config` 两层菜单转换结果。
+   */
   leaves?: readonly ApplicationLeafInput[];
   /** 叶来源：navigation（新导航已按开关过滤）/ legacy（旧 /menu-config）。 */
-  leavesSource?: "navigation" | "legacy";
-  /** 显式开关状态（不传时按运行期信号推断）。 */
+  leavesSource?: LeavesSource;
+  /** 显式开关状态（仅 legacy 来源生效；navigation 以服务端 E(user) 为准）。 */
   flags?: ApplicationFlags;
+  /**
+   * `navigation` 来源的叶加载态（导航请求由上层持有）。
+   * 缺省按 `leaves` 是否就绪推断（undefined ⇒ loading）。
+   */
+  leavesStatus?: LeavesLoadStatus;
+  /** `navigation` 来源的加载失败详情（显式错误 + 重试，不冒充空结果）。 */
+  leavesError?: string | null;
+  /** `navigation` 来源加载失败后的重试回调。 */
+  onRetryLeaves?: () => void;
 }
 
 const DISABLED_DIRECTORY: AiAppDirectoryView = {
@@ -64,7 +81,7 @@ interface OrchestrationFlagResult {
 function useAgentOrchestrationFlag(args: {
   explicit?: boolean;
   leaves: readonly ApplicationLeafInput[];
-  leavesSource: "navigation" | "legacy";
+  leavesSource: LeavesSource;
 }): OrchestrationFlagResult {
   const { explicit, leaves, leavesSource } = args;
   const hasOrchLeaf = hasOrchestrationLeaf(leaves);
@@ -94,12 +111,12 @@ function useAgentOrchestrationFlag(args: {
     };
   }, [explicit, leavesSource, hasOrchLeaf, nonce]);
 
+  if (leavesSource === "navigation") {
+    // 新导航 §5.1 已按 FLAG(row) 过滤：叶子在即开关开启，不按本地开关二次否决
+    return { state: "enabled", retry };
+  }
   if (explicit !== undefined) {
     return { state: explicit ? "enabled" : "disabled", retry };
-  }
-  if (leavesSource === "navigation") {
-    // 新导航 §5.1 已按 FLAG(row) 过滤：叶子在即开关开启
-    return { state: "enabled", retry };
   }
   if (!hasOrchLeaf) {
     return { state: "disabled", retry };
@@ -406,7 +423,7 @@ function AgentSection({
 
 interface DirectoryContentProps {
   leaves: readonly ApplicationLeafInput[];
-  leavesSource: "navigation" | "legacy";
+  leavesSource: LeavesSource;
   flags?: ApplicationFlags;
   aiDirectory: AiAppDirectoryView;
 }
@@ -429,12 +446,15 @@ function DirectoryContent({
     () =>
       buildApplicationDirectoryModel({
         leaves,
+        leavesSource,
         aiApplications: aiState,
         agentOrchestration: orchestration.state,
       }),
-    [leaves, aiState, orchestration.state],
+    [leaves, leavesSource, aiState, orchestration.state],
   );
-  const aiEnabled = flags?.enableAiApplications !== false;
+  // navigation 来源：服务端 E(user) 已按开关过滤，本地显式开关不得二次否决
+  const aiEnabled =
+    leavesSource === "navigation" ? true : flags?.enableAiApplications !== false;
   const isBusy =
     (aiEnabled &&
       (aiDirectory.status === "loading" || aiDirectory.status === "idle")) ||
@@ -505,7 +525,7 @@ function DirectoryContent({
 
 interface DirectoryWithAiAppsProps {
   leaves: readonly ApplicationLeafInput[];
-  leavesSource: "navigation" | "legacy";
+  leavesSource: LeavesSource;
   flags?: ApplicationFlags;
 }
 
@@ -515,8 +535,12 @@ function DirectoryWithPublished(props: DirectoryWithAiAppsProps): JSX.Element {
 }
 
 function DirectoryWithAiApps(props: DirectoryWithAiAppsProps): JSX.Element {
-  // 开关显式关闭 ⇒ 不挂载已发布应用 hook（零请求、不显示空/错态）
-  if (props.flags?.enableAiApplications === false) {
+  // legacy 开关显式关闭 ⇒ 不挂载已发布应用 hook（零请求、不显示空/错态）；
+  // navigation 来源以服务端 E(user) 为准，不本地二次否决。
+  if (
+    props.leavesSource === "legacy" &&
+    props.flags?.enableAiApplications === false
+  ) {
     return <DirectoryContent {...props} aiDirectory={DISABLED_DIRECTORY} />;
   }
   return <DirectoryWithPublished {...props} />;
@@ -575,18 +599,82 @@ function LegacyMenuDirectory({ flags }: { flags?: ApplicationFlags }): JSX.Eleme
   return <DirectoryWithAiApps leaves={leaves} leavesSource="legacy" flags={flags} />;
 }
 
+function LeavesLoading(): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <Space direction="vertical" data-testid="application-directory-page">
+      <div data-testid="application-directory-leaves-loading">
+        <Spin size="small" />{" "}
+        <Text type="secondary">{t("applicationDirectory.loading")}</Text>
+      </div>
+    </Space>
+  );
+}
+
+function LeavesError({
+  error,
+  onRetry,
+}: {
+  error: string;
+  onRetry?: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <Space direction="vertical" data-testid="application-directory-page">
+      <Alert
+        type="error"
+        showIcon
+        data-testid="application-directory-leaves-error"
+        message={t("applicationDirectory.menuError")}
+        description={error ? `错误详情：${error}` : undefined}
+        action={
+          onRetry ? (
+            <Button
+              size="small"
+              data-testid="application-directory-leaves-retry"
+              onClick={onRetry}
+            >
+              {t("applicationDirectory.retry")}
+            </Button>
+          ) : undefined
+        }
+      />
+    </Space>
+  );
+}
+
+function ControlledDirectory(
+  props: ApplicationDirectoryPageProps,
+): JSX.Element {
+  const leaves = props.leaves ?? [];
+  const status: LeavesLoadStatus =
+    props.leavesStatus ?? (props.leaves === undefined ? "loading" : "ready");
+  if (status === "loading") return <LeavesLoading />;
+  if (status === "error") {
+    return (
+      <LeavesError
+        error={props.leavesError ?? ""}
+        onRetry={props.onRetryLeaves}
+      />
+    );
+  }
+  return (
+    <DirectoryWithAiApps
+      leaves={leaves}
+      leavesSource={props.leavesSource ?? "legacy"}
+      flags={props.flags}
+    />
+  );
+}
+
 /** 应用目录页入口：显式 leaves ⇒ 纯受控（零旧菜单请求）；否则回退旧 /menu-config。 */
 export default function ApplicationDirectoryPage(
   props: ApplicationDirectoryPageProps,
 ): JSX.Element {
-  if (props.leaves !== undefined) {
-    return (
-      <DirectoryWithAiApps
-        leaves={props.leaves}
-        leavesSource={props.leavesSource ?? "legacy"}
-        flags={props.flags}
-      />
-    );
+  const isControlled =
+    props.leavesSource === "navigation" || props.leaves !== undefined;
+  if (isControlled) {
+    return <ControlledDirectory {...props} />;
   }
   return <LegacyMenuDirectory flags={props.flags} />;
 }

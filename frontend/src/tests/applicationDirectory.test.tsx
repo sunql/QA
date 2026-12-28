@@ -595,4 +595,3 @@ describe("NAV-06 应用目录失败态与请求次数", () => {
     expect(orchestrationApi.listOrchestrations).not.toHaveBeenCalled();
   });
 });
-

@@ -17,9 +17,13 @@ export interface MenuConfig {
   sections: MenuSection[];
 }
 
+/** 契约节点类型（NAV-01/04/07 共用语义）。 */
+export type MenuNodeKind = "center" | "group" | "page";
+
 /** 菜单管理页扁平行（含不可见项 / parent 信息），镜像后端 MenuRowRead。
  *
  * isSection：path 为空 → 一级类；否则叶子项（授权以叶子 code 为键）。
+ * NAV-04 增补可选元信息：kind / legacyRoot / hasGrants / favoriteCount。
  */
 export interface MenuRow {
   id: number;
@@ -33,6 +37,10 @@ export interface MenuRow {
   permissionCode: string | null;
   visible: boolean;
   hasChildren: boolean;
+  kind?: MenuNodeKind;
+  legacyRoot?: boolean;
+  hasGrants?: boolean;
+  favoriteCount?: number;
 }
 
 export interface MenuCreatePayload {
@@ -71,6 +79,8 @@ export interface MenuConfigTreeNode {
   permissionCode: string | null;
   visible: boolean;
   parentCode: string | null;
+  kind?: MenuNodeKind;
+  legacyRoot?: boolean;
   children: MenuConfigTreeNode[];
 }
 

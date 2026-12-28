@@ -182,3 +182,141 @@ def test_guard_detects_synthetic_orm_delete() -> None:
     assert _ormDeleteTables(tree2) == {"permission_grant"}
     tree3 = ast.parse("from sqlalchemy import delete\ndelete(KpiCatalog)\n")
     assert _ormDeleteTables(tree3) == set()
+
+
+# ---------------------------------------------------------------------------
+# NAV-04: 管理端菜单结构统一校验（纯函数，无 DB）
+# ---------------------------------------------------------------------------
+
+
+def _row(
+    row_id: int,
+    code: str,
+    parent_id: int | None = None,
+    path: str | None = None,
+    visible: bool = True,
+):
+    from app.services.menu_structure import MenuRowData
+
+    return MenuRowData(
+        id=row_id,
+        code=code,
+        parent_id=parent_id,
+        label_key=code,
+        icon_code=None,
+        sort_order=row_id,
+        path=path,
+        permission_code=None,
+        roles=None,
+        visible=visible,
+    )
+
+
+def _rules(issues) -> set[str]:
+    return {issue.rule for issue in issues}
+
+
+def test_validator_accepts_center_page_and_center_group_page() -> None:
+    from app.services.menu_admin_validation import validateMenuTree
+
+    centerPage = [_row(1, "center.c1"), _row(2, "item.p", 1, "/p")]
+    assert validateMenuTree(centerPage) == ()
+
+    nested = [
+        _row(1, "center.c1"),
+        _row(2, "group.g1", 1),
+        _row(3, "item.p", 2, "/p"),
+    ]
+    assert validateMenuTree(nested) == ()
+
+
+def test_validator_rejects_fourth_level_and_directory_at_depth_three() -> None:
+    from app.services.menu_admin_validation import validateMenuTree
+
+    nestedDir = [
+        _row(1, "center.c1"),
+        _row(2, "group.g1", 1),
+        _row(3, "group.g2", 2),
+    ]
+    issues = validateMenuTree(nestedDir)
+    assert "TOO_DEEP" in _rules(issues) or "DIRECTORY_DEPTH" in _rules(issues)
+
+    fourLevel = [
+        _row(1, "center.c1"),
+        _row(2, "group.g1", 1),
+        _row(3, "group.g2", 2),
+        _row(4, "item.p", 3, "/p"),
+    ]
+    assert "TOO_DEEP" in _rules(validateMenuTree(fourLevel))
+
+
+def test_validator_rejects_eighth_center_but_allows_legacy_roots() -> None:
+    from app.services.menu_admin_validation import (
+        MAX_TOP_LEVEL_CENTERS,
+        validateMenuTree,
+    )
+
+    seven = [_row(i, f"center.c{i}") for i in range(1, 8)]
+    assert validateMenuTree(seven) == ()
+    withLegacy = seven + [_row(8, "section.legacy"), _row(9, "ontologycon")]
+    assert validateMenuTree(withLegacy) == ()
+    eighth = seven + [_row(8, "center.c8")]
+    assert "CENTER_LIMIT" in _rules(validateMenuTree(eighth))
+    assert MAX_TOP_LEVEL_CENTERS == 7
+
+
+def test_validator_rejects_cycle_orphan_leaf_child_invalid_path_duplicate() -> None:
+    from app.services.menu_admin_validation import validateMenuTree
+
+    cycle = [
+        _row(1, "center.c1"),
+        _row(2, "group.g1", 1),
+        _row(3, "group.g2", 2),
+    ]
+    # 手工构造 2↔3 互相引用（绕过先验 id 顺序）
+    cycle[1] = _row(2, "group.g1", 3)
+    cycle[2] = _row(3, "group.g2", 2)
+    assert "CYCLE" in _rules(validateMenuTree(cycle))
+
+    orphan = [_row(1, "center.c1"), _row(2, "item.p", 99, "/p")]
+    assert "ORPHAN" in _rules(validateMenuTree(orphan))
+
+    leafChild = [
+        _row(1, "center.c1"),
+        _row(2, "item.p", 1, "/p"),
+        _row(3, "item.child", 2, "/child"),
+    ]
+    assert "LEAF_HAS_CHILDREN" in _rules(validateMenuTree(leafChild))
+
+    badPath = [_row(1, "center.c1"), _row(2, "item.p", 1, "no-slash")]
+    assert "INVALID_PATH" in _rules(validateMenuTree(badPath))
+
+    duplicate = [_row(1, "center.c1"), _row(2, "center.c1")]
+    assert "DUPLICATE_CODE" in _rules(validateMenuTree(duplicate))
+
+
+def test_validator_rejects_center_nesting_and_group_at_root() -> None:
+    from app.services.menu_admin_validation import validateMenuTree
+
+    nestedCenter = [_row(1, "center.c1"), _row(2, "center.c2", 1)]
+    assert "INVALID_KIND" in _rules(validateMenuTree(nestedCenter))
+
+    rootGroup = [_row(1, "group.g1")]
+    assert "INVALID_KIND" in _rules(validateMenuTree(rootGroup))
+
+
+def test_kind_and_legacy_root_helpers() -> None:
+    from app.services.menu_admin_validation import (
+        isLegacyRootRow,
+        isTopLevelCenterRow,
+        menuNodeKind,
+    )
+
+    assert menuNodeKind(None, None) == "center"
+    assert menuNodeKind(None, 1) == "group"
+    assert menuNodeKind("/p", 1) == "page"
+    assert isLegacyRootRow(None, None, "section.aiAgent") is True
+    assert isLegacyRootRow(None, None, "center.data") is False
+    assert isLegacyRootRow("/p", 1, "item.chat") is False
+    assert isTopLevelCenterRow(None, None, "center.data") is True
+    assert isTopLevelCenterRow(None, None, "section.aiAgent") is False

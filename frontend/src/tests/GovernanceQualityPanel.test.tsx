@@ -15,7 +15,7 @@
  * 断言一律落在**行为**上：调了哪个 api、传了什么参数、状态落到哪。
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "antd";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
@@ -207,6 +207,25 @@ describe("GovernanceQualityPanel", () => {
     });
     vi.mocked(api.listIssueEvents).mockResolvedValue([]);
     vi.mocked(api.getIssue).mockResolvedValue(DETAIL_ISSUE);
+  });
+
+  it("UI-02：页面说明默认收起；写入后果/权限提示默认可见，使用帮助展开原文", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await waitFor(() => expect(screen.getByTestId("govq-panel")).toBeTruthy());
+    // 长篇流程默认收起
+    expect(screen.queryByText("本页说明")).toBeNull();
+    // 执行后果与可见范围提示留在页面
+    expect(
+      screen.getByText(/只写质量台账，不改业务数据/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("ui02-quality-help-trigger"));
+    const help = await screen.findByTestId("ui02-quality-help-content");
+    expect(within(help).getByText("本页说明")).toBeInTheDocument();
+    expect(
+      within(help).getByText(/本页汇总数据、本体、知识三类质量检查的问题台账/),
+    ).toBeInTheDocument();
   });
 
   it("未运行的类显示「—」而不是 0；真跑过且零问题的类显示 0", async () => {

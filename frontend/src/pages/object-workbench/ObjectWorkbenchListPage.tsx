@@ -22,6 +22,7 @@ import ObjectModelingWizard from "./ObjectModelingWizard";
 import { useAuthStore } from "../../stores/authStore";
 import { useDataPerspective } from "../data-perspective/DataPerspectiveContext";
 import PerspectiveSwitcher from "../data-perspective/PerspectiveSwitcher";
+import HelpDrawer from "../../components/common/HelpDrawer";
 import { appendPerspective } from "../data-perspective/dataPerspective";
 
 export default function ObjectWorkbenchListPage(): JSX.Element {
@@ -86,19 +87,37 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
         }}
       >
         <h2 style={{ margin: 0 }}>{t("objectWorkbench.list.title")}</h2>
-        <PerspectiveSwitcher />
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <PerspectiveSwitcher />
+          <HelpDrawer
+            title={t("ui02.help.title", {
+              page: t("objectWorkbench.list.title"),
+            })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("objectWorkbench.list.title"),
+            })}
+            triggerTestId="ui02-workbench-list-help-trigger"
+            drawerTestId="ui02-workbench-list-help-content"
+          >
+            <Space direction="vertical" size={4} style={{ width: "100%" }}>
+              <strong>{t("objectWorkbench.listIntro.title")}</strong>
+              <span>{t("objectWorkbench.listIntro.purpose")}</span>
+            </Space>
+          </HelpDrawer>
+        </div>
       </div>
       <Alert
         type="info"
         showIcon
         style={{ marginBottom: 12 }}
-        message={t("objectWorkbench.listIntro.title")}
-        description={
-          <Space direction="vertical" size={2}>
-            <span>{t("objectWorkbench.listIntro.purpose")}</span>
-            <span>{t("objectWorkbench.listIntro.sideEffect")}</span>
-          </Space>
-        }
+        message={t("objectWorkbench.listIntro.sideEffect")}
       />
       <Space style={{ marginBottom: 12 }} wrap>
         {/* 从零开始的入口：建模向导自己会建类 + 属性 + 业务对象。

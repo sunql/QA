@@ -37,7 +37,8 @@ import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
 import BusinessObjectFormModal, {
   type BusinessObjectFormValues,
 } from "./business-object/BusinessObjectFormModal";
-import { BusinessObjectIntro } from "./business-object/BusinessObjectIntro";
+import { BusinessObjectHelpContent } from "./business-object/BusinessObjectIntro";
+import HelpDrawer from "../components/common/HelpDrawer";
 import BusinessObjectToolbar from "./business-object/BusinessObjectToolbar";
 import { buildBusinessObjectColumns } from "./business-object/businessObjectColumns";
 import {
@@ -496,7 +497,18 @@ export default function BusinessObjectPage() {
             isDirty={() => modalOpen && form.isFieldsTouched(true)}
           />
         }
-        help={<BusinessObjectIntro t={t} />}
+        help={
+          <HelpDrawer
+            title={t("ui02.help.title", { page: t("businessObject.title") })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("businessObject.title"),
+            })}
+            triggerTestId="ui02-business-object-help-trigger"
+            drawerTestId="ui02-business-object-help-content"
+          >
+            <BusinessObjectHelpContent t={t} />
+          </HelpDrawer>
+        }
         toolbar={
           <BusinessObjectToolbar
             canMaintain={canMaintainObjects}

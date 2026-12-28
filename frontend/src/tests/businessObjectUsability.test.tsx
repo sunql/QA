@@ -123,15 +123,19 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
     vi.mocked(listBusinessObjects).mockResolvedValue([BO_ROW]);
   });
 
-  it("顶部有中文说明：这页干什么 / 几步工作流 / 副作用边界", async () => {
+  it("说明默认收起；点击「使用帮助」展开原文：这页干什么 / 四步工作流 / 副作用边界", async () => {
     render(<BusinessObjectPage />, { wrapper });
     await waitFor(() => expect(screen.getByText("业务对象")).toBeInTheDocument());
-    expect(screen.getByText("这页是干什么的？")).toBeInTheDocument();
-    expect(screen.getByText(/工作流一共四步/)).toBeInTheDocument();
-    expect(screen.getByText(/副作用边界/)).toBeInTheDocument();
+    // UI-02：长篇说明改为标题右侧「使用帮助」，默认关闭不占首屏
+    expect(screen.queryByText("这页是干什么的？")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /使用帮助/ }));
+    const content = await screen.findByTestId("ui02-business-object-help-content");
+    expect(within(content).getByText("这页是干什么的？")).toBeInTheDocument();
+    expect(within(content).getByText(/工作流一共四步/)).toBeInTheDocument();
+    expect(within(content).getByText(/副作用边界/)).toBeInTheDocument();
     // 副作用边界必须说清「不碰业务数据」与「和 AI 建模的关系」
-    expect(screen.getByText(/不会改任何业务数据表/)).toBeInTheDocument();
-    expect(screen.getByText(/和「AI 建模」的区别/)).toBeInTheDocument();
+    expect(within(content).getByText(/不会改任何业务数据表/)).toBeInTheDocument();
+    expect(within(content).getByText(/和「AI 建模」的区别/)).toBeInTheDocument();
   });
 
   it("表格每一列都带「这一列是什么」的说明图标", async () => {

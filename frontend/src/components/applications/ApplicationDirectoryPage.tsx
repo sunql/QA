@@ -24,6 +24,7 @@ import { useAiAppDirectory, type AiAppDirectoryView } from "../../hooks/useAiApp
 import { listOrchestrations } from "../../api/agentOrchestrationApi";
 import { classifyAppError } from "../../utils/aiAppRuntime";
 import { renderIcon } from "../common/menuIcons";
+import HelpDrawer from "../common/HelpDrawer";
 import type { MyAiApplicationItem } from "../../types/aiApplications";
 import {
   buildApplicationDirectoryModel,
@@ -134,26 +135,35 @@ function aiFlagStateOf(directory: AiAppDirectoryView): FlagState {
 function DirectoryHeader(): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div>
-      <Title level={3} style={{ marginBottom: 0 }}>
-        {t("applicationDirectory.title")}
-      </Title>
-      <Text type="secondary">{t("applicationDirectory.subtitle")}</Text>
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        gap: 12,
+        flexWrap: "wrap",
+      }}
+    >
+      <div>
+        <Title level={3} style={{ marginBottom: 0 }}>
+          {t("applicationDirectory.title")}
+        </Title>
+        <Text type="secondary">{t("applicationDirectory.subtitle")}</Text>
+      </div>
+      <HelpDrawer
+        title={t("ui02.help.title", { page: t("applicationDirectory.title") })}
+        triggerAriaLabel={t("ui02.help.triggerLabel", {
+          page: t("applicationDirectory.title"),
+        })}
+        triggerTestId="ui02-app-directory-help-trigger"
+        drawerTestId="ui02-app-directory-help-content"
+      >
+        <Space direction="vertical" size={4} style={{ width: "100%" }}>
+          <Text strong>{t("applicationDirectory.introTitle")}</Text>
+          <Text>{t("applicationDirectory.introDescription")}</Text>
+        </Space>
+      </HelpDrawer>
     </div>
-  );
-}
-
-function DirectoryIntro(): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <Alert
-      type="info"
-      showIcon
-      data-testid="application-directory-intro"
-      role="note"
-      message={t("applicationDirectory.introTitle")}
-      description={t("applicationDirectory.introDescription")}
-    />
   );
 }
 
@@ -477,7 +487,6 @@ function DirectoryContent({
       data-testid="application-directory-page"
     >
       <DirectoryHeader />
-      <DirectoryIntro />
       {aiEnabled ? (
         <PublishedSection
           directory={aiDirectory}

@@ -7439,4 +7439,25 @@ export const zhCN = {
         "只写质量台账，不改业务数据；普通用户只能查看与维护自己负责范围内的问题。",
     },
   },
+
+  // --- UI-03 ---
+  ui03: {
+    objectStatus: {
+      PUBLISHED: "已发布",
+      DRAFT: "草稿",
+      PENDING: "待维护",
+      ARCHIVED: "已归档",
+      DEPRECATED: "已废弃",
+    },
+    documentStatus: {
+      ACTIVE: "有效",
+      EXPIRED: "已失效",
+      unknown: "状态未知",
+    },
+    knowledge: {
+      versionLabel: "版本",
+      versionUnknown: "版本未知",
+      statusLabel: "状态",
+    },
+  },
 } as const;

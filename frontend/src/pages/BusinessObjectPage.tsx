@@ -42,6 +42,10 @@ import HelpDrawer from "../components/common/HelpDrawer";
 import BusinessObjectToolbar from "./business-object/BusinessObjectToolbar";
 import { buildBusinessObjectColumns } from "./business-object/businessObjectColumns";
 import {
+  resolveBusinessObjectView,
+  saveBusinessObjectViewPreference,
+} from "./business-object/businessObjectViewPreference";
+import {
   describeBusinessObjectError,
   type Translate,
 } from "./business-object/businessObjectLabels";
@@ -101,8 +105,11 @@ export default function BusinessObjectPage() {
   const q = searchParams.get("q") ?? "";
   const status = searchParams.get("status") ?? "all";
   const rawView = searchParams.get("view");
-  const view: "list" | "card" =
-    rawView === "card" || rawView === "list" ? rawView : defaultView;
+  const view: "list" | "card" = resolveBusinessObjectView(
+    rawView,
+    authUserId,
+    perspective,
+  );
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
   const [searchInput, setSearchInput] = useState(q);
 
@@ -521,7 +528,11 @@ export default function BusinessObjectPage() {
             showTotal={!loadError && !loading}
             onCreate={onCreate}
             onOpenModeling={() => setWizardOpen(true)}
-            onViewChange={(next) => setParam({ view: next })}
+            onViewChange={(next) => {
+              // 个人偏好（按身份 + 视角隔离）；URL 显式 view 仍优先
+              saveBusinessObjectViewPreference(authUserId, perspective, next);
+              setParam({ view: next });
+            }}
             onDomainChange={(next) => setParam({ domain: next, page: "1" })}
             onStatusChange={(next) => setParam({ status: next, page: "1" })}
             onSearchChange={setSearchInput}

@@ -612,4 +612,30 @@ describe("NAV-06 应用目录失败态与请求次数", () => {
     ).toBeInTheDocument();
     expect(orchestrationApi.listOrchestrations).not.toHaveBeenCalled();
   });
+
+  it("UI-03：采购协同仍为一张卡片并套用统一外观；授权子页与设计/运行边界不变", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[
+          { code: "item.aiApplications", path: "/admin/ai-applications", placement: "global" },
+          ...FULL_PROCUREMENT,
+        ]}
+        flags={{ enableAiApplications: false }}
+      />,
+    );
+    const cards = await screen.findAllByTestId(
+      "application-directory-procurement-card",
+    );
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toHaveAttribute("data-card-surface", "true");
+    expect(cards[0]).toHaveTextContent("采购协同");
+    expect(cards[0]).toHaveTextContent("已授权子功能 4 项");
+    for (const leaf of FULL_PROCUREMENT) {
+      expect(screen.getByTestId(`application-directory-procurement-leaf-${leaf.code}`))
+        .toBeInTheDocument();
+    }
+    // 设计入口受开关约束（此处开关关闭 ⇒ 隐藏），采购卡片的授权子页不因此丢失
+    expect(screen.queryByTestId("application-directory-design")).toBeNull();
+    expect(screen.queryByTestId("application-directory-agents")).toBeNull();
+  });
 });

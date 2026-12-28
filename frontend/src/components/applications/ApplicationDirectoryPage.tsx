@@ -25,6 +25,7 @@ import { listOrchestrations } from "../../api/agentOrchestrationApi";
 import { classifyAppError } from "../../utils/aiAppRuntime";
 import { renderIcon } from "../common/menuIcons";
 import HelpDrawer from "../common/HelpDrawer";
+import CardSurface from "../common/CardSurface";
 import type { MyAiApplicationItem } from "../../types/aiApplications";
 import {
   buildApplicationDirectoryModel,
@@ -300,9 +301,9 @@ function ProcurementCard({
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Card
+    <CardSurface
       data-testid="application-directory-procurement-card"
-      title={
+      header={
         <Space>
           {renderIcon("workflow")}
           <span>{t(card.nameKey)}</span>
@@ -327,7 +328,7 @@ function ProcurementCard({
           {t("applicationDirectory.procurement.enter")}
         </Button>
       </Space>
-    </Card>
+    </CardSurface>
   );
 }
 

@@ -7480,4 +7480,25 @@ export const enUS = {
         "Writes the quality ledger only, never business data; non-admin users can only view and maintain issues within their own scope.",
     },
   },
+
+  // --- UI-03 ---
+  ui03: {
+    objectStatus: {
+      PUBLISHED: "Published",
+      DRAFT: "Draft",
+      PENDING: "Pending maintenance",
+      ARCHIVED: "Archived",
+      DEPRECATED: "Deprecated",
+    },
+    documentStatus: {
+      ACTIVE: "Active",
+      EXPIRED: "Expired",
+      unknown: "Status unknown",
+    },
+    knowledge: {
+      versionLabel: "Version",
+      versionUnknown: "Version unknown",
+      statusLabel: "Status",
+    },
+  },
 } as const;

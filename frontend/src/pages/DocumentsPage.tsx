@@ -78,6 +78,8 @@ import { toIsoDateParam } from "../utils/dateParam";
 import type { FilterValues } from "../utils/ontologyFilter";
 import type { EntityType } from "../types/entityMapping";
 import PageHeader from "../components/layout/PageHeader";
+import CardSurface from "../components/common/CardSurface";
+import { formatDocumentStatus } from "../utils/documentStatus";
 import { DocumentQaPanel } from "../components/documents/DocumentQaPanel";
 import DocumentUploadModal from "../components/documents/DocumentUploadModal";
 import DocumentVersionDrawer from "../components/documents/DocumentVersionDrawer";
@@ -254,7 +256,9 @@ function DocList({
       title: "状态",
       dataIndex: "status",
       width: 90,
-      render: (v: string) => <Tag color={STATUS_COLOR[v] ?? "default"}>{v}</Tag>,
+      render: (v: string) => (
+        <Tag color={STATUS_COLOR[v] ?? "default"}>{formatDocumentStatus(v, t)}</Tag>
+      ),
     },
     { title: "版本", dataIndex: "version", width: 80 },
     { title: "Owner", dataIndex: "owner", width: 120 },
@@ -440,7 +444,8 @@ function RelationList({
 // RAG Search
 // ---------------------------------------------------------------------------
 
-function RagSearchPanel() {
+function RagSearchPanel({ documents }: { documents: DocumentRead[] }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<RagSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -495,24 +500,50 @@ function RagSearchPanel() {
           header={<strong>检索结果（{results.length} 条）</strong>}
           dataSource={results}
           itemLayout="vertical"
-          renderItem={(item) => (
-            <List.Item>
-              <Card size="small" title={item.document_name}>
-                <Descriptions size="small" column={2}>
-                  <Descriptions.Item label="文档编号">{item.document_id}</Descriptions.Item>
-                  <Descriptions.Item label="相似度">
-                    {(item.score * 100).toFixed(1)}%
-                  </Descriptions.Item>
-                </Descriptions>
-                <Paragraph
-                  ellipsis={{ rows: 4, expandable: true, symbol: "展开" }}
-                  style={{ marginTop: 8, fontSize: 13 }}
+          renderItem={(item) => {
+            const matched = documents.find(
+              (doc) => doc.documentId === item.document_id,
+            );
+            const versionLabel =
+              matched?.version?.trim() || t("ui03.knowledge.versionUnknown");
+            const statusLabel = matched
+              ? formatDocumentStatus(matched.status, t)
+              : t("ui03.documentStatus.unknown");
+            return (
+              <List.Item>
+                <CardSurface
+                  data-testid={`ui03-knowledge-card-${item.document_id}`}
+                  header={item.document_name}
                 >
-                  {item.chunk_text}
-                </Paragraph>
-              </Card>
-            </List.Item>
-          )}
+                  <Descriptions size="small" column={2}>
+                    <Descriptions.Item label="文档编号">{item.document_id}</Descriptions.Item>
+                    <Descriptions.Item label={t("ui03.knowledge.versionLabel")}>
+                      <Tag data-testid="ui03-knowledge-version">{versionLabel}</Tag>
+                    </Descriptions.Item>
+                    <Descriptions.Item label={t("ui03.knowledge.statusLabel")}>
+                      <Tag
+                        color={
+                          matched ? STATUS_COLOR[matched.status] ?? "default" : "default"
+                        }
+                        data-testid="ui03-knowledge-status"
+                      >
+                        {statusLabel}
+                      </Tag>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="相似度">
+                      {(item.score * 100).toFixed(1)}%
+                    </Descriptions.Item>
+                  </Descriptions>
+                  <Paragraph
+                    ellipsis={{ rows: 4, expandable: true, symbol: "展开" }}
+                    style={{ marginTop: 8, fontSize: 13 }}
+                  >
+                    {item.chunk_text}
+                  </Paragraph>
+                </CardSurface>
+              </List.Item>
+            );
+          }}
         />
       )}
     </div>
@@ -975,7 +1006,7 @@ export default function DocumentsPage() {
         </TabPane>
 
         <TabPane tab="语义检索" key="search">
-          <RagSearchPanel />
+          <RagSearchPanel documents={docs} />
         </TabPane>
 
         <TabPane tab="知识问答" key="qa">

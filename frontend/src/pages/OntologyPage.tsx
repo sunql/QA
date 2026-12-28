@@ -11,6 +11,7 @@ import {
   Button,
   Space,
   Switch,
+  Alert,
 } from "antd";
 import { SearchOutlined, ThunderboltOutlined, UploadOutlined } from "@ant-design/icons";
 import { listClasses, searchOntology } from "../api/ontology";
@@ -26,6 +27,13 @@ import CanvasTab from "../components/ontology/CanvasTab";
 import OntologyImportModal from "../components/ontology/OntologyImportModal";
 import { DraftManagementTab } from "../components/ontology/drafts/DraftManagementTab";
 import { useAuthStore } from "../stores/authStore";
+import { useDataPerspective } from "./data-perspective/DataPerspectiveContext";
+import PerspectiveSwitcher from "./data-perspective/PerspectiveSwitcher";
+import {
+  ontologyTabsForPerspective,
+  resolveOntologyTabParam,
+} from "./data-perspective/dataPerspective";
+import { hasOpenDialog } from "./data-perspective/dialogDirty";
 
 const { Title } = Typography;
 
@@ -35,21 +43,13 @@ const ENTITY_TYPE_COLOR: Record<OntologySearchHit["type"], string> = {
   metric: "purple",
 };
 
-/** 合法页签键（?tab= 深链校验；非法值回落到默认 class）。 */
-const TAB_KEYS = [
-  "class",
-  "property",
-  "metric",
-  "join",
-  "semanticRelation",
-  "canvas",
-  "drafts",
-] as const;
-
 export default function OntologyPage() {
   const { t } = useTranslation();
+  const { perspective } = useDataPerspective();
   const user = useAuthStore((s) => s.user);
   const isAdmin = (user?.roles ?? []).includes("admin");
+  const visibleTabKeys = ontologyTabsForPerspective(perspective);
+  const readOnlyBusiness = perspective === "business" && !isAdmin;
   const [classes, setClasses] = useState<OntologyClass[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<OntologySearchHit[]>([]);
@@ -65,10 +65,7 @@ export default function OntologyPage() {
   const detailClassId = searchParams.get("classId");
   // 页签受控（?tab=）：默认仍是 class；drafts = 「草稿管理」（C5 · ONT-10）。
   const tabParam = searchParams.get("tab");
-  const activeTab =
-    tabParam && (TAB_KEYS as readonly string[]).includes(tabParam)
-      ? tabParam
-      : "class";
+  const activeTab = resolveOntologyTabParam(tabParam, perspective);
   const draftKeyParam = searchParams.get("draftKey");
   const setActiveTab = useCallback(
     (key: string) => {
@@ -173,6 +170,19 @@ export default function OntologyPage() {
     },
   ];
 
+  const guardBusinessTab = (node: JSX.Element): JSX.Element =>
+    readOnlyBusiness ? (
+      <fieldset
+        disabled
+        data-testid="nav05-business-readonly"
+        style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
+      >
+        {node}
+      </fieldset>
+    ) : (
+      node
+    );
+
   return (
     <div style={{ padding: "0 24px" }}>
       <div
@@ -184,9 +194,12 @@ export default function OntologyPage() {
         }}
       >
         <Title level={4} style={{ margin: 0 }}>
-          {t("pages.ontology")}
+          {perspective === "business"
+            ? t("nav05.ontology.businessTitle")
+            : t("pages.ontology")}
         </Title>
         <Space>
+          <PerspectiveSwitcher isDirty={hasOpenDialog} />
           <Space size="small">
             <Switch
               checked={includeExpired}
@@ -215,14 +228,28 @@ export default function OntologyPage() {
           />
         </Space>
       </div>
+      {readOnlyBusiness ? (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={t("nav05.ontology.businessReadOnlyTitle")}
+          description={t("nav05.ontology.businessReadOnlyDesc")}
+        />
+      ) : null}
+      {perspective === "business" ? (
+        <div style={{ marginBottom: 12, opacity: 0.8 }}>
+          {t("nav05.ontology.businessTabHint")}
+        </div>
+      ) : null}
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
-        items={[
+        items={([
           {
             key: "class",
             label: t("forms.ontology.tabs.classes"),
-            children: (
+            children: guardBusinessTab(
               <ClassTab
                 classes={classes}
                 refreshClasses={loadClasses}
@@ -230,13 +257,15 @@ export default function OntologyPage() {
                 // 类详情深链：?classId=<id> 直达（服务端仍做读侧 ACL 复核）
                 detailClassId={detailClassId ? Number(detailClassId) : null}
                 onDetailChange={setDetailClassId}
-              />
+              />,
             ),
           },
           {
             key: "property",
             label: t("forms.ontology.tabs.properties"),
-            children: <PropertyTab classes={classes} refreshClasses={loadClasses} />,
+            children: guardBusinessTab(
+              <PropertyTab classes={classes} refreshClasses={loadClasses} />,
+            ),
           },
           {
             key: "metric",
@@ -251,7 +280,9 @@ export default function OntologyPage() {
           {
             key: "semanticRelation",
             label: t("forms.ontology.tabs.semanticRelations"),
-            children: <SemanticRelationTab classes={classes} />,
+            children: guardBusinessTab(
+              <SemanticRelationTab classes={classes} />,
+            ),
           },
           {
             // ONT-07 · 多视图画布（列表 / 卡片 / 层级树 / 画布 + 影响预览 +
@@ -273,7 +304,9 @@ export default function OntologyPage() {
               />
             ),
           },
-        ]}
+        ] as { key: string; label: string; children: JSX.Element }[]).filter((item) =>
+          visibleTabKeys.includes(item.key),
+        )}
       />
       <Modal
         title={t("forms.ontology.semanticResultsCardTitle")}

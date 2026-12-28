@@ -7172,6 +7172,127 @@ export const zhCN = {
       noAccessDescription: "当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
     },
   },
+  // --- NAV-05 ---
+  nav05: {
+    perspective: {
+      switcherLabel: "数据中心视角",
+      business: "业务视角",
+      technical: "技术视角",
+      dirtyTitle: "有未保存的修改",
+      dirtyContent:
+        "切换视角会离开当前页面，未保存的修改将丢失。确定继续切换吗？",
+      dirtyOk: "继续切换",
+      dirtyCancel: "留在当前视角",
+    },
+    groups: {
+      businessArchitecture: "业务架构",
+      businessSemantics: "业务语义",
+      businessMetrics: "指标管理",
+      businessWorkbench: "对象工作台",
+      businessGovernance: "业务治理",
+      techIngest: "数据接入与初始化",
+      techOntology: "本体管理",
+      techOntologyGov: "本体治理",
+      techSemantics: "语义与映射",
+      techQuality: "数据治理",
+      techLineage: "数据血缘",
+    },
+    nav: {
+      label: "数据中心分组导航",
+      empty: "暂无可用授权菜单",
+      p1Badge: "P1",
+      p1Restricted: "独立页面/接口待确认，当前保留真实工作台入口",
+      p1Owner: "责任人管理",
+      p1OwnerHint:
+        "通过对象工作台查看主类责任部门；独立责任人接口待确认（P1）。",
+      p1GovernanceTask: "治理任务",
+      p1GovernanceTaskHint:
+        "未提供独立业务治理任务接口（P1），仅显示有权的真实待办入口。",
+      p1MetricDefinition: "指标定义",
+      p1MetricDefinitionHint:
+        "指标定义与指标目录同页（同一 item.kpiCatalog），不复制指标实体。",
+      noAuthorizedEntry: "当前身份没有该入口的授权",
+      p1EntryWorkbench: "对象工作台（发布治理）",
+      p1EntryKpiGovernance: "KPI 治理",
+      p1EntrySemanticRelease: "语义发布",
+      p1QualityGovernance: "质量治理联查",
+    },
+    leaves: {
+      item: {
+        dataDomains: "业务域管理",
+        businessObjects: "业务对象管理",
+        kpiCatalog: "业务指标",
+        kpiGovernance: "指标治理",
+        objectWorkbench: "对象工作台",
+        localImport: "本地数据初始化",
+        ontology: "本体管理",
+        ontologyProperties: "本体属性管理",
+        discoveryReview: "本体发现",
+        semanticRelease: "语义发布",
+        features: "Feature 目录",
+        entityMapping: "编码映射",
+        adminFeatureRules: "Feature 规则",
+        dataQuality: "数据质量管理",
+        dataQualityRuleParams: "规则参数",
+        dataQualityGenerate: "质量生成",
+        dataQualityReport: "质量报告",
+        lineage: "数据血缘",
+      },
+    },
+    objectCard: {
+      pending: "待维护",
+      responsibility: "责任人",
+      status: "状态",
+      primaryDomain: "主域",
+      attachedDomains: "关联域",
+      nameFallback: "待维护",
+    },
+    businessObject: {
+      readOnlyTitle: "业务视角只读说明",
+      readOnlyDesc:
+        "当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。",
+    },
+    ontology: {
+      businessTitle: "业务语义管理",
+      businessReadOnlyTitle: "业务语义只读说明",
+      businessReadOnlyDesc:
+        "当前身份没有本体写权限，业务属性与业务关系保持只读。服务端写入口仍按既有 admin / 责任范围校验，不会因业务视角放开。",
+      businessTabHint:
+        "业务视角聚焦业务类、业务属性定义与业务关系；物理 Join、画布与草稿页签属于技术视角。",
+    },
+    workbench: {
+      businessNoticeTitle: "业务视角字段编辑范围",
+      businessNoticeDesc:
+        "业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。",
+      technicalFieldsLocked:
+        "业务视角不能修改技术字段（来源列、数据类型等），请切换到技术视角并在技术权限下修改。",
+      draftBlocks:
+        "该字段已有未发布草稿（{draftKey}），请先在本体管理 → 草稿管理中处理。未发布草稿不会进入问答。",
+      technicalMapping: "查看技术映射（本体 Join 页签）",
+      technicalMappingHint:
+        "打开技术视角的本体 Join 页签查看物理映射；浏览器后退可回到当前对象与原先筛选。",
+      quickEntriesTitle: "业务治理快捷入口（P1）",
+      quickEntriesNote:
+        "以下入口复用真实工作台/有权页面；独立业务治理接口尚未提供，受限动作在此说明。",
+      quickOwnerLabel: "责任人管理",
+      quickOwnerAction: "查看对象责任信息",
+      quickGovernanceLabel: "治理任务",
+      quickMetricLabel: "指标定义",
+      quickMetricAction: "打开指标目录/指标定义",
+      quickRestricted: "受限：需技术视角或相应管理员权限处理",
+    },
+    kpiCatalog: {
+      businessNoticeTitle: "指标管理（业务视角）",
+      businessNoticeDesc:
+        "指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。",
+    },
+    dataDomain: {
+      businessTitle: "业务域管理",
+      businessNotice:
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。",
+    },
+  },
+
   // --- NAV-04 ---
   nav04: {
     menus: {

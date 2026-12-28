@@ -44,11 +44,16 @@ import {
   type Translate,
 } from "./business-object/businessObjectLabels";
 import ObjectWorkbenchPage from "./object-workbench/ObjectWorkbenchPage";
+import { useDataPerspective } from "./data-perspective/DataPerspectiveContext";
+import PerspectiveSwitcher from "./data-perspective/PerspectiveSwitcher";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function BusinessObjectPage() {
   const { t } = useTranslation();
+  const { perspective } = useDataPerspective();
+  const isBusinessPerspective = perspective === "business";
+  const defaultView: "list" | "card" = isBusinessPerspective ? "card" : "list";
   const [rows, setRows] = useState<BusinessObject[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -93,7 +98,9 @@ export default function BusinessObjectPage() {
   const domain = searchParams.get("domain") ?? "";
   const q = searchParams.get("q") ?? "";
   const status = searchParams.get("status") ?? "all";
-  const view = (searchParams.get("view") ?? "list") as "list" | "card";
+  const rawView = searchParams.get("view");
+  const view: "list" | "card" =
+    rawView === "card" || rawView === "list" ? rawView : defaultView;
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
   const [searchInput, setSearchInput] = useState(q);
 
@@ -104,7 +111,7 @@ export default function BusinessObjectPage() {
         const isDefault =
           value === "" ||
           value === "all" ||
-          (key === "view" && value === "list") ||
+          (key === "view" && value === defaultView) ||
           (key === "page" && value === "1");
         if (isDefault) next.delete(key);
         else next.set(key, value);
@@ -378,11 +385,14 @@ export default function BusinessObjectPage() {
   };
 
   // 进入详情：列表视图的 code 链接与卡片视图的卡片主体共用同一入口（语义一致）
+  const detailSearch = perspective
+    ? `?perspective=${encodeURIComponent(perspective)}`
+    : "";
   const openDetail = (code: string) => {
     rememberViewState(code);
     // 返回列表时允许再次恢复滚动 / 焦点
     restoredRef.current = false;
-    navigate(`/business-objects/${encodeURIComponent(code)}`);
+    navigate(`/business-objects/${encodeURIComponent(code)}${detailSearch}`);
   };
 
   const onEdit = (row: BusinessObject) => {
@@ -473,12 +483,37 @@ export default function BusinessObjectPage() {
     onOpenDetail: openDetail,
     onEdit,
     onDelete: (code) => void onDelete(code),
+    detailSearch,
   });
 
   return (
     <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 16 }}>{t("businessObject.title")}</h2>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: 16,
+        }}
+      >
+        <h2 style={{ margin: 0 }}>{t("businessObject.title")}</h2>
+        <PerspectiveSwitcher
+          isDirty={() => modalOpen && form.isFieldsTouched(true)}
+        />
+      </div>
       <BusinessObjectIntro t={t} />
+      {isBusinessPerspective && !canMaintainObjects ? (
+        <Alert
+          type="info"
+          showIcon
+          data-testid="nav05-business-object-readonly"
+          message={t("nav05.businessObject.readOnlyTitle")}
+          description={t("nav05.businessObject.readOnlyDesc")}
+          style={{ marginBottom: 12 }}
+        />
+      ) : null}
       <BusinessObjectToolbar
         canMaintain={canMaintainObjects}
         domains={domains}
@@ -542,6 +577,7 @@ export default function BusinessObjectPage() {
           onEdit={onEdit}
           onDelete={(code) => void onDelete(code)}
           onOpenDetail={(row) => openDetail(row.code)}
+          detailSearch={detailSearch}
         />
       ) : (
         <Table

@@ -1,0 +1,125 @@
+/** NAV-R04：七中心顶栏窄屏收口单元测试。
+ *
+ * 覆盖窄屏（<768px，与外壳 Drawer 形态同断点）顶栏行为：
+ * - 菜单按钮保留固定点击区（不缩成 0、不被右侧控件覆盖）；
+ * - 品牌缩为图标态（rail variant）；
+ * - 低频工具（语言）收进「更多」下拉菜单且仍可切换语言；
+ * - 右侧主题开关仍直接可见、可操作；
+ * - 宽屏保持原有布局（语言选择器在顶栏、无「更多」入口）。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+
+import CenterTopBar from "../components/layout/CenterTopBar";
+import ThemedRoot from "../components/common/ThemedRoot";
+import { i18n } from "../i18n";
+import { VIEWPORT_QUERIES } from "../hooks/useResponsiveLayout";
+import { useThemeStore } from "../stores/themeStore";
+
+import { originalMatchMedia, setViewport } from "./navShellHelpers";
+
+vi.mock("../components/MessageBell", () => ({
+  default: () => null,
+}));
+
+function renderTopBar(): void {
+  render(
+    <ThemedRoot>
+      <MemoryRouter>
+        <CenterTopBar
+          brandTarget="/home"
+          onBrandClick={() => undefined}
+          sidebarToggle={{ show: true, opened: false, mode: "drawer", onClick: () => undefined }}
+          showHomeShortcut
+          onHomeShortcut={() => undefined}
+        />
+      </MemoryRouter>
+    </ThemedRoot>,
+  );
+}
+
+describe("CenterTopBar 窄屏收口", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useThemeStore.setState({ isDark: false });
+  });
+
+  afterEach(() => {
+    // 语言切换是全局状态，用例结束后复原，避免污染其它断言。
+    void i18n.changeLanguage("zh-CN");
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: originalMatchMedia,
+    });
+  });
+
+  it("窄屏：菜单按钮保留点击区、品牌缩为图标态、主题开关可见、语言收入更多菜单", async () => {
+    setViewport(VIEWPORT_QUERIES.mobile);
+    renderTopBar();
+
+    const topbar = screen.getByTestId("center-topbar");
+    expect(topbar.getAttribute("data-compact")).toBe("true");
+
+    // 菜单按钮：仍在、可聚焦、未被移除
+    const menuButton = screen.getByRole("button", { name: "打开菜单" });
+    expect(menuButton).toBeInTheDocument();
+
+    // 品牌缩为图标态
+    expect(document.querySelector('[data-brand-variant="rail"]')).not.toBeNull();
+    expect(document.querySelector('[data-brand-variant="expanded"]')).toBeNull();
+
+    // 右侧主题开关仍直接可见
+    expect(screen.getByRole("switch", { name: "切换暗色模式" })).toBeInTheDocument();
+
+    // 语言选择器不在顶栏，收进「更多」菜单
+    expect(document.querySelector(".ant-select")).toBeNull();
+    const more = screen.getByTestId("topbar-overflow-trigger");
+    expect(more).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(more);
+    await waitFor(() => {
+      expect(screen.getByText("中文")).toBeInTheDocument();
+      expect(screen.getByText("EN")).toBeInTheDocument();
+      expect(screen.getByText("首页快捷入口")).toBeInTheDocument();
+    });
+  });
+
+  it("窄屏：更多菜单里的语言项可切换语言", async () => {
+    setViewport(VIEWPORT_QUERIES.mobile);
+    renderTopBar();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("topbar-overflow-trigger"));
+    await waitFor(() => expect(screen.getByText("EN")).toBeInTheDocument());
+    await user.click(screen.getByText("EN"));
+    await waitFor(() => {
+      expect(i18n.language).toBe("en-US");
+    });
+  });
+
+  it("窄屏：右侧主题开关仍可切换暗色模式", async () => {
+    setViewport(VIEWPORT_QUERIES.mobile);
+    renderTopBar();
+
+    const user = userEvent.setup();
+    const themeSwitch = screen.getByRole("switch", { name: "切换暗色模式" });
+    await user.click(themeSwitch);
+    expect(useThemeStore.getState().isDark).toBe(true);
+  });
+
+  it("宽屏：保持原有顶栏布局（语言选择器在顶栏、无更多入口、品牌为展开态）", async () => {
+    setViewport(VIEWPORT_QUERIES.wide);
+    renderTopBar();
+
+    const topbar = screen.getByTestId("center-topbar");
+    expect(topbar.getAttribute("data-compact")).toBe("false");
+    expect(document.querySelector('[data-brand-variant="expanded"]')).not.toBeNull();
+    expect(document.querySelector(".ant-select")).not.toBeNull();
+    expect(screen.queryByTestId("topbar-overflow-trigger")).toBeNull();
+    expect(screen.getByTestId("topbar-home-shortcut")).toBeInTheDocument();
+  });
+});

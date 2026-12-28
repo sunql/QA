@@ -36,7 +36,8 @@ import BusinessObjectCardGrid from "./business-object/BusinessObjectCardGrid";
 import BusinessObjectFormModal, {
   type BusinessObjectFormValues,
 } from "./business-object/BusinessObjectFormModal";
-import { BusinessObjectIntro } from "./business-object/BusinessObjectIntro";
+import { BusinessObjectHelpContent } from "./business-object/BusinessObjectIntro";
+import HelpDrawer from "../components/common/HelpDrawer";
 import BusinessObjectToolbar from "./business-object/BusinessObjectToolbar";
 import { buildBusinessObjectColumns } from "./business-object/businessObjectColumns";
 import {
@@ -499,11 +500,29 @@ export default function BusinessObjectPage() {
         }}
       >
         <h2 style={{ margin: 0 }}>{t("businessObject.title")}</h2>
-        <PerspectiveSwitcher
-          isDirty={() => modalOpen && form.isFieldsTouched(true)}
-        />
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <PerspectiveSwitcher
+            isDirty={() => modalOpen && form.isFieldsTouched(true)}
+          />
+          <HelpDrawer
+            title={t("ui02.help.title", { page: t("businessObject.title") })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("businessObject.title"),
+            })}
+            triggerTestId="ui02-business-object-help-trigger"
+            drawerTestId="ui02-business-object-help-content"
+          >
+            <BusinessObjectHelpContent t={t} />
+          </HelpDrawer>
+        </div>
       </div>
-      <BusinessObjectIntro t={t} />
       {isBusinessPerspective && !canMaintainObjects ? (
         <Alert
           type="info"

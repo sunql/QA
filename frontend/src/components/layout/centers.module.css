@@ -47,6 +47,38 @@
   flex-shrink: 0;
 }
 
+/* 窄屏（<768px）顶栏收口：NAV-R04。
+ * 移动端菜单按钮必须保留固定点击区，任何右侧控件都不得覆盖它。
+ */
+.topBarCompact {
+  padding: 0 12px;
+  gap: 8px;
+}
+
+.topBarCompact .topBarLeft,
+.topBarCompact .topBarRight {
+  gap: 8px;
+}
+
+/* 触控目标不小于 44×44（WCAG 2.5.5 目标尺寸）。 */
+.menuButtonCompact {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.overflowTrigger {
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+/* 语言菜单项未选中时的图标占位，保证两行文字左对齐。 */
+.overflowIconSpacer {
+  display: inline-block;
+  width: 14px;
+}
+
 .brandButton,
 .brandStatic {
   display: inline-flex;

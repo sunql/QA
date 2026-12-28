@@ -311,3 +311,167 @@ describe("NAV-06 旧采购/研究/Agent 链接回归与 i18n 同步", () => {
   });
 
 });
+
+describe("NAV-R05 导航叶来源与开关裁决（组件侧契约）", () => {
+  it("navigation 来源不以本地开关二次否决：叶在即其已知开关视为开启（关闭/待定均不否决）", () => {
+    const leaves: ApplicationLeafInput[] = [
+      {
+        code: "item.aiApplications",
+        path: "/admin/ai-applications",
+        placement: "global",
+        flag: "ENABLE_AI_APPLICATIONS",
+      },
+      { code: "item.agents", path: "/agents", placement: "global", flag: null },
+      {
+        code: "item.agentOrchestration",
+        path: "/agent-orchestrations",
+        placement: "global",
+        flag: "ENABLE_AGENT_ORCHESTRATION",
+      },
+      {
+        code: "item.agentTasks",
+        path: "/agent-tasks",
+        placement: "global",
+        flag: "ENABLE_AGENT_ORCHESTRATION",
+      },
+    ];
+    const model = buildApplicationDirectoryModel({
+      leaves,
+      leavesSource: "navigation",
+      aiApplications: "disabled",
+      agentOrchestration: "pending",
+    });
+    expect(model.designEntry?.code).toBe("item.aiApplications");
+    expect(model.agentEntries.map((entry) => entry.code)).toEqual([
+      "item.agents",
+      "item.agentOrchestration",
+      "item.agentTasks",
+    ]);
+  });
+
+  it("legacy 来源仍按本地探测开关裁决（含 pending/error 不下发）", () => {
+    const leaves: ApplicationLeafInput[] = [
+      { code: "item.aiApplications", path: "/admin/ai-applications", placement: "global" },
+      { code: "item.agents", path: "/agents", placement: "global" },
+      { code: "item.agentOrchestration", path: "/agent-orchestrations", placement: "global" },
+      { code: "item.agentTasks", path: "/agent-tasks", placement: "global" },
+    ];
+    const pending = buildApplicationDirectoryModel({
+      leaves,
+      leavesSource: "legacy",
+      aiApplications: "pending",
+      agentOrchestration: "pending",
+    });
+    expect(pending.designEntry).toBeNull();
+    expect(pending.agentEntries.map((entry) => entry.code)).toEqual(["item.agents"]);
+
+    const errorState = buildApplicationDirectoryModel({
+      leaves,
+      leavesSource: "legacy",
+      aiApplications: "error",
+      agentOrchestration: "error",
+    });
+    expect(errorState.designEntry).toBeNull();
+    expect(errorState.agentEntries.map((entry) => entry.code)).toEqual(["item.agents"]);
+  });
+
+  it("未知 flag 两来源均 fail-closed：含入口叶与采购叶一律丢弃", () => {
+    const leaves: ApplicationLeafInput[] = [
+      {
+        code: "item.aiApplications",
+        path: "/admin/ai-applications",
+        placement: "global",
+        flag: "ENABLE_UNKNOWN_FLAG",
+      },
+      {
+        code: "item.procurementChase",
+        path: "/procurement/chase",
+        placement: "workspace",
+        flag: "ENABLE_UNKNOWN_FLAG",
+      },
+      {
+        code: "item.researchSession",
+        path: "/research",
+        placement: "global",
+        flag: "ENABLE_ANOTHER_UNKNOWN",
+      },
+    ];
+    for (const leavesSource of ["navigation", "legacy"] as const) {
+      const model = buildApplicationDirectoryModel({
+        leaves,
+        leavesSource,
+        aiApplications: "enabled",
+        agentOrchestration: "enabled",
+      });
+      expect(model.designEntry).toBeNull();
+      expect(model.procurement).toBeNull();
+      expect(model.researchEntries).toEqual([]);
+    }
+  });
+
+  it("叶自带 path 作为路由事实源（卡片入口/子页/目录入口与高亮）", () => {
+    const leaves: ApplicationLeafInput[] = [
+      {
+        code: "item.procurementChase",
+        path: "/procurement/chase",
+        placement: "workspace",
+        flag: null,
+      },
+      {
+        code: "item.procurementCopilot",
+        path: "/procurement/copilot-v2",
+        placement: "workspace",
+        flag: null,
+      },
+      {
+        code: "item.aiApplications",
+        path: "/admin/ai-applications",
+        placement: "global",
+        flag: "ENABLE_AI_APPLICATIONS",
+      },
+    ];
+    const model = buildApplicationDirectoryModel({
+      leaves,
+      leavesSource: "navigation",
+      aiApplications: "disabled",
+      agentOrchestration: "disabled",
+    });
+    expect(model.procurement?.entryPath).toBe("/procurement/copilot-v2");
+    expect(model.procurement?.leaves.map((leaf) => leaf.path)).toEqual([
+      "/procurement/copilot-v2",
+      "/procurement/chase",
+    ]);
+    expect(model.designEntry?.path).toBe("/admin/ai-applications");
+    expect(
+      resolveActiveProcurementLeaf("/procurement/copilot-v2", model.procurement?.leaves ?? [])
+        ?.code,
+    ).toBe("item.procurementCopilot");
+  });
+
+  it("placement 过滤与重复叶去重：utility 不进卡片/入口；workspace 不进入口；global 不进采购", () => {
+    const leaves: ApplicationLeafInput[] = [
+      { code: "item.procurementChase", path: "/procurement/chase", placement: "utility" },
+      { code: "item.aiApplications", path: "/admin/ai-applications", placement: "utility" },
+      { code: "item.agents", path: "/agents", placement: "workspace" },
+      { ...COPILOT, placement: "global" },
+      { ...CHASE, placement: "workspace" },
+      { ...CHASE, placement: "workspace" },
+      { code: "item.researchSession", path: "/research", placement: "global" },
+      { code: "item.researchSession", path: "/research", placement: "global" },
+    ];
+    const model = buildApplicationDirectoryModel({
+      leaves,
+      leavesSource: "navigation",
+      aiApplications: "enabled",
+      agentOrchestration: "enabled",
+    });
+    expect(model.procurement?.leaves.map((leaf) => leaf.code)).toEqual([
+      "item.procurementChase",
+    ]);
+    expect(model.designEntry).toBeNull();
+    expect(model.agentEntries).toEqual([]);
+    expect(model.researchEntries.map((entry) => entry.code)).toEqual([
+      "item.researchSession",
+    ]);
+  });
+});

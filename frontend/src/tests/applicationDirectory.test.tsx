@@ -12,6 +12,7 @@
  * - 请求次数（目录批量化一次拉取，目录不预解析应用；legacy 编排开关探测一次）。
  */
 
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -593,6 +594,202 @@ describe("NAV-06 应用目录失败态与请求次数", () => {
       await screen.findByTestId("application-directory-entry-item.agentOrchestration"),
     ).toBeInTheDocument();
     expect(orchestrationApi.listOrchestrations).not.toHaveBeenCalled();
+  });
+});
+
+describe("NAV-R05 应用目录 navigation 来源（受控导航叶）", () => {
+  const NAV_DESIGN_LEAF: ApplicationLeafInput = {
+    code: "item.aiApplications",
+    path: "/admin/ai-applications",
+    placement: "global",
+    flag: "ENABLE_AI_APPLICATIONS",
+  };
+  const NAV_CHASE_LEAF: ApplicationLeafInput = {
+    code: "item.procurementChase",
+    path: "/procurement/chase",
+    placement: "workspace",
+    flag: null,
+  };
+  const NAV_ORCH_LEAVES: ApplicationLeafInput[] = [
+    {
+      code: "item.agentOrchestration",
+      path: "/agent-orchestrations",
+      placement: "global",
+      flag: "ENABLE_AGENT_ORCHESTRATION",
+    },
+    {
+      code: "item.agentTasks",
+      path: "/agent-tasks",
+      placement: "global",
+      flag: "ENABLE_AGENT_ORCHESTRATION",
+    },
+  ];
+
+  it("navigation 来源不按本地开关二次否决：仅催货卡片 1 项直达 chase，设计/编排叶在即显示且不探测", async () => {
+    const user = userEvent.setup();
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[NAV_DESIGN_LEAF, NAV_CHASE_LEAF, ...NAV_ORCH_LEAVES]}
+        leavesSource="navigation"
+        flags={{
+          enableAiApplications: false,
+          enableAgentOrchestration: false,
+          enableAiAppDesigner: false,
+        }}
+      />,
+    );
+
+    const card = await screen.findByTestId("application-directory-procurement-card");
+    expect(card).toHaveTextContent("1 项");
+    expect(card).not.toHaveTextContent("采购源绑定");
+    expect(
+      screen.getByTestId("application-directory-entry-item.aiApplications"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("application-directory-entry-item.agentOrchestration"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("application-directory-entry-item.agentTasks"),
+    ).toBeInTheDocument();
+
+    // 旧菜单 / 编排探测零请求；已发布应用目录按运行目录接口自身状态裁决（一次请求）
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+    expect(orchestrationApi.listOrchestrations).not.toHaveBeenCalled();
+    await waitFor(() => expect(aiApi.listMyAiApplications).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByTestId("application-directory-procurement-enter"));
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe")).toHaveTextContent(
+        "/procurement/chase",
+      ),
+    );
+    expect(aiApi.resolveMyAiApplication).not.toHaveBeenCalled();
+  });
+
+  it("navigation 加载中：显示加载态，不冒充空态/无权，不发已发布应用或旧菜单请求", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[]}
+        leavesSource="navigation"
+        leavesStatus="loading"
+      />,
+    );
+    expect(
+      await screen.findByTestId("application-directory-leaves-loading"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("application-directory-empty")).toBeNull();
+    expect(screen.queryByTestId("application-directory-procurement-card")).toBeNull();
+    expect(aiApi.listMyAiApplications).not.toHaveBeenCalled();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation 未传 leaves 且未传 leavesStatus：缺省按加载中处理（不回落旧菜单）", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage leavesSource="navigation" leavesStatus={undefined} />,
+    );
+    expect(
+      await screen.findByTestId("application-directory-leaves-loading"),
+    ).toBeInTheDocument();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation 加载失败：显式错误 + 重试，不冒充空结果/无权；重试后恢复展示", async () => {
+    const user = userEvent.setup();
+    const retrySpy = vi.fn();
+
+    function NavLeavesHarness(): JSX.Element {
+      const [status, setStatus] = useState<"loading" | "ready" | "error">("error");
+      const [leaves, setLeaves] = useState<ApplicationLeafInput[]>([]);
+      return (
+        <ApplicationDirectoryPage
+          leaves={leaves}
+          leavesSource="navigation"
+          leavesStatus={status}
+          leavesError={status === "error" ? "导航接口 500：内部错误" : null}
+          onRetryLeaves={() => {
+            retrySpy();
+            setStatus("ready");
+            setLeaves([NAV_CHASE_LEAF]);
+          }}
+        />
+      );
+    }
+
+    renderDirectory(<NavLeavesHarness />);
+    const errorBox = await screen.findByTestId("application-directory-leaves-error");
+    expect(errorBox).toHaveTextContent("菜单加载失败");
+    expect(errorBox).toHaveTextContent("导航接口 500：内部错误");
+    expect(screen.queryByTestId("application-directory-empty")).toBeNull();
+    expect(screen.queryByTestId("application-directory-procurement-card")).toBeNull();
+    expect(aiApi.listMyAiApplications).not.toHaveBeenCalled();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId("application-directory-leaves-retry"));
+    expect(retrySpy).toHaveBeenCalledTimes(1);
+    const card = await screen.findByTestId("application-directory-procurement-card");
+    expect(card).toHaveTextContent("1 项");
+    await waitFor(() => expect(aiApi.listMyAiApplications).toHaveBeenCalledTimes(1));
+  });
+
+  it("navigation 加载中→就绪：加载期间零已发布应用请求，就绪后仅一次；重复渲染不重复请求", async () => {
+    const user = userEvent.setup();
+
+    function LoadingThenReadyHarness(): JSX.Element {
+      const [status, setStatus] = useState<"loading" | "ready">("loading");
+      const [, setTick] = useState(0);
+      return (
+        <>
+          <button data-testid="nav-to-ready" onClick={() => setStatus("ready")}>
+            就绪
+          </button>
+          <button
+            data-testid="nav-force-rerender"
+            onClick={() => setTick((value) => value + 1)}
+          >
+            重绘
+          </button>
+          <ApplicationDirectoryPage
+            leaves={status === "ready" ? [NAV_CHASE_LEAF] : []}
+            leavesSource="navigation"
+            leavesStatus={status}
+          />
+        </>
+      );
+    }
+
+    renderDirectory(<LoadingThenReadyHarness />);
+    expect(
+      await screen.findByTestId("application-directory-leaves-loading"),
+    ).toBeInTheDocument();
+    expect(aiApi.listMyAiApplications).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId("nav-to-ready"));
+    expect(
+      await screen.findByTestId("application-directory-procurement-card"),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(aiApi.listMyAiApplications).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByTestId("nav-force-rerender"));
+    await user.click(screen.getByTestId("nav-force-rerender"));
+    expect(aiApi.listMyAiApplications).toHaveBeenCalledTimes(1);
+    expect(aiApi.resolveMyAiApplication).not.toHaveBeenCalled();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+    expect(orchestrationApi.listOrchestrations).not.toHaveBeenCalled();
+  });
+
+  it("navigation 无授权空叶（ready）：明确空态，不渲染采购卡片；无旧菜单请求", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
+    expect(await screen.findByTestId("application-directory-empty")).toHaveTextContent(
+      "暂无可用应用",
+    );
+    expect(screen.queryByTestId("application-directory-procurement-card")).toBeNull();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
   });
 });
 

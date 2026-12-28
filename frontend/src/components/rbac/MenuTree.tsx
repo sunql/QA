@@ -1,26 +1,34 @@
-/** MenuTree 组件（feat-menu-tree）。
+/** MenuTree 组件（feat-menu-tree；NAV-04 中心/分组/页面与拖动确认）。
  *
  * antd Tree 渲染菜单嵌套结构，支持：
- *  - 多根节点（所有 section 都是根）
- *  - 拖拽改父级（onDrop → updateMenu parentCode）
- *  - 拖拽时循环检测（drop 到自身后代 → 拒绝 + toast）
- *  - 叶子项只能 drop 到 section 下（drop 到 item 下 → 拒绝 + toast）
- *  - section 只能 drop 到根（drop 到任意 section 下 → 拒绝，drop 到 item 下 → 拒绝）
- *  - 加载中 / 错误态
+ *  - 多根节点（中心 / 旧根存档）
+ *  - 拖拽改父级（onDrop → 拖动前预览 → 确认 → updateMenu parentCode）
+ *  - 拖动前显示目标层级与影响范围（previewMenuMove，与服务端统一校验同口径）
+ *  - 失败恢复原树（乐观更新仅在确认后短暂生效，失败立即回退到当前 props 树）
+ *  - 标题渲染节点类型标签（中心/分组/页面）、旧根（存档）、隐藏标记
  *
- * 与 OrganizationTree 的差异：菜单的「父子约束」更严（叶子不能挂叶子，
- * section 不能挂 section），需要在客户端预检，后端 _would_create_menu_cycle
- * 是双层防御。
+ * 与 OrganizationTree 的差异：菜单的「父子约束」更严（页面不能挂页面，
+ * 分组只能挂中心/根目录，深度 ≤ 3），客户端预检 + 后端统一校验双层防御。
  *
  * 父组件负责把数据传入、save 后的刷新、toast 等副作用。
  */
-import { useMemo, useState, useCallback } from "react";
-import { Tree, Empty, Spin, App } from "antd";
-import type { TreeProps } from "antd";
+import { useMemo, useState, useCallback, useEffect } from "react";
+import type { ReactNode } from "react";
+import { Tree, Empty, Spin, App, Modal, Tag, Space, message as staticMessage } from "antd";
+import type { TreeDataNode, TreeProps } from "antd";
 import { useTranslation } from "react-i18next";
 import { updateMenu } from "../../api/menuConfig";
-import type { MenuConfigTreeNode } from "../../types/menuConfig";
-import { buildMenuTree, isDescendant } from "./menuTreeUtils";
+import type {
+    MenuConfigTreeNode,
+    MenuNodeKind,
+} from "../../types/menuConfig";
+import {
+    MAX_MENU_DEPTH,
+    applyMenuMove,
+    buildMenuTree,
+    menuKindLabelKey,
+    previewMenuMove,
+} from "./menuTreeUtils";
 
 interface MenuTreeProps {
     tree: readonly MenuConfigTreeNode[];
@@ -29,107 +37,161 @@ interface MenuTreeProps {
     onChanged: () => void;
 }
 
+function collectAllCodes(nodes: readonly MenuConfigTreeNode[]): string[] {
+    const codes: string[] = [];
+    for (const node of nodes) {
+        codes.push(node.code);
+        codes.push(...collectAllCodes(node.children ?? []));
+    }
+    return codes;
+}
+
+type DecoratedTreeNode = TreeDataNode & {
+    path?: string | null;
+    kind?: MenuNodeKind;
+    legacyRoot?: boolean;
+    visible?: boolean;
+};
+
 export function MenuTree({
-    tree,
+    tree: treeProp,
     loading,
     onChanged,
 }: MenuTreeProps): JSX.Element {
     const { t } = useTranslation();
-    const { message } = App.useApp();
+    const app = App.useApp();
+    const message =
+        app.message && typeof app.message.error === "function"
+            ? app.message
+            : staticMessage;
     const [expanded, setExpanded] = useState<string[]>([]);
-    const treeData = useMemo(() => buildMenuTree(tree), [tree]);
+    const [override, setOverride] = useState<{
+        base: readonly MenuConfigTreeNode[];
+        current: readonly MenuConfigTreeNode[];
+    } | null>(null);
+    const displayTree =
+        override && override.base === treeProp ? override.current : treeProp;
+    const treeData = useMemo(
+        () => buildMenuTree(displayTree) as DecoratedTreeNode[],
+        [displayTree],
+    );
+    const allCodes = useMemo(() => collectAllCodes(displayTree), [displayTree]);
 
-    /** drop key → MenuConfigTreeNode 查找 helper。 */
-    const findByCode = useCallback(
-        (code: string): MenuConfigTreeNode | null => {
-            const walk = (
-                nodes: readonly MenuConfigTreeNode[],
-            ): MenuConfigTreeNode | null => {
-                for (const n of nodes) {
-                    if (n.code === code) return n;
-                    if (n.children && n.children.length > 0) {
-                        const hit = walk(n.children);
-                        if (hit) return hit;
-                    }
-                }
-                return null;
-            };
-            return walk(tree);
+    useEffect(() => {
+        setExpanded(allCodes);
+    }, [allCodes]);
+
+    const renderTitle = useCallback(
+        (node: TreeDataNode): ReactNode => {
+            const meta = node as DecoratedTreeNode;
+            const kind =
+                meta.kind ??
+                (meta.path != null
+                    ? "page"
+                    : "center");
+            const rawTitle = String(meta.title ?? "");
+            const displayTitle = rawTitle.endsWith("（section）")
+                ? rawTitle.slice(0, -"（section）".length)
+                : rawTitle;
+            return (
+                <Space size={4}>
+                    <span>{displayTitle}</span>
+                    <Tag>{t(menuKindLabelKey(kind))}</Tag>
+                    {meta.legacyRoot && (
+                        <Tag color="default">{t("nav04.menus.legacyRoot")}</Tag>
+                    )}
+                    {meta.visible === false && (
+                        <Tag color="default">{t("nav04.menus.hiddenTag")}</Tag>
+                    )}
+                </Space>
+            );
         },
-        [tree],
+        [t],
     );
 
     const onDrop = useCallback<NonNullable<TreeProps["onDrop"]>>(
         (info) => {
             const dragKey = String(info.dragNode.key);
             const dropKey = String(info.node.key);
-            const dragNode = findByCode(dragKey);
-            const dropNode = findByCode(dropKey);
-            if (!dragNode || !dropNode) {
-                void message.error(t("rbac.menuPage.moveFailed") ?? "调整失败");
-                return;
-            }
-            const dragIsSection = dragNode.path === null;
-            const dropIsSection = dropNode.path === null;
-            // 同级拖拽暂不启用（与 OrganizationTree 一致）
-            if (info.dropToGap) {
-                void message.info(
-                    t("rbac.menuPage.moveSameLevelHint") ??
-                    "同级拖拽暂未启用，请在 Modal 中改 parentCode",
+            const preview = previewMenuMove(
+                displayTree,
+                dragKey,
+                dropKey,
+                info.dropToGap,
+            );
+            if (!preview.allowed) {
+                const reason = t(
+                    `nav04.menus.moveReasons.${preview.reasonKey}`,
                 );
+                if (preview.reasonKey === "sameLevel") {
+                    void message.info(reason);
+                } else {
+                    void message.error(reason);
+                }
                 return;
             }
-            // 叶子 → 叶子：拒绝
-            if (!dragIsSection && !dropIsSection) {
-                void message.error(
-                    t("rbac.menuPage.cycleError") ??
-                    "叶子项只能挂在一级类下",
-                );
-                return;
-            }
-            // section → section：拒绝（与 OrganizationTree 不同——菜单的
-            // 后端规则禁止 section 嵌套到 section 下，避免层级无界）
-            if (dragIsSection && dropIsSection && dragKey !== dropKey) {
-                void message.error(
-                    t("rbac.menuPage.sectionNoNest") ??
-                    "一级类不能挂到另一个一级类下",
-                );
-                return;
-            }
-            if (dragKey === dropKey) {
-                void message.error(
-                    t("rbac.menuPage.cycleError") ??
-                    "不能将节点移动到自身下级（会导致循环引用）",
-                );
-                return;
-            }
-            if (isDescendant(tree, dragKey, dropKey)) {
-                void message.error(
-                    t("rbac.menuPage.cycleError") ??
-                    "不能将节点移动到自身下级（会导致循环引用）",
-                );
-                return;
-            }
-            updateMenu(dragKey, { parentCode: dropKey })
-                .then(() => {
-                    void message.success(
-                        t("rbac.menuPage.moved") ?? "已调整归属",
+            const dragKind = preview.dragKind;
+            Modal.confirm({
+                title: t("nav04.menus.confirmMoveTitle"),
+                content: (
+                    <div>
+                        <div>
+                            {t("nav04.menus.confirmMoveTargetLabel")}:{" "}
+                            {t(menuKindLabelKey(preview.dropKind))} ·{" "}
+                            {t("nav04.menus.levelN", {
+                                n: preview.dropDepth,
+                            })}
+                        </div>
+                        <div>
+                            {t("nav04.menus.confirmMoveAfterLabel")}:{" "}
+                            {t(menuKindLabelKey(dragKind))} ·{" "}
+                            {t("nav04.menus.levelN", {
+                                n: preview.newDepth,
+                            })}
+                        </div>
+                        <div>
+                            {t("nav04.menus.confirmMoveImpactLabel")}:{" "}
+                            {t("nav04.menus.confirmMoveImpactValue", {
+                                count: preview.subtreeSize,
+                            })}
+                        </div>
+                        <div>
+                            {t("nav04.menus.confirmMoveMaxDepth", {
+                                depth: preview.maxDepthAfterMove,
+                                max: MAX_MENU_DEPTH,
+                            })}
+                        </div>
+                    </div>
+                ),
+                okText: t("nav04.menus.confirmMoveOk"),
+                cancelText: t("rbac.common.cancel"),
+                onOk: async () => {
+                    const moved = applyMenuMove(
+                        displayTree,
+                        dragKey,
+                        dropKey,
                     );
-                    onChanged();
-                })
-                .catch((e: unknown) => {
-                    const err = e as Error & { message?: string };
-                    void message.error(
-                        err.message ??
-                        t("rbac.menuPage.moveFailed") ??
-                        "调整失败",
-                    );
-                });
+                    setOverride({ base: treeProp, current: moved });
+                    try {
+                        await updateMenu(dragKey, { parentCode: dropKey });
+                        void message.success(t("rbac.menuPage.moved"));
+                        onChanged();
+                    } catch (e) {
+                        const err = e as Error & { message?: string };
+                        setOverride(null);
+                        void message.error(
+                            err.message ??
+                                t("rbac.menuPage.moveFailed") ??
+                                "调整失败",
+                        );
+                    }
+                },
+            });
         },
-        [tree, findByCode, message, onChanged, t],
+        [displayTree, treeProp, message, onChanged, t],
     );
 
-    if (!loading && tree.length === 0) {
+    if (!loading && displayTree.length === 0) {
         return <Empty description={t("rbac.menuPage.empty")} />;
     }
     return (
@@ -142,6 +204,7 @@ export function MenuTree({
                     draggable
                     blockNode
                     defaultExpandAll
+                    titleRender={renderTitle}
                     expandedKeys={expanded}
                     onExpand={(keys) => setExpanded(keys as string[])}
                     onDrop={onDrop}

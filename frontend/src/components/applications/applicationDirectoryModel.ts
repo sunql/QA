@@ -22,6 +22,12 @@ export const PROCUREMENT_APP_KEY = "procurement";
 
 export type LeafPlacement = "global" | "workspace" | "utility" | null;
 
+/** 叶来源：navigation = 新导航 `GET /menu-config/navigation`（服务端已按 E(user) 过滤）。 */
+export type LeavesSource = "navigation" | "legacy";
+
+/** 受控导航叶加载态（由上层导航请求持有并传入）。 */
+export type LeavesLoadStatus = "loading" | "ready" | "error";
+
 /**
  * 有效叶的入参形状（组件侧唯一契约）。
  *
@@ -246,8 +252,23 @@ const KNOWN_LEAF_PLACEMENTS: Readonly<Record<string, "global" | "workspace">> =
     ),
   });
 
+/** 组件已知的叶开关集合（与 NAV-01 元数据一致）；未知 flag 一律 fail-closed。 */
+const KNOWN_FLAGS: ReadonlySet<string> = new Set([
+  "ENABLE_AI_APPLICATIONS",
+  "ENABLE_AGENT_ORCHESTRATION",
+]);
+
+function isKnownFlag(flag: string | null | undefined): boolean {
+  return flag === null || flag === undefined || KNOWN_FLAGS.has(flag);
+}
+
 function isEffectiveLeaf(leaf: ApplicationLeafInput): boolean {
-  return leaf.visible !== false && typeof leaf.code === "string" && leaf.code !== "";
+  return (
+    leaf.visible !== false &&
+    typeof leaf.code === "string" &&
+    leaf.code !== "" &&
+    isKnownFlag(leaf.flag)
+  );
 }
 
 function normalizePath(pathname: string): string {
@@ -371,23 +392,30 @@ function isEntryPlacementAllowed(leaf: ApplicationLeafInput): boolean {
  * 前端**不得**用本地开关状态二次否决；`legacy` 来源的旧 `/menu-config`
  * 不携带 flag，前端才需按探测到的开关状态裁决。
  */
-function flagAllows(
-  flag: string | null,
-  aiApplications: FlagState,
-  agentOrchestration: FlagState,
-): boolean {
+function flagAllows(input: {
+  flag: string | null | undefined;
+  leavesSource: LeavesSource;
+  aiApplications: FlagState;
+  agentOrchestration: FlagState;
+}): boolean {
+  const { flag, leavesSource, aiApplications, agentOrchestration } = input;
+  if (flag === null || flag === undefined) return true;
+  if (!KNOWN_FLAGS.has(flag)) return false; // 未知 flag fail-closed（契约 §5.1）
+  if (leavesSource === "navigation") {
+    return true; // 服务端 E(user) 已按 FLAG 过滤；不得本地二次否决
+  }
   if (flag === "ENABLE_AI_APPLICATIONS") return aiApplications === "enabled";
   if (flag === "ENABLE_AGENT_ORCHESTRATION") return agentOrchestration === "enabled";
-  // 未知 flag fail-closed（与契约 §5.1 一致）
-  return flag === null;
+  return false;
 }
 
-function allowedEntryCodes(
+function allowedEntryLeaves(
   leaves: readonly ApplicationLeafInput[] | null | undefined,
+  leavesSource: LeavesSource,
   aiApplications: FlagState,
   agentOrchestration: FlagState,
-): Set<string> {
-  const allowed = new Set<string>();
+): Map<string, ApplicationLeafInput> {
+  const allowed = new Map<string, ApplicationLeafInput>();
   if (!leaves) return allowed;
   for (const leaf of leaves) {
     if (!isEffectiveLeaf(leaf) || !isEntryPlacementAllowed(leaf)) continue;
@@ -395,17 +423,38 @@ function allowedEntryCodes(
       (entry) => entry.code === leaf.code,
     );
     if (!definition) continue;
-    if (flagAllows(definition.flag, aiApplications, agentOrchestration)) {
-      allowed.add(definition.code);
+    const flag =
+      leavesSource === "navigation"
+        ? leaf.flag !== undefined
+          ? leaf.flag
+          : definition.flag
+        : definition.flag;
+    if (
+      flagAllows({
+        flag,
+        leavesSource,
+        aiApplications,
+        agentOrchestration,
+      }) &&
+      !allowed.has(definition.code)
+    ) {
+      allowed.set(definition.code, leaf);
     }
   }
   return allowed;
 }
 
-function toEntryModel(definition: ApplicationEntryDefinition): DirectoryEntryModel {
+function toEntryModel(
+  definition: ApplicationEntryDefinition,
+  leaf: ApplicationLeafInput | undefined,
+): DirectoryEntryModel {
+  const leafPath = leaf?.path;
   return {
     code: definition.code,
-    path: definition.path,
+    path:
+      typeof leafPath === "string" && leafPath.length > 0
+        ? leafPath
+        : definition.path,
     labelKey: definition.labelKey,
     descriptionKey: definition.descriptionKey,
     iconCode: definition.iconCode,
@@ -416,12 +465,15 @@ export interface BuildDirectoryModelInput {
   leaves: readonly ApplicationLeafInput[] | null | undefined;
   aiApplications: FlagState;
   agentOrchestration: FlagState;
+  /** 叶来源（缺省 legacy，保持旧调用兼容）。 */
+  leavesSource?: LeavesSource;
 }
 
 /** 组装应用目录模型：采购卡片 + 设计入口 + Agent 管理 + 研究分析。 */
 export function buildApplicationDirectoryModel(
   input: BuildDirectoryModelInput,
 ): ApplicationDirectoryModel {
+  const leavesSource: LeavesSource = input.leavesSource ?? "legacy";
   const procurementLeaves = resolveProcurementLeaves(input.leaves);
   const procurement: ProcurementCardModel | null =
     procurementLeaves.length > 0
@@ -433,8 +485,9 @@ export function buildApplicationDirectoryModel(
           leaves: procurementLeaves,
         }
       : null;
-  const allowed = allowedEntryCodes(
+  const allowed = allowedEntryLeaves(
     input.leaves,
+    leavesSource,
     input.aiApplications,
     input.agentOrchestration,
   );
@@ -443,13 +496,15 @@ export function buildApplicationDirectoryModel(
   );
   return {
     procurement,
-    designEntry: designDefinition ? toEntryModel(designDefinition) : null,
+    designEntry: designDefinition
+      ? toEntryModel(designDefinition, allowed.get(designDefinition.code))
+      : null,
     agentEntries: APPLICATION_ENTRY_DEFINITIONS.filter(
       (entry) => entry.section === "agents" && allowed.has(entry.code),
-    ).map(toEntryModel),
+    ).map((entry) => toEntryModel(entry, allowed.get(entry.code))),
     researchEntries: APPLICATION_ENTRY_DEFINITIONS.filter(
       (entry) => entry.section === "research" && allowed.has(entry.code),
-    ).map(toEntryModel),
+    ).map((entry) => toEntryModel(entry, allowed.get(entry.code))),
   };
 }
 

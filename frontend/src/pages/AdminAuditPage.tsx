@@ -23,6 +23,7 @@ import { ReloadOutlined, DownloadOutlined } from "@ant-design/icons";
 import { listAuditLogs, exportAuditLogs } from "../api/audit";
 import type { AuditLog, AuditLogFilters } from "../types/audit";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 
 const PAGE_SIZE = 20;
 
@@ -276,8 +277,22 @@ export default function AdminAuditPage() {
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-        <Space wrap>
+      <PageHeader
+        title={t("appLayout.menu.adminAudit")}
+        actions={
+          <Space>
+            <Dropdown menu={{ items: exportMenuItems }} trigger={["click"]}>
+              <Button icon={<DownloadOutlined />} loading={exporting}>
+                {t("audit.export.button")}
+              </Button>
+            </Dropdown>
+            <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+              {t("common.refresh")}
+            </Button>
+          </Space>
+        }
+        toolbar={
+          <Space wrap>
           <Select
             allowClear
             placeholder={t("audit.filters.entityType")}
@@ -335,18 +350,9 @@ export default function AdminAuditPage() {
           >
             {t("forms.ontology.filter.reset")}
           </Button>
-        </Space>
-        <Space>
-          <Dropdown menu={{ items: exportMenuItems }} trigger={["click"]}>
-            <Button icon={<DownloadOutlined />} loading={exporting}>
-              {t("audit.export.button")}
-            </Button>
-          </Dropdown>
-          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-            {t("common.refresh")}
-          </Button>
-        </Space>
-      </div>
+          </Space>
+        }
+      />
 
       <Table
         rowKey="id"

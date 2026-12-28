@@ -38,6 +38,7 @@ import {
 } from "../api/menuConfig";
 import { buildMenuLabelMap } from "../components/rbac/MenuGrantModal";
 import { ICON_REGISTRY, renderIcon } from "../components/common/menuIcons";
+import PageHeader from "../components/layout/PageHeader";
 import { MenuTree } from "../components/rbac/MenuTree";
 import {
     MAX_TOP_LEVEL_CENTERS,
@@ -561,48 +562,58 @@ export default function AdminMenusPage(): JSX.Element {
     ];
 
     return (
-        <div style={{ padding: 24 }}>
-            <Alert
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-                message={t("nav04.menus.guideTitle")}
-                description={t("nav04.menus.guideDesc")}
+        <div>
+            <PageHeader
+                title={t("menu.item.adminMenus")}
+                actions={
+                    <Space>
+                        <Button
+                            type="primary"
+                            onClick={onCreate}
+                            title={t("nav04.menus.createHint")}
+                        >
+                            {t("rbac.menuPage.create")}
+                        </Button>
+                        <Button
+                            onClick={() => refreshAll()}
+                            title={t("nav04.menus.refreshHint")}
+                        >
+                            {t("rbac.common.refresh")}
+                        </Button>
+                    </Space>
+                }
+                help={
+                    <Alert
+                        type="info"
+                        showIcon
+                        message={t("nav04.menus.guideTitle")}
+                        description={t("nav04.menus.guideDesc")}
+                    />
+                }
+                toolbar={
+                    <>
+                        <div>
+                            <span style={{ marginRight: 8 }}>
+                                {t("nav04.menus.centerPreview")}:
+                            </span>
+                            <Radio.Group
+                                value={centerFilter}
+                                onChange={(e) => setCenterFilter(String(e.target.value))}
+                                options={centerOptions}
+                                aria-label={t("nav04.menus.centerPreview")}
+                            />
+                        </div>
+                        <div style={{ color: "var(--color-text-secondary)" }}>
+                            {t("nav04.menus.previewSummary", {
+                                total: previewSummary.total,
+                                centers: previewSummary.centers,
+                                groups: previewSummary.groups,
+                                pages: previewSummary.pages,
+                            })}
+                        </div>
+                    </>
+                }
             />
-            <Space style={{ marginBottom: 16 }}>
-                <Button
-                    type="primary"
-                    onClick={onCreate}
-                    title={t("nav04.menus.createHint")}
-                >
-                    {t("rbac.menuPage.create")}
-                </Button>
-                <Button
-                    onClick={() => refreshAll()}
-                    title={t("nav04.menus.refreshHint")}
-                >
-                    {t("rbac.common.refresh")}
-                </Button>
-            </Space>
-            <div style={{ marginBottom: 8 }}>
-                <span style={{ marginRight: 8 }}>
-                    {t("nav04.menus.centerPreview")}:
-                </span>
-                <Radio.Group
-                    value={centerFilter}
-                    onChange={(e) => setCenterFilter(String(e.target.value))}
-                    options={centerOptions}
-                    aria-label={t("nav04.menus.centerPreview")}
-                />
-            </div>
-            <div style={{ marginBottom: 12, color: "#666" }}>
-                {t("nav04.menus.previewSummary", {
-                    total: previewSummary.total,
-                    centers: previewSummary.centers,
-                    groups: previewSummary.groups,
-                    pages: previewSummary.pages,
-                })}
-            </div>
             <Tabs
                 activeKey={activeTab}
                 onChange={(k) => setActiveTab(k as "list" | "tree")}

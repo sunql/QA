@@ -441,3 +441,10 @@
     transition: none;
   }
 }
+
+/* UI-01：工作区内容边距统一走 page token（默认 24px）。
+ * 仅追加；与 #353（NAV-R04）的顶栏收口选择器不重叠。
+ * chat/canvas 仍由上方高特异性的 padding: 0 规则覆盖，滚动规则保持不变。 */
+.centerWorkspace .workspaceScroll {
+  padding: var(--page-content-padding, 24px);
+}

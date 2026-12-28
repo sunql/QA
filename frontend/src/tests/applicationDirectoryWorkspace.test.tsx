@@ -505,6 +505,24 @@ describe("NAV-R05 采购工作区 navigation 来源与加载态", () => {
     );
   });
 
+  it("navigation 重复叶码去重：局部导航每个子页仅渲染一项", async () => {
+    renderWorkspace(
+      <ProcurementWorkspaceLayout
+        leaves={[CHASE, CHASE, COPILOT, CHASE]}
+        leavesSource="navigation"
+      />,
+      "/procurement/chase",
+    );
+    await screen.findByTestId("procurement-workspace-nav");
+    const navItems = Array.from(
+      document.querySelectorAll("[data-workspace-leaf]"),
+    ).map((node) => node.getAttribute("data-workspace-leaf"));
+    expect(navItems).toEqual([
+      "item.procurementCopilot",
+      "item.procurementChase",
+    ]);
+  });
+
   it("navigation 来源直达未授权子页：不高亮、不回落首个；无授权叶为空时才显示无权", async () => {
     renderWorkspace(
       <ProcurementWorkspaceLayout leaves={[CHASE]} leavesSource="navigation">

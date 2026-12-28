@@ -777,6 +777,90 @@ describe("NAV-R05 应用目录 navigation 来源（受控导航叶）", () => {
     expect(orchestrationApi.listOrchestrations).not.toHaveBeenCalled();
   });
 
+  it("navigation 重复叶码去重：卡片子项与授权计数不重复", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[NAV_CHASE_LEAF, NAV_CHASE_LEAF]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
+    const card = await screen.findByTestId("application-directory-procurement-card");
+    expect(card).toHaveTextContent("1 项");
+    expect(
+      screen.getAllByTestId(
+        "application-directory-procurement-leaf-item.procurementChase",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("navigation placement 语义：utility 不进卡片/入口，workspace 不进目录入口，global 正常展示", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[
+          {
+            code: "item.procurementChase",
+            path: "/procurement/chase",
+            placement: "utility",
+            flag: null,
+          },
+          {
+            code: "item.aiApplications",
+            path: "/admin/ai-applications",
+            placement: "utility",
+            flag: "ENABLE_AI_APPLICATIONS",
+          },
+          {
+            code: "item.agents",
+            path: "/agents",
+            placement: "workspace",
+            flag: null,
+          },
+          {
+            code: "item.researchSession",
+            path: "/research",
+            placement: "global",
+            flag: null,
+          },
+        ]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
+    expect(
+      await screen.findByTestId("application-directory-entry-item.researchSession"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("application-directory-procurement-card")).toBeNull();
+    expect(
+      screen.queryByTestId("application-directory-entry-item.aiApplications"),
+    ).toBeNull();
+    expect(screen.queryByTestId("application-directory-entry-item.agents")).toBeNull();
+  });
+
+  it("重复点击采购卡片进入：只跳目标路径一次，不重复请求目录/不预解析应用", async () => {
+    const user = userEvent.setup();
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[NAV_CHASE_LEAF]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
+    const enter = await screen.findByTestId("application-directory-procurement-enter");
+    await user.click(enter);
+    await waitFor(() =>
+      expect(screen.getByTestId("location-probe")).toHaveTextContent(
+        "/procurement/chase",
+      ),
+    );
+    expect(screen.getByTestId("location-probe")).toHaveTextContent(
+      /^\/procurement\/chase$/,
+    );
+    expect(aiApi.listMyAiApplications).toHaveBeenCalledTimes(1);
+    expect(aiApi.resolveMyAiApplication).not.toHaveBeenCalled();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
   it("navigation 无授权空叶（ready）：明确空态，不渲染采购卡片；无旧菜单请求", async () => {
     renderDirectory(
       <ApplicationDirectoryPage

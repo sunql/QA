@@ -448,6 +448,31 @@ describe("NAV-R05 导航叶来源与开关裁决（组件侧契约）", () => {
     ).toBe("item.procurementCopilot");
   });
 
+  it("高亮：路径边界最长匹配（较长叶路径优先），前缀非边界与未授权路径返回 null", () => {
+    const leaves = resolveProcurementLeaves([
+      {
+        code: "item.procurementChase",
+        path: "/procurement/chase",
+        placement: "workspace",
+        flag: null,
+      },
+      {
+        code: "item.procurementRfq",
+        path: "/procurement/chase/rfq",
+        placement: "workspace",
+        flag: null,
+      },
+    ]);
+    expect(
+      resolveActiveProcurementLeaf("/procurement/chase/rfq/1", leaves)?.code,
+    ).toBe("item.procurementRfq");
+    expect(
+      resolveActiveProcurementLeaf("/procurement/chase", leaves)?.code,
+    ).toBe("item.procurementChase");
+    expect(resolveActiveProcurementLeaf("/procurement/chaser", leaves)).toBeNull();
+    expect(resolveActiveProcurementLeaf("/procurement/copilot", leaves)).toBeNull();
+  });
+
   it("placement 过滤与重复叶去重：utility 不进卡片/入口；workspace 不进入口；global 不进采购", () => {
     const leaves: ApplicationLeafInput[] = [
       { code: "item.procurementChase", path: "/procurement/chase", placement: "utility" },

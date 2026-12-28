@@ -73,7 +73,7 @@ export default function UserMenu({ compact = false, utilities = [] }: UserMenuPr
     ...extraUtilities.map((page) => ({
       key: `utility-${page.code}`,
       label: translateNavLabel(t, page.labelKey),
-      icon: renderIcon(page.iconCode),
+      icon: renderIcon(page.iconCode ?? undefined),
       onClick: () => nav(page.path),
     })),
     { type: "divider" },

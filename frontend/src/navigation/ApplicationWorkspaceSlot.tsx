@@ -16,15 +16,13 @@ import { useHomeFavorites } from "../hooks/useHomeFavorites";
 import {
   resolveActiveProcurementLeaf,
   resolveProcurementLeaves,
+  type ApplicationLeafInput,
   type ProcurementWorkspaceLeaf,
 } from "../components/applications/applicationDirectoryModel";
 import NavItem from "../components/layout/NavItem";
 import layoutStyles from "../components/layout/layout.module.css";
 import type { ApplicationWorkspaceProps } from "./navigationSlots";
-import {
-  navPageToApplicationLeaf,
-  type ApplicationLeafInput,
-} from "./navigationLeaves";
+import { navPageToApplicationLeaf } from "./navigationLeaves";
 
 export interface SlotItem {
   code: string;

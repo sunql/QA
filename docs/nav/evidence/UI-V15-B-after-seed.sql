@@ -33,6 +33,18 @@
 
 BEGIN;
 
+-- 0) **库名守卫**：只在 `qa_metadata_test_ui06`（5434 测试库）执行；
+--    连错库（5433 `qa_metadata` 等）直接报错回滚 ⇒ 合成数据绝不落到共享/生产库。
+DO $$
+DECLARE
+  current_db text := current_database();
+BEGIN
+  IF current_db <> 'qa_metadata_test_ui06' THEN
+    RAISE EXCEPTION 'UI-V15-B 种子只允许在 5434 测试库 qa_metadata_test_ui06 执行，当前库=%', current_db;
+  END IF;
+END
+$$;
+
 -- 1) 合成责任部门（organizations.code 是责任部门的**标识**，name 是显示名）。
 INSERT INTO organizations (code, name, description, created_time, updated_time, sort_order)
 VALUES (

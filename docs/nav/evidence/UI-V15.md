@@ -48,7 +48,9 @@
 **沿用 UI-V15-A 已有种子**（5434 内仍在，未重建）：`V13D01LONG`（长名）、`V13D01MULTI`（多域）、
 `V13D01RO`（只读可见）、`UI06DEMO`（UI-06 遗留）。
 
-**本包新增**（脚本：`docs/nav/evidence/UI-V15-B-after-seed.sql`，**只允许对 5434 测试库执行**）：
+**本包新增**（脚本：`docs/nav/evidence/UI-V15-B-after-seed.sql`，**只允许对 5434 测试库执行**；
+脚本内置**库名守卫** `DO $$ … IF current_database() <> 'qa_metadata_test_ui06' THEN RAISE …` ⇒ 连错库直接回滚，
+已在 5434 上另建临时库实测「报错 + ROLLBACK + 零写入」后删库）：
 
 | 对象 | 说明 | 目的 |
 |---|---|---|

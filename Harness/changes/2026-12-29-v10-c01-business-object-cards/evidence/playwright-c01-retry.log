@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/v13-c01-retry.spec.ts:54:1 › C01 · 失败态与重试恢复（真实断开后端） (12.5s)
+
+  1 passed (12.9s)

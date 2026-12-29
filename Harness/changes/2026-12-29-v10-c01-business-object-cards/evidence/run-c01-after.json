@@ -1,0 +1,747 @@
+{
+  "schema": "c01-business-object-cards/v1",
+  "phase": "after",
+  "sha": "892ce586",
+  "baseUrl": "http://localhost:5191",
+  "capturedAt": "2026-12-29T15:57:52.689Z",
+  "scenarios": [
+    {
+      "scenario": "card_normal",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_card_normal_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 239,
+        "cardCount": 8,
+        "cards": [
+          {
+            "code": "C01BOTH",
+            "linkText": "供应商",
+            "domain": "采购域",
+            "status": "已发布",
+            "responsibility": "责任部门：D01 采购部责任人：D01 采购角色",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：D01 采购角色",
+            "kind": "supplier"
+          },
+          {
+            "code": "C01CUSTOM",
+            "linkText": "Custom English Object",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 普通业务组责任人：D01 普通角色",
+            "department": "责任部门：D01 普通业务组",
+            "user": "责任人：D01 普通角色",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01DEPT",
+            "linkText": "采购订单",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 法务部责任人：待维护",
+            "department": "责任部门：D01 法务部",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01GHOST",
+            "linkText": "幽灵责任对象",
+            "domain": "采购域",
+            "status": "草稿",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01MATERIAL",
+            "linkText": "物料",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 采购部责任人：待维护",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：待维护",
+            "kind": "material"
+          },
+          {
+            "code": "C01NONE",
+            "linkText": "供应链协同与年度寻源策略全生命周期管理业务对象样例（超长名称用于省略与悬停验证）",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01UNBOUND",
+            "linkText": "未绑本体类对象",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01USER",
+            "linkText": "到货单",
+            "domain": "物流域",
+            "status": "已归档",
+            "responsibility": "责任部门：待维护责任人：D01 法务角色",
+            "department": "责任部门：待维护",
+            "user": "责任人：D01 法务角色",
+            "kind": "receipt"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [],
+        "publishedTagStyle": {
+          "color": "rgb(33, 150, 106)",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "backgroundColor": "rgb(234, 247, 240)",
+          "borderColor": "rgb(33, 150, 106)"
+        }
+      }
+    },
+    {
+      "scenario": "list_normal",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=list",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_list_normal_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=list",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": null,
+        "cardCount": 0,
+        "cards": [],
+        "listHeaders": [
+          "名称",
+          "主数据域",
+          "附加数据域",
+          "状态",
+          "责任归属",
+          "图标签",
+          "描述",
+          "操作"
+        ],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "missing_responsibility",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&q=%E5%B9%BD%E7%81%B5",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_missing_responsibility_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&q=%E5%B9%BD%E7%81%B5",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 239,
+        "cardCount": 1,
+        "cards": [
+          {
+            "code": "C01GHOST",
+            "linkText": "幽灵责任对象",
+            "domain": "采购域",
+            "status": "草稿",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "empty_search",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&q=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E4%B8%9A%E5%8A%A1%E5%AF%B9%E8%B1%A1XYZ",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_empty_search_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&q=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E4%B8%9A%E5%8A%A1%E5%AF%B9%E8%B1%A1XYZ",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": null,
+        "cardCount": 0,
+        "cards": [],
+        "listHeaders": [],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "technical_list",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=technical&view=list",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_technical_list_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=technical&view=list",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": null,
+        "cardCount": 0,
+        "cards": [],
+        "listHeaders": [
+          "代码",
+          "名称",
+          "主数据域",
+          "附加数据域",
+          "状态",
+          "责任归属",
+          "图标签",
+          "描述",
+          "操作"
+        ],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "long_name",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&q=%E8%B6%85%E9%95%BF",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_long_name_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&q=%E8%B6%85%E9%95%BF",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 239,
+        "cardCount": 1,
+        "cards": [
+          {
+            "code": "C01NONE",
+            "linkText": "供应链协同与年度寻源策略全生命周期管理业务对象样例（超长名称用于省略与悬停验证）",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "order"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "english_custom",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&q=Custom",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_english_custom_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&q=Custom",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 239,
+        "cardCount": 1,
+        "cards": [
+          {
+            "code": "C01CUSTOM",
+            "linkText": "Custom English Object",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 普通业务组责任人：D01 普通角色",
+            "department": "责任部门：D01 普通业务组",
+            "user": "责任人：D01 普通角色",
+            "kind": "unknown"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "detail_both",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects/C01BOTH?perspective=business",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_detail_both_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects/C01BOTH?perspective=business",
+        "pageTitle": null,
+        "firstCardTop": null,
+        "cardCount": 0,
+        "cards": [],
+        "listHeaders": [
+          "所属类",
+          "角色",
+          "来源",
+          "责任",
+          "共享",
+          "业务名",
+          "技术标识",
+          "所属类",
+          "单位",
+          "值域",
+          "来源",
+          "可空",
+          "共享",
+          "操作"
+        ],
+        "groupTitles": [],
+        "publishedTagStyle": null
+      }
+    },
+    {
+      "scenario": "group_type",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&group=type",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_group_type_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&group=type",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 274,
+        "cardCount": 8,
+        "cards": [
+          {
+            "code": "C01BOTH",
+            "linkText": "供应商",
+            "domain": "采购域",
+            "status": "已发布",
+            "responsibility": "责任部门：D01 采购部责任人：D01 采购角色",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：D01 采购角色",
+            "kind": "supplier"
+          },
+          {
+            "code": "C01MATERIAL",
+            "linkText": "物料",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 采购部责任人：待维护",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：待维护",
+            "kind": "material"
+          },
+          {
+            "code": "C01DEPT",
+            "linkText": "采购订单",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 法务部责任人：待维护",
+            "department": "责任部门：D01 法务部",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01USER",
+            "linkText": "到货单",
+            "domain": "物流域",
+            "status": "已归档",
+            "responsibility": "责任部门：待维护责任人：D01 法务角色",
+            "department": "责任部门：待维护",
+            "user": "责任人：D01 法务角色",
+            "kind": "receipt"
+          },
+          {
+            "code": "C01NONE",
+            "linkText": "供应链协同与年度寻源策略全生命周期管理业务对象样例（超长名称用于省略与悬停验证）",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01GHOST",
+            "linkText": "幽灵责任对象",
+            "domain": "采购域",
+            "status": "草稿",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01CUSTOM",
+            "linkText": "Custom English Object",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 普通业务组责任人：D01 普通角色",
+            "department": "责任部门：D01 普通业务组",
+            "user": "责任人：D01 普通角色",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01UNBOUND",
+            "linkText": "未绑本体类对象",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [
+          "主数据 Master",
+          "交易单据 Transaction",
+          "参考配置 Reference",
+          "事件 Event",
+          "未维护"
+        ],
+        "publishedTagStyle": {
+          "color": "rgb(33, 150, 106)",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "backgroundColor": "rgb(234, 247, 240)",
+          "borderColor": "rgb(33, 150, 106)"
+        }
+      }
+    },
+    {
+      "scenario": "group_department",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&group=department",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_group_department_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&group=department",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 274,
+        "cardCount": 8,
+        "cards": [
+          {
+            "code": "C01BOTH",
+            "linkText": "供应商",
+            "domain": "采购域",
+            "status": "已发布",
+            "responsibility": "责任部门：D01 采购部责任人：D01 采购角色",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：D01 采购角色",
+            "kind": "supplier"
+          },
+          {
+            "code": "C01MATERIAL",
+            "linkText": "物料",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 采购部责任人：待维护",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：待维护",
+            "kind": "material"
+          },
+          {
+            "code": "C01DEPT",
+            "linkText": "采购订单",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 法务部责任人：待维护",
+            "department": "责任部门：D01 法务部",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01CUSTOM",
+            "linkText": "Custom English Object",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 普通业务组责任人：D01 普通角色",
+            "department": "责任部门：D01 普通业务组",
+            "user": "责任人：D01 普通角色",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01GHOST",
+            "linkText": "幽灵责任对象",
+            "domain": "采购域",
+            "status": "草稿",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01NONE",
+            "linkText": "供应链协同与年度寻源策略全生命周期管理业务对象样例（超长名称用于省略与悬停验证）",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01UNBOUND",
+            "linkText": "未绑本体类对象",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01USER",
+            "linkText": "到货单",
+            "domain": "物流域",
+            "status": "已归档",
+            "responsibility": "责任部门：待维护责任人：D01 法务角色",
+            "department": "责任部门：待维护",
+            "user": "责任人：D01 法务角色",
+            "kind": "receipt"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [
+          "D01 采购部",
+          "D01 法务部",
+          "D01 普通业务组",
+          "未维护"
+        ],
+        "publishedTagStyle": {
+          "color": "rgb(33, 150, 106)",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "backgroundColor": "rgb(234, 247, 240)",
+          "borderColor": "rgb(33, 150, 106)"
+        }
+      }
+    },
+    {
+      "scenario": "group_user",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=card&group=user",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_group_user_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=card&group=user",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": 274,
+        "cardCount": 8,
+        "cards": [
+          {
+            "code": "C01BOTH",
+            "linkText": "供应商",
+            "domain": "采购域",
+            "status": "已发布",
+            "responsibility": "责任部门：D01 采购部责任人：D01 采购角色",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：D01 采购角色",
+            "kind": "supplier"
+          },
+          {
+            "code": "C01USER",
+            "linkText": "到货单",
+            "domain": "物流域",
+            "status": "已归档",
+            "responsibility": "责任部门：待维护责任人：D01 法务角色",
+            "department": "责任部门：待维护",
+            "user": "责任人：D01 法务角色",
+            "kind": "receipt"
+          },
+          {
+            "code": "C01CUSTOM",
+            "linkText": "Custom English Object",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 普通业务组责任人：D01 普通角色",
+            "department": "责任部门：D01 普通业务组",
+            "user": "责任人：D01 普通角色",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01DEPT",
+            "linkText": "采购订单",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 法务部责任人：待维护",
+            "department": "责任部门：D01 法务部",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01GHOST",
+            "linkText": "幽灵责任对象",
+            "domain": "采购域",
+            "status": "草稿",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          },
+          {
+            "code": "C01MATERIAL",
+            "linkText": "物料",
+            "domain": "采购域",
+            "status": "待维护",
+            "responsibility": "责任部门：D01 采购部责任人：待维护",
+            "department": "责任部门：D01 采购部",
+            "user": "责任人：待维护",
+            "kind": "material"
+          },
+          {
+            "code": "C01NONE",
+            "linkText": "供应链协同与年度寻源策略全生命周期管理业务对象样例（超长名称用于省略与悬停验证）",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "order"
+          },
+          {
+            "code": "C01UNBOUND",
+            "linkText": "未绑本体类对象",
+            "domain": "质量域",
+            "status": "待维护",
+            "responsibility": "责任部门：待维护责任人：待维护",
+            "department": "责任部门：待维护",
+            "user": "责任人：待维护",
+            "kind": "unknown"
+          }
+        ],
+        "listHeaders": [],
+        "groupTitles": [
+          "D01 采购角色",
+          "D01 法务角色",
+          "D01 普通角色",
+          "未维护"
+        ],
+        "publishedTagStyle": {
+          "color": "rgb(33, 150, 106)",
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "backgroundColor": "rgb(234, 247, 240)",
+          "borderColor": "rgb(33, 150, 106)"
+        }
+      }
+    },
+    {
+      "scenario": "group_department_list",
+      "status": "captured",
+      "finalUrl": "http://localhost:5191/business-objects?perspective=business&view=list&group=department",
+      "screenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_group_department_list_1440x900_after_892ce586.png",
+      "metrics": {
+        "url": "/business-objects?perspective=business&view=list&group=department",
+        "pageTitle": {
+          "text": "业务对象",
+          "color": "rgb(22, 27, 34)",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderColor": "rgb(22, 27, 34)"
+        },
+        "firstCardTop": null,
+        "cardCount": 0,
+        "cards": [],
+        "listHeaders": [
+          "名称",
+          "主数据域",
+          "附加数据域",
+          "状态",
+          "责任归属",
+          "图标签",
+          "描述",
+          "操作",
+          "名称",
+          "主数据域",
+          "附加数据域",
+          "状态",
+          "责任归属",
+          "图标签",
+          "描述",
+          "操作",
+          "名称",
+          "主数据域",
+          "附加数据域",
+          "状态",
+          "责任归属",
+          "图标签",
+          "描述",
+          "操作",
+          "名称",
+          "主数据域",
+          "附加数据域",
+          "状态",
+          "责任归属",
+          "图标签",
+          "描述",
+          "操作"
+        ],
+        "groupTitles": [
+          "D01 采购部",
+          "D01 法务部",
+          "D01 普通业务组",
+          "未维护"
+        ],
+        "publishedTagStyle": null
+      }
+    }
+  ]
+}

@@ -1,9 +1,11 @@
-/** UI-B03 · 业务对象卡片的责任归属契约（前端消费侧）。
+/** UI-B03 / C01 · 业务对象卡片的责任归属与发布状态契约（前端消费侧）。
  *
- * 覆盖任务书 §5 的前端可测项：
- * - 真实责任字段（`responsibleUserName` / `responsibleDepartmentName`）被消费；
- * - 责任缺失 / 标识解析不到实体 ⇒ 显示「待维护」，不显示成别的名字；
- * - **不得**把 ACL 归属 `objectOwner` 当「责任人」；
+ * C01 字段契约收口后：
+ * - 责任部门 / 责任人**各自独立**（只维护部门 ⇒ 责任人必须为 null / 待维护）；
+ * - 真实契约字段：`responsibleDepartmentName` / `responsibleUserName` /
+ *   `publishStatus` / `publishedReleaseVersion`；
+ * - 标识解析不到实体（显示名 null）⇒ 视为未填，不显示成别的名字；
+ * - **不得**把 ACL 归属 `objectOwner` 或旧合并字段当「责任人」；
  * - **空责任不得覆盖状态**：已发布但无责任 ⇒ 仍显示「已发布」，责任另示「待维护」；
  * - 未知状态值回退原文（不回落成「已发布」、不吞掉原文）；
  * - 「已发布」用真实已发布绿（作用域变量 `--nav-published-color`，不硬编码）。
@@ -55,8 +57,8 @@ function renderGrid(rows: BusinessObject[]): void {
   );
 }
 
-describe("UI-B03 · 责任归属读取", () => {
-  it("真实责任字段优先：责任人显示名 > 责任部门显示名", () => {
+describe("UI-B03 / C01 · 责任归属读取（各自独立）", () => {
+  it("部门与责任人各自读取，不合并：都全时两项都在", () => {
     const row = baseRow({
       responsibleDepartment: "procurement",
       responsibleDepartmentName: "采购部门",
@@ -64,45 +66,70 @@ describe("UI-B03 · 责任归属读取", () => {
       responsibleUserName: "采购CG004",
     });
     expect(readBusinessObjectCardMeta(row)).toEqual({
-      responsibility: "采购CG004",
+      department: "采购部门",
+      user: "采购CG004",
       status: null,
+      releaseVersion: null,
     });
   });
 
-  it("只有责任部门时回落为责任部门显示名", () => {
+  it("只有责任部门：部门有值，责任人必须为 null（不把部门当人）", () => {
     const row = baseRow({
       responsibleDepartment: "tc",
       responsibleDepartmentName: "技术部门",
       responsibleUser: null,
       responsibleUserName: null,
     });
-    expect(readBusinessObjectCardMeta(row).responsibility).toBe("技术部门");
+    const meta = readBusinessObjectCardMeta(row);
+    expect(meta.department).toBe("技术部门");
+    expect(meta.user).toBeNull();
   });
 
-  it("标识解析不到实体（显示名为空）⇒ 视为未填", () => {
+  it("只有责任人：责任人有值，责任部门必须为 null", () => {
+    const row = baseRow({
+      responsibleDepartment: null,
+      responsibleDepartmentName: null,
+      responsibleUser: "CG004",
+      responsibleUserName: "采购CG004",
+    });
+    const meta = readBusinessObjectCardMeta(row);
+    expect(meta.department).toBeNull();
+    expect(meta.user).toBe("采购CG004");
+  });
+
+  it("标识解析不到实体（显示名为空）⇒ 视为未填（不以标识冒充名字）", () => {
     const row = baseRow({
       responsibleDepartment: "ghost_dept",
       responsibleDepartmentName: null,
       responsibleUser: "ghost_user",
       responsibleUserName: null,
     });
-    expect(readBusinessObjectCardMeta(row).responsibility).toBeNull();
+    expect(readBusinessObjectCardMeta(row)).toMatchObject({
+      department: null,
+      user: null,
+    });
   });
 
   it("完全没有责任元数据 ⇒ null（展示层显示「待维护」）", () => {
-    expect(readBusinessObjectCardMeta(baseRow()).responsibility).toBeNull();
+    const meta = readBusinessObjectCardMeta(baseRow());
+    expect(meta.department).toBeNull();
+    expect(meta.user).toBeNull();
   });
 
-  it("不得把 ACL 归属 objectOwner 当「责任人」", () => {
+  it("不得把 ACL 归属 objectOwner / 旧合并字段当「责任人」", () => {
     const row = baseRow({
       objectOwner: "采购部",
+      responsibility: "采购部",
+      owner: "采购部",
     } as Partial<BusinessObject>);
-    expect(readBusinessObjectCardMeta(row).responsibility).toBeNull();
+    const meta = readBusinessObjectCardMeta(row);
+    expect(meta.department).toBeNull();
+    expect(meta.user).toBeNull();
   });
 });
 
-describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
-  it("真实责任 ⇒ 卡片显示责任人与责任部门名", () => {
+describe("UI-B03 / C01 · 卡片渲染（部门/责任人独立 + 状态互不覆盖）", () => {
+  it("真实责任 ⇒ 卡片分别显示责任部门与责任人", () => {
     renderGrid([
       baseRow({
         responsibleDepartment: "procurement",
@@ -115,7 +142,30 @@ describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
     const responsibility = within(card).getByTestId(
       "ont01-card-responsibility-SUPPLIER",
     );
+    expect(responsibility.textContent).toContain("采购部门");
     expect(responsibility.textContent).toContain("采购CG004");
+    expect(within(card).getByTestId("ont01-card-department-SUPPLIER")).toHaveTextContent(
+      "责任部门：采购部门",
+    );
+    expect(within(card).getByTestId("ont01-card-user-SUPPLIER")).toHaveTextContent(
+      "责任人：采购CG004",
+    );
+  });
+
+  it("只有责任部门时责任人显示「待维护」（不把部门当人）", () => {
+    renderGrid([
+      baseRow({
+        responsibleDepartment: "tc",
+        responsibleDepartmentName: "技术部门",
+      }),
+    ]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    expect(within(card).getByTestId("ont01-card-department-SUPPLIER")).toHaveTextContent(
+      "责任部门：技术部门",
+    );
+    expect(within(card).getByTestId("ont01-card-user-SUPPLIER")).toHaveTextContent(
+      "责任人：待维护",
+    );
   });
 
   it("空责任不得覆盖状态：已发布但无责任 ⇒ 仍显示「已发布」，责任另示「待维护」", () => {
@@ -154,7 +204,7 @@ describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
   });
 });
 
-describe("UI-B03 · 发布状态（权威发布指针）", () => {
+describe("UI-B03 / C01 · 发布状态（权威发布指针）", () => {
   it("publishStatus=PUBLISHED ⇒ 卡片显示「已发布」并用 success 绿标签", () => {
     renderGrid([
       baseRow({
@@ -185,12 +235,17 @@ describe("UI-B03 · 发布状态（权威发布指针）", () => {
     expect(status.textContent).not.toContain("已发布");
   });
 
-  it("适配层读的是契约字段 publishStatus", () => {
+  it("适配层只读契约字段 publishStatus（不读旧 status 别名）", () => {
     expect(
       readBusinessObjectCardMeta(baseRow({ publishStatus: "PUBLISHED" })).status,
     ).toBe("PUBLISHED");
     expect(
       readBusinessObjectCardMeta(baseRow({ publishStatus: null })).status,
+    ).toBeNull();
+    expect(
+      readBusinessObjectCardMeta(
+        baseRow({ status: "PUBLISHED" } as Partial<BusinessObject>),
+      ).status,
     ).toBeNull();
   });
 });

@@ -1,8 +1,14 @@
 /**
- * UI-V15-A · V1.3「改前 V31」实拍的共享脚手架（非 spec，不被 vitest 收集）。
+ * UI-V15 · V1.3「V31 实拍」的共享脚手架（非 spec，不被 vitest 收集）。
  *
  * 纪律：只访问真实前端与真实后端，禁止 page.route / mock / 静态 HTML / 替换样式；
  * 截图命名与运行记录路径均可由环境变量重定向（不覆盖既有批次证据）。
+ *
+ * 阶段参数化（向后兼容，UI-V15-A 改前行为**逐字不变**）：
+ * - `NAV_UI_SHOT_TOKEN`（默认 `before`）⇒ 文件名里的 `_before_` / `_after_` 段；
+ * - `NAV_UI_PHASE`（默认 `before`）⇒ 运行记录里的 `phase`；
+ * - `NAV_UI_SHOTS_DIR` / `NAV_UI_RUN_FILE` ⇒ 落盘位置（改前批次用默认值即可）。
+ * UI-V15-B 改后实拍通过这些变量复用**同一套采集与实测口径**，不新增第二份实现。
  */
 import { test } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -30,11 +36,17 @@ export const SHA = process.env.NAV_UI_SHA ?? "nosha";
 export type StorageState = Awaited<ReturnType<BrowserContext["storageState"]>>;
 export type LoginSession = Awaited<ReturnType<typeof loginRealAndCaptureNav>>;
 export const STEP = process.env.NAV_UI_D01_STEP ?? "main";
-export const SHOTS_DIR = (process.env.NAV_UI_SHOTS_DIR ?? "shots/v13-before").replace(
-  /\/+$/,
-  "",
+/** 文件名里的阶段段（`V31_<场景>_<视口>_<token>_<sha>.png`）。 */
+export const SHOT_TOKEN = process.env.NAV_UI_SHOT_TOKEN ?? "before";
+/** 运行记录里的阶段字段。 */
+export const PHASE = process.env.NAV_UI_PHASE === "after" ? "after" : "before";
+export const SHOTS_DIR = (
+  process.env.NAV_UI_SHOTS_DIR ?? `shots/v13-${SHOT_TOKEN}`
+).replace(/\/+$/, "");
+export const RUN_FILE = resolve(
+  UI_DIR,
+  process.env.NAV_UI_RUN_FILE ?? `run-v13-${SHOT_TOKEN}.json`,
 );
-export const RUN_FILE = resolve(UI_DIR, process.env.NAV_UI_RUN_FILE ?? "run-v13-before.json");
 export const V31_PATH = "/business-objects";
 export const V31_LEAF = "item.businessObjects";
 
@@ -125,7 +137,7 @@ export function persist(
       ? current
       : {
           schema: "nav-ui-run/v1",
-          phase: "before",
+          phase: PHASE,
           sha: SHA,
           baseUrl: process.env.NAV_UI_BASE_URL ?? "",
           startedAt: new Date().toISOString(),
@@ -156,7 +168,7 @@ export function persist(
 
 /** 截图落盘（相对 docs/nav/ui）。 */
 export function shotPath(label: string, viewport: string, full = false): string {
-  return `${SHOTS_DIR}/V31_${label}_${viewport}_before_${SHA}${full ? "_full" : ""}.png`;
+  return `${SHOTS_DIR}/V31_${label}_${viewport}_${SHOT_TOKEN}_${SHA}${full ? "_full" : ""}.png`;
 }
 
 /** 真实计算样式实测（只读，不改 DOM）。 */
@@ -219,8 +231,28 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
     const firstCard = pick('[data-testid^="ont01-card-item-"]');
     const cardName = pick('[data-testid^="ont01-link-"]');
     const cardStatusTag = pick('[data-testid^="ont01-card-status-"] .ant-tag');
+    // 卡片正文/辅助排版测点（对应 UI-V15-A §5.4 第 27/28/37/46 行）。
+    // CSS Module 类名会被哈希 ⇒ 一律用 data-testid + 元素位置定位，不依赖类名。
+    const cardNameText = cardName
+      ? cardName.querySelector(":scope > span:first-of-type")
+      : null;
+    const cardCodeText = cardName
+      ? cardName.querySelector(":scope > span:last-of-type")
+      : null;
+    const cardDomain = pick('[data-testid^="ont01-card-domain-"]');
+    const cardDescription = pick('[data-testid^="ont01-card-description-"]');
+    const cardResponsibility = pick('[data-testid^="ont01-card-responsibility-"]');
+    const cardIcon = pick('[data-testid^="ont01-card-icon-"]');
     // 只取 antd 输入框（Select 的隐藏 input 也带 placeholder，会误命中）。
     const toolbarSearch = pick('[data-testid="page-header"] input.ant-input');
+    // 圆角画在 affix 包装层（antd v5 allowClear）⇒ 圆角必须量包装层，不是内层 input。
+    const toolbarSearchInput = pick('[data-testid="bizobj-search"]');
+    const toolbarSearchWrapper = (
+      toolbarSearchInput?.closest(".ant-input-affix-wrapper") ?? null
+    ) as HTMLElement | null;
+    const toolbarRows = Array.from(
+      document.querySelectorAll('[data-testid="bizobj-toolbar-row"]'),
+    );
     const secondarySearch = pick('[data-testid="center-secondary-search"]');
     const perspectiveSwitch = pick('[data-testid="perspective-switch"]');
     const pagePerspectiveSwitch = pick('[data-testid="nav05-perspective-switcher"]');
@@ -304,10 +336,49 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
             "width",
             "fontSize",
           ]),
+          wrapper: {
+            rect: rectOf(toolbarSearchWrapper),
+            style: styleOf(toolbarSearchWrapper, [
+              "borderRadius",
+              "width",
+              "fontSize",
+              "height",
+            ]),
+          },
         },
         secondary: {
           rect: rectOf(secondarySearch),
           style: styleOf(secondarySearch, ["borderRadius", "width"]),
+        },
+      },
+      toolbar: {
+        rowCount: toolbarRows.length,
+        rowHeights: toolbarRows.map((row) =>
+          Math.round(row.getBoundingClientRect().height * 100) / 100,
+        ),
+        rowFlexWrap: toolbarRows.map(
+          (row) => getComputedStyle(row).flexWrap,
+        ),
+      },
+      toasts: {
+        // 全局错误提示条数（DEV-16：改前 13 条堆叠满屏 ⇒ 改后应为 1 条单槽位）。
+        count: document.querySelectorAll(".ant-message-notice").length,
+        texts: Array.from(
+          document.querySelectorAll(".ant-message-notice-content"),
+        ).map((node) => (node.textContent ?? "").trim()),
+      },
+      a11y: {
+        // 触控目标（视觉标准「触控目标建议 44px」）与键盘可达（role/tabIndex）。
+        topbarMenuButton: {
+          rect: rectOf(pick('[data-testid="center-menu-button"]')),
+          style: styleOf(pick('[data-testid="center-menu-button"]'), [
+            "width",
+            "height",
+          ]),
+        },
+        firstCard: {
+          role: firstCard?.getAttribute("role") ?? null,
+          tabIndex: firstCard?.getAttribute("tabindex") ?? null,
         },
       },
       cards: {
@@ -331,6 +402,14 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
               : Math.round((cardRect.top + window.scrollY) * 100) / 100,
         },
         nameStyle: styleOf(cardName, textProps),
+        cardTypography: {
+          icon: styleOf(cardIcon, textProps),
+          name: styleOf(cardNameText, textProps),
+          code: styleOf(cardCodeText, textProps),
+          domain: styleOf(cardDomain, textProps),
+          responsibility: styleOf(cardResponsibility, textProps),
+          description: styleOf(cardDescription, textProps),
+        },
         statusTagStyle: styleOf(cardStatusTag, [
           "color",
           "backgroundColor",
@@ -463,7 +542,7 @@ export async function login(
     ),
     username,
     password,
-    phase: "before",
+    phase: PHASE,
     sha: SHA,
     only: ["V31"],
     shotsDir: resolve(UI_DIR, SHOTS_DIR),
@@ -485,7 +564,7 @@ export async function loginEnv(): Promise<RunEnv> {
     ),
     username: process.env.NAV_UI_USERNAME ?? "",
     password: process.env.NAV_UI_PASSWORD ?? "",
-    phase: "before",
+    phase: PHASE,
     sha: SHA,
     only: ["V31"],
     shotsDir: resolve(UI_DIR, SHOTS_DIR),

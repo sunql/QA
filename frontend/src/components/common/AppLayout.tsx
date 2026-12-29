@@ -58,6 +58,22 @@ export default function AppLayout(): JSX.Element {
     [shell.navigation],
   );
 
+  /**
+   * 失败态「重 试」：导航/工作区**与身份**一起重试。
+   *
+   * DEV-19：原先「重 试」只重载导航（`shell.reload`），而身份恢复
+   * （GET /auth/me）在后端断开期间已经失败过一次且不会自动重试 ⇒ 恢复后
+   * 头像仍是「?」、用户名「—」、写入口消失。这里补一次显式身份重试，
+   * 让恢复态回到登录态。
+   */
+  const requestIdentityRestore = useAuthStore(
+    (state) => state.requestIdentityRestore,
+  );
+  const handleRetry = useCallback(() => {
+    shell.reload();
+    requestIdentityRestore();
+  }, [shell.reload, requestIdentityRestore]);
+
   // loading 阶段沿用上一次已确定的壳形态，避免换人/重试时旧壳与新壳闪切。
   const [lastKind, setLastKind] = useState<"legacy" | "centers">("legacy");
   useEffect(() => {
@@ -113,7 +129,7 @@ export default function AppLayout(): JSX.Element {
           navigation={navigation}
           loading={shell.loading || shell.mode === "loading"}
           error={shell.error}
-          onRetry={shell.reload}
+          onRetry={handleRetry}
           favoriteCodes={favoriteCodes}
           onToggleFavorite={onToggleFavorite}
           layout={layout}
@@ -131,7 +147,7 @@ export default function AppLayout(): JSX.Element {
         sections={shell.legacySections}
         loading={shell.loading}
         error={shell.error}
-        onRetry={shell.reload}
+        onRetry={handleRetry}
         favoriteCodes={favoriteCodes}
         onToggleFavorite={onToggleFavorite}
         layout={layout}

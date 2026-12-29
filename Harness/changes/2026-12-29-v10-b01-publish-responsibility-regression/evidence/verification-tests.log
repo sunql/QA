@@ -1,0 +1,10 @@
+..................
+[B01 发布指针批读] 读 semantic_release 的 SELECT 次数：6 对象=1 / 24 对象=1
+..
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/b01/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 24.62s

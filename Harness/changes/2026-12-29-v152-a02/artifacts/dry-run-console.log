@@ -1,0 +1,29 @@
+### A02 dry-run · formal40（40 题正式口径） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 0 / block 141
+阻断分布：{'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/dry-run/formal40
+结论：**业务未签认 ⇒ 正式集合阻塞**：APPROVAL_INCOMPLETE — 业务批准题数 0 ≠ 40（正式分母为空 ⇒ 不得计正式成绩）
+       待办：业务逐题签核并填 reviewer_ref（A02 不代签）
+EXIT=3
+
+### A02 dry-run · diagnostic8（8 题诊断口径） ###
+口径：diagnostic8（正式=False）；8 题诊断口径（R17 预跑同集：6 采购数据运行样本 + 2 合同事实题）；非正式成绩。
+题数 8（期望 8）；计划键 32（期望 32）
+计划本体：成立；阻断 refuse 0 / block 24
+阻断分布：{'TRUTH_PENDING': 19, 'CROSS_ORG_SCOPE': 1, 'DISPUTE_OPEN': 2, 'TRUTH_RECONFIRM': 2}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/dry-run/diagnostic8
+结论：**业务未签认 ⇒ 正式集合阻塞**：TRUTH_PENDING — 证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+       待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+EXIT=3
+
+### A02 dry-run · explore（新参数探索口径 · unified=1） ###
+口径：explore（正式=False）；新参数探索口径（统一语义开关等新参数单列）；**非正式**，不得作为成绩。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 0 / block 139
+阻断分布：{'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/dry-run/explore
+结论：**业务未签认 ⇒ 正式集合阻塞**：DISPUTE_OPEN — 口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+       待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+EXIT=3

@@ -1,0 +1,66 @@
+### 反例 1/7 · 未批准（正式口径 · 业务批准 0） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 0 / block 141
+阻断分布：{'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/illegal/unapproved
+结论：**业务未签认 ⇒ 正式集合阻塞**：APPROVAL_INCOMPLETE — 业务批准题数 0 ≠ 40（正式分母为空 ⇒ 不得计正式成绩）
+       待办：业务逐题签核并填 reviewer_ref（A02 不代签）
+EXIT=3
+
+### 反例 2/7 · 重复（题号重复 ⇒ 计划键重复） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：不成立；阻断 refuse 5 / block 147
+阻断分布：{'DUPLICATE_CASE_ID': 1, 'DUPLICATE_PLAN_KEY': 4, 'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 45, 'DISPUTE_LINKED': 17, 'TRUTH_PENDING': 53, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/illegal/duplicate
+结论：**拒绝执行**（输入非法）：DUPLICATE_CASE_ID — 题号重复（首次出现在第 1 行）
+       待办：去重题库；重复题号会破坏 160 唯一键
+EXIT=2
+
+### 反例 3/7 · 缺身份（identity_ref 为空） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：不成立；阻断 refuse 1 / block 141
+阻断分布：{'MISSING_IDENTITY': 1, 'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/illegal/no-identity
+结论：**拒绝执行**（输入非法）：MISSING_IDENTITY — 缺 identity_ref：执行身份不明，不得进入正式矩阵
+       待办：补 role=/org= 身份引用
+EXIT=2
+
+### 反例 4/7 · 缺锚点（answer 题 evidence_refs 为空） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：不成立；阻断 refuse 1 / block 140
+阻断分布：{'MISSING_ANCHOR_REF': 1, 'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'MISSING_EVIDENCE_REF': 1, 'TRUTH_PENDING': 49, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/illegal/no-anchor
+结论：**拒绝执行**（输入非法）：MISSING_ANCHOR_REF — answer 题缺 evidence_refs：来源不可追溯
+       待办：补 evidence_refs（指回仓库内可核产物）
+EXIT=2
+
+### 反例 5/7 · 空规则集（--approved-rules 路径缺失） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 1 / block 140
+阻断分布：{'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_PATH_MISSING': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/illegal/empty-rules
+结论：**拒绝执行**（输入非法）：APPROVED_RULES_PATH_MISSING — 正式口径必须指定 --approved-rules（R13 交付的已批准规则登记）
+       待办：指向 Harness/changes/2026-12-27-v152-r13/approved-rules.json
+EXIT=2
+
+### 反例 6/7 · 输出目录覆盖（拒绝覆盖既有证据） ###
+拒绝执行：RUN_DIR_NOT_EMPTY — 输出目录已有计划证据：../Harness/changes/2026-12-29-v152-a02/artifacts/dry-run/formal40/plan-summary.json（拒绝覆盖）
+       待办：换用新目录（或显式 --resume 追加）
+输出目录未改动（既有证据保持原貌）：../Harness/changes/2026-12-29-v152-a02/artifacts/dry-run/formal40
+EXIT=2
+
+### 反例 7/7 · 统一语义开关未冻结（正式口径 unified=1） ###
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 1 / block 141
+阻断分布：{'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1, 'UNIFIED_SWITCH_NOT_FROZEN': 1}
+输出目录：../Harness/changes/2026-12-29-v152-a02/artifacts/illegal/unified-not-frozen
+结论：**拒绝执行**（输入非法）：UNIFIED_SWITCH_NOT_FROZEN — 正式/诊断口径的统一语义开关必须冻结为 0，实得 1
+       待办：改用 explore 口径承载新参数实验（单列输出目录）
+EXIT=2
+

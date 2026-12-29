@@ -503,9 +503,13 @@ export default function BusinessObjectPage() {
         actions={
           <>
             {/* UI-V07：主操作（新建下拉）与标题同排；帮助入口也收进这一行，
-                让「标题 + 操作」「搜索 + 筛选」正好两行（首屏卡片不被推低）。 */}
+                让「标题 + 操作」「搜索 + 筛选」正好两行（首屏卡片不被推低）。
+                ⚠️ canModel：建模入口**独立授权**，此处显式沿用改前口径
+                （建模向导入口此前不按维护权隐藏，与 ObjectWorkbenchListPage 同款）；
+                   若要按只读收口，请控制器指定授权来源后再改这一处。 */}
             <BusinessObjectToolbarActions
               canMaintain={canMaintainObjects}
+              canModel
               onCreate={onCreate}
               onOpenModeling={() => setWizardOpen(true)}
             />

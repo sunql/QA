@@ -33,12 +33,14 @@
 }
 
 .domainSlot {
-  flex: 0 0 200px;
+  /* 240px：既放得下常见中文域名（≤8 字），也让下拉列表不因触发器窄而截断 */
+  flex: 0 0 240px;
   min-width: 0;
 }
 
 .statusSlot {
-  flex: 0 0 140px;
+  /* 190px：装得下「待完善（未绑本体类）」整句（旧实现是 180px，不得更窄） */
+  flex: 0 0 190px;
   min-width: 0;
 }
 
@@ -61,7 +63,7 @@
   width: 100%;
 }
 
-.searchSlot :global(.ant-input),
+/* 只作用于 affix-wrapper：真正的圆角盒子是它，内层 .ant-input 本身无边框 */
 .searchSlot :global(.ant-input-affix-wrapper) {
   width: 100%;
   /* 视觉标准「搜索」行：输入框圆角 8px（沿用全局 --border-radius） */

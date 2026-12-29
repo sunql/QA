@@ -13,6 +13,7 @@ import type { MenuProps } from "antd";
 
 import { useTranslation } from "../../i18n";
 import { useToolbarText } from "./businessObjectToolbarText";
+import styles from "./BusinessObjectToolbarActions.module.css";
 
 export interface BusinessObjectToolbarActionsProps {
   /** 是否具备维护权（无则不展示「新建业务对象」入口）。 */
@@ -48,7 +49,7 @@ export default function BusinessObjectToolbarActions(
       key: "create",
       label: (
         <Tooltip title={t("businessObject.actionHint.create")}>
-          <span>{t("businessObject.newButton")}</span>
+          <span className={styles.menuLabel}>{t("businessObject.newButton")}</span>
         </Tooltip>
       ),
     },
@@ -58,7 +59,9 @@ export default function BusinessObjectToolbarActions(
             key: "modeling",
             label: (
               <Tooltip title={t("businessObject.actionHint.modeling")}>
-                <span>{t("objectWorkbench.list.newModeling")}</span>
+                <span className={styles.menuLabel}>
+                  {t("objectWorkbench.list.newModeling")}
+                </span>
               </Tooltip>
             ),
           },

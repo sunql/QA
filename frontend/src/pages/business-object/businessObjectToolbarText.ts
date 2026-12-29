@@ -3,11 +3,16 @@
  * ⚠️ 为什么不直接写死中文：A 线独占 `src/i18n/*.ts`，本包不能改翻译文件。
  *    字典补齐前 `t(key)` 会返回 key 本身（界面出现裸 `businessObject.newMenu`），
  *    所以这里内置**双语兜底**：字典缺键时按当前语言回落，控制器补键后自动走字典。
+ *
+ * ⚠️ 为什么用 `i18n.exists` 判存在再取值：直接 `t(key)` 命中缺键会触发
+ *    `i18n.ts` 的 `missingKeyHandler`（每次渲染都 console.warn 一次）⇒
+ *    字典补齐前开发控制台会被刷屏。先判存在 ⇒ 缺键走兜底且不打警告。
  */
 
 import { useCallback } from "react";
 
 import { useTranslation } from "../../i18n";
+import i18nInstance from "../../i18n/i18n";
 
 interface ToolbarTextEntry {
   /** i18n 键（控制器补进 zh-CN / en-US 字典后即生效）。 */
@@ -41,8 +46,8 @@ export function useToolbarText(): (name: ToolbarTextName) => string {
   return useCallback(
     (name: ToolbarTextName): string => {
       const entry = TOOLBAR_TEXTS[name];
-      const value = t(entry.key);
-      if (value !== entry.key) return value;
+      // `exists` 按当前语言解析资源，**不触发** missingKeyHandler ⇒ 缺键不刷控制台
+      if (i18nInstance.exists(entry.key)) return t(entry.key);
       return locale === "en-US" ? entry.en : entry.zh;
     },
     [t, locale],

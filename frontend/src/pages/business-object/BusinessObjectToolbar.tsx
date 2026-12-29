@@ -95,6 +95,25 @@ interface ViewSwitchProps {
   onViewChange: (view: "list" | "card") => void;
 }
 
+interface TotalNodeProps {
+  total: number;
+  showTotal: boolean;
+}
+
+/** 窄屏形态用同一套筛选状态与回调，只是排布不同。 */
+type NarrowToolbarProps = BusinessObjectToolbarProps;
+
+function TotalNode({ total, showTotal }: TotalNodeProps): JSX.Element | null {
+  const { t } = useTranslation();
+  // 加载中 / 出错时**不展示**条数，避免显示假零（沿用改前口径）
+  if (!showTotal) return null;
+  return (
+    <span className={styles.total} data-testid="ont01-total">
+      {t("businessObject.filters.total", { count: total })}
+    </span>
+  );
+}
+
 function SearchField({ value, onChange }: SearchFieldProps): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -187,6 +206,60 @@ function ViewSwitch({ view, onViewChange }: ViewSwitchProps): JSX.Element {
   );
 }
 
+/** 窄屏形态：行内只留「宽搜索 + 条数 + 筛选入口」，其余筛选控件收进抽屉面板。 */
+function NarrowToolbar(props: NarrowToolbarProps): JSX.Element {
+  const {
+    domains,
+    view,
+    domain,
+    status,
+    searchInput,
+    total,
+    showTotal,
+    onViewChange,
+    onDomainChange,
+    onStatusChange,
+    onSearchChange,
+  } = props;
+  const text = useToolbarText();
+  const [panelOpen, setPanelOpen] = useState(false);
+
+  return (
+    <div className={styles.row} data-testid="bizobj-toolbar-row">
+      <SearchField value={searchInput} onChange={onSearchChange} />
+      {/* 条数留在行内（不藏进面板）：筛选面板一关就看不到「还有多少条」 */}
+      <TotalNode total={total} showTotal={showTotal} />
+      <Button
+        className={styles.filterTrigger}
+        onClick={() => setPanelOpen(true)}
+        data-testid="bizobj-filter-trigger"
+        aria-haspopup="dialog"
+        aria-expanded={panelOpen}
+      >
+        {text("filterPanel")}
+      </Button>
+      <Drawer
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        title={text("filterPanel")}
+        placement="bottom"
+        height="auto"
+        data-testid="bizobj-filter-panel"
+      >
+        <div className={styles.panelStack}>
+          <DomainSelect
+            domains={domains}
+            domain={domain}
+            onDomainChange={onDomainChange}
+          />
+          <StatusSelect status={status} onStatusChange={onStatusChange} />
+          <ViewSwitch view={view} onViewChange={onViewChange} />
+        </div>
+      </Drawer>
+    </div>
+  );
+}
+
 export default function BusinessObjectToolbar(
   props: BusinessObjectToolbarProps,
 ): JSX.Element {
@@ -203,49 +276,23 @@ export default function BusinessObjectToolbar(
     onStatusChange,
     onSearchChange,
   } = props;
-  const { t } = useTranslation();
-  const text = useToolbarText();
   const isNarrow = useNarrowViewport();
-  const [panelOpen, setPanelOpen] = useState(false);
-
-  const totalNode = showTotal ? (
-    <span className={styles.total} data-testid="ont01-total">
-      {t("businessObject.filters.total", { count: total })}
-    </span>
-  ) : null;
 
   if (isNarrow) {
     return (
-      <div className={styles.row} data-testid="bizobj-toolbar-row">
-        <SearchField value={searchInput} onChange={onSearchChange} />
-        <Button
-          className={styles.filterTrigger}
-          onClick={() => setPanelOpen(true)}
-          data-testid="bizobj-filter-trigger"
-          aria-expanded={panelOpen}
-        >
-          {text("filterPanel")}
-        </Button>
-        <Drawer
-          open={panelOpen}
-          onClose={() => setPanelOpen(false)}
-          title={text("filterPanel")}
-          placement="bottom"
-          height="auto"
-          data-testid="bizobj-filter-panel"
-        >
-          <div className={styles.panelStack}>
-            <DomainSelect
-              domains={domains}
-              domain={domain}
-              onDomainChange={onDomainChange}
-            />
-            <StatusSelect status={status} onStatusChange={onStatusChange} />
-            <ViewSwitch view={view} onViewChange={onViewChange} />
-            {totalNode}
-          </div>
-        </Drawer>
-      </div>
+      <NarrowToolbar
+        domains={domains}
+        view={view}
+        domain={domain}
+        status={status}
+        searchInput={searchInput}
+        total={total}
+        showTotal={showTotal}
+        onViewChange={onViewChange}
+        onDomainChange={onDomainChange}
+        onStatusChange={onStatusChange}
+        onSearchChange={onSearchChange}
+      />
     );
   }
 
@@ -262,7 +309,7 @@ export default function BusinessObjectToolbar(
       <div className={styles.rightGroup}>
         <StatusSelect status={status} onStatusChange={onStatusChange} />
         <ViewSwitch view={view} onViewChange={onViewChange} />
-        {totalNode}
+        <TotalNode total={total} showTotal={showTotal} />
       </div>
     </div>
   );

@@ -17,15 +17,19 @@
  * `ontology_class.object_owner`），不是责任部门；把它当「责任人」等于
  * 让「改责任人」变成「改权限」。
  *
- * ## 发布状态（UI-B03 结论：对象级无权威来源）
+ * ## 发布状态（UI-B03 · 迁移 0234：权威发布指针）
  *
- * 后端**未**下发对象级发布状态（业务对象没有权威发布状态来源 ⇒
- * `docs/nav/evidence/UI-B03.md` 的 BLOCKED 结论）⇒ `status` 当前恒为 `null`，
- * 卡片显示「待维护」。
+ * 后端下发 `publishStatus`：来源是**权威发布指针**
+ * `business_object.published_release_id` → `semantic_release.status`
+ * （由发布写路径写入，读侧**不**用「对象是否出现在 ACTIVE manifest 里」推导）。
+ *
+ * 取值（服务端映射，**不新造生命周期**）：
+ * `ACTIVE → PUBLISHED` / `ARCHIVED → ARCHIVED` / `VALIDATED → PENDING` /
+ * `DRAFT → DRAFT`；指针为空 ⇒ `null` = **未知**。
  *
  * - **不得**把 `enabled` 布尔、是否关联本体、责任是否完整解释成「已发布」；
- * - `publishStatus` 是**预留的契约名**：后端一旦有了权威来源，只需下发该字段，
- *   本适配层即可直接点亮「已发布」（无需再改卡片）；
+ * - **空责任不得覆盖已发布**：责任与状态是两条独立取值，
+ *   已发布但无责任 ⇒ 仍显示「已发布」，责任另示「待维护」；
  * - 未知状态值回退**原文**（不吞信息、不显示 undefined、不回落成「已发布」）。
  */
 import type { BusinessObject } from "../../types/businessObject";
@@ -34,7 +38,7 @@ import type { Translate } from "./businessObjectLabels";
 export interface BusinessObjectCardMeta {
   /** 责任归属展示文本：责任人显示名优先，其次责任部门显示名；都无 ⇒ null（展示层显示「待维护」）。 */
   responsibility: string | null;
-  /** 发布状态（真实字段）；当前后端未下发 ⇒ null。 */
+  /** 发布状态（PUBLISHED / ARCHIVED / DRAFT / PENDING / null=未知）。 */
   status: string | null;
 }
 
@@ -47,7 +51,7 @@ function readText(value: unknown): string | null {
 
 /** 读取卡片责任 / 状态。
  *
- * ⚠️ 只认明确的文本状态字段（status / publishStatus）；
+ * ⚠️ 只认明确的文本状态字段（`publishStatus` 契约字段 / 旧 `status` 别名）；
  *    `enabled: true` 只表示启用标记，不得据此推断「已发布」。
  */
 export function readBusinessObjectCardMeta(
@@ -63,8 +67,7 @@ export function readBusinessObjectCardMeta(
       // 旧契约（UI-03 冻结样本用）：真实字段优先，这两项只是向后兼容。
       readText(source.responsibility) ??
       readText(source.owner),
-    status:
-      readText(source.status) ?? readText(source.publishStatus),
+    status: readText(row.publishStatus) ?? readText(source.status),
   };
 }
 

@@ -26,6 +26,16 @@ export interface BusinessObject {
   responsibleUser?: string | null;
   /** 责任人显示名（users.display_name）；标识解析不到实体时为 null。 */
   responsibleUserName?: string | null;
+  /** 发布状态（UI-B03 · 迁移 0234）。
+   *  取值由服务端从**权威发布指针** `semantic_release.status` 映射而来：
+   *  `PUBLISHED`（ACTIVE）/ `ARCHIVED` / `DRAFT` / `PENDING`。
+   *  ⚠️ null = **未知**（从未发布 / 无权威来源）——不得回落成「已发布」。
+   *  ⚠️ 不得用 `enabled`、是否关联本体或责任完整性推导发布状态。 */
+  publishStatus?: string | null;
+  /** 权威发布指针（semantic_release.id）；null = 从未发布。 */
+  publishedReleaseId?: number | null;
+  /** 发布版本号（semantic_release.version），展示用。 */
+  publishedReleaseVersion?: string | null;
 }
 
 /** Shape for POST /api/v1/business-objects. */

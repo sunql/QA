@@ -34,6 +34,7 @@ from app.domain.schemas import (
     BusinessObjectUpdate,
 )
 from app.services.business_object_registry import businessObjectRegistry
+from app.services.business_object_publish import PublishInfo, resolvePublishInfos
 from app.services.business_object_responsibility import (
     ResponsibilityInfo,
     businessObjectResponsibilityResolver,
@@ -275,9 +276,11 @@ class BusinessObjectService:
         row: BusinessObject,
         attachedDomainIds: list[str],
         responsibility: ResponsibilityInfo | None = None,
+        publish: PublishInfo | None = None,
     ) -> BusinessObjectRead:
-        """ORM 行 + 已装配附域 + 已装配责任归属 → DTO（纯函数）。"""
+        """ORM 行 + 已装配附域 + 责任归属 + 发布信息 → DTO（纯函数）。"""
         info = responsibility or ResponsibilityInfo()
+        publishInfo = publish or PublishInfo()
         return BusinessObjectRead(
             code=row.code,
             name=row.name,
@@ -292,19 +295,24 @@ class BusinessObjectService:
             responsibleDepartmentName=info.departmentName,
             responsibleUser=info.user,
             responsibleUserName=info.userName,
+            publishStatus=publishInfo.status,
+            publishedReleaseId=publishInfo.releaseId,
+            publishedReleaseVersion=publishInfo.releaseVersion,
         )
 
     async def buildRead(
         self, session: AsyncSession, row: BusinessObject
     ) -> BusinessObjectRead:
-        """单行 ORM → DTO（get/create/update 用；附域 + 责任归属装配）。"""
+        """单行 ORM → DTO（get/create/update 用；附域 + 责任 + 发布信息装配）。"""
         responsibility = (
             await businessObjectResponsibilityResolver.resolveAll(session, [row])
         ).get(row.code)
+        publish = (await resolvePublishInfos(session, [row])).get(row.code)
         return self._toRead(
             row,
             await self._loadAttachedDomainIds(session, row.code),
             responsibility,
+            publish,
         )
 
     async def listObjectReads(
@@ -345,11 +353,13 @@ class BusinessObjectService:
         responsibilityByCode = (
             await businessObjectResponsibilityResolver.resolveAll(session, rows)
         )
+        publishByCode = await resolvePublishInfos(session, rows)
         return [
             self._toRead(
                 r,
                 attachedByCode.get(r.code, []),
                 responsibilityByCode.get(r.code),
+                publishByCode.get(r.code),
             )
             for r in rows
         ]

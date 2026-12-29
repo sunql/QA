@@ -119,7 +119,7 @@ describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
   });
 
   it("空责任不得覆盖状态：已发布但无责任 ⇒ 仍显示「已发布」，责任另示「待维护」", () => {
-    renderGrid([baseRow({ publishStatus: "PUBLISHED" } as Partial<BusinessObject>)]);
+    renderGrid([baseRow({ publishStatus: "PUBLISHED" })]);
     const card = screen.getByTestId("ont01-card-item-SUPPLIER");
     const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
     const responsibility = within(card).getByTestId(
@@ -131,7 +131,7 @@ describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
   });
 
   it("未知状态值回退原文（不吞信息、不回落成「已发布」）", () => {
-    renderGrid([baseRow({ status: "CUSTOM_STATE" } as Partial<BusinessObject>)]);
+    renderGrid([baseRow({ publishStatus: "CUSTOM_STATE" })]);
     const card = screen.getByTestId("ont01-card-item-SUPPLIER");
     const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
     expect(status.textContent).toContain("CUSTOM_STATE");
@@ -151,5 +151,46 @@ describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
     );
     expect(css).toContain("var(--nav-published-color");
     expect(css).toContain("ant-tag-success");
+  });
+});
+
+describe("UI-B03 · 发布状态（权威发布指针）", () => {
+  it("publishStatus=PUBLISHED ⇒ 卡片显示「已发布」并用 success 绿标签", () => {
+    renderGrid([
+      baseRow({
+        publishStatus: "PUBLISHED",
+        publishedReleaseId: 21,
+        publishedReleaseVersion: "2026.11.22-1",
+      }),
+    ]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
+    expect(status.textContent).toContain("已发布");
+    expect(status.querySelector(".ant-tag-success")).not.toBeNull();
+  });
+
+  it("publishStatus=ARCHIVED ⇒ 显示「已归档」（不是「已发布」）", () => {
+    renderGrid([baseRow({ publishStatus: "ARCHIVED" })]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
+    expect(status.textContent).toContain("已归档");
+    expect(status.textContent).not.toContain("已发布");
+  });
+
+  it("publishStatus 为空 ⇒ 未知（显示「待维护」，不回落成「已发布」）", () => {
+    renderGrid([baseRow({ publishStatus: null })]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
+    expect(status.textContent).toContain("待维护");
+    expect(status.textContent).not.toContain("已发布");
+  });
+
+  it("适配层读的是契约字段 publishStatus", () => {
+    expect(
+      readBusinessObjectCardMeta(baseRow({ publishStatus: "PUBLISHED" })).status,
+    ).toBe("PUBLISHED");
+    expect(
+      readBusinessObjectCardMeta(baseRow({ publishStatus: null })).status,
+    ).toBeNull();
   });
 });

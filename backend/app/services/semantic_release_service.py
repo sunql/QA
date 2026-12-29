@@ -44,6 +44,7 @@ from app.domain.semantic_manifest_schema import (
     manifestHash,
 )
 from app.domain.semantic_release_models import SemanticRelease
+from app.services.business_object_publish import writePublishPointers
 from app.services.messages_zh import (
     MSG_SEMANTIC_RELEASE_ACTIVE_CONFLICT,
     MSG_SEMANTIC_RELEASE_BASELINE_DRIFTED,
@@ -537,6 +538,12 @@ class SemanticReleaseService:
         await session.flush()
         await _applyStatus(session, row, SemanticReleaseStatus.ACTIVE, actor, departments)
         row.activated_time = datetime.now(UTC)
+
+        # 0234（UI-B03）：**发布指针**与状态迁移同一事务落库 ⇒ 不存在
+        # 「已 ACTIVE 但指针没写」的中间态。写的是该发布 manifest 覆盖到的
+        # 业务对象（不在 manifest 里的对象保留旧指针 ⇒ 旧版已归档 ⇒ 读模型
+        # 派生为「已归档」，不会被误标成「已发布」）。
+        await writePublishPointers(session, row)
 
         try:
             await session.commit()

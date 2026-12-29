@@ -4138,10 +4138,19 @@ class BusinessObjectRead(CamelModel):
     ⚠️ **不是** ``ontology_class.object_owner``：那是 ACL 归属（创建者部门），
     把它当「责任人」等于让「改责任人」变成「改权限」。
 
-    ⚠️ 本 DTO **不含发布状态字段**：业务对象没有权威的对象级发布状态来源
-    （``business_object`` 无状态列；``semantic_release`` 是**发布级**状态机，
-    作用域为域/全局）⇒ 不以 ``enabled``、是否关联本体或责任完整性推导。
-    排查依据与阻断结论见 ``docs/nav/evidence/UI-B03.md``。
+    ⚠️ **发布状态（UI-B03 · 迁移 0234）**：来自**权威发布指针**
+    ``business_object.published_release_id`` → ``semantic_release.status``。
+    指针由**发布写路径**（``SemanticReleaseService.activate`` / 回滚副本激活）
+    写入，读侧**只读指针** ⇒ **不**用「对象是否出现在 ACTIVE manifest 里」
+    推导（那条路既会漏也会留）。``publish_status`` 取值由
+    ``semantic_release.status`` **映射**而来（不新造生命周期）：
+
+    - ``ACTIVE`` → ``PUBLISHED``（已发布）
+    - ``ARCHIVED`` → ``ARCHIVED``（已归档）
+    - ``VALIDATED`` → ``PENDING``、``DRAFT`` → ``DRAFT``（兜底，实际不可达）
+    - 指针为空 → ``None``（**未知**：不回落成「已发布」）
+
+    完整映射表见 ``app/services/business_object_publish.py``。
     """
 
     code: BusinessObjectCodeType
@@ -4157,6 +4166,12 @@ class BusinessObjectRead(CamelModel):
     responsible_department_name: str | None = None
     responsible_user: str | None = None
     responsible_user_name: str | None = None
+    #: 对外发布状态（PUBLISHED / ARCHIVED / DRAFT / PENDING / None=未知）
+    publish_status: str | None = None
+    #: 权威发布指针（semantic_release.id）
+    published_release_id: int | None = None
+    #: 发布版本号（semantic_release.version，展示用）
+    published_release_version: str | None = None
 
 
 class DataDomainCreate(CamelModel):

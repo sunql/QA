@@ -7,7 +7,7 @@
 - 头表类无责任元数据 ⇒ 四项皆 null（**空值可辨识**）；
 - 标识解析不到实体 ⇒ 标识保留、显示名为空（未建立关联 = 未填）；
 - **不得泄露 ``object_owner``**（ACL 归属列）；
-- **不得出现发布状态字段**（对象级发布状态无权威来源 ⇒ BLOCKED，见证据文件）；
+- 发布字段随契约下发（权威发布指针，见 ``test_business_object_publish_api.py``）；
 - **不可见对象不得经新增字段泄露受限元数据**（与 resolveObjectDirectoryScope 同口径）；
 - **禁止逐条取数**：列表 SQL 数与对象数无关。
 """
@@ -193,13 +193,14 @@ class TestResponsibilityContract:
         assert row["responsibleUser"] == "b03_ghost_user"
         assert row["responsibleUserName"] is None
 
-    async def test_contract_has_no_publish_status_field(
+    async def test_contract_carries_publish_fields(
         self, client: AsyncClient, dbSession: AsyncSession
     ) -> None:
-        """对象级发布状态**无权威来源** ⇒ 契约里不得出现状态字段。
+        """契约带**权威发布指针**派生的发布字段（UI-B03 · 迁移 0234）。
 
-        （排查依据：business_object 无状态列；semantic_release 是发布级状态机；
-        manifest.businessObjects 收录**全部**对象 ⇒ 成员关系不承载发布语义。）
+        指针为空 ⇒ 三个字段皆 null（**未知**：不回落成「已发布」）。
+        发布字段的**写路径与状态派生**另见
+        ``test_business_object_publish_api.py``。
         """
         headerId = await _newHeaderClass(dbSession, "B03StatusProbe")
         await _newObject(dbSession, code="B03STATUS", headerClassId=headerId)
@@ -207,9 +208,12 @@ class TestResponsibilityContract:
         resp = await client.get("/api/v1/business-objects")
         assert resp.status_code == 200, resp.text
         row = next(r for r in resp.json() if r["code"] == "B03STATUS")
-        assert "status" not in row
-        assert "publishStatus" not in row
-        assert "publish_status" not in row
+        assert row["publishStatus"] is None
+        assert row["publishedReleaseId"] is None
+        assert row["publishedReleaseVersion"] is None
+        # 禁止的推导字段不得出现（enabled / 是否关联本体 ⇒ 不是发布状态）
+        assert "enabled" not in row
+        assert "isPublished" not in row
 
 
 class TestResponsibilityScope:

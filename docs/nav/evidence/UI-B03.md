@@ -446,7 +446,19 @@ npm run build           # → 退出码 0
 
 - 分支：`feat/v13-b03`（**未 push、未开 PR、未合并**）
 - 基线：`d9f5f8f1b257f1b508ac24a7742914d17555e4f`（`feat(ui-v01)`）
-- 提交：见文末「补记」
+
+| 提交 | 内容 |
+|---|---|
+| `f250ce6a` | 责任归属契约落地（初版；发布状态当时报 BLOCKED） |
+| `2e4525ac` | 证据补记提交 SHA |
+| `217167d4` | 控制器补 i18n key（`nav05.objectCard.responsibleDepartment`） |
+| `07d81eb7` | **发布状态权威指针落地（迁移 0234）—— 解除 BLOCKED-UI-B03-PUBLISH** |
+
+commit message 首行：
+
+```
+feat(ui-b03): 发布状态权威指针落地（迁移 0234）——解除 BLOCKED-UI-B03-PUBLISH
+```
 
 ---
 

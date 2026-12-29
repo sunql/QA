@@ -1016,8 +1016,8 @@ describe("dataPerspective · 业务对象页面适配", () => {
     vi.mocked(listBusinessObjects).mockResolvedValue([
       {
         ...SUPPLIER_ROW,
-        responsibility: "采购部",
-        status: "PUBLISHED",
+        responsibleDepartmentName: "采购部",
+        publishStatus: "PUBLISHED",
       } as BusinessObject,
     ]);
     renderBusinessPage("/business-objects?perspective=business", dual);
@@ -1028,8 +1028,10 @@ describe("dataPerspective · 业务对象页面适配", () => {
       "已发布",
     );
     expect(readBusinessObjectCardMeta(SUPPLIER_ROW)).toEqual({
-      responsibility: null,
+      department: null,
+      user: null,
       status: null,
+      releaseVersion: null,
     });
   });
 

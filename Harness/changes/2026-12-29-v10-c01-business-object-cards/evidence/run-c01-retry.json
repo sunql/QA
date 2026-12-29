@@ -1,0 +1,9 @@
+{
+  "sha": "892ce586",
+  "failureScreenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_failure_after_892ce586.png",
+  "toastCount": 1,
+  "failureUrl": "http://localhost:5191/business-objects?perspective=business&view=card",
+  "recoveredScreenshot": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/Harness/changes/2026-12-29-v10-c01-business-object-cards/evidence/shots/C01_retry_recovered_after_892ce586.png",
+  "recoveredUrl": "http://localhost:5191/business-objects?perspective=business&view=card",
+  "status": "captured"
+}

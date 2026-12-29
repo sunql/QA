@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/v13-c01-business-object-cards.spec.ts:120:1 › C01 · 业务对象卡片/列表实拍（真实浏览器 + 真实后端） (20.7s)
+
+  1 passed (21.2s)

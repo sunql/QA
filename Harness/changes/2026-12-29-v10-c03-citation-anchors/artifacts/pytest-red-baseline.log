@@ -1,0 +1,251 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+___________ test_buildDocumentEvidenceBackfillsPageAnchorAndVersion ____________
+
+    def test_buildDocumentEvidenceBackfillsPageAnchorAndVersion() -> None:
+        """C03：命中带页/版本 ⇒ 引用页级锚点 + sourceRef 版本维度回填。"""
+        hit = _hitWith(
+            "DOC-9",
+            chunk_id="chunk-77",
+            page_number=3,
+            version_id=12,
+            parse_run_id=34,
+            block_ids="b-1, b-2",
+        )
+        evidence = buildDocumentEvidence(hit, _catalog("DOC-9"))
+>       assert evidence.ref == "DOC-9#p3", "页级锚点口径与题库 citation_locator 一致"
+E       AssertionError: 页级锚点口径与题库 citation_locator 一致
+E       assert 'DOC-9' == 'DOC-9#p3'
+E         
+E         - DOC-9#p3
+E         ?      ---
+E         + DOC-9
+
+app/tests/unit/test_knowledge_document_search.py:194: AssertionError
+________________ test_buildDocumentEvidenceSentinelsStayUnknown ________________
+
+    def test_buildDocumentEvidenceSentinelsStayUnknown() -> None:
+        """v1 检索（无版本维度 / 页码哨兵 -1）⇒ 文档级锚点，不猜页不猜版本。"""
+        hit = _hitWith(
+            "DOC-2", page_number=-1, version_id=0, parse_run_id=0, block_ids=""
+        )
+        evidence = buildDocumentEvidence(hit, _catalog("DOC-2"))
+        assert evidence.ref == "DOC-2"
+        ref = evidence.source_ref
+        assert ref is not None
+>       assert ref.page is None and ref.version_id is None
+                                    ^^^^^^^^^^^^^^
+
+app/tests/unit/test_knowledge_document_search.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = KnowledgeEvidenceSourceRef(system=None, object=None, record_key=None, document_id='DOC-2', query_id=None, page=None, chunk_id=None, sync_batch=None, sql_hash=None, params_summary=None, executed_at=None, period=None, grain=None)
+item = 'version_id'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'KnowledgeEvidenceSourceRef' object has no attribute 'version_id'
+
+.venv/lib/python3.12/site-packages/pydantic/main.py:1042: AttributeError
+________________________ test_filterDropsEmptyTextHits _________________________
+
+    def test_filterDropsEmptyTextHits() -> None:
+        """空文本（解析失败 / 空文档）⇒ 不产出证据/引用（明确剔除）。"""
+        catalogById = {"DOC-1": _catalog("DOC-1")}
+        hits = [
+            _hit("DOC-1"),
+            {**_hit("DOC-1"), "chunk_text": "   "},
+            {**_hit("DOC-1"), "chunk_text": ""},
+        ]
+        kept = filterDocumentHits(
+            hits,
+            catalogById,
+            relationsByDoc={},
+            documentTypes=None,
+            entityKeys=None,
+            effectiveAt=None,
+        )
+>       assert len(kept) == 1 and kept[0]["chunk_text"] == "条款内容 DOC-1"
+E       AssertionError: assert (3 == 1)
+E        +  where 3 = len([{'document_id': 'DOC-1', 'chunk_text': '条款内容 DOC-1', 'chunk_sequence': 0, 'distance': 0.2, ...}, {'document_id': 'DOC...ence': 0, 'distance': 0.2, ...}, {'document_id': 'DOC-1', 'chunk_text': '', 'chunk_sequence': 0, 'distance': 0.2, ...}])
+
+app/tests/unit/test_knowledge_document_search.py:231: AssertionError
+_______________ test_buildDocumentEvidenceEmptyTextHasNoSnippet ________________
+
+    def test_buildDocumentEvidenceEmptyTextHasNoSnippet() -> None:
+        """空文本证据不伪造正文（snippet=None）。"""
+        hit = {**_hit("DOC-1"), "chunk_text": "  "}
+        evidence = buildDocumentEvidence(hit, _catalog("DOC-1"))
+>       assert evidence.snippet is None
+E       AssertionError: assert '  ' is None
+E        +  where '  ' = KnowledgeEvidenceRead(channel='RAG', kind='DOCUMENT', ref='DOC-1', title='文档DOC-1', summary=None, snippet='  ', relate...e=None, chunk_id=None, sync_batch=None, sql_hash=None, params_summary=None, executed_at=None, period=None, grain=None)).snippet
+
+app/tests/unit/test_knowledge_document_search.py:248: AssertionError
+____________ test_evidenceSourceRefVersionFieldsSerializeCamelCase _____________
+
+    def test_evidenceSourceRefVersionFieldsSerializeCamelCase() -> None:
+        """C03 版本字段加性可选 + camelCase 线格式（缺省 None/空不破旧调用方）。"""
+        from app.domain.knowledge_schemas import (
+            KnowledgeEvidenceRead,
+            KnowledgeEvidenceSourceRef,
+        )
+    
+        evidence = KnowledgeEvidenceRead(
+            channel="RAG",
+            kind="DOCUMENT",
+            ref="DOC-1#p3",
+            title="文档",
+            source_ref=KnowledgeEvidenceSourceRef(
+                document_id="DOC-1",
+                page=3,
+                chunk_id="chunk-1",
+                version_id=7,
+                parse_run_id=9,
+                block_ids=("b-1", "b-2"),
+            ),
+        )
+        payload = evidence.model_dump(mode="json", by_alias=True)
+        sourceRef = payload["sourceRef"]
+>       assert sourceRef["versionId"] == 7 and sourceRef["parseRunId"] == 9
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'versionId'
+
+app/tests/unit/test_knowledge_document_search.py:274: KeyError
+________ test_evidencePinsPageAndVersion_thenVersionChangeDoesNotDrift _________
+
+dbSession = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x11b2e6390>
+
+    async def test_evidencePinsPageAndVersion_thenVersionChangeDoesNotDrift(
+        dbSession: AsyncSession,
+    ) -> None:
+        seeded = await seedDocumentWithVersions(dbSession, documentId=DOC_ID)
+    
+        v1Hit = _hit(
+            versionId=seeded.v1Id,
+            parseRunId=seeded.v1RunId,
+            blockId=seeded.v1BlockId,
+            chunkId="chunk-v1-p3",
+            text="第三页：合同付款条件条款正文。",
+            page=CONTRACT_PDF_PAGE,
+        )
+        evidences = await searchProcurementDocuments(
+            dbSession,
+            _USER,
+            query="合同付款条件",
+            searchFn=_stub([v1Hit]),
+            visibleEntityTypes=[],
+        )
+        assert len(evidences) == 1
+        evidence = evidences[0]
+>       assert evidence.ref == f"{DOC_ID}#p{CONTRACT_PDF_PAGE}"
+E       AssertionError: assert 'DOC-A03-0001' == 'DOC-A03-0001#p3'
+E         
+E         - DOC-A03-0001#p3
+E         ?             ---
+E         + DOC-A03-0001
+
+app/tests/integration/test_c03_citation_anchor_contract.py:100: AssertionError
+__________ test_scope_excludes_parse_failed_and_empty_text_documents ___________
+
+dbSession = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x11b4f5cd0>
+
+    async def test_scope_excludes_parse_failed_and_empty_text_documents(
+        dbSession: AsyncSession,
+    ) -> None:
+        """C03 解析失败 / 空文本负例：不合格文档不进建模范围。"""
+        from app.dependencies import CurrentUser
+        from app.services.ontology_modeling.modeling_scope import resolveScope
+    
+        ids = await seedModelingData(dbSession)
+        admin = CurrentUser(
+            userId="ont08-admin",
+            roles=("user", "admin"),
+            departments=(),
+            dbUserId=ids["userId"],
+        )
+        catalogs = {
+            name: await seedDocument(dbSession, name)
+            for name in ("DOC-READY", "DOC-FAILED", "DOC-EMPTY", "DOC-NOBLOCK", "DOC-REGRESS")
+        }
+        versions = {
+            name: (await _versionRows(dbSession, catalog.id))[0]
+            for name, catalog in catalogs.items()
+        }
+        await _seedParseRun(
+            dbSession, versionId=versions["DOC-READY"].id, texts=("有效正文",)
+        )
+        await _seedParseRun(
+            dbSession, versionId=versions["DOC-FAILED"].id, qualityStatus="FAILED"
+        )
+        await _seedParseRun(
+            dbSession,
+            versionId=versions["DOC-EMPTY"].id,
+            texts=("   ", "", "\n\t　"),
+        )
+        await _seedParseRun(dbSession, versionId=versions["DOC-NOBLOCK"].id, texts=())
+        # 旧 run READY 有文本，但**最新** run FAILED ⇒ 以最新为准 ⇒ 排除
+        await _seedParseRun(
+            dbSession, versionId=versions["DOC-REGRESS"].id, runNo=1, texts=("旧正文",)
+        )
+        await _seedParseRun(
+            dbSession,
+            versionId=versions["DOC-REGRESS"].id,
+            runNo=2,
+            qualityStatus="FAILED",
+        )
+    
+        scope = await resolveScope(
+            dbSession,
+            actor=admin,
+            sourceId=ids["sourceId"],
+            documentIds=list(catalogs),
+        )
+>       assert [doc.document_id for doc in scope.documents] == ["DOC-READY"]
+E       AssertionError: assert ['DOC-EMPTY',...'DOC-REGRESS'] == ['DOC-READY']
+E         
+E         At index 0 diff: 'DOC-EMPTY' != 'DOC-READY'
+E         Left contains 4 more items, first extra item: 'DOC-FAILED'
+E         Use -v to get more diff
+
+app/tests/integration/test_v152_ont08_modeling.py:802: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c03/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED app/tests/unit/test_knowledge_document_search.py::test_buildDocumentEvidenceBackfillsPageAnchorAndVersion
+FAILED app/tests/unit/test_knowledge_document_search.py::test_buildDocumentEvidenceSentinelsStayUnknown
+FAILED app/tests/unit/test_knowledge_document_search.py::test_filterDropsEmptyTextHits
+FAILED app/tests/unit/test_knowledge_document_search.py::test_buildDocumentEvidenceEmptyTextHasNoSnippet
+FAILED app/tests/unit/test_knowledge_document_search.py::test_evidenceSourceRefVersionFieldsSerializeCamelCase
+FAILED app/tests/integration/test_c03_citation_anchor_contract.py::test_evidencePinsPageAndVersion_thenVersionChangeDoesNotDrift
+FAILED app/tests/integration/test_v152_ont08_modeling.py::test_scope_excludes_parse_failed_and_empty_text_documents
+7 failed, 25 deselected, 1 warning in 5.33s

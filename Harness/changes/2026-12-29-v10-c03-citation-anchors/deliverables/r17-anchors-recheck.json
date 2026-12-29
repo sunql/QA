@@ -1,0 +1,7 @@
+{
+  "total": 8,
+  "verified_anchor_truth_pending": 2,
+  "blocked_anchor_unverifiable": 6,
+  "status_matches_r17": true,
+  "goldenContainsClauseAnchor": false
+}

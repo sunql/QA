@@ -86,10 +86,14 @@
 
 | 键 | zh-CN | en-US | 备注 |
 |---|---|---|---|
-| `businessObject.newMenu` | 新建 | Create | 「新建」下拉触发按钮；当前由 `businessObjectToolbarText.ts` 双语兜底 |
-| `businessObject.filters.openPanel` | 筛选 | Filters | 窄屏「筛选面板」入口与抽屉标题；同上 |
+| `businessObject.newMenu` | 新建 | Create | 「新建」下拉触发按钮；**已入字典**（控制器 2026-12-29 补，见 #369） |
+| `businessObject.filters.openPanel` | 筛选 | Filters | 窄屏「筛选面板」入口与抽屉标题；**已入字典**（同上） |
 
 补键位置：`frontend/src/i18n/zh-CN.ts` → `businessObject`（顶层与 `filters` 内），`frontend/src/i18n/en-US.ts` 同构。
+
+> **已闭合（控制器 2026-12-29）**：两个键已写入中英字典，临时双语兜底文件
+> `frontend/src/pages/business-object/businessObjectToolbarText.ts` 随之**删除**
+> （文案单一事实源 = 字典；#369 已合入）。
 
 ## 6. 权限口径（未引入新授权判定）
 
@@ -105,7 +109,7 @@
 | 项 | 责任 | 说明 |
 |---|---|---|
 | ~~1440/390 实拍与像素级复核（第 14 项、圆角、卡片顶部 ≤260px）~~ | **D 线（UI-V15-A）** | **已闭合（2026-12-29，DEV-12 包）**：1440/1920/1280/1024/883 实测首排卡片顶 **239px ≤ 260px**；见 `docs/nav/evidence/DEV-12-card-top.md`。390 实测 321px（移动档另有判定） |
-| `businessObject.newMenu` / `businessObject.filters.openPanel` 入字典 | 控制器（A 线） | 见 §5；未补前界面走双语兜底，不出现裸 key |
+| `businessObject.newMenu` / `businessObject.filters.openPanel` 入字典 | 控制器（A 线） | ✅ **已闭合**（2026-12-29，#369）：两键已入字典，兜底文件已删 |
 | 建模入口在只读身份下的显隐 | 待控制器裁定 | 见 §6；改前既有口径，非本包引入 |
 | 卡片状态/责任字段契约 | B 线（UI-B03） | 本包不碰卡片；工具条只消费既有 `ont01-total` |
 | `npm run lint` 不可用 | 仓库级 | 缺 `eslint.config.*`（既存），与本包无关 |

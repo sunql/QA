@@ -1372,9 +1372,9 @@ export const enUS = {
   pleaseSelectDatasource: "Please select a data source first"
 },
   chat: {
+  newChat: "New chat",
   history: {
     title: "History",
-    newChat: "New chat",
     deleteConfirm: "Delete this session?",
     empty: "No history yet",
     loadError: "Failed to load history",

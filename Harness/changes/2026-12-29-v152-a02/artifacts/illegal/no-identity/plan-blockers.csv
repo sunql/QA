@@ -1,0 +1,143 @@
+code,severity,scope,detail,required_to_close
+MISSING_IDENTITY,refuse,FUSION-001,缺 identity_ref：执行身份不明，不得进入正式矩阵,补 role=/org= 身份引用
+APPROVAL_INCOMPLETE,block,plan,业务批准题数 0 ≠ 40（正式分母为空 ⇒ 不得计正式成绩）,业务逐题签核并填 reviewer_ref（A02 不代签）
+DISPUTE_OPEN,block,FUSION-001,口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册,由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+DISPUTE_LINKED,block,FUSION-001,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+DISPUTE_LINKED,block,FUSION-001,口径争议未裁定（连带影响本题）：Q4 已关闭订单行是否排除；待办：由 采购业务负责人 裁定 Q4（本题期望随之复核）,由 采购业务负责人 裁定 Q4（本题期望随之复核）
+DISPUTE_LINKED,block,FUSION-001,口径争议未裁定（连带影响本题）：Q5 缺承诺交期的订单行归类；待办：由 采购业务负责人 裁定 Q5（本题期望随之复核）,由 采购业务负责人 裁定 Q5（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-001,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-001,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-002,口径争议未裁定（影响本题）：Q7 供应商口径（是否跨组织合并计）；待办：由 采购业务负责人 裁定 Q7 并回写审批册,由 采购业务负责人 裁定 Q7 并回写审批册
+DISPUTE_LINKED,block,FUSION-002,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-002,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-003,口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册,由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+DISPUTE_OPEN,block,FUSION-003,口径争议未裁定（影响本题）：Q6 跨组织可见性与全局汇总权限；待办：由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6 并回写审批册,由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6 并回写审批册
+DISPUTE_LINKED,block,FUSION-003,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+DISPUTE_LINKED,block,FUSION-003,口径争议未裁定（连带影响本题）：Q4 已关闭订单行是否排除；待办：由 采购业务负责人 裁定 Q4（本题期望随之复核）,由 采购业务负责人 裁定 Q4（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-003,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-003,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-003,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+CROSS_ORG_SCOPE,block,FUSION-003,期望值 140（全局逾期件数）只在全局口径成立，身份 role=purchaser;org=A 的可见口径为 60；待办：业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径,业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径
+DISPUTE_OPEN,block,FUSION-004,口径争议未裁定（影响本题）：Q6 跨组织可见性与全局汇总权限；待办：由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6 并回写审批册,由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6 并回写审批册
+DISPUTE_OPEN,block,FUSION-004,口径争议未裁定（影响本题）：Q7 供应商口径（是否跨组织合并计）；待办：由 采购业务负责人 裁定 Q7 并回写审批册,由 采购业务负责人 裁定 Q7 并回写审批册
+DISPUTE_LINKED,block,FUSION-004,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-004,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-004,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-004,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+CROSS_ORG_SCOPE,block,FUSION-004,期望值 110（全局供应商合计件数）只在全局口径成立，身份 role=purchaser;org=A 的可见口径为 30；待办：业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径,业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径
+DISPUTE_OPEN,block,FUSION-005,口径争议未裁定（影响本题）：Q6 跨组织可见性与全局汇总权限；待办：由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6 并回写审批册,由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6 并回写审批册
+DISPUTE_LINKED,block,FUSION-005,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-005,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+CROSS_ORG_SCOPE,block,FUSION-005,期望值 80（全局最大单行欠交件数）只在全局口径成立，身份 role=purchaser;org=A 的可见口径为 30；待办：业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径,业务裁定跨组织可见性（Q6），或改写期望值为该身份可见口径
+TRUTH_PENDING,block,FUSION-006,证据引用 PROC-D3 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-007,口径争议未裁定（影响本题）：Q4 已关闭订单行是否排除；待办：由 采购业务负责人 裁定 Q4 并回写审批册,由 采购业务负责人 裁定 Q4 并回写审批册
+TRUTH_PENDING,block,FUSION-007,证据引用 PROC-D7 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-008,口径争议未裁定（影响本题）：Q5 缺承诺交期的订单行归类；待办：由 采购业务负责人 裁定 Q5 并回写审批册,由 采购业务负责人 裁定 Q5 并回写审批册
+TRUTH_PENDING,block,FUSION-008,证据引用 PROC-D4 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-009,口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册,由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+DISPUTE_OPEN,block,FUSION-009,口径争议未裁定（影响本题）：Q7 供应商口径（是否跨组织合并计）；待办：由 采购业务负责人 裁定 Q7 并回写审批册,由 采购业务负责人 裁定 Q7 并回写审批册
+DISPUTE_LINKED,block,FUSION-009,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-009,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-009,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-010,口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册,由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+DISPUTE_LINKED,block,FUSION-010,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+DISPUTE_LINKED,block,FUSION-010,口径争议未裁定（连带影响本题）：Q10 数据冲突时以哪一侧为准；待办：由 数据 / 口径负责人 裁定 Q10（本题期望随之复核）,由 数据 / 口径负责人 裁定 Q10（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-010,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-011,口径争议未裁定（影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2 并回写审批册,由 采购业务负责人 裁定 Q2 并回写审批册
+DISPUTE_OPEN,block,FUSION-011,口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册,由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+TRUTH_PENDING,block,FUSION-011,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-011,证据引用 PROC-D2 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-012,口径争议未裁定（影响本题）：Q8 采购员个人可见范围（SELF 行谓词）；待办：由 采购业务负责人 裁定 Q8 并回写审批册,由 采购业务负责人 裁定 Q8 并回写审批册
+DISPUTE_LINKED,block,FUSION-012,口径争议未裁定（连带影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2（本题期望随之复核）,由 采购业务负责人 裁定 Q2（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-012,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-013,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_RECONFIRM,block,FUSION-013,复用既有金标，**需确认仍然有效**（审批册 §5 Q9）；待办：业务确认该真值仍然有效,业务确认该真值仍然有效
+TRUTH_PENDING,block,FUSION-013,证据引用 DOC-EVAL-001#p1 的来源真值仍待业务确认：backend/scripts/eval/golden.json（A5 检索金标 DOC-EVAL-001（中远供应链/冷轧钢板，c-001、c-002，expectedPages=[1]）；需确认条款仍然有效（Q9）。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+DISPUTE_OPEN,block,FUSION-014,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_RECONFIRM,block,FUSION-014,复用既有金标，**需确认仍然有效**（审批册 §5 Q9）；待办：业务确认该真值仍然有效,业务确认该真值仍然有效
+TRUTH_PENDING,block,FUSION-014,证据引用 DOC-EVAL-001#p1 的来源真值仍待业务确认：backend/scripts/eval/golden.json（A5 检索金标 DOC-EVAL-001（中远供应链/冷轧钢板，c-001、c-002，expectedPages=[1]）；需确认条款仍然有效（Q9）。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+DISPUTE_OPEN,block,FUSION-015,口径争议未裁定（影响本题）：Q1 金额口径是否含税；待办：由 法务 / 合同负责人 裁定 Q1 并回写审批册,由 法务 / 合同负责人 裁定 Q1 并回写审批册
+DISPUTE_OPEN,block,FUSION-015,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_RECONFIRM,block,FUSION-015,复用既有金标，**需确认仍然有效**（审批册 §5 Q9）；待办：业务确认该真值仍然有效,业务确认该真值仍然有效
+TRUTH_PENDING,block,FUSION-015,证据引用 DOC-EVAL-002#clause-3 的来源真值仍待业务确认：backend/scripts/eval/golden.json（golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-015,证据引用 DOC-EVAL-002#clause-3 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。；待办：由真值提供锚点（页码/条款号），不得虚构,由真值提供锚点（页码/条款号），不得虚构
+DISPUTE_OPEN,block,FUSION-016,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-016,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-016,证据引用 DOC-EVAL-002#clause-3 的来源真值仍待业务确认：backend/scripts/eval/golden.json（golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-016,证据引用 DOC-EVAL-002#clause-3 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。；待办：由真值提供锚点（页码/条款号），不得虚构,由真值提供锚点（页码/条款号），不得虚构
+DISPUTE_OPEN,block,FUSION-017,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-017,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-017,证据引用 DOC-EVAL-002#clause-5 的来源真值仍待业务确认：backend/scripts/eval/golden.json（golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-017,证据引用 DOC-EVAL-002#clause-5 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。；待办：由真值提供锚点（页码/条款号），不得虚构,由真值提供锚点（页码/条款号），不得虚构
+DISPUTE_OPEN,block,FUSION-018,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-018,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-018,证据引用 DOC-EVAL-002#clause-7 的来源真值仍待业务确认：backend/scripts/eval/golden.json（golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-018,证据引用 DOC-EVAL-002#clause-7 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。；待办：由真值提供锚点（页码/条款号），不得虚构,由真值提供锚点（页码/条款号），不得虚构
+DISPUTE_OPEN,block,FUSION-019,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-019,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-019,证据引用 DOC-EVAL-002#clause-9 的来源真值仍待业务确认：backend/scripts/eval/golden.json（golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-019,证据引用 DOC-EVAL-002#clause-9 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。；待办：由真值提供锚点（页码/条款号），不得虚构,由真值提供锚点（页码/条款号），不得虚构
+DISPUTE_OPEN,block,FUSION-020,口径争议未裁定（影响本题）：Q9 合同条款真值（016～020 为占位，013～015 需确认仍有效）；待办：由 法务 / 合同负责人 裁定 Q9 并回写审批册,由 法务 / 合同负责人 裁定 Q9 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-020,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-020,证据引用 DOC-EVAL-002#clause-11 的来源真值仍待业务确认：backend/scripts/eval/golden.json（golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-020,证据引用 DOC-EVAL-002#clause-11 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。；待办：由真值提供锚点（页码/条款号），不得虚构,由真值提供锚点（页码/条款号），不得虚构
+DISPUTE_OPEN,block,FUSION-021,口径争议未裁定（影响本题）：Q10 数据冲突时以哪一侧为准；待办：由 数据 / 口径负责人 裁定 Q10 并回写审批册,由 数据 / 口径负责人 裁定 Q10 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-021,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-021,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-021,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_LINKED,block,FUSION-022,口径争议未裁定（连带影响本题）：Q6 跨组织可见性与全局汇总权限；待办：由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6（本题期望随之复核）,由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-022,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-022,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-023,口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册,由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+DISPUTE_OPEN,block,FUSION-023,口径争议未裁定（影响本题）：Q10 数据冲突时以哪一侧为准；待办：由 数据 / 口径负责人 裁定 Q10 并回写审批册,由 数据 / 口径负责人 裁定 Q10 并回写审批册
+TRUTH_PENDING,block,FUSION-023,口径表述待业务确认（审批册 §3.2）；待办：业务确认口径表述,业务确认口径表述
+TRUTH_PENDING,block,FUSION-023,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_LINKED,block,FUSION-024,口径争议未裁定（连带影响本题）：Q6 跨组织可见性与全局汇总权限；待办：由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6（本题期望随之复核）,由 采购业务负责人 / 安全 / 权限负责人 裁定 Q6（本题期望随之复核）
+TRUTH_PENDING,block,FUSION-024,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-025,口径争议未裁定（影响本题）：Q7 供应商口径（是否跨组织合并计）；待办：由 采购业务负责人 裁定 Q7 并回写审批册,由 采购业务负责人 裁定 Q7 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-025,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-025,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-025,证据引用 PROC-D5 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-025,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-026,口径争议未裁定（影响本题）：Q5 缺承诺交期的订单行归类；待办：由 采购业务负责人 裁定 Q5 并回写审批册,由 采购业务负责人 裁定 Q5 并回写审批册
+TRUTH_PENDING,block,FUSION-026,证据引用 PROC-D4 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-027,口径争议未裁定（影响本题）：Q11 权限撤权后的行为口径；待办：由 安全 / 权限负责人 裁定 Q11 并回写审批册,由 安全 / 权限负责人 裁定 Q11 并回写审批册
+DISPUTE_OPEN,block,FUSION-028,口径争议未裁定（影响本题）：Q11 权限撤权后的行为口径；待办：由 安全 / 权限负责人 裁定 Q11 并回写审批册,由 安全 / 权限负责人 裁定 Q11 并回写审批册
+DISPUTE_OPEN,block,FUSION-029,口径争议未裁定（影响本题）：Q11 权限撤权后的行为口径；待办：由 安全 / 权限负责人 裁定 Q11 并回写审批册,由 安全 / 权限负责人 裁定 Q11 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-029,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-029,证据引用 PERM-CACHE-VERSION 的来源真值仍待业务确认：Harness/changes/2026-12-15-p0-07-batch1/（P0-07 权限版本变化即缓存失效（制度口径）；期望值仍待业务确认（Q11）。）；待办：由业务确认 Harness/changes/2026-12-15-p0-07-batch1/ 的真值口径,由业务确认 Harness/changes/2026-12-15-p0-07-batch1/ 的真值口径
+DISPUTE_OPEN,block,FUSION-030,口径争议未裁定（影响本题）：Q1 金额口径是否含税；待办：由 法务 / 合同负责人 裁定 Q1 并回写审批册,由 法务 / 合同负责人 裁定 Q1 并回写审批册
+DISPUTE_OPEN,block,FUSION-030,口径争议未裁定（影响本题）：Q11 权限撤权后的行为口径；待办：由 安全 / 权限负责人 裁定 Q11 并回写审批册,由 安全 / 权限负责人 裁定 Q11 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-030,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-030,证据引用 PERM-COLUMN-MASK-AMOUNT 的来源真值仍待业务确认：Harness/changes/2026-12-15-p0-07-batch1/（禁用列处理口径（制度口径）；期望值仍待业务确认（Q1 / Q11）。）；待办：由业务确认 Harness/changes/2026-12-15-p0-07-batch1/ 的真值口径,由业务确认 Harness/changes/2026-12-15-p0-07-batch1/ 的真值口径
+DISPUTE_OPEN,block,FUSION-031,口径争议未裁定（影响本题）：Q11 权限撤权后的行为口径；待办：由 安全 / 权限负责人 裁定 Q11 并回写审批册,由 安全 / 权限负责人 裁定 Q11 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-031,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-031,证据引用 PERM-EXPORT-WINDOW 的来源真值仍待业务确认：Harness/changes/2026-12-15-p0-09-batch1/（P0-09 交付前复核 ⇒ 撤权后不交付（制度口径）；期望值仍待业务确认（Q11）。）；待办：由业务确认 Harness/changes/2026-12-15-p0-09-batch1/ 的真值口径,由业务确认 Harness/changes/2026-12-15-p0-09-batch1/ 的真值口径
+DISPUTE_OPEN,block,FUSION-032,口径争议未裁定（影响本题）：Q11 权限撤权后的行为口径；待办：由 安全 / 权限负责人 裁定 Q11 并回写审批册,由 安全 / 权限负责人 裁定 Q11 并回写审批册
+DISPUTE_OPEN,block,FUSION-033,口径争议未裁定（影响本题）：Q12 追问继承与脏数据阈值口径；待办：由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册,由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册
+TRUTH_PLACEHOLDER,block,FUSION-033,期望值为**占位**（审批册 §6.5：占位值不得签署）；待办：业务给出真值或驳回该题（占位值不得签署）,业务给出真值或驳回该题（占位值不得签署）
+TRUTH_PENDING,block,FUSION-033,证据引用 PROC-ANOMALY-SANITY 的来源真值仍待业务确认：backend/app/services/procurement_query_utils.py（OPEN_QTY_SANITY_MAX=1_000_000 技术脏数据阈值；是否属业务口径待裁定（Q12）。）；待办：由业务确认 backend/app/services/procurement_query_utils.py 的真值口径,由业务确认 backend/app/services/procurement_query_utils.py 的真值口径
+DISPUTE_OPEN,block,FUSION-034,口径争议未裁定（影响本题）：Q5 缺承诺交期的订单行归类；待办：由 采购业务负责人 裁定 Q5 并回写审批册,由 采购业务负责人 裁定 Q5 并回写审批册
+TRUTH_PENDING,block,FUSION-034,证据引用 PROC-D4 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-035,口径争议未裁定（影响本题）：Q4 已关闭订单行是否排除；待办：由 采购业务负责人 裁定 Q4 并回写审批册,由 采购业务负责人 裁定 Q4 并回写审批册
+TRUTH_PENDING,block,FUSION-035,证据引用 PROC-D7 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-036,口径争议未裁定（影响本题）：Q2 逾期起算点与「今日到期」是否算逾期；待办：由 采购业务负责人 裁定 Q2 并回写审批册,由 采购业务负责人 裁定 Q2 并回写审批册
+TRUTH_PENDING,block,FUSION-036,证据引用 PROC-D2 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-037,口径争议未裁定（影响本题）：Q12 追问继承与脏数据阈值口径；待办：由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册,由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册
+TRUTH_PENDING,block,FUSION-037,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+TRUTH_PENDING,block,FUSION-037,证据引用 PROC-D6 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-038,口径争议未裁定（影响本题）：Q8 采购员个人可见范围（SELF 行谓词）；待办：由 采购业务负责人 裁定 Q8 并回写审批册,由 采购业务负责人 裁定 Q8 并回写审批册
+DISPUTE_OPEN,block,FUSION-038,口径争议未裁定（影响本题）：Q12 追问继承与脏数据阈值口径；待办：由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册,由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册
+TRUTH_PENDING,block,FUSION-038,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_MENTIONED,block,FUSION-039,口径争议未裁定（审批册问题文本提及本题）：Q12 追问继承与脏数据阈值口径；待办：由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12,由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12
+TRUTH_PENDING,block,FUSION-039,证据引用 PERM-CACHE-VERSION 的来源真值仍待业务确认：Harness/changes/2026-12-15-p0-07-batch1/（P0-07 权限版本变化即缓存失效（制度口径）；期望值仍待业务确认（Q11）。）；待办：由业务确认 Harness/changes/2026-12-15-p0-07-batch1/ 的真值口径,由业务确认 Harness/changes/2026-12-15-p0-07-batch1/ 的真值口径
+TRUTH_PENDING,block,FUSION-039,证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径,由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+DISPUTE_OPEN,block,FUSION-040,口径争议未裁定（影响本题）：Q12 追问继承与脏数据阈值口径；待办：由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册,由 数据 / 口径负责人 / 会话 / 追问产品负责人 裁定 Q12 并回写审批册
+TRUTH_PENDING,block,FUSION-040,证据引用 DOC-EVAL-001#p1 的来源真值仍待业务确认：backend/scripts/eval/golden.json（A5 检索金标 DOC-EVAL-001（中远供应链/冷轧钢板，c-001、c-002，expectedPages=[1]）；需确认条款仍然有效（Q9）。）；待办：由业务确认 backend/scripts/eval/golden.json 的真值口径,由业务确认 backend/scripts/eval/golden.json 的真值口径
+ANCHOR_NOT_VERIFIABLE,block,FUSION-015,证据引用 DOC-EVAL-002#clause-3 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。,由真值提供可核锚点（页码/条款号），不得虚构
+ANCHOR_NOT_VERIFIABLE,block,FUSION-016,证据引用 DOC-EVAL-002#clause-3 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。,由真值提供可核锚点（页码/条款号），不得虚构
+ANCHOR_NOT_VERIFIABLE,block,FUSION-017,证据引用 DOC-EVAL-002#clause-5 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。,由真值提供可核锚点（页码/条款号），不得虚构
+ANCHOR_NOT_VERIFIABLE,block,FUSION-018,证据引用 DOC-EVAL-002#clause-7 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。,由真值提供可核锚点（页码/条款号），不得虚构
+ANCHOR_NOT_VERIFIABLE,block,FUSION-019,证据引用 DOC-EVAL-002#clause-9 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。,由真值提供可核锚点（页码/条款号），不得虚构
+ANCHOR_NOT_VERIFIABLE,block,FUSION-020,证据引用 DOC-EVAL-002#clause-11 的锚点在 backend/scripts/eval/golden.json 里不可核：golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。,由真值提供可核锚点（页码/条款号），不得虚构
+APPROVED_RULES_EMPTY,block,approved-rules,获准规则登记为空表或不可解析（../Harness/changes/2026-12-27-v152-r13/approved-rules.json）⇒ 规则相关差异恒记 UNTRACEABLE,独立授权人四眼审批并发布正式规则后回填 rules[]（R13 不代签）

@@ -171,6 +171,17 @@ export function missingRealEnv(env: RunEnv): string[] {
   return missing;
 }
 
+/**
+ * 截图落盘目录（相对 ``docs/nav/ui``）。
+ *
+ * 默认 `shots/<phase>`（UI-06 既有约定）；环境变量 `NAV_UI_SHOTS_DIR` 可把**同一次
+ * 采集**写到独立目录（如 V1.3 的 `shots/v13-before`），避免与其它批次的改前基线
+ * 混在同一目录、也避免覆盖既有证据。
+ */
+export function shotsDirRelative(phase: "before" | "after"): string {
+  return (process.env.NAV_UI_SHOTS_DIR ?? `shots/${phase}`).replace(/\/+$/, "");
+}
+
 export function shotRelativePath(
   row: CoverageRow,
   viewportLabel: string,
@@ -180,7 +191,7 @@ export function shotRelativePath(
 ): string {
   const perspective = row.perspective ?? "default";
   const suffix = fullPage ? "_full" : "";
-  return `shots/${phase}/${row.id}_${perspective}_${viewportLabel}_${phase}_${sha}${suffix}.png`;
+  return `${shotsDirRelative(phase)}/${row.id}_${perspective}_${viewportLabel}_${phase}_${sha}${suffix}.png`;
 }
 
 export function shotAbsolutePath(relativeToUi: string): string {
@@ -403,6 +414,10 @@ export async function takeFullPageIfTall(
 }
 
 export function runReportPath(phase: "before" | "after"): string {
+  // `NAV_UI_RUN_FILE` 可把本轮运行记录写到独立文件（如 `run-v13-before.json`），
+  // 不覆盖既有批次的运行记录（任务书：不得覆盖旧证据）。
+  const override = process.env.NAV_UI_RUN_FILE;
+  if (override) return resolve(UI_DIR, override);
   return resolve(UI_DIR, `run-${phase}.json`);
 }
 

@@ -1,20 +1,60 @@
-/** 业务对象页的**工具条**（动作按钮 + 视图切换 + 数据域筛选 + 搜索 / 状态筛选）。
+/** UI-V07 · V31 业务对象页的**搜索与筛选栏**（页面标题行之下的一行）。
  *
- * 拆成独立文件的理由：这三行控件与页面主逻辑（取数 / 详情 / 维护弹窗）无关，
- * 独立成组件后 `BusinessObjectPage` 只管数据与动作（也把页面函数压到可读长度）。
+ * 相对旧实现的三点变化（任务书 UI-V07 §3.2 / §3.3）：
+ * - 搜索框不再是固定 240px，而是**宽搜索占剩余宽度**（flex 撑满）；
+ * - 三段独立换行（新建/域按钮/搜索）合并成**一行**：域选择 + 宽搜索在左，
+ *   状态 / 视图 / 数量靠右；20 个数据域不再换行 ⇒ 域选择器是可搜索单选；
+ * - 窄屏（<1024px）把筛选控件收进「筛选面板」，390 下不裁切。
  *
- * ⚠️ 每个动作都带一句话说明（做什么 / 有无不可逆后果 / 冲突怎么办）——
- *    见《界面可用性与可理解性规范》§2.2。
+ * 数据域筛选从「一排按钮」改成下拉是**必做项**：20 个域铺开会把工具栏撑成两行，
+ * 卡片首屏就被推到 260px 目标之外。
  */
 
-import { Button, Input, Segmented, Select, Space, Tooltip } from "antd";
+import { useMemo, useState } from "react";
+import { Button, Drawer, Input, Segmented, Select, Tooltip } from "antd";
+
 import { useTranslation } from "../../i18n";
 import type { DataDomain } from "../../types/dataDomain";
+import { useToolbarText } from "./businessObjectToolbarText";
+import { useNarrowViewport } from "./useNarrowViewport";
+import styles from "./BusinessObjectToolbar.module.css";
+
+/** 「全部域」在 Select 里的内部取值（真实数据域 code 是大写，不会撞上）。 */
+const ALL_DOMAINS_VALUE = "__ALL_DOMAINS__";
+
+export interface DomainOption {
+  value: string;
+  label: string;
+}
+
+/** 域下拉的候选项：首项是「全部域」，其余是已启用的数据域（中文名 + 原始 code）。 */
+export function buildDomainOptions(
+  domains: DataDomain[],
+  allLabel: string,
+): DomainOption[] {
+  return [
+    { value: ALL_DOMAINS_VALUE, label: allLabel },
+    ...domains.map((item) => ({ value: item.code, label: item.name })),
+  ];
+}
+
+/** 域下拉的搜索匹配：中文名与原始 code 都可搜（找不到中文名时按 code 也能选中）。 */
+export function matchesDomain(
+  input: string,
+  option?: { label?: unknown; value?: unknown },
+): boolean {
+  const needle = input.trim().toLowerCase();
+  if (!needle) return true;
+  const label = typeof option?.label === "string" ? option.label : "";
+  const value = String(option?.value ?? "");
+  return (
+    label.toLowerCase().includes(needle) ||
+    value.toLowerCase().includes(needle)
+  );
+}
 
 interface BusinessObjectToolbarProps {
-  /** 是否具备维护权（无则不展示写入口）。 */
-  canMaintain: boolean;
-  /** 已启用的数据域（筛选按钮）。 */
+  /** 已启用的数据域（可搜索单选的下拉候选）。 */
   domains: DataDomain[];
   /** 当前视图。 */
   view: "list" | "card";
@@ -28,19 +68,129 @@ interface BusinessObjectToolbarProps {
   total: number;
   /** 是否展示条数（加载中 / 出错时**不展示**，避免显示假零）。 */
   showTotal: boolean;
-  onCreate: () => void;
-  onOpenModeling: () => void;
   onViewChange: (view: "list" | "card") => void;
   onDomainChange: (domain: string) => void;
   onStatusChange: (status: string) => void;
   onSearchChange: (value: string) => void;
 }
 
+interface SearchFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+interface DomainSelectProps {
+  domains: DataDomain[];
+  domain: string;
+  onDomainChange: (domain: string) => void;
+}
+
+interface StatusSelectProps {
+  status: string;
+  onStatusChange: (status: string) => void;
+}
+
+interface ViewSwitchProps {
+  view: "list" | "card";
+  onViewChange: (view: "list" | "card") => void;
+}
+
+function SearchField({ value, onChange }: SearchFieldProps): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.searchSlot}>
+      <Tooltip title={t("businessObject.actionHint.search")}>
+        <Input
+          allowClear
+          placeholder={t("businessObject.filters.searchPlaceholder")}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          data-testid="bizobj-search"
+        />
+      </Tooltip>
+    </div>
+  );
+}
+
+function DomainSelect({
+  domains,
+  domain,
+  onDomainChange,
+}: DomainSelectProps): JSX.Element {
+  const { t } = useTranslation();
+  const options = useMemo(
+    () =>
+      buildDomainOptions(domains, t("businessObject.filters.allDomains")),
+    [domains, t],
+  );
+
+  return (
+    <div className={styles.domainSlot} data-testid="bizobj-domain-select">
+      <Tooltip title={t("businessObject.actionHint.domain")}>
+        <Select
+          showSearch
+          allowClear
+          value={domain === "" ? ALL_DOMAINS_VALUE : domain}
+          options={options}
+          placeholder={t("businessObject.filters.allDomains")}
+          filterOption={(input, option) => matchesDomain(input, option)}
+          onChange={(value) =>
+            onDomainChange(value === ALL_DOMAINS_VALUE ? "" : String(value ?? ""))
+          }
+        />
+      </Tooltip>
+    </div>
+  );
+}
+
+function StatusSelect({
+  status,
+  onStatusChange,
+}: StatusSelectProps): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.statusSlot} data-testid="bizobj-status-select">
+      <Tooltip title={t("businessObject.actionHint.status")}>
+        <Select
+          value={status}
+          options={[
+            { value: "all", label: t("businessObject.filters.allStatus") },
+            { value: "bound", label: t("businessObject.filters.bound") },
+            { value: "unbound", label: t("businessObject.filters.unbound") },
+          ]}
+          onChange={(value) => onStatusChange(String(value))}
+        />
+      </Tooltip>
+    </div>
+  );
+}
+
+function ViewSwitch({ view, onViewChange }: ViewSwitchProps): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <Tooltip
+      title={
+        view === "list"
+          ? t("businessObject.actionHint.list")
+          : t("businessObject.actionHint.card")
+      }
+    >
+      <Segmented
+        value={view}
+        options={[
+          { label: t("businessObject.view.list"), value: "list" },
+          { label: t("businessObject.view.card"), value: "card" },
+        ]}
+        onChange={(value) => onViewChange(value as "list" | "card")}
+      />
+    </Tooltip>
+  );
+}
+
 export default function BusinessObjectToolbar(
   props: BusinessObjectToolbarProps,
 ): JSX.Element {
   const {
-    canMaintain,
     domains,
     view,
     domain,
@@ -48,95 +198,72 @@ export default function BusinessObjectToolbar(
     searchInput,
     total,
     showTotal,
-    onCreate,
-    onOpenModeling,
     onViewChange,
     onDomainChange,
     onStatusChange,
     onSearchChange,
   } = props;
   const { t } = useTranslation();
+  const text = useToolbarText();
+  const isNarrow = useNarrowViewport();
+  const [panelOpen, setPanelOpen] = useState(false);
+
+  const totalNode = showTotal ? (
+    <span className={styles.total} data-testid="ont01-total">
+      {t("businessObject.filters.total", { count: total })}
+    </span>
+  ) : null;
+
+  if (isNarrow) {
+    return (
+      <div className={styles.row} data-testid="bizobj-toolbar-row">
+        <SearchField value={searchInput} onChange={onSearchChange} />
+        <Button
+          className={styles.filterTrigger}
+          onClick={() => setPanelOpen(true)}
+          data-testid="bizobj-filter-trigger"
+          aria-expanded={panelOpen}
+        >
+          {text("filterPanel")}
+        </Button>
+        <Drawer
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
+          title={text("filterPanel")}
+          placement="bottom"
+          height="auto"
+          data-testid="bizobj-filter-panel"
+        >
+          <div className={styles.panelStack}>
+            <DomainSelect
+              domains={domains}
+              domain={domain}
+              onDomainChange={onDomainChange}
+            />
+            <StatusSelect status={status} onStatusChange={onStatusChange} />
+            <ViewSwitch view={view} onViewChange={onViewChange} />
+            {totalNode}
+          </div>
+        </Drawer>
+      </div>
+    );
+  }
 
   return (
-    <>
-      <Space style={{ marginBottom: 12 }} wrap>
-        {canMaintain ? (
-          <Tooltip title={t("businessObject.actionHint.create")}>
-            <Button type="primary" onClick={onCreate}>
-              {t("businessObject.newButton")}
-            </Button>
-          </Tooltip>
-        ) : null}
-        <Tooltip title={t("businessObject.actionHint.modeling")}>
-          <Button onClick={onOpenModeling}>
-            {t("objectWorkbench.list.newModeling")}
-          </Button>
-        </Tooltip>
-        <Tooltip
-          title={
-            view === "list"
-              ? t("businessObject.actionHint.list")
-              : t("businessObject.actionHint.card")
-          }
-        >
-          <Segmented
-            value={view}
-            options={[
-              { label: t("businessObject.view.list"), value: "list" },
-              { label: t("businessObject.view.card"), value: "card" },
-            ]}
-            onChange={(value) => onViewChange(value as "list" | "card")}
-          />
-        </Tooltip>
-      </Space>
-      <Space style={{ marginBottom: 12 }} wrap>
-        <Tooltip title={t("businessObject.actionHint.domain")}>
-          <Button
-            type={domain === "" ? "primary" : "default"}
-            onClick={() => onDomainChange("")}
-          >
-            {t("businessObject.filters.allDomains")}
-          </Button>
-        </Tooltip>
-        {domains.map((d) => (
-          <Tooltip key={d.code} title={t("businessObject.actionHint.domain")}>
-            <Button
-              type={domain === d.code ? "primary" : "default"}
-              onClick={() => onDomainChange(d.code)}
-            >
-              {d.name}
-            </Button>
-          </Tooltip>
-        ))}
-      </Space>
-      <Space style={{ marginBottom: 12 }} wrap>
-        <Tooltip title={t("businessObject.actionHint.search")}>
-          <Input
-            allowClear
-            placeholder={t("businessObject.filters.searchPlaceholder")}
-            value={searchInput}
-            onChange={(e) => onSearchChange(e.target.value)}
-            style={{ width: 240 }}
-          />
-        </Tooltip>
-        <Tooltip title={t("businessObject.actionHint.status")}>
-          <Select
-            value={status}
-            options={[
-              { value: "all", label: t("businessObject.filters.allStatus") },
-              { value: "bound", label: t("businessObject.filters.bound") },
-              { value: "unbound", label: t("businessObject.filters.unbound") },
-            ]}
-            onChange={(value) => onStatusChange(String(value))}
-            style={{ width: 180 }}
-          />
-        </Tooltip>
-        {showTotal ? (
-          <span data-testid="ont01-total">
-            {t("businessObject.filters.total", { count: total })}
-          </span>
-        ) : null}
-      </Space>
-    </>
+    <div className={styles.row} data-testid="bizobj-toolbar-row">
+      <div className={styles.leftGroup}>
+        <DomainSelect
+          domains={domains}
+          domain={domain}
+          onDomainChange={onDomainChange}
+        />
+        <SearchField value={searchInput} onChange={onSearchChange} />
+      </div>
+      <div className={styles.rightGroup}>
+        <StatusSelect status={status} onStatusChange={onStatusChange} />
+        <ViewSwitch view={view} onViewChange={onViewChange} />
+        {totalNode}
+      </div>
+    </div>
   );
 }

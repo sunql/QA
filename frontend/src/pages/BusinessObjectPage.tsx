@@ -40,6 +40,7 @@ import BusinessObjectFormModal, {
 import { BusinessObjectHelpContent } from "./business-object/BusinessObjectIntro";
 import HelpDrawer from "../components/common/HelpDrawer";
 import BusinessObjectToolbar from "./business-object/BusinessObjectToolbar";
+import BusinessObjectToolbarActions from "./business-object/BusinessObjectToolbarActions";
 import { buildBusinessObjectColumns } from "./business-object/businessObjectColumns";
 import {
   resolveBusinessObjectView,
@@ -500,25 +501,31 @@ export default function BusinessObjectPage() {
       <PageHeader
         title={t("businessObject.title")}
         actions={
-          <PerspectiveSwitcher
-            isDirty={() => modalOpen && form.isFieldsTouched(true)}
-          />
-        }
-        help={
-          <HelpDrawer
-            title={t("ui02.help.title", { page: t("businessObject.title") })}
-            triggerAriaLabel={t("ui02.help.triggerLabel", {
-              page: t("businessObject.title"),
-            })}
-            triggerTestId="ui02-business-object-help-trigger"
-            drawerTestId="ui02-business-object-help-content"
-          >
-            <BusinessObjectHelpContent t={t} />
-          </HelpDrawer>
+          <>
+            {/* UI-V07：主操作（新建下拉）与标题同排；帮助入口也收进这一行，
+                让「标题 + 操作」「搜索 + 筛选」正好两行（首屏卡片不被推低）。 */}
+            <BusinessObjectToolbarActions
+              canMaintain={canMaintainObjects}
+              onCreate={onCreate}
+              onOpenModeling={() => setWizardOpen(true)}
+            />
+            <HelpDrawer
+              title={t("ui02.help.title", { page: t("businessObject.title") })}
+              triggerAriaLabel={t("ui02.help.triggerLabel", {
+                page: t("businessObject.title"),
+              })}
+              triggerTestId="ui02-business-object-help-trigger"
+              drawerTestId="ui02-business-object-help-content"
+            >
+              <BusinessObjectHelpContent t={t} />
+            </HelpDrawer>
+            <PerspectiveSwitcher
+              isDirty={() => modalOpen && form.isFieldsTouched(true)}
+            />
+          </>
         }
         toolbar={
           <BusinessObjectToolbar
-            canMaintain={canMaintainObjects}
             domains={domains}
             view={view}
             domain={domain}
@@ -526,8 +533,6 @@ export default function BusinessObjectPage() {
             searchInput={searchInput}
             total={filteredRows.length}
             showTotal={!loadError && !loading}
-            onCreate={onCreate}
-            onOpenModeling={() => setWizardOpen(true)}
             onViewChange={(next) => {
               // 个人偏好（按身份 + 视角隔离）；URL 显式 view 仍优先
               saveBusinessObjectViewPreference(authUserId, perspective, next);

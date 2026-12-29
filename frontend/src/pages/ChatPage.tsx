@@ -305,11 +305,14 @@ export default function ChatPage() {
           <Title level={4} style={{ margin: 0 }}>
             {t("pages.chat")}
           </Title>
-          <Space>
-            {/* 「新对话」放在主界面：发起新会话不必先展开右侧历史问答面板 */}
+          <Space wrap>
+            {/* 「新对话」放在主界面：发起新会话不必先展开右侧历史问答面板。
+                流式回答进行中禁用：中途丢弃在途回答会让「答案凭空消失」，
+                而 SSE 连接不会真的取消（后端仍会把答案写进旧会话）。 */}
             <Button
               icon={<PlusOutlined />}
               onClick={handleNewChat}
+              disabled={loading}
               aria-label={t("chat.newChat")}
             >
               {t("chat.newChat")}

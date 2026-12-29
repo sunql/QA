@@ -428,6 +428,12 @@ describe("ChatPage", () => {
     expect(screen.getByText("历史问答")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /新对话/ })).toHaveLength(1);
   });
+
+  it("流式回答进行中「新对话」按钮禁用（避免静默丢弃在途回答）", () => {
+    useChatStore.setState({ loading: true });
+    renderPage();
+    expect(screen.getByRole("button", { name: /新对话/ })).toBeDisabled();
+  });
 });
 
 describe("ChatPage PDF 导出", () => {

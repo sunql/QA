@@ -17,8 +17,8 @@
 
 | 验收项 | 实测结果 | 证据 | 状态 |
 |---|---|---|---|
-| 既有 58 项台账复核 | 54 项本包独立实测 PASS；4 项按外部依赖/用户口径登记（§4）：#4/#45 依赖 #381（PR #393）；#29 DEV-10 WAIT_USER；#51 DEV-17 用户决定不保留本地化 | §4、metrics JSON；外部只读：`origin/feat/v10-w0-batch-b03:docs/nav/evidence/UI-V15.md` | PASS（含 2 项外部依赖） |
-| DEV-01–20 复核 | 17 项本包回归 PASS；DEV-02/DEV-15 待 #393 的 #381；DEV-10 WAIT_USER；DEV-17 不修 | §5 | PASS（含外部依赖） |
+| 既有 58 项台账复核 | 54 项 PASS（本包 82 项独立实测 + 既有证据只读引用，见 §4）；4 项按外部依赖/用户口径登记： #4/#45 依赖 #381（PR #393）；#29 DEV-10 WAIT_USER；#51 DEV-17 用户决定保留中文 | §4、metrics JSON；外部只读：`origin/feat/v10-w0-batch-b03:docs/nav/evidence/UI-V15.md` | PASS（含 2 项外部依赖） |
+| DEV-01–20 复核 | 16 项回归 PASS（本包实测 + 既有只读证据）；DEV-02/DEV-15 待 #393 的 #381；DEV-10 WAIT_USER；DEV-15 余项与 DEV-02 同一 #381；DEV-17 不修 | §5 | PASS（含外部依赖） |
 | 七中心/29 组/页面注册 + 开关 | 7 中心 / 29 组 / 57 唯一页（60 呈现）+ 1 utility；warnings=0；`ENABLE_NAV_CENTERS=false` → 404 `NAV_CENTERS_DISABLED` + 旧壳；AI/编排默认关 | §6 | PASS |
 | 路由刷新/返回/高亮/折叠展开/权限/无重复透视 | 刷新保高亮、菜单跳转+返回正确、折叠展开不改路由、双视角切换器唯一（1/0）、6 身份菜单矩阵、未授权路由无高亮 | §6、metrics JSON `checks`（82/82） | PASS |
 | 1440×900 视觉测量 | 通栏 64px；首排卡片顶 239px；标题 20/600；工具栏 1 行；宽搜索 445.5px；无横向溢出；toast 常态 0；详情见 §3 | `evidence/a01-nav-visual-metrics-d3d6731a.json`、`evidence/A01_*.png` | PASS（#4/#45 外部依赖） |

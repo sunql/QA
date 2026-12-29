@@ -34,6 +34,11 @@ from app.domain.schemas import (
     BusinessObjectUpdate,
 )
 from app.services.business_object_registry import businessObjectRegistry
+from app.services.business_object_publish import PublishInfo, resolvePublishInfos
+from app.services.business_object_responsibility import (
+    ResponsibilityInfo,
+    businessObjectResponsibilityResolver,
+)
 from app.services.messages_zh import (
     MSG_BUSINESS_OBJECT_CODE_EXISTS,
     MSG_BUSINESS_OBJECT_DOMAIN_NOT_FOUND,
@@ -268,9 +273,14 @@ class BusinessObjectService:
 
     @staticmethod
     def _toRead(
-        row: BusinessObject, attachedDomainIds: list[str]
+        row: BusinessObject,
+        attachedDomainIds: list[str],
+        responsibility: ResponsibilityInfo | None = None,
+        publish: PublishInfo | None = None,
     ) -> BusinessObjectRead:
-        """ORM 行 + 已装配附域 → DTO（纯函数）。"""
+        """ORM 行 + 已装配附域 + 责任归属 + 发布信息 → DTO（纯函数）。"""
+        info = responsibility or ResponsibilityInfo()
+        publishInfo = publish or PublishInfo()
         return BusinessObjectRead(
             code=row.code,
             name=row.name,
@@ -281,14 +291,28 @@ class BusinessObjectService:
             description=row.description,
             createdTime=row.created_time,
             updatedTime=row.updated_time,
+            responsibleDepartment=info.department,
+            responsibleDepartmentName=info.departmentName,
+            responsibleUser=info.user,
+            responsibleUserName=info.userName,
+            publishStatus=publishInfo.status,
+            publishedReleaseId=publishInfo.releaseId,
+            publishedReleaseVersion=publishInfo.releaseVersion,
         )
 
     async def buildRead(
         self, session: AsyncSession, row: BusinessObject
     ) -> BusinessObjectRead:
-        """单行 ORM → DTO（get/create/update 用；附域从关联表装配）。"""
+        """单行 ORM → DTO（get/create/update 用；附域 + 责任 + 发布信息装配）。"""
+        responsibility = (
+            await businessObjectResponsibilityResolver.resolveAll(session, [row])
+        ).get(row.code)
+        publish = (await resolvePublishInfos(session, [row])).get(row.code)
         return self._toRead(
-            row, await self._loadAttachedDomainIds(session, row.code)
+            row,
+            await self._loadAttachedDomainIds(session, row.code),
+            responsibility,
+            publish,
         )
 
     async def listObjectReads(
@@ -301,6 +325,9 @@ class BusinessObjectService:
 
         旧实现逐行 ``buildRead`` ⇒ N+1（N=对象数）；此处按 code 集合一次性
         取附域再分组 ⇒ 同页 10 / 30 对象的 SQL 数相同（固定 2 条）。
+
+        责任归属（UI-B03）同口径批量装配：头表类 / 组织 / 用户各**至多 1 条**
+        ⇒ 整页 SQL 数与对象数无关（不逐条取数）。
 
         ``rows`` 可由调用方传入（D02 目录授权先过滤可见 code 集再装配），
         避免重复查询 ``business_object``。
@@ -323,8 +350,18 @@ class BusinessObjectService:
         attachedByCode: dict[str, list[str]] = {code: [] for code in codes}
         for boCode, domainId in domainRows:
             attachedByCode.setdefault(boCode, []).append(domainId)
+        responsibilityByCode = (
+            await businessObjectResponsibilityResolver.resolveAll(session, rows)
+        )
+        publishByCode = await resolvePublishInfos(session, rows)
         return [
-            self._toRead(r, attachedByCode.get(r.code, [])) for r in rows
+            self._toRead(
+                r,
+                attachedByCode.get(r.code, []),
+                responsibilityByCode.get(r.code),
+                publishByCode.get(r.code),
+            )
+            for r in rows
         ]
 
     async def deleteObject(

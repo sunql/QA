@@ -7282,6 +7282,7 @@ export const enUS = {
     objectCard: {
       pending: "To maintain",
       responsibility: "Owner",
+      responsibleDepartment: "Responsible department",
       status: "Status",
       primaryDomain: "Primary domain",
       attachedDomains: "Attached domains",

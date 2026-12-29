@@ -7242,6 +7242,7 @@ export const zhCN = {
     objectCard: {
       pending: "待维护",
       responsibility: "责任人",
+      responsibleDepartment: "责任部门",
       status: "状态",
       primaryDomain: "主域",
       attachedDomains: "关联域",

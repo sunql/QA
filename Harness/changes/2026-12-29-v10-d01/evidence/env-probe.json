@@ -1,0 +1,67 @@
+{
+  "tool": "D01 env_probe",
+  "readOnly": true,
+  "baseUrl": "http://127.0.0.1:18001",
+  "checks": [
+    {
+      "check": "api_health",
+      "target": "http://127.0.0.1:18001",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "elapsedMs": 26
+    },
+    {
+      "check": "pg_isolated",
+      "target": "postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_d01",
+      "status": "PASS",
+      "detail": "alembic head=0234；public 表数=186",
+      "elapsedMs": 298
+    },
+    {
+      "check": "pg_shared_readonly",
+      "target": "postgresql+asyncpg://qa_user:***@localhost:5433/qa_metadata",
+      "status": "PASS",
+      "detail": "alembic head=0234；version 行数=1（只读，未写入）",
+      "elapsedMs": 52
+    },
+    {
+      "check": "milvus",
+      "target": "http://localhost:19530 db=qa_d01",
+      "status": "PASS",
+      "detail": "db=qa_d01 集合=[]；ontology_embeddings 行数=0",
+      "elapsedMs": 535
+    },
+    {
+      "check": "minio",
+      "target": "localhost:9000 bucket=qa-knowledge-sources",
+      "status": "PASS",
+      "detail": "bucket=qa-knowledge-sources 存在=True；对象数=594",
+      "elapsedMs": 214
+    },
+    {
+      "check": "neo4j",
+      "target": "bolt://localhost:7688",
+      "status": "PASS",
+      "detail": "连接正常；可见库=['neo4j', 'system']",
+      "elapsedMs": 92
+    },
+    {
+      "check": "mysql_readonly_probe",
+      "target": "127.0.0.1:3306/wms_demo user=qa_readonly",
+      "status": "PASS",
+      "detail": "user=qa_readonly schema=wms_demo 表数=3；SELECT 通过；写探针=['INSERT→拒绝(1142)', 'UPDATE→拒绝(1142)', 'DELETE→拒绝(1142)', 'CREATE→拒绝(1142)']",
+      "elapsedMs": 64
+    },
+    {
+      "check": "business_datasource_connectivity",
+      "target": "THBI Oracle,SRM-TH-01",
+      "status": "PASS",
+      "detail": "THBI Oracle(192.168.205.70:1521/X3V71ORA) ok=True 版本=19.29.0.0.0；SRM-TH-01(10.10.101.55:3306/srm_company_taihong) ok=True 版本=(8, 0, 34)",
+      "elapsedMs": 1297
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "failed": 0
+  }
+}

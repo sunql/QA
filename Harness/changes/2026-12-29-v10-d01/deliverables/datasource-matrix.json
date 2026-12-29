@@ -1,0 +1,67 @@
+{
+  "tool": "D01 provision_datasource",
+  "datasource": {
+    "name": "d01_mysql_demo_ro",
+    "id": 1,
+    "state": "reused",
+    "type": "mysql",
+    "host": "127.0.0.1",
+    "port": 3306,
+    "database": "wms_demo",
+    "username": "qa_readonly",
+    "visibleRoles": [
+      "d01_buyer_proc"
+    ],
+    "tableAclEnabled": true,
+    "tableAclAssetMode": "legacy",
+    "tablesInSchema": [
+      "wms_customer",
+      "wms_order",
+      "wms_order_item"
+    ]
+  },
+  "introspect": "PASS",
+  "roleGrants": [
+    {
+      "roleCode": "d01_buyer_proc",
+      "roleId": 2,
+      "fullAccess": true,
+      "scope": "all",
+      "tables": [
+        "wms_customer",
+        "wms_order",
+        "wms_order_item"
+      ],
+      "status": "PASS",
+      "httpStatus": 204,
+      "detail": null
+    },
+    {
+      "roleCode": "d01_legal_proc",
+      "roleId": 3,
+      "fullAccess": false,
+      "scope": "subset",
+      "tables": [
+        "wms_customer"
+      ],
+      "status": "PASS",
+      "httpStatus": 204,
+      "detail": null
+    }
+  ],
+  "negativeCases": [
+    {
+      "roleCode": "d01_user_plain",
+      "expected": "L0 不可见（visible_roles 不含）"
+    },
+    {
+      "roleCode": "d01_reviewer",
+      "expected": "L0 不可见（visible_roles 不含）"
+    },
+    {
+      "roleCode": "d01_legal_proc",
+      "expected": "L0 不可见；即便绕过 L0 也无表级授权"
+    }
+  ],
+  "secretPolicy": "只读账号口令只经 D01_MYSQL_RO_PASSWORD 注入；落库密文为 Fernet；本文件不含明文"
+}

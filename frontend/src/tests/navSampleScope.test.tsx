@@ -1,0 +1,82 @@
+/** NAV 视觉样板作用域（V1.3 · UI-V01 / UI-V05）契约测试。
+ *
+ * 覆盖三件事：
+ * 1. **判定**：只有业务对象管理路由（/business-objects 及其详情）属于样板；
+ * 2. **开关**：样板路由 + 浅色主题才挂作用域；普通路由 / 暗色模式不挂
+ *    （总控「样板仅对隔离候选的 V31 路由启用」+ UI-V01「普通路由与暗色模式不受试验样式影响」）；
+ * 3. **取值**：作用域内的 CSS 变量逐条等于《视觉验收标准》的标准值，且全局 token 未被改动
+ *    （关闭样板后原有布局还原）。
+ */
+import { describe, expect, it } from "vitest";
+
+import {
+  isNavSamplePath,
+  NAV_SAMPLE_SCOPE_VARS,
+  navSampleScopeStyle,
+} from "../theme/navSampleScope";
+import { LAYOUT_CSS_VARS } from "../theme/layoutTokens";
+
+describe("样板路由判定", () => {
+  it("业务对象管理列表与其详情属于样板", () => {
+    expect(isNavSamplePath("/business-objects")).toBe(true);
+    expect(isNavSamplePath("/business-objects/GR")).toBe(true);
+  });
+
+  it("其它路由与空值不属于样板", () => {
+    expect(isNavSamplePath("/chat")).toBe(false);
+    expect(isNavSamplePath("/business")).toBe(false);
+    expect(isNavSamplePath("/business-objects-other")).toBe(false);
+    expect(isNavSamplePath("")).toBe(false);
+    expect(isNavSamplePath(null)).toBe(false);
+    expect(isNavSamplePath(undefined)).toBe(false);
+  });
+});
+
+describe("样板作用域开关", () => {
+  it("未启用时不产出任何覆写（走全局默认值）", () => {
+    expect(navSampleScopeStyle(false)).toBeUndefined();
+  });
+
+  it("启用时产出全部标准值变量", () => {
+    const style = navSampleScopeStyle(true);
+    expect(style).toBeDefined();
+    for (const key of Object.keys(NAV_SAMPLE_SCOPE_VARS)) {
+      expect((style as Record<string, string>)[key]).toBe(
+        NAV_SAMPLE_SCOPE_VARS[key],
+      );
+    }
+  });
+});
+
+describe("标准值（docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md）", () => {
+  it("通栏 64±2px", () => {
+    expect(NAV_SAMPLE_SCOPE_VARS["--header-height"]).toBe("64px");
+  });
+
+  it("一级：普通文字 #B8CBE0（选中底 #3267A2 / 白字为全局值）", () => {
+    expect(NAV_SAMPLE_SCOPE_VARS["--nav-rail-text"]).toBe("#b8cbe0");
+  });
+
+  it("二级：中心标题 18px、分组 16px、叶子选中文字 #2563C5", () => {
+    expect(NAV_SAMPLE_SCOPE_VARS["--nav-panel-title-font-size"]).toBe("18px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--nav-group-font-size"]).toBe("16px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--nav-text-active"]).toBe("#2563c5");
+  });
+
+  it("工作区：标题 20px/600、标题色 #161B22", () => {
+    expect(NAV_SAMPLE_SCOPE_VARS["--page-title-font-size"]).toBe("20px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--page-title-color"]).toBe("#161b22");
+  });
+
+  it("卡片：名称 16px 突出、真实已发布绿 #21966A", () => {
+    expect(NAV_SAMPLE_SCOPE_VARS["--card-name-font-size"]).toBe("16px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--nav-published-color"]).toBe("#21966a");
+  });
+});
+
+describe("全局 token 不被样板作用域改动（关闭样板即还原）", () => {
+  it("通栏与标题字号全局仍是原值", () => {
+    expect(LAYOUT_CSS_VARS["--header-height"]).toBe("72px");
+    expect(LAYOUT_CSS_VARS["--page-title-font-size"]).toBe("22px");
+  });
+});

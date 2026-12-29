@@ -234,7 +234,8 @@
 
 .secondaryTitle {
   min-width: 0;
-  font-size: 16px;
+  /* 二级栏中心标题 18px（样板作用域；其余场景保持 16px） */
+  font-size: var(--nav-panel-title-font-size, 16px);
   font-weight: 600;
   color: var(--color-text);
   overflow: hidden;

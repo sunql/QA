@@ -20,6 +20,7 @@ import FloatingSidebar from "./FloatingSidebar";
 import MobileNavigation from "./MobileNavigation";
 import PageWorkspace from "./PageWorkspace";
 import TopBar, { type SidebarToggle } from "./TopBar";
+import { navSampleScopeStyle, useNavSampleScope } from "../../theme/navSampleScope";
 
 function noop(): void {
   // 非交互模式下 TopBar 按钮被隐藏，仅满足类型。
@@ -51,6 +52,8 @@ export default function LegacyShell({
 }: LegacyShellProps): JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
+  // 样板作用域（V1.3 UI-V01/UI-V05）：仅样板路由 + 浅色主题下覆写标准值。
+  const sampleScope = useNavSampleScope();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const active = resolveActiveNavigation(sections, location.pathname);
@@ -91,7 +94,7 @@ export default function LegacyShell({
   const showUserUtilities = mode !== "expanded" && mode !== "drawer";
 
   return (
-    <AppShell mode={mode}>
+    <AppShell mode={mode} style={navSampleScopeStyle(sampleScope)}>
       {mode !== "drawer" && (
         <FloatingSidebar
           mode={mode}

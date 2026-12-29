@@ -62,7 +62,8 @@
   min-width: 0;
   max-width: 100%;
   font-weight: 600;
-  font-size: 14px;
+  /* 卡片名称 16px 突出（样板作用域；其余场景保持 14px） */
+  font-size: var(--card-name-font-size, 14px);
   color: inherit;
   text-decoration: none;
   overflow: hidden;
@@ -152,6 +153,16 @@
 
 .statusRow :global(.ant-tag) {
   margin-inline-end: 0;
+}
+
+/* 真实已发布绿 #21966A（视觉验收标准「卡片」行）。
+ * 特异性刻意高于 antd 预设（antd 为 `:where(...).ant-tag.ant-tag-success` = 0,2,0，
+ * 本规则 0,3,0）⇒ 不依赖样式注入顺序。
+ * 状态文案（已发布/待维护）本身即文字标识 ⇒ 不靠颜色单独承载语义。 */
+.statusRow :global(.ant-tag.ant-tag-success) {
+  color: var(--nav-published-color, #21966a);
+  border-color: var(--nav-published-color, #21966a);
+  background: var(--nav-published-bg, #eaf7f0);
 }
 
 .responsibility {

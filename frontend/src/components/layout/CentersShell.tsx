@@ -39,6 +39,7 @@ import { hasUnsavedChanges } from "../../navigation/unsavedChangesGuard";
 import { useAuthStore } from "../../stores/authStore";
 import type { SidebarMode } from "../../stores/layoutStore";
 import { LAYOUT_TOKENS } from "../../theme/layoutTokens";
+import { navSampleScopeStyle, useNavSampleScope } from "../../theme/navSampleScope";
 import type { NavCenter, NavPerspective } from "../../types/menuConfig";
 import CenterBreadcrumb from "./CenterBreadcrumb";
 import CenterRail from "./CenterRail";
@@ -103,6 +104,8 @@ export default function CentersShell({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  // 样板作用域（V1.3 UI-V01/UI-V05）：仅样板路由 + 浅色主题下覆写标准值。
+  const sampleScope = useNavSampleScope();
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
@@ -477,6 +480,7 @@ export default function CentersShell({
       ref={rootRef}
       className={styles.centersShell}
       data-mode={layout.mode}
+      style={navSampleScopeStyle(sampleScope)}
     >
       <CenterTopBar
         brandTarget={brandTarget}

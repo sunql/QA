@@ -1,0 +1,369 @@
+{
+  "tool": "D01 capture_inventory",
+  "generatedAtUtc": "2026-12-29T14:56:33.426007+00:00",
+  "readOnly": true,
+  "candidate": {
+    "commit": "d3d6731a8b5f5d047d32d17b397a9798ff3ffe7a",
+    "originMain": "d3d6731a8b5f5d047d32d17b397a9798ff3ffe7a",
+    "branch": "feat/d01-env-auth",
+    "commitSubject": "fix(v13-batch2): NAV 视觉收口批次 2 整改包（DEV-07 / DEV-09 / DEV-12 / DEV-16+19 / DEV-18+20） (#380)",
+    "migrations": {
+      "head": "0234"
+    }
+  },
+  "sharedStack": {
+    "note": "共享栈（5173/8000/5433 qa_metadata）仅只读观察，未用于 D01 验收、未写入",
+    "containers": [
+      {
+        "container": "qa-backend",
+        "image": "qa-system-backend",
+        "imageDigest": "sha256:8b979e5f209f3c557c57b095c97a4b584c389d9b9b72979f5eada78f187cee18",
+        "createdUtc": "2026-12-29T10:49:29.760728554Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-frontend",
+        "image": "qa-system-frontend",
+        "imageDigest": "sha256:c98f0bb17784a5d31c68c95e6172d474d515d155b091544ec5a4e20338e0e14d",
+        "createdUtc": "2026-12-29T14:01:10.066072794Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-document-worker",
+        "image": "qa-backend:offline",
+        "imageDigest": "sha256:8b979e5f209f3c557c57b095c97a4b584c389d9b9b72979f5eada78f187cee18",
+        "createdUtc": "2026-12-29T10:49:35.253912709Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-agent-orchestration-worker",
+        "image": "qa-backend:offline",
+        "imageDigest": "sha256:8b979e5f209f3c557c57b095c97a4b584c389d9b9b72979f5eada78f187cee18",
+        "createdUtc": "2026-12-29T10:49:33.138900014Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-postgres",
+        "image": "postgres:16-alpine",
+        "imageDigest": "sha256:f4610795587492cd4fb887c2dc3de301b813278bb6f616992061141b5f15ac36",
+        "createdUtc": "2026-10-24T03:47:58.858525301Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-pg-a1",
+        "image": "postgres:16-alpine",
+        "imageDigest": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
+        "createdUtc": "2026-09-28T14:25:44.138488253Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-milvus",
+        "image": "milvusdb/milvus:v2.4.6",
+        "imageDigest": "sha256:1658525cd8858683f6ba98458f4ad46e409ee75b25d609c983194ec509175267",
+        "createdUtc": "2026-12-29T00:49:17.761116304Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-objects",
+        "image": "minio/minio:RELEASE.2024-06-13T22-53-53Z",
+        "imageDigest": "sha256:98fe67c08bf95945b34f8e74622976495e6c47b3e8dd2faed079ac2804b98c97",
+        "createdUtc": "2026-11-16T14:23:38.461251046Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-mysql-demo",
+        "image": "mysql:8.0",
+        "imageDigest": "sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
+        "createdUtc": "2026-11-16T14:23:38.518865255Z",
+        "state": "running"
+      },
+      {
+        "container": "qa-neo4j-test",
+        "image": "neo4j:5.23-community",
+        "imageDigest": "sha256:1c7b2197f0fcb5d9ed6456804121667262b3cd0cee8f9e6889d17e265c0b3cb9",
+        "createdUtc": "2026-12-15T02:56:22.271031335Z",
+        "state": "running"
+      }
+    ],
+    "images": [
+      {
+        "ref": "qa-system-backend:nav-1229",
+        "imageId": "sha256:8b979e5f209f3c557c57b095c97a4b584c389d9b9b72979f5eada78f187cee18",
+        "createdUtc": "2026-12-29T10:49:09.843059378Z"
+      },
+      {
+        "ref": "qa-system-frontend:nav-1229",
+        "imageId": "sha256:c98f0bb17784a5d31c68c95e6172d474d515d155b091544ec5a4e20338e0e14d",
+        "createdUtc": "2026-12-29T14:01:03.336929805Z"
+      },
+      {
+        "ref": "qa-backend:offline",
+        "imageId": "sha256:8b979e5f209f3c557c57b095c97a4b584c389d9b9b72979f5eada78f187cee18",
+        "createdUtc": "2026-12-29T10:49:09.843059378Z"
+      }
+    ]
+  },
+  "isolatedEnvironment": {
+    "backend": {
+      "baseUrl": "http://127.0.0.1:18001",
+      "health": {
+        "status": "PASS",
+        "httpStatus": 200
+      },
+      "appEnv": "development",
+      "processModel": "worktree d01 backend uvicorn（源码运行，非容器）",
+      "envFile": "/tmp/qa_d01/d01.env（仓外，含口令；未提交）"
+    },
+    "frontend": {
+      "url": "http://localhost:5181",
+      "home": {
+        "status": "PASS",
+        "httpStatus": 200
+      },
+      "proxyHealth": {
+        "status": "PASS",
+        "httpStatus": 200
+      },
+      "config": "frontend/e2e/vite.nav-ui-real.config.ts（NAV_UI_BACKEND_URL→18001）"
+    },
+    "metadataDb": {
+      "host": "localhost",
+      "port": 5434,
+      "database": "qa_metadata_test_d01",
+      "status": "PASS",
+      "detail": {
+        "alembicHead": "0234",
+        "publicTables": 186,
+        "llmConfigRows": 0,
+        "embeddingProviders": [
+          {
+            "id": 1,
+            "name": "oMLX bge-m3 FP16",
+            "provider_type": "omlx",
+            "base_url": "http://localhost:8080/v1",
+            "model_name": "bge-m3-mlx-fp16",
+            "dimension": 1024,
+            "is_active": false
+          },
+          {
+            "id": 2,
+            "name": "oMLX bge-m3 8bit",
+            "provider_type": "omlx",
+            "base_url": "http://localhost:8080/v1",
+            "model_name": "bge-m3-mlx-8bit",
+            "dimension": 1024,
+            "is_active": false
+          },
+          {
+            "id": 3,
+            "name": "Ollama bge-m3",
+            "provider_type": "ollama",
+            "base_url": "http://localhost:11434/v1",
+            "model_name": "bge-m3:latest",
+            "dimension": 1024,
+            "is_active": true
+          }
+        ],
+        "systemConfig": {
+          "ENABLE_L4_AGENT_LOOP": "false",
+          "LLM_CACHE_HIT_MULTIPLIER": "0.25",
+          "LLM_CONCURRENCY_LIMIT": "20",
+          "NL2SQL_MAX_TOKENS": "2048",
+          "RATE_LIMIT_KEY_STRATEGY": "ip"
+        }
+      }
+    },
+    "sharedMetadataDbReadOnly": {
+      "host": "localhost",
+      "port": 5433,
+      "database": "qa_metadata",
+      "status": "PASS",
+      "detail": {
+        "alembicHead": "0234",
+        "versionRows": 1,
+        "written": false
+      },
+      "note": "仅只读 SELECT alembic_version；全程未写入（禁止写入）"
+    },
+    "milvus": {
+      "uri": "http://localhost:19530",
+      "database": "qa_d01",
+      "collection": "ontology_embeddings",
+      "note": "隔离库 qa_d01 为本包新建（此前不存在）；空集合，未触碰 default 库"
+    },
+    "minio": {
+      "endpoint": "localhost:9000",
+      "bucket": "qa-knowledge-sources",
+      "note": "共享 MinIO 实例上的既有桶；只读连通性探针，未写入"
+    },
+    "neo4j": {
+      "uri": "bolt://localhost:7688",
+      "note": "测试实例 qa-neo4j-test（7688），非共享 7687"
+    },
+    "mysqlDemoReadonly": {
+      "host": "127.0.0.1",
+      "port": 3306,
+      "schema": "wms_demo",
+      "user": "qa_readonly",
+      "note": "本机 demo 实例；库侧仅 GRANT SELECT ON wms_demo.*；写探针均被拒（1142）"
+    },
+    "businessDatasources": {
+      "note": "平台既有元库凭据的只读连接探针（THBI Oracle / SRM-TH-01 MySQL）；不等于 R19 获准隔离实例或最小权限只读账号（见 approval-checklist A-05/A-09）"
+    }
+  },
+  "configuration": {
+    "switches": {
+      "APP_ENV": "development",
+      "AUTH_MODE": "real",
+      "AUTH_STUB_ENABLED": "0",
+      "ENABLE_NAV_CENTERS": "true",
+      "WIKI_VECTOR_SYNC_ENABLED": "false",
+      "LOG_LEVEL": "INFO",
+      "CORS_ORIGINS": "http://localhost:5181,http://127.0.0.1:5181",
+      "MILVUS_DB_NAME": "qa_d01",
+      "MILVUS_COLLECTION": "ontology_embeddings"
+    },
+    "menu": {
+      "path": "Harness/changes/2026-12-29-v10-d01/deliverables/role-verification.json",
+      "hiddenMenuFlag": "true",
+      "adminMenuCodes": 70,
+      "adminItemCodes": 58,
+      "adminSectionCodes": 9,
+      "observedAt": "D01 verify_identity_matrix",
+      "checksPass": 14,
+      "checksTotal": 14
+    },
+    "model": {
+      "llmConfigRows": 0,
+      "embeddingProviders": [
+        {
+          "id": 1,
+          "name": "oMLX bge-m3 FP16",
+          "provider_type": "omlx",
+          "base_url": "http://localhost:8080/v1",
+          "model_name": "bge-m3-mlx-fp16",
+          "dimension": 1024,
+          "is_active": false
+        },
+        {
+          "id": 2,
+          "name": "oMLX bge-m3 8bit",
+          "provider_type": "omlx",
+          "base_url": "http://localhost:8080/v1",
+          "model_name": "bge-m3-mlx-8bit",
+          "dimension": 1024,
+          "is_active": false
+        },
+        {
+          "id": 3,
+          "name": "Ollama bge-m3",
+          "provider_type": "ollama",
+          "base_url": "http://localhost:11434/v1",
+          "model_name": "bge-m3:latest",
+          "dimension": 1024,
+          "is_active": true
+        }
+      ],
+      "systemConfig": {
+        "ENABLE_L4_AGENT_LOOP": "false",
+        "LLM_CACHE_HIT_MULTIPLIER": "0.25",
+        "LLM_CONCURRENCY_LIMIT": "20",
+        "NL2SQL_MAX_TOKENS": "2048",
+        "RATE_LIMIT_KEY_STRATEGY": "ip"
+      },
+      "realModelCredential": "BLOCKED",
+      "note": "d01 隔离库 llm_config 为空 ⇒ 无已配置/已批准的 LLM 模型；真实模型凭据未见（R13/R17 记录 8888 无 key 401）"
+    }
+  },
+  "resources": {
+    "cpuLogical": 18,
+    "memoryGiB": 64.0,
+    "diskTotalGiB": 926.3,
+    "diskFreeGiB": 250.5,
+    "performanceNote": "R20 四组 12 份记录需 4 套独立实例（不同端口/库/开关指纹）；D01 仅预置单套隔离实例，4 组分配属 B05 于 K 冻结后按 resource-plan 执行（当前 BLOCKED 待环境方分配）"
+  },
+  "browserEntry": {
+    "url": "http://localhost:5181",
+    "backendProxy": "http://127.0.0.1:18001",
+    "reachable": true,
+    "note": "vite dev（localhost:5181）→ /api 代理 18001；共享 5173 未用于 D01"
+  },
+  "isolationBoundaries": {
+    "forbidden": [
+      "5433 qa_metadata 写入",
+      "生产环境写入",
+      "5173/8000 共享栈业务操作"
+    ],
+    "reservedByOthers": [
+      "5180/18000/ui06 (qa_metadata_test_ui06)",
+      "dev12",
+      "dev1820"
+    ],
+    "d01Reserved": {
+      "frontend": "localhost:5181",
+      "backend": "127.0.0.1:18001",
+      "pg": "5434/qa_metadata_test_d01",
+      "milvusDb": "qa_d01",
+      "mysqlSchema": "wms_demo (qa_readonly 只读)"
+    }
+  },
+  "envProbeReference": {
+    "path": "Harness/changes/2026-12-29-v10-d01/evidence/env-probe.json",
+    "summary": {
+      "total": 8,
+      "failed": 0
+    },
+    "checks": [
+      {
+        "check": "api_health",
+        "status": "PASS",
+        "target": "http://127.0.0.1:18001",
+        "detail": "HTTP 200"
+      },
+      {
+        "check": "pg_isolated",
+        "status": "PASS",
+        "target": "postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_d01",
+        "detail": "alembic head=0234；public 表数=186"
+      },
+      {
+        "check": "pg_shared_readonly",
+        "status": "PASS",
+        "target": "postgresql+asyncpg://qa_user:***@localhost:5433/qa_metadata",
+        "detail": "alembic head=0234；version 行数=1（只读，未写入）"
+      },
+      {
+        "check": "milvus",
+        "status": "PASS",
+        "target": "http://localhost:19530 db=qa_d01",
+        "detail": "db=qa_d01 集合=[]；ontology_embeddings 行数=0"
+      },
+      {
+        "check": "minio",
+        "status": "PASS",
+        "target": "localhost:9000 bucket=qa-knowledge-sources",
+        "detail": "bucket=qa-knowledge-sources 存在=True；对象数=594"
+      },
+      {
+        "check": "neo4j",
+        "status": "PASS",
+        "target": "bolt://localhost:7688",
+        "detail": "连接正常；可见库=['neo4j', 'system']"
+      },
+      {
+        "check": "mysql_readonly_probe",
+        "status": "PASS",
+        "target": "127.0.0.1:3306/wms_demo user=qa_readonly",
+        "detail": "user=qa_readonly schema=wms_demo 表数=3；SELECT 通过；写探针=['INSERT→拒绝(1142)', 'UPDATE→拒绝(1142)', 'DELETE→拒绝(1142)', 'CREATE→拒绝(1142)']"
+      },
+      {
+        "check": "business_datasource_connectivity",
+        "status": "PASS",
+        "target": "THBI Oracle,SRM-TH-01",
+        "detail": "THBI Oracle(192.168.205.70:1521/X3V71ORA) ok=True 版本=19.29.0.0.0；SRM-TH-01(10.10.101.55:3306/srm_company_taihong) ok=True 版本=(8, 0, 34)"
+      }
+    ]
+  },
+  "secretPolicy": "口令/token/密文不落盘、不打印；本文件不含任何口令或密钥",
+  "errors": []
+}

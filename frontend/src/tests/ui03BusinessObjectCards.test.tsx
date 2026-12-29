@@ -311,6 +311,27 @@ describe("UI-03 · 卡片样式守卫（无装饰色条/无悬浮位移/统一�
     expect(gridCss).toMatch(/text-overflow:\s*ellipsis/);
   });
 
+  it("卡片正文 14px / 辅助 13px 走样板作用域变量（全局默认保持原值）", () => {
+    // 正文：业务域中文名
+    expect(gridCss).toMatch(
+      /\.domain\s*\{[^}]*font-size:\s*var\(--card-body-font-size,\s*13px\)/,
+    );
+    // 辅助：对象编码 / 域码 / 责任人 / 描述 / 提示
+    for (const selector of [
+      "\\.code",
+      "\\.domainCode",
+      "\\.responsibility",
+      "\\.description",
+      "\\.tagHint",
+    ]) {
+      expect(gridCss).toMatch(
+        new RegExp(
+          `${selector}\\s*\\{[^}]*font-size:\\s*var\\(--card-aux-font-size,\\s*12px\\)`,
+        ),
+      );
+    }
+  });
+
   it("保留键盘焦点样式与触屏操作区常显", () => {
     expect(gridCss).toMatch(/:focus-visible/);
     expect(gridCss).toMatch(/@media\s*\(hover:\s*none\)/);

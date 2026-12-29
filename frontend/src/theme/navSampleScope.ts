@@ -35,16 +35,18 @@ export function isNavSamplePath(pathname: string | null | undefined): boolean {
  * 样板作用域内的 CSS 变量覆写（键 = CSS 变量名）。
  *
  * 取值逐条来自 `docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md` 的「桌面样板判定」表：
- * - 通栏 64±2px；
+ * - 通栏 64±2px、无灰缝；
  * - 一级：普通文字 #B8CBE0（选中底 #3267A2 / 白字为全局值，不变）；
  * - 二级：中心标题 18px、分组 16px（叶 14px 为全局值，不变）、叶子选中文字 #2563C5
  *   （选中底 #DCE9FA 为全局值，不变）；
  * - 工作区：标题 20px/600、标题色 #161B22（辅助 #64748B 为全局值，不变）；
- * - 卡片：名称 16px 突出；真实已发布绿 #21966A。
+ * - 卡片：名称 16px 突出；正文 14px、辅助 13px；真实已发布绿 #21966A。
  */
 export const NAV_SAMPLE_SCOPE_VARS: Readonly<Record<string, string>> = {
   // 通栏 64±2px
   "--header-height": "64px",
+  // 通栏无灰缝（白底贯穿 ⇒ 无分隔线；全局仍是原色，普通路由不受影响）
+  "--topbar-divider-color": "transparent",
   // 一级：普通文字 #B8CBE0
   "--nav-rail-text": "#b8cbe0",
   // 二级：中心标题 18px / 分组 16px
@@ -58,6 +60,9 @@ export const NAV_SAMPLE_SCOPE_VARS: Readonly<Record<string, string>> = {
   // 卡片：名称 16px 突出；真实已发布绿 #21966A
   "--card-name-font-size": "16px",
   "--nav-published-color": "#21966a",
+  // 卡片：正文 14px / 辅助 13px（DEV-09：实测域 13px、编码/描述/责任人 12px）
+  "--card-body-font-size": "14px",
+  "--card-aux-font-size": "13px",
 };
 
 /**

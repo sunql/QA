@@ -182,13 +182,14 @@ describe("UI-V07 · 页面级（两行结构与结果情形）", () => {
     );
   });
 
-  it("无写权限：「新建」入口整个不出现（只读提示仍在），建模入口按现有口径保留", async () => {
+  it("无写权限：「新建」与建模入口都不出现（只读提示仍在）", async () => {
     api.listBusinessObjects.mockResolvedValue([BO_ROW]);
     renderPage({ user: { ...ADMIN_USER, roles: ["user"] } });
     await screen.findByText("供应商");
     expect(screen.queryByTestId("bizobj-new-menu")).toBeNull();
-    // 建模入口沿用改动前的口径（不按维护权隐藏）
-    expect(screen.getByTestId("bizobj-modeling-button")).toBeInTheDocument();
+    // DEV-18：建模向导的落库动作全是 admin-only 写面（ontology.py requireAdmin
+    // + business_object.py requireMaintenanceGrant）⇒ 与「新建」同一条闸门收口。
+    expect(screen.queryByTestId("bizobj-modeling-button")).toBeNull();
     // 搜索与筛选仍可用
     expect(screen.getByTestId("bizobj-search")).toBeInTheDocument();
     expect(screen.getByTestId("bizobj-domain-select")).toBeInTheDocument();

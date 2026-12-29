@@ -42,6 +42,7 @@ import HelpDrawer from "../components/common/HelpDrawer";
 import BusinessObjectToolbar from "./business-object/BusinessObjectToolbar";
 import BusinessObjectToolbarActions from "./business-object/BusinessObjectToolbarActions";
 import { buildBusinessObjectColumns } from "./business-object/businessObjectColumns";
+import { resolveBusinessObjectFieldScope } from "./business-object/businessObjectFieldVisibility";
 import {
   resolveBusinessObjectView,
   saveBusinessObjectViewPreference,
@@ -92,6 +93,15 @@ export default function BusinessObjectPage() {
   const canMaintainObjects = (useAuthStore((state) => state.user?.roles) ?? []).includes(
     "admin"
   );
+  // DEV-18 · V1.3：建模向导的落库动作（本体类 / 属性 / 业务对象）**全部是
+  // admin-only 写面**（ontology.py `requireAdmin` + business_object.py
+  // `requireMaintenanceGrant`，见 docs/nav/contract.md §11）⇒ 与「新建业务对象」
+  // **同一条闸门**，不另造一套判定（不新造权限表、不新造角色）。
+  // 改前此处硬编码 `canModel` ⇒ 只读身份仍露出「新建对象并建模」写入口。
+  const canModelObjects = canMaintainObjects;
+  // DEV-20 · V1.3：列表视图按**当前视角**分离业务 / 技术字段
+  // （业务视角不展示对象代码 / 域码；技术视角照旧全在）。
+  const fieldScope = resolveBusinessObjectFieldScope(perspective);
   const identityKey = `${authToken ?? ""}:${authUserId ?? ""}:${authUsername ?? ""}`;
   const prevIdentityRef = useRef(identityKey);
   const navigate = useNavigate();
@@ -490,6 +500,7 @@ export default function BusinessObjectPage() {
     t,
     nameByCode: domainNameByCode,
     canMaintain: canMaintainObjects,
+    fieldScope,
     onOpenDetail: openDetail,
     onEdit,
     onDelete: (code) => void onDelete(code),
@@ -504,12 +515,17 @@ export default function BusinessObjectPage() {
           <>
             {/* UI-V07：主操作（新建下拉）与标题同排；帮助入口也收进这一行，
                 让「标题 + 操作」「搜索 + 筛选」正好两行（首屏卡片不被推低）。
-                ⚠️ canModel：建模入口**独立授权**，此处显式沿用改前口径
-                （建模向导入口此前不按维护权隐藏，与 ObjectWorkbenchListPage 同款）；
-                   若要按只读收口，请控制器指定授权来源后再改这一处。 */}
+                ⚠️ DEV-18：建模向导入口按**同一条 admin 写面闸门**收口
+                （canModelObjects = canMaintainObjects）；改前硬编码 canModel
+                ⇒ 只读身份仍露出「新建对象并建模」。
+                ⚠️ 已知残留（**不在本包范围**）：`ObjectWorkbenchListPage`
+                （/object-workbench）的「新建对象并建模」按钮**仍是无条件**的
+                ⇒ 直链该路由的只读身份仍能看见它（服务端写面仍是 admin-only
+                ⇒ 点下去 403 fail-closed）。那是另一页的既有口径，待控制器
+                决定是否另开整改包。 */}
             <BusinessObjectToolbarActions
               canMaintain={canMaintainObjects}
-              canModel
+              canModel={canModelObjects}
               onCreate={onCreate}
               onOpenModeling={() => setWizardOpen(true)}
             />

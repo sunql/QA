@@ -16,6 +16,16 @@ interface AuthState {
   logout: () => Promise<void>;
   fetchMe: () => Promise<void>;
   changeOwnPassword: (oldPwd: string, newPwd: string) => Promise<void>;
+  /**
+   * 身份恢复重试计数。
+   *
+   * `useRestoreUser` 只在依赖变化时才会重新请求 `/auth/me`；后端断开期间
+   * 那次调用失败后依赖没变 ⇒ 身份永远停在 `user === null`（头像「?」、
+   * 用户名「—」、写入口消失，DEV-19）。显式重试时 +1，让 hook 重新发起。
+   */
+  identityRestoreNonce: number;
+  /** 显式请求重试一次身份恢复（失败态「重试」按钮用）。 */
+  requestIdentityRestore: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -25,6 +35,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       mustChangePassword: false,
       rememberMe: false,
+      identityRestoreNonce: 0,
 
       login: async (username, password, rememberMe) => {
         const res = await authApi.login({ username, password });
@@ -68,6 +79,9 @@ export const useAuthStore = create<AuthState>()(
         await authApi.changeOwnPassword({ oldPassword: oldPwd, newPassword: newPwd });
         await get().logout();
       },
+
+      requestIdentityRestore: () =>
+        set((state) => ({ identityRestoreNonce: state.identityRestoreNonce + 1 })),
     }),
     {
       name: "qa-system-auth",

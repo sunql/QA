@@ -365,8 +365,14 @@ npm run build
 
 ## 9. 提交
 
+- 分支：`feat/v13-b03`（**未 push、未开 PR、未合并**）
+- 基线：`d9f5f8f1b257f1b508ac24a7742914d17555e4f`（`feat(ui-v01)`）
+- 代码与测试提交：见下节「补记」（随本证据文件的后续提交补齐 SHA）
+
+commit message 首行：
+
 ```
-<待填：提交 SHA 与 commit message 首行>
+feat(ui-b03): 业务对象责任归属契约落地（发布状态判定 BLOCKED，不造字段）
 ```
 
 ---

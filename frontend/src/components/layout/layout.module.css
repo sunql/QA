@@ -436,7 +436,9 @@
   flex-shrink: 0;
   height: var(--header-height);
   padding: 0 16px;
-  border-bottom: 1px solid var(--color-border);
+  /* DEV-02：通栏白底贯穿 ⇒ 样板作用域内无分隔线（全局仍保留原色，普通路由不受影响）。
+     保留 1px 边框只改颜色 ⇒ 高度与布局零变化。 */
+  border-bottom: 1px solid var(--topbar-divider-color, var(--color-border));
   color: var(--color-text);
   z-index: var(--z-header);
 }

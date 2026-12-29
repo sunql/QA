@@ -7,6 +7,8 @@
  * 3. **取值**：作用域内的 CSS 变量逐条等于《视觉验收标准》的标准值，且全局 token 未被改动
  *    （关闭样板后原有布局还原）。
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -51,6 +53,7 @@ describe("样板作用域开关", () => {
 describe("标准值（docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md）", () => {
   it("通栏 64±2px", () => {
     expect(NAV_SAMPLE_SCOPE_VARS["--header-height"]).toBe("64px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--topbar-divider-color"]).toBe("transparent");
   });
 
   it("一级：普通文字 #B8CBE0（选中底 #3267A2 / 白字为全局值）", () => {
@@ -73,6 +76,25 @@ describe("标准值（docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md）"
     expect(NAV_SAMPLE_SCOPE_VARS["--card-body-font-size"]).toBe("14px");
     expect(NAV_SAMPLE_SCOPE_VARS["--card-aux-font-size"]).toBe("13px");
     expect(NAV_SAMPLE_SCOPE_VARS["--nav-published-color"]).toBe("#21966a");
+  });
+});
+
+describe("DEV-02 · 通栏无灰缝（样板作用域内去掉分隔线）", () => {
+  const layoutCss = readFileSync(
+    resolve(__dirname, "..", "components/layout/layout.module.css"),
+    "utf8",
+  );
+
+  it("通栏底部分隔线走样板变量（全局默认仍是原色）", () => {
+    expect(layoutCss).toMatch(
+      /\.topBar\s*\{[^}]*border-bottom:\s*1px solid var\(--topbar-divider-color,\s*var\(--color-border\)\)/,
+    );
+  });
+
+  it("样板作用域把该变量置为 transparent ⇒ 通栏无灰缝，且不改全局", () => {
+    expect(NAV_SAMPLE_SCOPE_VARS["--topbar-divider-color"]).toBe("transparent");
+    // 该变量**不是全局 token** ⇒ 普通路由 / 暗色模式不受样板影响
+    expect(LAYOUT_CSS_VARS["--topbar-divider-color"]).toBeUndefined();
   });
 });
 

@@ -86,23 +86,27 @@ DATABASE_URL=…@localhost:5433/qa_metadata \
 
 > 彩排库名 `qa_metadata_test_nav07_rehearsal` 在工具白名单内（`qa_metadata_test*`），未触碰 5433。
 
-## 6. 目标库 apply 计划（**待授权执行**）
+## 6. 目标库 apply 记录（**2026-12-29 已执行**）
 
 前置已就位：① 备份（§1）；② 彩排验证（§5）；③ 冲突根因定位（§4）。
 
-| # | 动作 | 说明 |
+| # | 动作 | 结果 |
 |---|---|---|
-| 1 | 改名 2 行 | `menu_config.code` `item.aiapplication` → `item.aiApplications`；`user_menu_favorite.menu_code` 同改名。仅改码名，路由/父级/可见性/排序不动 |
-| 2 | dry-run 复核 | 期望 `conflicts: []` 且 `ok: true`；**不等价则停** |
-| 3 | apply | `python -m scripts.migrate_menu_centers_v1 --allow-prod-write apply`（同一事务内写 41 新行 + 迁移 71 叶，自带 `nav07.v1.*` 批次快照） |
-| 4 | verify | 期望 `state=applied` 且五类 diff 全空 |
-| 5 | 开开关 | `docker/.env` 追加 `ENABLE_NAV_CENTERS=true` → **先改 .env 再 recreate**：`backend` + `agent-orchestration-worker` + `document-worker` 三个消费者一起 recreate（铁律：漏任一 ⇒ 旧代码 + 新库） |
-| 6 | 冒烟 | `GET /api/v1/menu-config/navigation` 返回 200 且 `centers=7`；5173 硬刷新看到七中心壳 |
+| 1 | 改名 2 行 | `menu_config` 1 行 + `user_menu_favorite` 1 行（`item.aiapplication` → `item.aiApplications`）；仅改码名，路由/父级/可见性/排序未动 |
+| 2 | dry-run 复核 | `conflicts: []`、`ok: true`；`preMenu` 指纹 `654489bc…` **与彩排库完全一致** ⇒ 目标库状态 ≡ 彩排状态 |
+| 3 | apply | `batchId=20261229T082612-bf61c9`；`created=41`、`menuRows 84 → 125`、`netChanges=71`；`postMenu=d02ea4d0…` **与彩排库逐位一致** |
+| 4 | verify | `state=applied`；`rowDiffs/pathDiffs/effectiveDiffs/favoriteDiffs/grantDiffs` **全空**；`currentMenu == postMenu` |
+| 5 | 开开关 | `docker/.env` 追加 `ENABLE_NAV_CENTERS=true`（原文件备份 `docker/.env.bak_20261229_nav07`）→ **先改 .env 再 recreate**：`backend` + `agent-orchestration-worker` + `document-worker` 三个消费者一起 `--no-build --no-deps --force-recreate`；容器内 `env` 已确认 `ENABLE_NAV_CENTERS=true` |
+| 6 | 冒烟 | 5433 实算导航：**7 中心 / 29 组 / 53 页**（admin 视角），utilities=首页；`warnings` 13 条全为契约预期的 `OUTSIDE_CENTER`（旧根保留）；5173 线上 bundle 含 `centersShell` / `nav.center` / 样板色 `b8cbe0·161b22·21966a` ⇒ 新壳与视觉样板均已就位 |
+
+> **旧壳仍可秒回**：迁移后旧父级投影保持不变（逐项比对：11 个旧制 section、条目集合一致，
+> 仅 `agentmg` 多出 1 条 —— 即此前因缺 `oldParent` 被丢弃的「AI 应用」，本次顺带修复）。
+> 关闭 `ENABLE_NAV_CENTERS` 即回旧壳，数据无需回滚。
 
 **回滚顺序**（先关开关，再回滚数据）：
 
-1. `docker/.env` 移除 `ENABLE_NAV_CENTERS=true` → recreate 三个消费者 ⇒ 前端立即回旧壳（数据仍在，不影响）；
-2. 需要彻底还原数据时：`python -m scripts.migrate_menu_centers_v1 --allow-prod-write rollback --batch-id 20261229T…`
+1. `docker/.env` 移除 `ENABLE_NAV_CENTERS=true`（或改回 `false`）→ recreate 三个消费者 ⇒ 前端立即回旧壳（数据仍在，不影响）；
+2. 需要彻底还原数据时：`python -m scripts.migrate_menu_centers_v1 --allow-prod-write rollback --batch-id 20261229T082612-bf61c9`
    （用 `nav07.v1.*` 快照还原）或直接 `pg_restore` §1 的 dump；
 3. 改名 2 行如需还原：把码名改回 `item.aiapplication`（收藏同步）。
 

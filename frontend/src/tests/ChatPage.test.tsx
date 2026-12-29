@@ -391,6 +391,43 @@ describe("ChatPage", () => {
     // 状态已翻转为 true
     expect(useChatStore.getState().historyPanelOpen).toBe(true);
   });
+
+  // =========================================================================
+  // 「新对话」入口移到主界面（不必先展开历史问答面板）
+  // =========================================================================
+
+  it("历史面板收起时主界面就有「新对话」入口，点击后清空当前会话并换新会话", async () => {
+    const user = userEvent.setup();
+    useChatStore.setState({
+      historyPanelOpen: false,
+      sessionId: "s-old",
+      messages: [
+        {
+          id: "m-1",
+          role: "user",
+          content: "上一个问题",
+          timestamp: 1,
+          sql: null,
+        },
+      ],
+    });
+    renderPage();
+
+    // 历史面板没打开 ⇒ 发起新会话不该依赖它
+    expect(screen.queryByText("历史问答")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /新对话/ }));
+
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(useChatStore.getState().sessionId).not.toBe("s-old");
+  });
+
+  it("历史面板展开时「新对话」入口仍只有主界面这一处（不重复渲染）", () => {
+    useChatStore.setState({ historyPanelOpen: true });
+    renderPage();
+    expect(screen.getByText("历史问答")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /新对话/ })).toHaveLength(1);
+  });
 });
 
 describe("ChatPage PDF 导出", () => {

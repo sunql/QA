@@ -1372,9 +1372,9 @@ export const zhCN = {
   pleaseSelectDatasource: "请先选择数据源"
 },
   chat: {
+  newChat: "新对话",
   history: {
     title: "历史问答",
-    newChat: "新对话",
     deleteConfirm: "确定删除该会话吗？",
     empty: "暂无历史对话",
     loadError: "加载历史失败",

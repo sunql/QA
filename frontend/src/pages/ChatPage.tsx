@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Select, Space, Spin, Typography, message } from "antd";
-import { FilePdfOutlined } from "@ant-design/icons";
+import { FilePdfOutlined, PlusOutlined } from "@ant-design/icons";
 import ChatPanel from "../components/chat/ChatPanel";
 import AiAppModeView from "../components/chat/AiAppModeView";
 import MessageList from "../components/chat/MessageList";
@@ -171,7 +171,7 @@ export default function ChatPage() {
     [loadSessionMessages]
   );
 
-  // 新对话：清空当前 messages 并切到全新 sessionId
+  // 新对话（主界面头部入口）：清空当前 messages 并切到全新 sessionId
   const handleNewChat = useCallback(() => {
     resetSession();
   }, [resetSession]);
@@ -306,6 +306,14 @@ export default function ChatPage() {
             {t("pages.chat")}
           </Title>
           <Space>
+            {/* 「新对话」放在主界面：发起新会话不必先展开右侧历史问答面板 */}
+            <Button
+              icon={<PlusOutlined />}
+              onClick={handleNewChat}
+              aria-label={t("chat.newChat")}
+            >
+              {t("chat.newChat")}
+            </Button>
             <Button
               icon={<FilePdfOutlined />}
               loading={exporting}
@@ -347,7 +355,6 @@ export default function ChatPage() {
           error={sessionsError}
           onSelect={handleSelectSession}
           onDelete={(sessionId) => deleteSession(sessionId)}
-          onNewChat={handleNewChat}
           onCollapse={toggleHistoryPanel}
         />
       ) : (

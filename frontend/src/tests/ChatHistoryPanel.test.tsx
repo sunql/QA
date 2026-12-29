@@ -25,19 +25,16 @@ interface PanelProps {
   error?: string | null;
   onSelect?: (sessionId: string) => void;
   onDelete?: (sessionId: string) => Promise<void> | void;
-  onNewChat?: () => void;
   onCollapse?: () => void;
 }
 
 function renderPanel(props: PanelProps = {}) {
   const onSelect = props.onSelect ?? vi.fn();
   const onDelete = props.onDelete ?? vi.fn();
-  const onNewChat = props.onNewChat ?? vi.fn();
   const onCollapse = props.onCollapse ?? vi.fn();
   return {
     onSelect,
     onDelete,
-    onNewChat,
     onCollapse,
     ...render(
       <ConfigProvider locale={zhCN}>
@@ -48,7 +45,6 @@ function renderPanel(props: PanelProps = {}) {
           error={props.error ?? null}
           onSelect={onSelect}
           onDelete={onDelete}
-          onNewChat={onNewChat}
           onCollapse={onCollapse}
         />
       </ConfigProvider>
@@ -151,11 +147,8 @@ describe("ChatHistoryPanel", () => {
     expect(otherStyle).not.toContain("rgb(22, 119, 255)");
   });
 
-  it("「新对话」按钮触发 onNewChat", async () => {
-    const user = userEvent.setup();
-    const onNewChat = vi.fn();
-    renderPanel({ onNewChat });
-    await user.click(screen.getByRole("button", { name: /新对话/ }));
-    expect(onNewChat).toHaveBeenCalledTimes(1);
+  it("不再渲染「新对话」按钮（入口已移到聊天主界面）", () => {
+    renderPanel();
+    expect(screen.queryByRole("button", { name: /新对话/ })).not.toBeInTheDocument();
   });
 });

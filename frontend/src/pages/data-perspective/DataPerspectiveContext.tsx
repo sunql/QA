@@ -9,6 +9,10 @@
  *
  * 页面与局部组件通过 `useDataPerspective()` 消费；**不使用路由 hook** ⇒
  * 即使旧壳/单测未挂 Provider 也能安全渲染（perspective 为 null，保持原行为）。
+ *
+ * DEV-07：七中心壳内视角切换入口唯一在二级栏导航（UI-V04 §3.3/§5）。
+ * 页内切换器让位时把「脏表单守卫」登记到本上下文，由导航切换器在切换前询问，
+ * 避免移除页内入口后丢失未保存确认。
  */
 import {
   createContext,
@@ -16,6 +20,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   type ReactNode,
 } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -39,6 +44,13 @@ export interface DataPerspectiveContextValue {
   isDualPerspective: boolean;
   switchTo: (target: DataPerspective) => void;
   getTargetHref: (target: DataPerspective) => string;
+  /**
+   * 登记「当前页面是否有未保存修改」的探测（页内切换器让位时委托给导航切换器）。
+   * 返回取消登记函数（组件卸载时调用）。
+   */
+  registerDirtyChecker: (checker: () => boolean) => () => void;
+  /** 当前页面是否有未保存修改（无登记探测时恒 false）。 */
+  hasUnsavedChanges: () => boolean;
 }
 
 const DEFAULT_CONTEXT: DataPerspectiveContextValue = {
@@ -50,6 +62,8 @@ const DEFAULT_CONTEXT: DataPerspectiveContextValue = {
   isDualPerspective: false,
   switchTo: () => undefined,
   getTargetHref: () => "",
+  registerDirtyChecker: () => () => undefined,
+  hasUnsavedChanges: () => false,
 };
 
 const DataPerspectiveContext =
@@ -112,6 +126,8 @@ export function DataPerspectiveProvider({
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  /** DEV-07：页内切换器让位时登记的脏表单探测（导航切换器切换前询问）。 */
+  const dirtyCheckerRef = useRef<(() => boolean) | null>(null);
 
   const availablePerspectives = useMemo<DataPerspective[]>(() => {
     if (perspectives && perspectives.length > 0) {
@@ -161,6 +177,28 @@ export function DataPerspectiveProvider({
     restorePerspectiveScroll(location.pathname);
   }, [location.pathname, location.search]);
 
+  const registerDirtyChecker = useCallback(
+    (checker: () => boolean): (() => void) => {
+      dirtyCheckerRef.current = checker;
+      return () => {
+        if (dirtyCheckerRef.current === checker) dirtyCheckerRef.current = null;
+      };
+    },
+    [],
+  );
+
+  const hasUnsavedChanges = useCallback((): boolean => {
+    const checker = dirtyCheckerRef.current;
+    if (!checker) return false;
+    try {
+      return checker();
+    } catch (error) {
+      // 探测失败按「有未保存修改」处理：宁可多问一次，也不静默丢弃用户输入。
+      console.warn("[perspective] 未保存修改探测失败，按有未保存修改处理", error);
+      return true;
+    }
+  }, []);
+
   const value = useMemo<DataPerspectiveContextValue>(
     () => ({
       navigation,
@@ -171,6 +209,8 @@ export function DataPerspectiveProvider({
       isDualPerspective: availablePerspectives.length > 1,
       switchTo,
       getTargetHref,
+      registerDirtyChecker,
+      hasUnsavedChanges,
     }),
     [
       navigation,
@@ -180,6 +220,8 @@ export function DataPerspectiveProvider({
       requestedPerspective,
       switchTo,
       getTargetHref,
+      registerDirtyChecker,
+      hasUnsavedChanges,
     ],
   );
 

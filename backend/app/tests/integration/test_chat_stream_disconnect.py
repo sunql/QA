@@ -198,6 +198,11 @@ class TestStreamDisconnectPersistence:
         assert _FULL_ANSWER.startswith(assistant.content)
         assert 0 < len(assistant.content) < len(_FULL_ANSWER)
         assert msgs[0].content == "各供应商的收货数量汇总"
+        # 归属标：断连兜底走独立会话（ContextVar 已被 processMessageStream finally 复位）
+        # ⇒ 必须由 persistInterruptedStream 用显式 user 重新注入，否则 user_id 落 NULL
+        # ⇒ 该会话变成「无主」⇒ 管理员/用户续问 403（MSG_SESSION_ADMIN_WRITE_FORBIDDEN）。
+        assert msgs[0].user_id == "anonymous"
+        assert assistant.user_id == "anonymous"
         # 查询状态已保存（追问链不因断连而断）
         state = (
             await dbSession.execute(
@@ -224,6 +229,8 @@ class TestStreamDisconnectPersistence:
         assert [m.role for m in msgs] == ["user", "assistant"]
         assert msgs[1].interrupted is True
         assert msgs[1].content == MSG_STREAM_INTERRUPTED_EMPTY
+        # 占位落库同样带归属标（否则续问被归属守卫拒绝）。
+        assert [m.user_id for m in msgs] == ["anonymous", "anonymous"]
 
     async def test_disconnect_after_store_does_not_duplicate(
         self, dbSession, monkeypatch, asgiApp

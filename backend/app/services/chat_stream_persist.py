@@ -16,6 +16,7 @@ from app.dependencies import CurrentUser
 from app.domain.schemas import ChatRequest
 from app.services.chat_constants import ROUTING_LAYER_L2
 from app.services.chat_helpers import streamPersistStateOf
+from app.services.evidence_record_service import resetChatUserId, setChatUserId
 from app.services.execution_context import executionScope
 from app.services.messages_zh import MSG_STREAM_INTERRUPTED_EMPTY
 
@@ -90,12 +91,21 @@ class StreamPersistMixin:
                 pinInvalidated=False,
             )
 
-        async with getSessionFactory()() as fallbackSession:
-            if state.executionContext is not None:
-                with executionScope(state.executionContext):
+        # 归属标（session_message.user_id）由 ContextVar 传递，但本兜底在响应收尾
+        # background 中执行：`processMessageStream` 的 finally 已把该 ContextVar 复位
+        # ⇒ 不复原的话 `_storeSessionMessages` 会写出 user_id=NULL ⇒ 该会话变成
+        # 「无主」⇒ 管理员/本人续问被归属守卫拒绝（403 MSG_SESSION_ADMIN_WRITE_FORBIDDEN）。
+        # 与 F1 给 `_saveQueryState` 显式传 userId 同一类修复：这里按调用者身份重新注入。
+        userToken = setChatUserId(user.userId if user is not None else None)
+        try:
+            async with getSessionFactory()() as fallbackSession:
+                if state.executionContext is not None:
+                    with executionScope(state.executionContext):
+                        await _writeFallback(fallbackSession)
+                else:
                     await _writeFallback(fallbackSession)
-            else:
-                await _writeFallback(fallbackSession)
+        finally:
+            resetChatUserId(userToken)
         logger.info(
             "流式断连兜底落库: session=%s 已下发片段=%d 内容长度=%d",
             dto.sessionId, len(state.answerPieces), len(answer),

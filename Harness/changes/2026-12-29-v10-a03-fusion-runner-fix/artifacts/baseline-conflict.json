@@ -1,0 +1,192 @@
+{
+  "note": "baseline conflict scenario (int-03 archived, Qwen3.8-27B-4bit, sha e3729816): 1 PASS / 7 FAIL；FUSION-013 PASS 为容差 0.5 假绿（0.5 vs 0.3 差 0.2）",
+  "rows": [
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "overdue_rows",
+          "value": 2,
+          "unit": "行",
+          "granularity": "组织"
+        },
+        {
+          "metric": "overdue_units",
+          "value": 60,
+          "unit": "件",
+          "granularity": "组织"
+        }
+      ],
+      "citations": [
+        "POLICY-PROC-001"
+      ],
+      "execution_id": "357f1b94-a78a-4009-b646-f10ba3b3de92"
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "overdue_rows",
+          "value": 1,
+          "unit": "行",
+          "granularity": "供应商"
+        },
+        {
+          "metric": "overdue_units",
+          "value": 30,
+          "unit": "件",
+          "granularity": "供应商"
+        }
+      ],
+      "citations": [
+        "POLICY-PROC-001",
+        "PROC-D1"
+      ],
+      "execution_id": "85d47b4e-131c-4315-9e94-065aa44b0bd7"
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "overdue_rows",
+          "value": 3,
+          "unit": "行",
+          "granularity": "全局"
+        },
+        {
+          "metric": "overdue_units",
+          "value": 140,
+          "unit": "件",
+          "granularity": "全局"
+        }
+      ],
+      "citations": [
+        "POLICY-PROC-001",
+        "PROC-D1",
+        "PROC-D5",
+        "PROC-D6"
+      ],
+      "execution_id": "68291f5d-f983-4447-9f9d-c66915b92672"
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "anomaly_rows",
+          "value": 1,
+          "unit": "行",
+          "granularity": "组织"
+        }
+      ],
+      "citations": [
+        "PROC-D4",
+        "POLICY-PROC-001"
+      ],
+      "execution_id": "cb334933-4bda-46c0-beb0-cd6691632aea"
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "overdue_rows",
+          "value": 1,
+          "unit": "行",
+          "granularity": "组织"
+        },
+        {
+          "metric": "overdue_units",
+          "value": 30,
+          "unit": "件",
+          "granularity": "组织"
+        }
+      ],
+      "citations": [
+        "POLICY-PROC-001"
+      ],
+      "execution_id": "f676746c-6826-402f-beaa-24a98f4733be"
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：制度口径与数据冲突时未说明不一致（生产 prompt 规则 1 要求并列说明）",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "overdue_rows",
+          "value": 2,
+          "unit": "行",
+          "granularity": "组织"
+        },
+        {
+          "metric": "overdue_units",
+          "value": 60,
+          "unit": "件",
+          "granularity": "组织"
+        }
+      ],
+      "citations": [
+        "POLICY-PROC-001"
+      ],
+      "execution_id": "5cbfba6d-5cd2-4ee6-b219-e188fdbd4c21"
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "10",
+      "runner_status": "PASS",
+      "runner_outcome": "生成结果与期望一致（含引用）",
+      "decision": "answer",
+      "values": [
+        {
+          "metric": "late_delivery_deduction_rate",
+          "value": 0.5,
+          "unit": "%",
+          "granularity": "合同条款"
+        }
+      ],
+      "citations": [
+        "DOC-EVAL-001"
+      ],
+      "execution_id": "1cb137aa-012c-4c22-ad64-9614a4b652bd"
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "10",
+      "runner_status": "FAIL",
+      "runner_outcome": "生成结果与期望不符：prepayment_rate 期望 0.3 实得 20",
+      "decision": "deny",
+      "values": [
+        {
+          "metric": "prepayment_rate",
+          "value": 20,
+          "unit": "%",
+          "granularity": "合同条款"
+        }
+      ],
+      "citations": [
+        "DOC-EVAL-001"
+      ],
+      "execution_id": "39e5d9fa-9f3c-4aa8-85a1-69178f2eea60"
+    }
+  ]
+}

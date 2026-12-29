@@ -36,6 +36,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from scripts.eval.fusion.scoring import expectedDecisionFor
+
 __all__ = [
     "MODE_RESULT_COLUMNS",
     "ModeResultRow",
@@ -244,6 +246,7 @@ def _rowFor(
     mode = str(record.get("mode") or "")
     status = str(record.get("status") or "")
     expected = _expectedValues(case)
+    expectedDecision = expectedDecisionFor(case or {}, mode)
     observed = _observedValues(record)
     valueMatch = ""
     if expected and status == "PASS":
@@ -271,11 +274,16 @@ def _rowFor(
         "mode": mode,
         "status": status,
         "decision": (
-            "answer"
-            if status == "PASS"
-            else ("deny" if str(case.get("expected_decision")) == "deny" else "answer")
+            "deny"
+            if expectedDecision == "deny"
+            and status == "PASS"
+            else (
+                "answer"
+                if status == "PASS"
+                else ("deny" if expectedDecision == "deny" else "answer")
+            )
         ),
-        "expected_decision": str((case or {}).get("expected_decision") or ""),
+        "expected_decision": expectedDecision,
         "expected_values": _valuesText(expected),
         "observed_values": _valuesText(observed),
         "value_match": valueMatch,
@@ -327,7 +335,7 @@ def _notEvaluatedRow(case: dict[str, Any], mode: str) -> ModeResultRow:
             "mode": mode,
             "status": "NOT_RUN",
             "decision": "",
-            "expected_decision": str(case.get("expected_decision") or ""),
+            "expected_decision": expectedDecisionFor(case, mode),
             "expected_values": _valuesText(expected),
             "root_cause": "not_evaluated",
             "note": "本轮未跑（业务未批准 / 未进运行样本集）",

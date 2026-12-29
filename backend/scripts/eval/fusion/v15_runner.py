@@ -52,9 +52,9 @@ from scripts.eval.fusion.v15_io import writeJson
 from scripts.eval.fusion.v15_runner_docs import (
     _allowedCitations,
     _applyFlags,
-    _evalUser,
     _executeSampleSql,
     _injectedRefs,
+    _resolveEvalUser,
     _restoreFlags,
     _sampleSummary,
     allowedCitations,
@@ -174,7 +174,11 @@ async def _answerOnce(
         await _executeSampleSql(url, sample) if sample.hasDataQuery else []
     )
     contextResult = await buildDocumentContextResult(
-        session, _evalUser(sample), sample.question, topK=3, forSql=False
+        session,
+        await _resolveEvalUser(session, sample),
+        sample.question,
+        topK=3,
+        forSql=False,
     )
     injectedRefs = _injectedRefs(contextResult)
     request = AnswerRequest(

@@ -1,0 +1,2 @@
+{"step": "plan_validate", "exit_code": 0, "detail": "keys=160 unique=ok"}
+{"step": "business_gate", "exit_code": 3, "detail": "APPROVAL_INCOMPLETE: 业务批准 0/40（正式分母为空 ⇒ 不得执行/计分）"}

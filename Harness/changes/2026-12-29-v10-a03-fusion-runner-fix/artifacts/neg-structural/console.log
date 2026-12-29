@@ -1,0 +1,4 @@
+拒绝执行：PLAN_ROW_COUNT_MISMATCH: 31 ≠ 32
+拒绝执行：KEY_COUNT_MISMATCH: 31 ≠ 32
+结论：REFUSED（退出码 2）
+输出目录：../Harness/changes/2026-12-29-v10-a03-fusion-runner-fix/artifacts/neg-structural/out

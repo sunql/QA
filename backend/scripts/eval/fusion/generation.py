@@ -344,6 +344,27 @@ _LIST_NUMBER_PREFIX_RE = re.compile(r"^\d+[.、)）]\s*")
 #: 含中日韩字符的 token ⇒ **不是可解析的引用编号**（只可能是占位或散文）。
 _CJK_RE = re.compile(r"[぀-ヿ㐀-䶿一-鿿豈-﫿]")
 
+#: 行内引用后附带说明（如 ``DOC-EVAL-001（《合同》第六条）``）⇒ 取**前缀引用号**。
+#: 只截取 ASCII 前缀 ⇒ CJK 散文（无 ASCII 前缀）仍被丢弃；非法 ASCII 前缀
+#: 仍会被解析出来交给评分器判越权（安全检查不削弱）。
+_LEADING_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._#\-/]*")
+
+#: 行首方括号编号（``[1] POLICY-PROC-001 ...``）⇒ 去掉编号再取引用号。
+_BRACKET_NUMBER_PREFIX_RE = re.compile(r"^\[\d+\]\s*")
+
+#: 行首项目符号（``- POLICY-PROC-001：...``）⇒ 去掉符号再取引用号。
+_BULLET_PREFIX_RE = re.compile(r"^[-*•]\s*")
+
+#: 合法引用 token 形态（至少 2 字符、以字母开头；排除条款号 ``6.1``、符号
+#: ``=``/``−`` 与单字母散文片段 ``A``/``B``；**不限制在允许集合内** ⇒ 非法
+#: ASCII 引用（如 ``DOC-NOT-ALLOWED``）仍会被解析并交给评分器判越权）。
+_REF_TOKEN_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._#\-/]*$")
+
+
+def _validRefToken(ref: str) -> bool:
+    """引用 token 形态校验（至少 2 字符、字母开头；不限制在允许集合内）。"""
+    return len(ref) >= 2 and bool(_REF_TOKEN_RE.match(ref))
+
 
 def parseCitations(text: str) -> tuple[str, ...]:
     """从答案里解析引用（``【引用】`` 段；去重、保序）。
@@ -368,14 +389,27 @@ def parseCitations(text: str) -> tuple[str, ...]:
         line = rawLine.strip()
         if not line:
             continue
-        # 去掉列表编号前缀（``1. DOC-EVAL-001`` ⇒ ``DOC-EVAL-001``）；
+        # 去掉列表编号前缀（``1. DOC-EVAL-001`` / ``[1] POLICY-PROC-001``）；
         # ⚠️ 只去「数字 + 分隔符」形式 ⇒ ``2025-04-15`` 这类引用不受影响。
         line = _LIST_NUMBER_PREFIX_RE.sub("", line, count=1)
+        line = _BRACKET_NUMBER_PREFIX_RE.sub("", line, count=1)
+        line = _BULLET_PREFIX_RE.sub("", line, count=1)
+        if not line:
+            continue
+        # 含中文的行：可能是散文说明或引用后附带的括注/条款说明
+        # （``DOC-EVAL-001《合同》第六条 6.1、6.2``）⇒ 只取**行首引用号**，
+        # 不把后面的中文说明/条款号当引用；纯中文散文行直接跳过。
+        if _CJK_RE.search(line):
+            matched = _LEADING_REF_RE.match(line)
+            ref = matched.group(0) if matched else ""
+            if _validRefToken(ref) and ref not in found:
+                found.append(ref)
+            continue
+        # 无中文行：截去括注段后按分隔符切分（可一行多引用）。
+        line = re.split(r"[（(]", line, maxsplit=1)[0]
         for part in re.split(r"[,，、;；\s]+", line):
-            ref = part.strip().strip("。．.；;")
-            if not ref or ref in _EMPTY_CITATION_TOKENS:
-                continue
-            if _CJK_RE.search(ref):
+            ref = part.strip().strip("。．.；;）")
+            if not _validRefToken(ref) or ref in _EMPTY_CITATION_TOKENS:
                 continue
             if ref not in found:
                 found.append(ref)

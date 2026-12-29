@@ -3787,7 +3787,8 @@ export const enUS = {
     attachedDomains: "Attached Domains",
     graphLabel: "Graph Label",
     description: "Description",
-    updatedTime: "Updated Time"
+    updatedTime: "Updated Time",
+    responsibility: "Responsibility"
   },
   modal: {
     createTitle: "New Business Object",
@@ -3886,7 +3887,18 @@ export const enUS = {
       "The ontology class name, which is also this object's label in the graph. Auto-derived from the selected ontology class and not editable by hand.",
     description:
       "What business concept this object stands for and what to watch out for. Written for humans; it takes part in no computation.",
-    actions: "Edit or delete this business object. Administrators only."
+    actions: "Edit or delete this business object. Administrators only.",
+    status: "Publish status comes from the authoritative release pointer: Published / Archived / Draft / To maintain (unknown).",
+    responsibility:
+      "Responsible department and owner are shown independently (from the header class metadata); whichever is missing shows To maintain, and a department is never shown as the owner."
+  },
+  group: {
+    label: "Group",
+    none: "No grouping",
+    type: "By object type",
+    department: "By department",
+    user: "By owner",
+    unassigned: "Unassigned"
   },
   filters: {
     allDomains: "All domains",

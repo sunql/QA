@@ -450,7 +450,9 @@ npx vitest run --reporter=dot
 
 - 本包**只重启了**隔离后端 18000（种子数据后必需，见 §1.4）；采集结束后 18000 仍在运行并探活 200（供后续复检继续用）。
 - 前端 5180（既有隔离 vite）**全程未停止、未改动**。
-- 共享栈 **5173 / 8000 容器与镜像全程未触碰**；**5433 `qa_metadata` 零写入**（本包全部 SQL 只打 5434 `qa_metadata_test_ui06`）。
+- 共享栈 **5173 / 8000 容器与镜像全程未触碰**（收尾探活：5173 → 200、8000 → 200）；
+  **5433 `qa_metadata` 零写入**（本包全部 SQL 只打 5434 `qa_metadata_test_ui06`；收尾时对 5433 仅做过
+  一次只读 `select count(*) from business_object`（返回 10）作为「未写入」的旁证，未执行任何写语句）。
 - **未 push / 未开 PR / 未合并**；改动只在 worktree `feat/v13-ui15b`（`.worktrees/ui15b`）。
 - 合成数据留在 5434 测试库（供 UI-V14 / NAV-R08 复检复用）；如需回滚，删 `V13D01PUB` / `V13D01RESP`
   及两个合成头类 + `semantic_release('v13-ui15b-demo-1')` 即可（**仅 5434**）。

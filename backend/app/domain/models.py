@@ -667,9 +667,31 @@ class BusinessObject(Base, TimestampMixin):
     graph_label: Mapped[str | None] = mapped_column(String(100), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # --- 0234（UI-B03）：发布指针 ---
+    #: 该对象**已发布**的语义发布（``semantic_release.id``）；NULL = 从未发布。
+    #:
+    #: - **由发布写路径写入**（``SemanticReleaseService.activate`` 成功时按该
+    #:   发布的 manifest 把本指针落到对象上）⇒ 读侧**只读指针 + 该发布的既有
+    #:   状态**，**不**在读取时推导「对象是否出现在 ACTIVE manifest 里」
+    #:   （那条路既会漏也会留：发布后才建的对象不在快照里、已删对象仍在历史
+    #:   快照里）。
+    #: - FK **RESTRICT** ⇒ 已被对象引用的发布行不能被删。
+    #: - **不回填**（照迁移 0219 ``semantic_release.base_release_id`` 同款口径）：
+    #:   存量行恒 NULL = **未知**，消费侧必须把 NULL 读作 unknown，不得默认通过。
+    published_release_id: Mapped[int | None] = mapped_column(
+        BigIntFk,
+        ForeignKey(
+            "semantic_release.id",
+            ondelete="RESTRICT",
+            name="fk_business_object_published_release",
+        ),
+        nullable=True,
+        comment="已发布语义发布指针（semantic_release.id；NULL=从未发布）",
+    )
 
     __table_args__ = (
         Index("ix_business_object_header_class", "header_class_id"),
+        Index("ix_business_object_published_release", "published_release_id"),
         # 0133 迁移建的是 CREATE UNIQUE INDEX（非唯一约束）⇒ 用 Index(unique=True)。
         Index(
             "uq_business_object_header_class",

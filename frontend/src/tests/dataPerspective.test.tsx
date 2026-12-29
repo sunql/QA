@@ -1049,7 +1049,8 @@ describe("dataPerspective · 业务对象页面适配", () => {
     const dual = buildDualNavigation();
     renderBusinessPage("/business-objects?perspective=business", dual, NORMAL_USER);
     await screen.findByTestId("ont01-card-item-SUPPLIER");
-    expect(screen.queryByRole("button", { name: /新建业务对象/ })).toBeNull();
+    // UI-V07：写入口收进「新建」下拉 ⇒ 无维护权时整个下拉不出现
+    expect(screen.queryByTestId("bizobj-new-menu")).toBeNull();
     expect(screen.queryByTestId("ont01-card-edit-SUPPLIER")).toBeNull();
     expect(screen.queryByTestId("ont01-card-delete-SUPPLIER")).toBeNull();
     expect(screen.getByTestId("nav05-business-object-readonly")).toHaveTextContent(

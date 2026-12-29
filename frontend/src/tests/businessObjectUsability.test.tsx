@@ -105,6 +105,20 @@ const modalScope = () => {
   return modal;
 };
 
+/** UI-V07：新建入口合并进「新建」下拉 ⇒ 先开菜单再点条目。 */
+async function openNewMenu(): Promise<HTMLElement> {
+  fireEvent.click(screen.getByTestId("bizobj-new-menu"));
+  return await screen.findByRole("menu");
+}
+
+/** 走「新建」下拉 → 「新建业务对象」条目（等价于旧版直接点主按钮）。 */
+async function clickNewBusinessObject(): Promise<void> {
+  await openNewMenu();
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: /新建业务对象/ }),
+  );
+}
+
 /** 递归收集叶子键（用于双语键集对比）。 */
 function leafKeys(value: unknown, prefix = ""): string[] {
   if (typeof value !== "object" || value === null) return [prefix];
@@ -177,15 +191,17 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
   it("动作按钮悬停给出「做了什么 + 有无不可逆后果」的一句话说明", async () => {
     render(<BusinessObjectPage />, { wrapper });
     await waitFor(() => expect(screen.getByText("业务对象")).toBeInTheDocument());
-    const createButton = screen.getByRole("button", { name: /新建业务对象/ });
-    fireEvent.mouseEnter(createButton);
+    // UI-V07：动作收进「新建」下拉 ⇒ 说明挂在下拉条目上
+    const menu = await openNewMenu();
+    const item = within(menu).getByRole("menuitem", { name: /新建业务对象/ });
+    fireEvent.mouseEnter(within(item).getByText("新建业务对象"));
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent(/只写登记信息/);
   });
 
   it("已被别的业务对象占用的本体类**不可选**（避免选了必吃 409）", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickNewBusinessObject();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());
@@ -209,7 +225,7 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
 
   it("代码与已有对象重复时**前置禁用保存**并说明原因", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickNewBusinessObject();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());
@@ -317,7 +333,7 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
 
   it("弹窗字段按用户心智分组并标注归属模块（含「留空 = 什么」）", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickNewBusinessObject();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());

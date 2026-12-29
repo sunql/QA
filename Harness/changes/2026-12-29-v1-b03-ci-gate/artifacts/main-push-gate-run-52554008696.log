@@ -1,0 +1,423 @@
+failure-set-diff	Set up job	﻿2026-12-29T15:36:00.1473146Z Current runner version: '2.338.2'
+failure-set-diff	Set up job	2026-12-29T15:36:00.1495958Z ##[group]Runner Image Provisioner
+failure-set-diff	Set up job	2026-12-29T15:36:00.1496719Z Hosted Compute Agent
+failure-set-diff	Set up job	2026-12-29T15:36:00.1497252Z Version: 20261207.648
+failure-set-diff	Set up job	2026-12-29T15:36:00.1497814Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+failure-set-diff	Set up job	2026-12-29T15:36:00.1498406Z Build Date: 2026-12-07T12:11:09Z
+failure-set-diff	Set up job	2026-12-29T15:36:00.1499011Z Worker ID: {9c49f270-58d4-4fde-bbe2-a7fc392a372e}
+failure-set-diff	Set up job	2026-12-29T15:36:00.1499735Z Region: westus3
+failure-set-diff	Set up job	2026-12-29T15:36:00.1500181Z Cloud: Azure
+failure-set-diff	Set up job	2026-12-29T15:36:00.1500729Z ##[endgroup]
+failure-set-diff	Set up job	2026-12-29T15:36:00.1501870Z ##[group]Operating System
+failure-set-diff	Set up job	2026-12-29T15:36:00.1502474Z Ubuntu
+failure-set-diff	Set up job	2026-12-29T15:36:00.1502912Z 26.04.1
+failure-set-diff	Set up job	2026-12-29T15:36:00.1503324Z LTS
+failure-set-diff	Set up job	2026-12-29T15:36:00.1503866Z ##[endgroup]
+failure-set-diff	Set up job	2026-12-29T15:36:00.1504321Z ##[group]Runner Image
+failure-set-diff	Set up job	2026-12-29T15:36:00.1504860Z Image: ubuntu-26.04
+failure-set-diff	Set up job	2026-12-29T15:36:00.1505331Z Version: 20261214.36.1
+failure-set-diff	Set up job	2026-12-29T15:36:00.1506178Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+failure-set-diff	Set up job	2026-12-29T15:36:00.1507604Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+failure-set-diff	Set up job	2026-12-29T15:36:00.1508424Z ##[endgroup]
+failure-set-diff	Set up job	2026-12-29T15:36:00.1509786Z ##[group]GITHUB_TOKEN Permissions
+failure-set-diff	Set up job	2026-12-29T15:36:00.1511431Z Actions: read
+failure-set-diff	Set up job	2026-12-29T15:36:00.1511941Z Checks: write
+failure-set-diff	Set up job	2026-12-29T15:36:00.1512402Z Contents: read
+failure-set-diff	Set up job	2026-12-29T15:36:00.1512978Z Metadata: read
+failure-set-diff	Set up job	2026-12-29T15:36:00.1513430Z ##[endgroup]
+failure-set-diff	Set up job	2026-12-29T15:36:00.1515232Z Secret source: Actions
+failure-set-diff	Set up job	2026-12-29T15:36:00.1515989Z Cache mode: write
+failure-set-diff	Set up job	2026-12-29T15:36:00.1516546Z Prepare workflow directory
+failure-set-diff	Set up job	2026-12-29T15:36:00.2062585Z Prepare all required actions
+failure-set-diff	Set up job	2026-12-29T15:36:00.2118264Z Getting action download info
+failure-set-diff	Set up job	2026-12-29T15:36:00.5840085Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+failure-set-diff	Set up job	2026-12-29T15:36:00.7850822Z Complete job name: failure-set-diff
+failure-set-diff	Run actions/checkout@v4	﻿2026-12-29T15:36:00.8554873Z ##[group]Run actions/checkout@v4
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8555563Z with:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8555943Z   ref: main
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8556296Z   repository: sunql/QA
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8559403Z   token: ***
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8559775Z   ssh-strict: true
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8560138Z   ssh-user: git
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8560512Z   persist-credentials: true
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8560917Z   clean: true
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8561288Z   sparse-checkout-cone-mode: true
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8561716Z   fetch-depth: 1
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8562152Z   fetch-tags: false
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8562567Z   show-progress: true
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8562938Z   lfs: false
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8563287Z   submodules: false
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8563666Z   set-safe-directory: true
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8564078Z   allow-unsafe-pr-checkout: false
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.8564700Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9407012Z Syncing repository: sunql/QA
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9409366Z ##[group]Getting Git version info
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9410159Z Working directory is '/home/runner/work/QA/QA'
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9411109Z [command]/usr/bin/git version
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9417925Z git version 2.56.1
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9436625Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9451704Z Temporarily overriding HOME='/home/runner/work/_temp/7988599f-7a73-485b-b4b0-04ff73ddc932' before making global git config changes
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9453263Z Adding repository directory to the temporary git global config as a safe directory
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9456745Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/QA/QA
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9526158Z Deleting the contents of '/home/runner/work/QA/QA'
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9529998Z ##[group]Initializing the repository
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9534771Z [command]/usr/bin/git init /home/runner/work/QA/QA
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9663780Z hint: Using 'master' as the name for the initial branch. This default branch name
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9664736Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9665867Z hint: to use in all of your new repositories, which will suppress this warning,
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9667495Z hint: call:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9667996Z hint:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9668617Z hint: 	git config --global init.defaultBranch <name>
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9669556Z hint:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9670289Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9671368Z hint: 'development'. The just-created branch can be renamed via this command:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9672224Z hint:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9672697Z hint: 	git branch -m <name>
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9673236Z hint:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9673954Z hint: Disable this message with "git config set advice.defaultBranchName false"
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9676921Z Initialized empty Git repository in /home/runner/work/QA/QA/.git/
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9687634Z [command]/usr/bin/git remote add origin https://github.com/sunql/QA
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9743345Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9744486Z ##[group]Disabling automatic garbage collection
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9745975Z [command]/usr/bin/git config --local gc.auto 0
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9786590Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9787716Z ##[group]Setting up auth
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9793957Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:00.9838884Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0253867Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0283704Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0528085Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0559272Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0802385Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0839527Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0840571Z ##[group]Fetching the repository
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:01.0848405Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7215946Z From https://github.com/sunql/QA
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7216587Z  * [new branch]      main       -> origin/main
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7219526Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7220149Z ##[group]Determining the checkout info
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7226202Z [command]/usr/bin/git branch --list --remote origin/main
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7251203Z   origin/main
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7254989Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7267602Z [command]/usr/bin/git sparse-checkout disable
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7313370Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7339305Z ##[group]Checking out the ref
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:13.7342702Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.7708256Z Updating files:  80% (6386/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8097414Z Updating files:  81% (6423/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8254562Z Updating files:  82% (6502/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8337129Z Updating files:  83% (6582/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8393948Z Updating files:  84% (6661/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8694713Z Updating files:  85% (6740/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8725041Z Updating files:  86% (6819/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8765494Z Updating files:  87% (6899/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8801662Z Updating files:  88% (6978/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8848011Z Updating files:  89% (7057/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.8929184Z Updating files:  90% (7137/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9007920Z Updating files:  91% (7216/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9055064Z Updating files:  92% (7295/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9117153Z Updating files:  93% (7374/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9179409Z Updating files:  94% (7454/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9225308Z Updating files:  95% (7533/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9266926Z Updating files:  96% (7612/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9304146Z Updating files:  97% (7692/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9335694Z Updating files:  98% (7771/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9422030Z Updating files:  99% (7850/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9422416Z Updating files: 100% (7929/7929)
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9422783Z Updating files: 100% (7929/7929), done.
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9571723Z Switched to a new branch 'main'
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9576797Z branch 'main' set up to track 'origin/main'.
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9674235Z ##[endgroup]
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9728696Z [command]/usr/bin/git log -1 --format=%H
+failure-set-diff	Run actions/checkout@v4	2026-12-29T15:36:14.9753727Z d3d6731a8b5f5d047d32d17b397a9798ff3ffe7a
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	﻿2026-12-29T15:36:14.9951361Z ##[group]Run # 实测（2026-11-04/05）：run 级已 completed 后，job 列表的 conclusion 仍为 null
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9951949Z ^[[36;1m# 实测（2026-11-04/05）：run 级已 completed 后，job 列表的 conclusion 仍为 null^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9952305Z ^[[36;1m# 长达 13-18 分钟 ⇒ 工具会把它们判成 UNUSABLE_JOBS。^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9952588Z ^[[36;1m# 收敛前不裁决；30 分钟仍不收敛就放行给工具（fail-closed：照样判 UNUSABLE）。^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9952929Z ^[[36;1m# 注意：本步骤在 GitHub 默认 shell `bash -e` 下运行 ⇒ 对 gh api 的每次调用^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9953196Z ^[[36;1m# 都要 `|| 兜底`，单次网络抖动不得杀掉整个等待循环。^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9953412Z ^[[36;1mfor i in $(seq 1 30); do^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9953619Z ^[[36;1m  NULLS="$(gh api \^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9953928Z ^[[36;1m    "repos/${GITHUB_REPOSITORY}/actions/runs/${PR_RUN_ID}/jobs?per_page=20" \^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9954343Z ^[[36;1m    --jq '[.jobs[] | select(.conclusion == null)] | length')" || NULLS=1^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9954677Z ^[[36;1m  echo "attempt ${i}: null_conclusion_jobs=${NULLS}"^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9954945Z ^[[36;1m  [ "${NULLS}" = "0" ] && exit 0^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9955208Z ^[[36;1m  sleep 60^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9955395Z ^[[36;1mdone^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9955650Z ^[[36;1mecho "job conclusion 30 分钟未收敛 ⇒ 交给工具判 UNUSABLE_JOBS（fail-closed）"^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9955936Z ^[[36;1mexit 0^[[0m
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9992870Z shell: /usr/bin/bash -e {0}
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9993134Z env:
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9995089Z   GH_TOKEN: ***
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9995281Z   PR_RUN_ID: 52536092597
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:14.9995481Z ##[endgroup]
+failure-set-diff	Wait for job-level conclusions to converge (API eventual consistency)	2026-12-29T15:36:15.8768307Z attempt 1: null_conclusion_jobs=0
+failure-set-diff	Run failure-set diff and report the required check	﻿2026-12-29T15:36:15.8812952Z ##[group]Run # 本步骤在 GitHub 默认 shell `bash -e` 下运行。**第一条铁律**：
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8813558Z ^[[36;1m# 本步骤在 GitHub 默认 shell `bash -e` 下运行。**第一条铁律**：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8813822Z ^[[36;1m# 凡「预期可能失败」的命令一律 `|| 兜底` —— 直接写^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8814082Z ^[[36;1m# `report="$(可能失败的命令)"` 会在命令替换非零时被 -e 当场杀掉整步，^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8814352Z ^[[36;1m# 导致 check 不落库、退出码还不对（2026-11-05 gate 首跑实证：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8814603Z ^[[36;1m# 工具判 UNUSABLE 退出码 2，但 -e 在赋值处就把步骤杀了，^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8814882Z ^[[36;1m# 既没有 check 也没有任何输出 ⇒ 闸门对所有 PR 死锁）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8815110Z ^[[36;1mset -uo pipefail^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8815334Z ^[[36;1mCHECK_NAME="merge-gate / failure-set-diff"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8815571Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8815789Z ^[[36;1m# 基线：main 上**在 PR 的 CI 事件派发之前**最新完成的 push run（同完成标记协议）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8816051Z ^[[36;1m#^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8816271Z ^[[36;1m# ⚠️ 2026-11-07 N6：**为什么不能取「闸门跑的那一刻 main 上最新的 run」**：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8816598Z ^[[36;1m# PR 的 CI 跑的是 `refs/pull/N/merge`（main 与 PR 头合并出来的 commit）^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8816950Z ^[[36;1m# ⇒ 它执行的是**PR 事件派发那一刻的 main**。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8817190Z ^[[36;1m# 若基线取了**之后**才推的 main ⇒ 基线树含 main 的后续改动（尤其是 CI 文件）^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8817452Z ^[[36;1m# ⇒ 而 PR run 的树不含 ⇒ 「两次 run 跑的代码不同」被放大^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8817705Z ^[[36;1m# ⇒ **系统性假拦**（实测 PR #92/#94/#95/#107 的净变更 CI 命中 1/29/29/17，^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8817955Z ^[[36;1m#   而它们真正的三点归因命中是 **0**）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8818170Z ^[[36;1m# ⇒ 基线必须取「PR 事件派发**之前**」的 main。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8818610Z ^[[36;1m#^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8818834Z ^[[36;1m# ⚠️ 2026-11-07 代码评审 CRITICAL-1：时间上界用 **`created_at`**（事件派发时刻），^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8819287Z ^[[36;1m# **不是** `run_started_at` ——^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8819601Z ^[[36;1m# `pull_request` 事件的**合并 commit 在事件派发那一刻就被冻结**了^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8819891Z ^[[36;1m# ⇒ 复跑（re-run）**不会**重新计算它 ⇒ 复跑检出的仍是**同一个**合并 commit^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8820166Z ^[[36;1m# ⇒ 它的 main 侧底座是**派发那一刻**的 main。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8820465Z ^[[36;1m# 实测（PR #105 run `41908498247`，attempt=2）：`created_at=2026-11-04T20:38:19Z`、^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8820875Z ^[[36;1m# `run_started_at=2026-11-04T22:24:11Z`；合并 commit `57a267a9` 的^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8821251Z ^[[36;1m# committer.date = `20:38:18Z`、第一父 = `83581e10`；attempt-2 的 job 日志写着^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8821682Z ^[[36;1m# `git fetch … +57a267a93f…:refs/remotes/pull/105/merge` ⇒ **同一个**合并 commit。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8822038Z ^[[36;1m# ⇒ 用 `run_started_at` ⇒ 基线取到**派发之后**的 main ⇒ 基线树 ≠ 执行树^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8822360Z ^[[36;1m# ⇒ 两次 run 实际跑的 CI 定义不同却判「可合并」⇒ **fail-open**。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8822628Z ^[[36;1m# ⇒ 工具侧（`ci_gh.mainTipCutoff`）用**同一个**锚点 ⇒ 两边必须一致。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8822867Z ^[[36;1m#^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8823130Z ^[[36;1m# 跳过 conclusion=cancelled 的 run：ci.yml 的 cancel-in-progress 会在新 main push^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8823491Z ^[[36;1m# 时取消上一轮 ⇒ 被取消的 run 的 job 没有完成标记 ⇒ 拿它当基线必判 UNUSABLE，^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8823781Z ^[[36;1m# main 刚推送后的窗口期内会误拦所有 PR（2026-11-05 run 41882361045 实证）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8824210Z ^[[36;1m#^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8824407Z ^[[36;1m# ⚠️ 2026-11-07 安全评审 HIGH-1：**必须限定 event=push**。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8824716Z ^[[36;1m# GitHub 的 `runs?branch=<name>` 过滤匹配的是 `head_branch`、**不区分事件**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8825038Z ^[[36;1m# （实测：`branch=feat/merge-gate-flake-whitelist` 返回的是^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8825347Z ^[[36;1m# `event=pull_request` 的 run）⇒ 一个**名叫 main 的 fork 分支**发起的 PR^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8825639Z ^[[36;1m# 也会命中 `branch=main` ⇒ 它的 run 可能被当成「main 的基线」^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8893511Z ^[[36;1m# ⇒ 基线 = 攻击者自己的代码 ⇒ 失败集合对差被中和。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8893995Z ^[[36;1m# ⇒ 查询串加 `event=push` + jq 再筛一次 `.event == "push"`（双保险：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8894330Z ^[[36;1m#   工具侧还会独立复核一遍，见 ci_surface._baseTrustError）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8894576Z ^[[36;1m#^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8894803Z ^[[36;1m# ⚠️ 时间戳比较：GitHub 的 `created_at` 形如 `2026-11-07T01:23:45Z`^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8895149Z ^[[36;1m# ⇒ 同格式的 ISO8601 字符串**字典序 == 时序** ⇒ jq 里可直接 `<=`。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8895560Z ^[[36;1m# ⚠️ 用**独立的 jq 二进制**（而不是 `gh --jq`）⇒ 时间窗能通过 `--arg`^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8895884Z ^[[36;1m#   传进去（`gh --jq` 不支持 `--arg`）⇒ 不用把时间戳拼进 jq 程序^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8896162Z ^[[36;1m#   （拼进去 = 引号地狱 + 时间戳含特殊字符时的注入面）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8896477Z ^[[36;1m# ⚠️ `jq` 是 ubuntu-latest 的预装工具；万一缺失 ⇒ 判不出来 ⇒ fail-closed。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8896765Z ^[[36;1m# ⚠️ 返回的 run 列表按 `created_at` **倒序** ⇒ 过滤后取 `[0]`^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8897020Z ^[[36;1m#   = 「不晚于 PR 事件派发的最新一次 main push run」。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8897603Z ^[[36;1m# ⚠️ `--paginate --slurp` 取**全部**页：PR 可能比较旧 ⇒ 目标基线^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8897869Z ^[[36;1m#   可能在第一页之外 ⇒ 只取一页会漏 ⇒ 过滤后为空 ⇒ 误判「没有基线」。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8898120Z ^[[36;1m# ---- 2026-12-11（P0-06 T5）：判定对象与基线规则 ----^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8898339Z ^[[36;1m# 被裁决对象：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8898529Z ^[[36;1m# - PR：event=pull_request（规则不变）；^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8898782Z ^[[36;1m# - main 直推：event=push 且 head_branch=main（本批新增）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8899241Z ^[[36;1m# 基线（两侧共用「main 的 push run」）：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8899643Z ^[[36;1m# - PR：**PR 的 CI 事件派发之前**（created_at <= 判据 run 的 created_at）；^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8899988Z ^[[36;1m# - main 直推：**本次 push run 之前**（created_at < 判据 run 的 created_at），^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8900339Z ^[[36;1m#   并显式排除判据 run 自身（它也是 event=push / head_branch=main）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8900660Z ^[[36;1m#   用严格 `<` 而不是 `<=`：同一秒内的两次 push 分不清先后（工具侧^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8900951Z ^[[36;1m#   `ci_gh._considerMainRun` 对同秒不同 sha 会 fail-closed）⇒ 不猜。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8901283Z ^[[36;1mJUDGED_RUN_ID="${PR_RUN_ID}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8901572Z ^[[36;1mif [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8901878Z ^[[36;1m  JUDGED_KIND="main push"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8902089Z ^[[36;1m  BASE_STRICT="1"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8902273Z ^[[36;1melse^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8902445Z ^[[36;1m  JUDGED_KIND="pull request"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8902654Z ^[[36;1m  BASE_STRICT="0"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8902829Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8903024Z ^[[36;1mecho "judged_kind=${JUDGED_KIND}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8903239Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8903390Z ^[[36;1mBASE_RUN_ID=""^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8903573Z ^[[36;1mNO_BASELINE_KIND=""^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8903821Z ^[[36;1m# ⚠️ 用来区分**真正的首次 main 直推**与「有历史 run 但没有一个可用」：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8904088Z ^[[36;1m# 只有前者才可以落 neutral（跳过）；后者必须 fail-closed（failure）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8904335Z ^[[36;1m# 不能只凭「过滤后为空」就判「首次」—— 历史 run 可能全被^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8904613Z ^[[36;1m# ci.yml 的 cancel-in-progress 取消 / 都没有完成标记 ⇒ 没有一个能当基线^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8904886Z ^[[36;1m# ⇒ 若判成「首次」就落 neutral，等于给一个没有裁决过的 push 放行。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8905117Z ^[[36;1mTOTAL_MAIN_PUSH_RUNS=""^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8905342Z ^[[36;1mif [ -z "${PR_RUN_CREATED_AT}" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8905632Z ^[[36;1m  # 拿不到判据 run 的事件派发时间 ⇒ 算不出「之前」⇒ 判不出基线 ⇒ fail-closed。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8905917Z ^[[36;1m  # ⚠️ 空字符串会让 jq 的 `.created_at <= ""` **恒真**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8906171Z ^[[36;1m  # ⇒ 基线退化成「main 上最新的 run」⇒ 又变回系统性假拦。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8906619Z ^[[36;1m  NO_BASELINE_KIND="error"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8906872Z ^[[36;1m  echo "PR_RUN_CREATED_AT 为空 ⇒ 无法限定基线时间窗（fail-closed）"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8907153Z ^[[36;1melif command -v jq >/dev/null 2>&1; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8907386Z ^[[36;1m  if gh api \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8907771Z ^[[36;1m    "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=100" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8908357Z ^[[36;1m    --paginate --slurp > /tmp/main_push_runs.json; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8908675Z ^[[36;1m    # ⚠️ 2026-11-07 安全评审 MEDIUM-3 / 代码评审 LOW-3：jq 侧**独立复核**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8908980Z ^[[36;1m    #   `head_branch` / `head_repository` / `status`（不能只靠查询串）：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8909439Z ^[[36;1m    #   `runs?branch=main` 匹配的是 `head_branch`、**不区分事件**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8909709Z ^[[36;1m    #   ⇒ 一个**名叫 main 的 fork 分支**也会命中 ⇒ 基线可能变成攻击者自己的代码。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8909959Z ^[[36;1m    #   ⇒ 仓库名比较用**大小写不敏感**（GitHub 的仓库名大小写不敏感，^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8910238Z ^[[36;1m    #   实测 API 侧会原样返回 `Sunql/QA` 这类形态 ⇒ 严格相等会把**合法基线**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8910479Z ^[[36;1m    #   判成不可信 ⇒ 闸门对所有 PR 死锁）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8910712Z ^[[36;1m    # ⚠️ `.id` 比较用 tostring：API 里是数字、env 里是字符串。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8911012Z ^[[36;1m    BASE_RUN_ID="$(jq -r --arg cutoff "${PR_RUN_CREATED_AT}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8911303Z ^[[36;1m      --arg repo "${GITHUB_REPOSITORY}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8911577Z ^[[36;1m      --arg judged "${JUDGED_RUN_ID}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8911815Z ^[[36;1m      --arg strict "${BASE_STRICT}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8912046Z ^[[36;1m      '[.[] | .workflow_runs[] | select(^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8912280Z ^[[36;1m          .event == "push" and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8912495Z ^[[36;1m          .head_branch == "main" and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8912731Z ^[[36;1m          .status == "completed" and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8912973Z ^[[36;1m          .conclusion != "cancelled" and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8913415Z ^[[36;1m          ((.head_repository.full_name // "") | ascii_downcase) == ($repo | ascii_downcase) and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8913769Z ^[[36;1m          ((.id | tostring) != $judged) and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8914034Z ^[[36;1m          (($strict == "1" and (.created_at < $cutoff)) or^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8914315Z ^[[36;1m           ($strict != "1" and (.created_at <= $cutoff)))^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8914606Z ^[[36;1m        )] | sort_by(.created_at) | reverse | .[0].id // empty' \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8914911Z ^[[36;1m      /tmp/main_push_runs.json)" || BASE_RUN_ID=""^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8915197Z ^[[36;1m    # 「历史上有没有别的 main push run」= 不限 status/conclusion/时间窗，^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8915489Z ^[[36;1m    # 只看同仓库、event=push、head_branch=main，并排除本次 run。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8915751Z ^[[36;1m    # 数量 > 0 但没有可用基线 ⇒ 不是首次 ⇒ 下面的分支落 fail-closed。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8916001Z ^[[36;1m    TOTAL_MAIN_PUSH_RUNS="$(jq -r \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8916248Z ^[[36;1m      --arg repo "${GITHUB_REPOSITORY}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8916625Z ^[[36;1m      --arg judged "${JUDGED_RUN_ID}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8916862Z ^[[36;1m      '[.[] | .workflow_runs[] | select(^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8917090Z ^[[36;1m          .event == "push" and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8917311Z ^[[36;1m          .head_branch == "main" and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8917650Z ^[[36;1m          ((.head_repository.full_name // "") | ascii_downcase) == ($repo | ascii_downcase) and^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8917974Z ^[[36;1m          ((.id | tostring) != $judged)^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8918214Z ^[[36;1m        )] | length' \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8918520Z ^[[36;1m      /tmp/main_push_runs.json)" || { TOTAL_MAIN_PUSH_RUNS=""; NO_BASELINE_KIND="error"; }^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8918836Z ^[[36;1m  else^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8919037Z ^[[36;1m    # 拉取失败 ≠「没有基线」⇒ fail-closed；不能被误当成首次 main 直推而放行。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8919492Z ^[[36;1m    NO_BASELINE_KIND="error"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8919731Z ^[[36;1m    echo "main push run 列表拉取失败（fail-closed）"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8919978Z ^[[36;1m  fi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8920134Z ^[[36;1melse^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8920296Z ^[[36;1m  NO_BASELINE_KIND="error"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8920510Z ^[[36;1m  echo "jq 缺失 ⇒ 判不出基线（fail-closed）"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8920717Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8920927Z ^[[36;1mif [ -z "${BASE_RUN_ID}" ] && [ -z "${NO_BASELINE_KIND}" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8921242Z ^[[36;1m  if [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ] \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8921654Z ^[[36;1m    && [ "${TOTAL_MAIN_PUSH_RUNS}" = "0" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8921908Z ^[[36;1m    # **真·首次** main 直推：历史上确实一次 main push run 都没有。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8922161Z ^[[36;1m    NO_BASELINE_KIND="first-main-push"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8922379Z ^[[36;1m  else^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8922547Z ^[[36;1m    # 有历史 run 但一个都不能当基线（全被取消 / 完成标记不可用）^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8922770Z ^[[36;1m    # ⇒ 不能判成「首次」⇒ fail-closed。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8922990Z ^[[36;1m    NO_BASELINE_KIND="error"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8923217Z ^[[36;1m  fi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8923375Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8923525Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8923675Z ^[[36;1mcode=0^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8923833Z ^[[36;1mreport=""^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8924053Z ^[[36;1mif [ "${NO_BASELINE_KIND}" = "first-main-push" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8924335Z ^[[36;1m  # ⚠️ 明确跳过并记录，**不得当成通过** ⇒ 下面的 conclusion=neutral。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8924761Z ^[[36;1m  report="$(printf '本次 main push（run %s）之前没有已完成的 main push run ⇒ 无基线可比：跳过对差，但**不是通过**。下一次 main push 起纳入裁决。' "${JUDGED_RUN_ID}")"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8925165Z ^[[36;1m  code=0^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8925350Z ^[[36;1melif [ -n "${NO_BASELINE_KIND}" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8925596Z ^[[36;1m  # ⚠️ 用 printf 的**格式串**而不是把时间戳拼进双引号字符串（引号/反斜杠^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8925833Z ^[[36;1m  #   一旦出现在值里就会破坏字符串边界）⇒ 报告文本不会因为取值而变形。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8926258Z ^[[36;1m  report="$(printf '找不到可用的 main push 基线（判据 run 的 created_at=%s）⇒ fail-closed：本次不判「可合并」。等 main 的 push run 完成后再试。' "${PR_RUN_CREATED_AT}")"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8926816Z ^[[36;1m  code=3^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8926980Z ^[[36;1melse^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8927205Z ^[[36;1m  report="$(cd backend && python3 -m app.utils.ci_failure_set \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8927494Z ^[[36;1m    --repo "${GITHUB_REPOSITORY}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8927773Z ^[[36;1m    --base-run "${BASE_RUN_ID}" --pr-run "${JUDGED_RUN_ID}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8928093Z ^[[36;1m    --gate-title-file /tmp/gate_title.txt 2>&1)" || code=$?^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8928375Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8928544Z ^[[36;1mecho "tool_exit_code=${code}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8928747Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8928912Z ^[[36;1m# ---- 核心测试集合（P0-06 T5）----^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8929336Z ^[[36;1m# 定义：`.github/ci-core-test-set.json`（backend unit 全分片 +^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8929622Z ^[[36;1m# ACL/导出/守卫 integration 套件 + frontend 全量）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8929883Z ^[[36;1m# 本检查补 failure-set-diff 看不到的那件事：**核心集合被静默缩小**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8930135Z ^[[36;1m# （核心 job 缺失 / 没跑完 / 核心套件文件被删改）。净新增失败仍由上面判。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8930379Z ^[[36;1mCORE_CODE=0^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8930621Z ^[[36;1mCORE_REPORT="$(python3 .github/scripts/check_core_test_set.py \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8930916Z ^[[36;1m  --repo "${GITHUB_REPOSITORY}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8931152Z ^[[36;1m  --run "${JUDGED_RUN_ID}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8931432Z ^[[36;1m  --core-set .github/ci-core-test-set.json 2>&1)" || CORE_CODE=$?^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8931744Z ^[[36;1mecho "core_check_exit_code=${CORE_CODE}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8932154Z ^[[36;1mif [ "${code}" -eq 0 ] && [ "${CORE_CODE}" -ne 0 ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8932408Z ^[[36;1m  code="${CORE_CODE}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8932597Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8932754Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8933009Z ^[[36;1mif [ "${NO_BASELINE_KIND}" = "first-main-push" ] && [ "${CORE_CODE}" -eq 0 ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8933363Z ^[[36;1m  # 首次 main 直推：无对差可做。**neutral 不是通过** ⇒ 不能落 success。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8933611Z ^[[36;1m  conclusion="neutral"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8933860Z ^[[36;1m  title="无基线可比（首次 main push 裁决）⇒ 跳过，不是通过"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8934089Z ^[[36;1m  code=0^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8934260Z ^[[36;1melif [ "${code}" -eq 0 ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8934512Z ^[[36;1m  conclusion="success"; title="净新增 0 ⇒ 可合并"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8934741Z ^[[36;1melse^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8935005Z ^[[36;1m  conclusion="failure"; title="退出码 ${code} ⇒ 不可通过（净新增 / 不可用 job / 核心集合缺失 / 待人工确认）"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8935326Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8935477Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8935655Z ^[[36;1m# ⚠️ **已知抖动豁免必须出现在标题里**（对称豁免的代价：PR 侧确定性弄红^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8935905Z ^[[36;1m# 白名单用例也不拦 ⇒ 唯一的提示若只躺在 summary 正文里，GitHub UI 上^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8936152Z ^[[36;1m# 人先看到的仍是「绿色对勾 + 净新增 0 ⇒ 可合并」⇒ 真相被盖住）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8936365Z ^[[36;1m#^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8936587Z ^[[36;1m# ⚠️ 2026-11-06 安全评审 L-2：标题必须走**独立文件**（`--gate-title-file`），^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8936868Z ^[[36;1m# 不能从人读的报告正文里 grep —— 报告是给人读的文本 ⇒ 改一下渲染^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8937125Z ^[[36;1m# （加缩进、换前缀、把标题挪到会被截断的尾部）就静默失效^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8937333Z ^[[36;1m# ⇒ 豁免提示从标题里消失 ⇒ **真相被盖住**且无人察觉。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8937551Z ^[[36;1m# 工具没写这个文件（退出码非 0 / 没豁免）⇒ 沿用上面的标题。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8937816Z ^[[36;1m# ⚠️ 只有 conclusion=success 时才采用：工具退出码 0 但**核心集合检查失败**^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8938073Z ^[[36;1m# 时，工具标题会写着「可合并」⇒ 不得用它盖住核心集合的红。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8938283Z ^[[36;1mTOOL_TITLE=""^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8938548Z ^[[36;1mif [ -f /tmp/gate_title.txt ] && [ "${conclusion}" = "success" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8938908Z ^[[36;1m  TOOL_TITLE="$(cat /tmp/gate_title.txt || true)"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8939360Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8939532Z ^[[36;1mif [ -n "${TOOL_TITLE}" ]; then^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8939752Z ^[[36;1m  title="${TOOL_TITLE}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8939963Z ^[[36;1m  echo "gate_title=${TOOL_TITLE}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8940171Z ^[[36;1mfi^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8940320Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8940492Z ^[[36;1m# check-run 摘要的字节窗口（报告以「结论」行开头，必须保留头部）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8940933Z ^[[36;1m# ⚠️ 窗口必须**大于**工具自己的报告上限（`ci_report.MAX_REPORT_BYTES` = 20000）：^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8941217Z ^[[36;1m# 截断必须由工具负责（它会明示「报告已截断」并把提示放在头部），^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8941465Z ^[[36;1m# workflow 只搬运 ⇒ 否则 workflow 按字节二次砍尾 ⇒ **静默**丢掉证据^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8941726Z ^[[36;1m# （2026-11-06 代码评审 M-1 实测：净新增失败清单被整段挤出摘要）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8942016Z ^[[36;1m# 守卫：`backend/app/tests/unit/test_ci_merge_gate_workflow.py`^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8942479Z ^[[36;1m#   ::test_merge_gate_summary_window_is_wider_than_the_report_cap^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8942813Z ^[[36;1m# `|| true` 压住两处 -e/pipefail 雷：报告超窗口字节时 printf 收 SIGPIPE^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8943122Z ^[[36;1m# （退出码 141）会被 pipefail 判失败 ⇒ 又被 -e 杀掉整步（同上，check 不落库）。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8943411Z ^[[36;1m# ⚠️ 核心集合报告很短（按 job / 文件计数，不列失败明细）⇒ 不会把工具报告^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8943637Z ^[[36;1m# 挤出 30000 字节窗口。^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8943889Z ^[[36;1mprintf '%s\n\n===== 核心测试集合 =====\n%s\n' "${report}" "${CORE_REPORT}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8944234Z ^[[36;1m  | head -c 30000 > /tmp/gate_report.txt || true^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8944473Z ^[[36;1mjq -n \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8944649Z ^[[36;1m  --arg name "${CHECK_NAME}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8944869Z ^[[36;1m  --arg sha "${HEAD_SHA}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8945096Z ^[[36;1m  --arg conclusion "${conclusion}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8945326Z ^[[36;1m  --arg title "${title}" \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8945560Z ^[[36;1m  --rawfile text /tmp/gate_report.txt \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8945896Z ^[[36;1m  '{name: $name, head_sha: $sha, status: "completed", conclusion: $conclusion,^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8946263Z ^[[36;1m    output: {title: $title, summary: $text}}' > /tmp/gate_payload.json^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8946671Z ^[[36;1mgh api -X POST "repos/${GITHUB_REPOSITORY}/check-runs" --input /tmp/gate_payload.json \^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8947025Z ^[[36;1m  --jq '{name, conclusion, html_url}'^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8947243Z ^[[36;1m^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8947440Z ^[[36;1m# check 已落库；工作流的红绿跟随工具结论，便于一眼看到闸门状态^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8947661Z ^[[36;1mexit "${code}"^[[0m
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8983505Z shell: /usr/bin/bash -e {0}
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8983744Z env:
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8985741Z   GH_TOKEN: ***
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8985926Z   PR_RUN_ID: 52536092597
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8986149Z   HEAD_SHA: d3d6731a8b5f5d047d32d17b397a9798ff3ffe7a
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8986401Z   PR_RUN_CREATED_AT: 2026-12-29T13:59:02Z
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8986617Z   RUN_EVENT: push
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8986816Z   RUN_BRANCH: main
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.8986989Z ##[endgroup]
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:15.9048189Z judged_kind=main push
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:36:56.3579719Z tool_exit_code=6
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:37:05.0401457Z core_check_exit_code=0
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:37:05.6870751Z {"conclusion":"failure","html_url":"https://github.com/sunql/QA/runs/162604268172","name":"merge-gate / failure-set-diff"}
+failure-set-diff	Run failure-set diff and report the required check	2026-12-29T15:37:05.6906472Z ##[error]Process completed with exit code 6.
+failure-set-diff	Post Run actions/checkout@v4	﻿2026-12-29T15:37:05.7017659Z Post job cleanup.
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7716952Z [command]/usr/bin/git version
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7755695Z git version 2.56.1
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7787533Z Temporarily overriding HOME='/home/runner/work/_temp/9744304d-2892-4519-98d8-6b293a5cfe9f' before making global git config changes
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7788520Z Adding repository directory to the temporary git global config as a safe directory
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7792295Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/QA/QA
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7827609Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.7860274Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.8126491Z fatal: No url found for submodule path '.worktrees/feat-user-auth' in .gitmodules
+failure-set-diff	Post Run actions/checkout@v4	2026-12-29T15:37:05.8170654Z ##[warning]The process '/usr/bin/git' failed with exit code 128
+failure-set-diff	Complete job	﻿2026-12-29T15:37:05.8335607Z Cleaning up orphan processes
+failure-set-diff	Complete job	2026-12-29T15:37:05.8661256Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

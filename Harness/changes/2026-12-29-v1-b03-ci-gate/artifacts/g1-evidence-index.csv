@@ -1,0 +1,12 @@
+item,scenario,status,owner,evidence_path,evidence_node,note
+J01,同名异 owner 资产键隔离,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_t01_asset_key_gate.py,11 节点,原 INT-07 同版复跑 exit 0；本包未重跑（业务路径归 D 线）
+J02,部分撤权四入口一致,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_t02_visible_history.py,10 节点,同上
+J03,范围收窄（单步+多步聚合）,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_v13_d07_scope.py;backend/app/tests/integration/test_p103_dependency_contract.py,TestJ03FingerprintNarrowing,同上
+J04,制度文档失权（仅撤原件/数据收窄/下载面）,待验,D1/INT-07,backend/app/tests/integration/test_p0_09_v13_d07_doc.py;Harness/changes/2026-12-27-v152-int-07/J04-decision.md,3 条 J04-V152 用例,技术两条路径分别验证；J04 策略裁决未完成（业务+安全签署区留空）；不得代签
+J05,导出生成与交付之间撤权,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_batch1_recheck.py;backend/app/tests/integration/test_p0_07_v13_d05.py,test_d05_03d,403 TABLE_ACCESS_DENIED/0 字节
+J06,公共示例读写+复制回滚+并发副本,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_t03_public_example.py;backend/app/tests/integration/test_p0_09_batch1_recheck.py,19 节点+recheck,复制失败无残留
+J07,无主/混合/管理员/治理,待验,D1/INT-07,backend/app/tests/integration/test_session_guard_api.py;backend/app/tests/integration/test_p0_09_t03_public_example.py;backend/app/tests/integration/test_v14_d06_history_ownership.py;Harness/changes/2026-12-27-v152-r14/J07-J08.md,TestAdminUnownedAudit;test_governance_role_is_not_introduced,「经授权治理人员」角色不存在（D-02）；沿用保守隔离（owner IS NULL 仅 admin 可见）；不自动认领/不扩权
+J08,旧消息缺依赖/恢复授权/存量无依赖历史,待验,D1/INT-07,backend/app/tests/integration/test_p103_dependency_contract.py;backend/app/tests/integration/test_p103_t02_legacy_baseline.py;backend/app/tests/integration/test_v14_d06_history_ownership.py;backend/app/tests/integration/test_v15_int_07_run_visibility.py;Harness/changes/2026-12-27-v152-r14/J07-J08.md,test_v14_d06_03/04,存量无依赖历史口径未决（D-03/D-04）；保守隔离；不猜未知依赖来源
+X01,复制登记故障注入与并发,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_v13_d07_scope.py;backend/app/tests/integration/test_p0_09_batch1_recheck.py,,失败回滚零残留；并发各自归属
+X02,构建 PDF 后撤权再交付,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_batch1_recheck.py;backend/app/tests/integration/test_p0_07_v13_d05.py,test_d05_03d,403 零字节无 %PDF
+X03,副本生成后再撤权（三面）,通过,D1/INT-07,backend/app/tests/integration/test_p0_09_v13_d07_scope.py;backend/app/tests/integration/test_v15_int_07_run_visibility.py,,会话级 403 / 列级指纹占位 / 步骤占位

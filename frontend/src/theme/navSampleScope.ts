@@ -40,7 +40,7 @@ export function isNavSamplePath(pathname: string | null | undefined): boolean {
  * - 二级：中心标题 18px、分组 16px（叶 14px 为全局值，不变）、叶子选中文字 #2563C5
  *   （选中底 #DCE9FA 为全局值，不变）；
  * - 工作区：标题 20px/600、标题色 #161B22（辅助 #64748B 为全局值，不变）；
- * - 卡片：名称 16px 突出；真实已发布绿 #21966A。
+ * - 卡片：名称 16px 突出；正文 14px、辅助 13px；真实已发布绿 #21966A。
  */
 export const NAV_SAMPLE_SCOPE_VARS: Readonly<Record<string, string>> = {
   // 通栏 64±2px
@@ -58,6 +58,9 @@ export const NAV_SAMPLE_SCOPE_VARS: Readonly<Record<string, string>> = {
   // 卡片：名称 16px 突出；真实已发布绿 #21966A
   "--card-name-font-size": "16px",
   "--nav-published-color": "#21966a",
+  // 卡片：正文 14px / 辅助 13px（DEV-09：实测域 13px、编码/描述/责任人 12px）
+  "--card-body-font-size": "14px",
+  "--card-aux-font-size": "13px",
 };
 
 /**

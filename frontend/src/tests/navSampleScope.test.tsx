@@ -70,6 +70,8 @@ describe("标准值（docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md）"
 
   it("卡片：名称 16px 突出、真实已发布绿 #21966A", () => {
     expect(NAV_SAMPLE_SCOPE_VARS["--card-name-font-size"]).toBe("16px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--card-body-font-size"]).toBe("14px");
+    expect(NAV_SAMPLE_SCOPE_VARS["--card-aux-font-size"]).toBe("13px");
     expect(NAV_SAMPLE_SCOPE_VARS["--nav-published-color"]).toBe("#21966a");
   });
 });

@@ -8,6 +8,7 @@
 > 视觉标准：`docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md`
 > 改前证据：`docs/nav/evidence/UI-V15-A-before.md`（**只读引用，未改动**）
 > 并排对照页：`docs/nav/ui/compare-v13-before-after.html`（左改前 / 右改后，逐场景 20 行）
+> 代码评审：交付前跑 `code-reviewer`（0 CRITICAL / 1 HIGH / 5 MEDIUM / 5 LOW）⇒ **全部处置完毕并复测**，处置明细见 §13。
 >
 > 约束遵守：**真实浏览器 + 真实后端 + 真实数据，禁止 mock**（未拦截 `/api/v1`、未造静态 HTML、
 > 未替换样式、未改 DOM 伪造状态、未用模拟截图代替真实运行截图）；
@@ -81,8 +82,8 @@
 
 - `frontend/e2e/v13-d01-after.spec.ts`（新增 · 本包 spec）
 - `frontend/e2e/support/v13D01After.ts`（新增 · 脚手架别名，`export * from "./v13D01Before"`）
-- `frontend/e2e/support/v13D01Before.ts`（**改** · 阶段参数化：`NAV_UI_SHOT_TOKEN` / `NAV_UI_PHASE`；
-  另**加测**卡片排版 `cardTypography`、搜索包装层圆角/宽度、工具条行数、全局 toast 条数、触控目标与键盘可达 `a11y`）
+- `frontend/e2e/support/v13D01Before.ts`（**改** · 阶段参数化 + 阶段守卫 + 加测 5 组实测测点）
+- `frontend/e2e/support/v13D01Measure.ts`（**新增** · 计算样式实测模块，从上一文件拆出以守住 800 行上限）
 - `frontend/e2e/v13-d01-after.playwright.config.ts`（新增 · 固定浅色 / 中文 / DPR 1 / workers=1）
 
 ```sh
@@ -110,8 +111,10 @@ npx tsc -b
 # ④' 类型检查（**新增/修改的 e2e 采集器**；注意 tsconfig.json 的 include 只有 "src"，
 #      故 tsc -b **不覆盖** e2e/ ⇒ 单独对 e2e 文件做类型检查）
 npx tsc --noEmit --target ES2020 --lib ES2020,DOM,DOM.Iterable --module ESNext \
-  --moduleResolution bundler --strict --skipLibCheck --jsx react-jsx --esModuleInterop \
-  e2e/v13-d01-after.spec.ts e2e/support/v13D01After.ts e2e/v13-d01-after.playwright.config.ts
+  --moduleResolution bundler --strict --noUnusedLocals --noUnusedParameters \
+  --skipLibCheck --jsx react-jsx --esModuleInterop \
+  e2e/v13-d01-after.spec.ts e2e/support/v13D01After.ts e2e/support/v13D01Measure.ts \
+  e2e/v13-d01-after.playwright.config.ts
 # ⇒ exit 0（含传递依赖的 e2e/support/v13D01Before.ts）
 
 # ⑤ 前端单测全量（本包零产品代码改动，但按门禁口径复跑确认无回归）
@@ -139,7 +142,8 @@ npx vitest run --reporter=dot
 | `docs/nav/evidence/UI-V15-B-after-seed.sql` | 补充合成数据种子（仅 5434；口令只经 `:'demo_hash'` 传入） |
 | `frontend/e2e/v13-d01-after.spec.ts` | 本包采集 spec（真实浏览器/真实后端/禁 mock；只编排场景） |
 | `frontend/e2e/support/v13D01After.ts` | 脚手架别名（复用 UI-V15-A 同源实现） |
-| `frontend/e2e/support/v13D01Before.ts`（**改**） | 阶段参数化 + 新增实测测点（向后兼容，UI-V15-A 行为逐字不变） |
+| `frontend/e2e/support/v13D01Before.ts`（**改**） | 阶段参数化 + 阶段守卫 + 新增实测测点（向后兼容，UI-V15-A 行为逐字不变） |
+| `frontend/e2e/support/v13D01Measure.ts`（**新增**） | 计算样式实测模块（从 `v13D01Before.ts` 拆出，保持两个文件都 < 800 行） |
 | `frontend/e2e/v13-d01-after.playwright.config.ts` | 采集专用 Playwright 配置 |
 
 **未改动任何产品代码**（`frontend/src`、`backend/app` 零改动）；本包只新增/扩展采集器与证据。
@@ -148,9 +152,10 @@ npx vitest run --reporter=dot
 
 | 变更类型 | 文件 | 说明 |
 |---|---|---|
-| **改** | `frontend/e2e/support/v13D01Before.ts` | 阶段参数化（`NAV_UI_SHOT_TOKEN` / `NAV_UI_PHASE`，默认仍是改前行为）+ 新增 5 组只读实测测点（`cards.cardTypography` / `search.toolbar.wrapper` / `toolbar` / `toasts` / `a11y`） |
+| **改** | `frontend/e2e/support/v13D01Before.ts` | ① 阶段参数化（`NAV_UI_SHOT_TOKEN` 单源派生 `PHASE`；两者不一致即拒绝采集）+ **阶段守卫**（不覆盖其它阶段的运行记录）+ 阶段段白名单；② 新增 5 组只读实测测点（`cards.cardTypography` / `search.toolbar.wrapper` / `toolbar` / `toasts` / `a11y`，抽成 5 个小闭包）；③ 新增 `measureCardsByCode()`（卡片级实测，供改后 spec 复用）；④ 失败态**显式断言**有全局错误提示（防「没看到 toast」被误读成假绿） |
 | 新增 | `frontend/e2e/support/v13D01After.ts` | 脚手架别名（复用改前同源实现） |
-| 新增 | `frontend/e2e/v13-d01-after.spec.ts` | 改后采集 spec（真实浏览器 / 真实后端 / 禁 mock；只编排场景） |
+| 新增 | `frontend/e2e/support/v13D01Measure.ts` | **计算样式实测模块**（从 `v13D01Before.ts` 拆出；含 `measure()` / `measureCardsByCode()`；拆分原因：合并会让两个文件都超 800 行上限） |
+| 新增 | `frontend/e2e/v13-d01-after.spec.ts` | 改后采集 spec（真实浏览器 / 真实后端 / 禁 mock；只编排场景；头部写明「改前 spec 的冻结镜像」约定） |
 | 新增 | `frontend/e2e/v13-d01-after.playwright.config.ts` | 采集专用 Playwright 配置（浅色 / 中文 / DPR 1 / workers=1） |
 | 新增 | `docs/nav/evidence/UI-V15-B-after-seed.sql` | 补充合成数据种子（**仅 5434**；口令只经 `:'demo_hash'` 传入） |
 | 新增 | `docs/nav/evidence/UI-V15.md` | 本文件 |
@@ -185,7 +190,7 @@ npx vitest run --reporter=dot
 | 10 | 搜索后 | 工作区搜索「采购」 | 200 | `V31_search_1440x900_after_d3d6731a.png` | 有 |
 | 11 | 长名 | `V13D01LONG` + hover tooltip | 200 | `V31_longname_1440x900_after_d3d6731a.png` | 有 |
 | 12 | 多域 | `V13D01MULTI`（主域 + 附域） | 200 | `V31_multidomain_1440x900_after_d3d6731a.png` | 有 |
-| 13 | **真实发布与责任** | `V13D01PUB`（已发布）+ `V13D01RESP`（有责任人） | 200 | `V31_published_1440x900_after_d3d6731a.png` | **BLOCKED-B03（改前无图）** |
+| 13 | **真实发布与责任** | `/business-objects`（工作区搜索「演示业务对象」⇒ 3 张演示对象提到首行） | 200 | `V31_published_1440x900_after_d3d6731a.png` | **BLOCKED-B03（改前无图）** |
 | 14 | 只读 | 合成只读 `v13viewer`（1 卡片） | 200 | `V31_readonly_1440x900_after_d3d6731a.png` | 有 |
 | 15 | 空态 | 搜索无命中 | 200 | `V31_empty_1440x900_after_d3d6731a.png` | 有 |
 | 16 | 失败重试（失败态） | 真实断后端 ⇒ 导航 500 | **500** | `V31_retry_1440x900_after_d3d6731a.png` | 有 |
@@ -307,8 +312,8 @@ npx vitest run --reporter=dot
 | 36 | 间距 | 14～16px | 14px | 14px | metrics `cards.gridGap` | ✅ PASS |
 | 37 | 图标与名称 16px 突出 | 16px | 图标 16px ✔、名称 14px/600 ✗ | **图标 16px ✔、名称 16px/600 ✔** | metrics `cards.cardTypography.{icon,name}` | ✅ PASS（DEV-13 闭合） |
 | 38 | 中文域 | 中文域名 | 主域/附域均中文名 + 原码 | 同（采购域 PROCUREMENT / 物流域 LOGISTICS / 质量域 QUALITY） | 图 12 / 图 6 | ✅ PASS |
-| 39 | 真实已发布绿 #21966A | 绿标 | 恒「待维护」灰标 ⛔ BLOCKED-B03 | **`V13D01PUB` = 「已发布」，color rgb(33,150,106)=#21966A、border 同色、bg rgb(234,247,240)**；`V13D01RESP` 仍「待维护」灰标（无发布指针 ⇒ 状态未伪造） | metrics `scenarios[published_responsibility].metrics.extra.published.statusTagStyle`；图 13 | ✅ PASS（DEV-14 闭合） |
-| 40 | 责任信息 | 真实责任人 | 「责任人：待维护」⛔ BLOCKED-B03 | **「责任人：V13 演示责任人」**（服务端解析 `responsibleUserName`；责任部门 `V13 演示责任部门` 同步下发） | metrics `extra.published.responsibilityText`；图 13 | ✅ PASS（BLOCKED-B03 闭合） |
+| 39 | 真实已发布绿 #21966A | 绿标 | 恒「待维护」灰标 ⛔ BLOCKED-B03 | **`V13D01PUB` = 「已发布」，color rgb(33,150,106)=#21966A、border 同色、bg rgb(234,247,240)**；同屏 `V13D01RESP` / `V13D01RO` 仍「待维护」灰标（无发布指针 ⇒ 状态未伪造） | metrics `scenarios[published_responsibility].metrics.extra.published.statusTagStyle`；图 13（首行左：绿标「已发布」；中/右：灰标「待维护」同屏对照） | ✅ PASS（DEV-14 闭合） |
+| 40 | 责任信息 | 真实责任人 | 「责任人：待维护」⛔ BLOCKED-B03 | **「责任人：V13 演示责任人」**（服务端解析 `responsibleUserName`；责任部门 `V13 演示责任部门` 同步下发）；`V13D01RO` 无责任元数据 ⇒ 仍显示「待维护」 | metrics `extra.published.responsibilityText`；图 13 | ✅ PASS（BLOCKED-B03 闭合） |
 | 41 | 无装饰条 / 无抬升 | ✔ | `boxShadow=none` | `boxShadow=none`、无位移 | metrics `cards.first.boxShadow` | ✅ PASS |
 | 42 | 宽屏自适应列数 | 自适应 | 1440→3、1920→5、1280→3、1024→3、883→2、390→1 | **完全相同**（1440→3、1920→5、1280→3、1024→3、883→2、390→1） | metrics `cards.gridColumns`（逐视口） | ✅ PASS（**更正**：改前证据正文写「1920→4 列」，其自身 metrics 实为 5 列 ⇒ 改前改后一致） |
 | 43 | 长名 | 截断 + 完整值可达 | 省略号截断 + hover tooltip | 同：「供应商准入与年度寻源…」截断 + hover tooltip 显示全名 + `V13D01LONG` | 图 11 | ✅ PASS |
@@ -339,7 +344,7 @@ npx vitest run --reporter=dot
 |---|---|---|---|---|---|---|
 | 13-a | 已发布状态为**真实**发布指针 | 非伪造 | ⛔ BLOCKED-B03（无图） | `published_release_id → semantic_release.status=ACTIVE` ⇒ `publishStatus=PUBLISHED`；卡片「已发布」绿标 #21966A | 图 13 + metrics `extra.published` | ✅ PASS |
 | 13-b | 责任人为**真实**维护元数据 | 非伪造 | ⛔ BLOCKED-B03（无图） | 头表类 `responsible_user='v13demo'` / `responsible_department='V13DEPT'` ⇒ 服务端解析显示名「V13 演示责任人」 | 图 13 + metrics `extra.published.responsibilityText` | ✅ PASS |
-| 13-c | 未发布对象不得被误标 | 不回退成「已发布」 | — | `V13D01RESP`（无发布指针）仍显示「待维护」灰标 | metrics `extra.responsibilityOnly.statusText` | ✅ PASS |
+| 13-c | 未发布对象不得被误标 | 不回退成「已发布」 | — | `V13D01RESP`（无发布指针）仍显示「待维护」灰标（与 `V13D01PUB` 同屏对照） | metrics `extra.responsibilityOnly.statusText`；图 13 | ✅ PASS |
 
 ---
 
@@ -465,7 +470,8 @@ npx vitest run --reporter=dot
 |---|---|---|
 | 种子脚本首次执行失败：`ck_semantic_release_manifest_hash_sha256` 不满足（手写哈希长度错误） | 事务 ROLLBACK，未落任何行 | 改用 `sha256(manifest)` 真实值后重跑成功；**脚本内已固化为真实哈希** |
 | 首次采集时后端未重启 | 新码 `V13D01PUB` / `V13D01RESP` 未进 registry | 按 §1.4 重启 18000；复测 `GET /api/v1/business-objects` 返回 200 且字段齐全 |
-| 首次 `main` 步发现 `V31_business_1440x900` / `multidomain` / `published` 三张 PNG 字节完全相同（md5 均为 `b82d0fcf…`） | 非事故：改前批次同样如此（改前 `business_1440` 与 `multidomain_1440` md5 均为 `67c416e4…`）—— 卡片在首屏内可见 ⇒ `scrollIntoViewIfNeeded` 不滚动 ⇒ 画面与基线同帧 | **保持一致**，未改变采集手法（避免与改前不可比） |
+| 首次 `main` 步发现 `V31_business_1440x900` / `multidomain` / `published` 三张 PNG 字节完全相同（md5 均为 `b82d0fcf…`） | **证据有效性缺陷**：`published` 场景本应提供「已发布绿标」的新增视觉信息，却与基线帧逐字节相同 ⇒ G1 复检在并排页上看不出差别 | **已修**：1440×900 下 6 张卡片两行排完、工作区不滚动 ⇒ `scrollIntoView` 无效；改用**工作区搜索「演示业务对象」**（真实客户端筛选）把 3 张演示对象提到首行，重拍后 `published` 的 md5 = `0206adc7…`（与基线不同），绿标/责任人/待维护三者同屏可读。**`multidomain` 仍与基线同帧**（改前亦然，md5 `67c416e4…`）⇒ 为与改前**同口径可比**而保留 |
+| 代码评审（code-reviewer）提出「`published` 图与基线逐字节相同、无独立视觉信息」 | 证据可能被误读为「什么都没拍到」 | 已按上述修法重拍；并已把评审提的其余问题一并修掉（见 §11.4） |
 | 改前 `v13viewer` 口令不可得 | 无法用改前同一口令登录只读身份 | 在 5434 内重置口令哈希（任务书允许）；**身份/角色/授权链零改动** ⇒ 判定口径不变 |
 
 ### 11.3 已知口径说明（供复检者）
@@ -488,3 +494,27 @@ npx vitest run --reporter=dot
 | 运行记录 | `docs/nav/ui/run-v13-after.json` |
 | 并排对照页 | `docs/nav/ui/compare-v13-before-after.html` |
 | G1 状态 | **WAIT_USER**（待用户对 `d3d6731a` 这一版明确确认推广；确认时记录确认原话、日期、候选 SHA、截图路径） |
+
+---
+
+## 13. 代码评审处置记录
+
+本包交付前跑了一次 `code-reviewer` 评审（对象 = 本包全部改动），结论：**0 CRITICAL / 1 HIGH / 5 MEDIUM / 5 LOW**。
+处置如下（**已全部落地并复测**）：
+
+| 评审条目 | 严重度 | 处置 | 状态 |
+|---|---|---|---|
+| `published` 场景 PNG 与基线**逐字节相同**，无独立视觉信息（绿标虽在画面内但不在首行，并排页看不出差别） | HIGH | 改为**工作区搜索「演示业务对象」**把 3 张演示对象提到首行后重拍 ⇒ md5 由 `b82d0fcf…` 变为 `0206adc7…`；绿标「已发布」/ 灰标「待维护」/ 责任人同屏可读 | ✅ 已修（见 §11.2、§5.6 第 39/40 行、§5.8 第 13-c 行） |
+| `NAV_UI_PHASE` 与 `NAV_UI_SHOT_TOKEN` 两个独立开关 ⇒ 一次误设的环境变量可能把**已提交的改前基线** `run-v13-before.json` 整体覆盖 | MEDIUM | ① `PHASE` 改为**从 `SHOT_TOKEN` 派生**（单一事实源）；② 两者不一致时**模块加载即抛错**拒绝采集；③ `persist()` 增加**阶段守卫** —— 目标运行记录属于其它阶段时直接抛错，不写入 | ✅ 已修 |
+| `measure()` 过长（本包又追加了 ~65 行内联实测） | MEDIUM | 新增实测抽成 5 个小闭包（`buildCardTypography` / `buildToolbar` / `buildSearch` / `buildToasts` / `buildA11y`），主 `measure()` 只组装返回值 | ✅ 已修 |
+| 改后 spec 是改前 spec 的复制件 ⇒ 将来场景清单漂移会破坏可比性 | MEDIUM | 在改后 spec 头部写明「**冻结镜像**」约定：场景清单必须逐条一致，唯一允许的差异是 #13；改动任一 spec 时必须同步改另一个并重拍，并 `diff` 核对场景集合 | ✅ 已记（未做结构合并，避免动改前 spec 破坏基线可复现性） |
+| `measurePublishedAndResponsibility` 在 spec 里**重抄**了一份测量口径 | MEDIUM | 测量实现下沉到共享采集器 `measureCardsByCode(page, codes)`，spec 改为调用 | ✅ 已修 |
+| `toasts` 指标时序敏感 ⇒ 一次慢跑可能测到 0 条并被误读成「已修复」的假绿 | MEDIUM | 失败态采集后**显式断言** `toasts.count >= 1`，为 0 直接抛错拒绝产出假绿判定 | ✅ 已修 |
+| `SHOT_TOKEN` 未白名单 ⇒ 可用 `../` 越出 `docs/nav/ui/` | LOW | 加白名单正则 `^[a-z0-9][a-z0-9_-]*$`，非法值回落 `before` | ✅ 已修 |
+| 种子脚本只靠注释防误连 5433 | LOW | 已加**库名守卫** `current_database() <> 'qa_metadata_test_ui06' ⇒ RAISE`，并在 5434 另建临时库实测「报错 + ROLLBACK + 零写入」后删库 | ✅ 已修 |
+| `users.v13demo` 以 `enabled=true` 建（虽不授叶码） | LOW | 改为 `enabled=false`（不可登录）；责任显示名解析只看 `username → display_name`（不看 enabled）⇒ 显示不受影响，已用接口复测确认 | ✅ 已修 |
+| `center-menu-button` 被重复查询两次 | LOW | 抽成单个变量复用 | ✅ 已修 |
+| `ont01-link-*` 的 `span:last-of-type` 在只剩一个 span 时会把名称重复测成编码 | LOW | 改为「span 数 > 1 才取最后一个作编码」，否则为 `null` | ✅ 已修 |
+| `semantic_release` 的 global ACTIVE 行会挡住本测试库后续的 global 发布（唯一索引） | LOW | 已在种子脚本注释与本文 §11.1 回滚配方中显式登记 | ✅ 已记 |
+| 卡片排版测点被误用 CSS Module 类名 | — | 评审确认为**已正确**：全部走 `data-testid` + 元素位置定位（类名会被哈希） | ✅ 无需改 |
+| `tsc -b` 是否覆盖 e2e | — | 评审确认为**否**（`tsconfig.json` 的 `include` 只有 `src`）⇒ 已补一条**独立的 e2e tsc 调用**（exit 0）并在本文件 §2 记录 | ✅ 已修 |

@@ -4,7 +4,7 @@
   "sha": "d3d6731a",
   "baseUrl": "http://localhost:5180",
   "startedAt": "2026-12-29T14:04:54.731Z",
-  "updatedAt": "2026-12-29T14:09:31.967Z",
+  "updatedAt": "2026-12-29T14:24:22.702Z",
   "navApiStatus": 200,
   "authorizedCenters": [
     "center.qa",
@@ -316,7 +316,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:41.590Z"
+          "capturedAt": "2026-12-29T14:23:31.255Z"
         },
         {
           "viewport": "1920x1080",
@@ -613,7 +613,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:42.776Z"
+          "capturedAt": "2026-12-29T14:23:32.440Z"
         },
         {
           "viewport": "1280x800",
@@ -910,7 +910,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:43.938Z"
+          "capturedAt": "2026-12-29T14:23:33.621Z"
         },
         {
           "viewport": "1024x768",
@@ -1168,7 +1168,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:45.100Z"
+          "capturedAt": "2026-12-29T14:23:34.783Z"
         },
         {
           "viewport": "390x844",
@@ -1393,7 +1393,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:46.394Z"
+          "capturedAt": "2026-12-29T14:23:36.086Z"
         },
         {
           "viewport": "883x912",
@@ -1644,7 +1644,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:47.700Z",
+          "capturedAt": "2026-12-29T14:23:37.419Z",
           "notes": "与最早确认UI原型同尺寸对照图（883×912）"
         }
       ],
@@ -1945,7 +1945,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:49.270Z",
+          "capturedAt": "2026-12-29T14:23:39.019Z",
           "notes": "点击页面「使用帮助」⇒ 帮助抽屉展开（默认收起）"
         },
         {
@@ -2146,7 +2146,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:08:52.378Z",
+          "capturedAt": "2026-12-29T14:23:42.202Z",
           "notes": "二级栏「技术视角」切换（数据中心双视角）"
         },
         {
@@ -2399,7 +2399,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:08:55.480Z",
+          "capturedAt": "2026-12-29T14:23:45.294Z",
           "notes": "工具条切换到「列表」视图"
         },
         {
@@ -2698,7 +2698,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:08:58.572Z",
+          "capturedAt": "2026-12-29T14:23:48.394Z",
           "notes": "工作区搜索框输入「采购」后（真实筛选）"
         },
         {
@@ -2997,7 +2997,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:01.392Z",
+          "capturedAt": "2026-12-29T14:23:51.189Z",
           "notes": "长对象名卡片（V13D01LONG，hover 出完整名 tooltip）"
         },
         {
@@ -3296,7 +3296,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:03.814Z",
+          "capturedAt": "2026-12-29T14:23:53.605Z",
           "notes": "多域对象卡片（V13D01MULTI：主域 + 质量域/物流域附域标签）"
         },
         {
@@ -3305,7 +3305,7 @@
           "status": "captured",
           "navApiStatus": 200,
           "leafCodePresent": true,
-          "finalUrl": "http://localhost:5180/business-objects",
+          "finalUrl": "http://localhost:5180/business-objects?q=%E6%BC%94%E7%A4%BA%E4%B8%9A%E5%8A%A1%E5%AF%B9%E8%B1%A1",
           "screenshot": "shots/v13-after/V31_published_1440x900_after_d3d6731a.png",
           "metrics": {
             "topbar": {
@@ -3448,26 +3448,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 404.77,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "404.766px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 444.77,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "444.766px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -3518,13 +3518,13 @@
               }
             },
             "cards": {
-              "count": 6,
+              "count": 3,
               "gridGap": "14px",
               "gridColumns": "346.656px 346.672px 346.656px",
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 226.56,
                   "top": 239,
                   "left": 348
                 },
@@ -3588,9 +3588,9 @@
                 }
               },
               "statusTagStyle": {
-                "color": "rgb(15, 23, 42)",
-                "backgroundColor": "rgb(250, 250, 250)",
-                "borderColor": "rgb(226, 232, 240)",
+                "color": "rgb(33, 150, 106)",
+                "backgroundColor": "rgb(234, 247, 240)",
+                "borderColor": "rgb(33, 150, 106)",
                 "fontSize": "12px"
               }
             },
@@ -3620,14 +3620,21 @@
                   "color": "rgb(15, 23, 42)",
                   "backgroundColor": "rgb(250, 250, 250)",
                   "borderColor": "rgb(226, 232, 240)",
-                  "fontSize": "12px"
+                  "fontSize": "12px",
+                  "fontWeight": "400"
                 },
-                "responsibilityText": "责任人：V13 演示责任人"
+                "responsibilityText": "责任人：V13 演示责任人",
+                "responsibilityRect": {
+                  "width": 312.67,
+                  "height": 20.42,
+                  "top": 611.7,
+                  "left": 725.66
+                }
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:06.181Z",
-          "notes": "真实发布状态（权威发布指针 ⇒ 卡片绿标）与真实责任部门/责任人"
+          "capturedAt": "2026-12-29T14:23:56.697Z",
+          "notes": "真实发布状态（权威发布指针 ⇒ 卡片绿标）与真实责任部门/责任人（搜索「演示业务对象」后置首行）"
         },
         {
           "scenario": "empty_state",
@@ -3873,7 +3880,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:09:09.228Z",
+          "capturedAt": "2026-12-29T14:23:59.785Z",
           "notes": "搜索无命中 ⇒ 真实空态（Empty）"
         },
         {
@@ -4172,7 +4179,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:12.438Z",
+          "capturedAt": "2026-12-29T14:24:03.004Z",
           "notes": "个人菜单切暗色（antd darkAlgorithm）"
         },
         {
@@ -4471,7 +4478,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:15.664Z",
+          "capturedAt": "2026-12-29T14:24:06.228Z",
           "notes": "语言切 English（同一 i18n 实例）"
         },
         {
@@ -4736,7 +4743,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:18.062Z",
+          "capturedAt": "2026-12-29T14:24:08.619Z",
           "notes": "390 下点击菜单按钮 ⇒ 抽屉式导航展开"
         },
         {
@@ -5021,7 +5028,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:21.842Z",
+          "capturedAt": "2026-12-29T14:24:12.459Z",
           "notes": "合成只读身份（角色不含 admin）⇒ 只读提示条"
         },
         {
@@ -5162,7 +5169,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:09:25.867Z",
+          "capturedAt": "2026-12-29T14:24:16.508Z",
           "notes": "后端真实断开后重载 ⇒ 导航加载失败（带「重试」按钮的真实错误态）"
         },
         {
@@ -5461,7 +5468,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:09:31.880Z",
+          "capturedAt": "2026-12-29T14:24:22.610Z",
           "notes": "后端恢复后点击真实「重试」按钮 ⇒ 页面恢复"
         }
       ]

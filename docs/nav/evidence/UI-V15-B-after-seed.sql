@@ -56,15 +56,18 @@ ON CONFLICT (code) DO NOTHING;
 
 -- 2) 合成责任人（users.username 是责任人的**标识**，display_name 是显示名）。
 --    该身份不授任何菜单叶码、不授资产授权 ⇒ 不可见任何页面，仅作为「责任人」实体。
+--    ⚠️ `enabled = false` ⇒ **不可登录**（服务端 AuthService 拒绝 disabled 用户），
+--    而责任显示名解析只按 `users.username → display_name` 取值（不看 enabled）
+--    ⇒ 责任人仍能正常显示，同时杜绝「拿到口令即可登录」的隐患。
 INSERT INTO users (
   username, display_name, email, enabled,
   password_hash, must_change_password, created_time, updated_time
 )
 VALUES (
-  'v13demo', 'V13 演示责任人', NULL, true,
+  'v13demo', 'V13 演示责任人', NULL, false,
   :'demo_hash', true, now(), now()
 )
-ON CONFLICT (username) DO NOTHING;
+ON CONFLICT (username) DO UPDATE SET enabled = false;
 
 -- 3) 头类 A：已发布演示对象的头表类（带责任元数据）。
 INSERT INTO ontology_class (
@@ -95,6 +98,11 @@ WHERE NOT EXISTS (
 -- 5) 语义发布（ACTIVE = 权威「已发布」来源）。
 --    manifest 为自包含快照：本次发布覆盖的业务对象编码写在 businessObjects[].code。
 --    manifest_hash 满足 ck_semantic_release_manifest_hash_sha256（64 位小写十六进制）。
+--
+--    ⚠️ 运维副作用：`semantic_release` 上有唯一索引 `uq_semantic_release_one_active`
+--    （同一 domain_code 只允许一个 ACTIVE）。本行是 **global（domain_code=NULL）
+--    的 ACTIVE** ⇒ 在本测试库里**后续任何 global 发布**都会被该唯一索引挡住。
+--    ⇒ 用完请按 `docs/nav/evidence/UI-V15.md` §11.1 的回滚配方删除本行。
 INSERT INTO semantic_release (
   domain_code, version, status, schema_version,
   manifest_json, manifest_hash, created_by, activated_time, note,

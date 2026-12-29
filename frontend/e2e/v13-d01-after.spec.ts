@@ -12,6 +12,12 @@
  * 与改前的差异**只有一处**：新增 #13「真实发布与责任」场景
  * （UI-V15-A 时因 B03 未落地而 BLOCKED ⇒ 改后 B03 已落地，可真实复现）。
  *
+ * ⚠️ **本文件是 UI-V15-A 改前 spec 的「冻结镜像」**：场景清单、动作、等待口径
+ *    必须与 `v13-d01-before.spec.ts` **逐条一致**（只有 #13 是新增的），
+ *    否则「改前 / 改后」两张证据将不可比 —— 这正是本包要证明的性质。
+ *    ⇒ 改动任一 spec 的场景清单时，**必须同时改另一个并重拍该批次**，
+ *      并用 `diff` 核对两个 spec 的场景集合（唯一允许的差异：#13）。
+ *
  * 分步执行（环境变量 ``NAV_UI_D01_STEP``）：
  * - `main`     五档基线 + 883 对照图 + 1440 追加场景 + 390 菜单展开；
  * - `readonly` 只读身份（合成 viewer）实拍；
@@ -42,6 +48,7 @@ import {
   captureFailureAndRetry,
   login,
   loginEnv,
+  measureCardsByCode,
   openBusinessObjects,
   persist,
   type ScenarioResult,
@@ -55,79 +62,21 @@ const RESPONSIBILITY_CODE = "V13D01RESP";
 /**
  * 读「已发布 / 有责任人」两张卡片的真实计算样式与文案（只读，不改 DOM）。
  *
- * 判定点 39（真实已发布绿 #21966A）与 40（真实责任人）需要**卡片级**实测，
- * 通用 `measure()` 只测第一张卡片 ⇒ 这里单独取两张目标卡片。
+ * 判定点 39（真实已发布绿 #21966A）与 40（真实责任人）需要**卡片级**实测 ⇒
+ * 复用共享采集器里的 `measureCardsByCode`（与通用 `measure()` 同一实现口径，
+ * 不在 spec 里另抄一份测量代码）。
  */
 async function measurePublishedAndResponsibility(
   page: Page,
 ): Promise<Record<string, unknown>> {
-  return page.evaluate(
-    ({ publishedCode, responsibilityCode }) => {
-      const styleOf = (
-        el: Element | null,
-        props: string[],
-      ): Record<string, string> | null => {
-        if (!el) return null;
-        const computed = getComputedStyle(el);
-        const out: Record<string, string> = {};
-        for (const prop of props) {
-          out[prop] = computed.getPropertyValue(
-            prop.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`),
-          ).trim();
-        }
-        return out;
-      };
-      const pick = <T extends Element>(selector: string): T | null =>
-        document.querySelector<T>(selector);
-      const tagOf = (code: string): Element | null =>
-        pick(`[data-testid="ont01-card-status-${code}"] .ant-tag`) ??
-        pick(`[data-testid="ont01-card-status-${code}"]`);
-      const cardOf = (code: string): Element | null =>
-        pick(`[data-testid="ont01-card-item-${code}"]`);
-      const respOf = (code: string): Element | null =>
-        pick(`[data-testid="ont01-card-responsibility-${code}"]`);
-      const rectOf = (el: Element | null): Record<string, number> | null =>
-        el
-          ? {
-              width: Math.round(el.getBoundingClientRect().width * 100) / 100,
-              height: Math.round(el.getBoundingClientRect().height * 100) / 100,
-              top: Math.round(el.getBoundingClientRect().top * 100) / 100,
-              left: Math.round(el.getBoundingClientRect().left * 100) / 100,
-            }
-          : null;
-      const publishedTag = tagOf(publishedCode);
-      const respTag = tagOf(responsibilityCode);
-      return {
-        published: {
-          cardPresent: cardOf(publishedCode) !== null,
-          statusText: publishedTag?.textContent?.trim() ?? null,
-          statusTagStyle: styleOf(publishedTag, [
-            "color",
-            "backgroundColor",
-            "borderColor",
-            "fontSize",
-            "fontWeight",
-          ]),
-          responsibilityText:
-            respOf(publishedCode)?.textContent?.trim() ?? null,
-          responsibilityRect: rectOf(respOf(publishedCode)),
-        },
-        responsibilityOnly: {
-          cardPresent: cardOf(responsibilityCode) !== null,
-          statusText: respTag?.textContent?.trim() ?? null,
-          statusTagStyle: styleOf(respTag, [
-            "color",
-            "backgroundColor",
-            "borderColor",
-            "fontSize",
-          ]),
-          responsibilityText:
-            respOf(responsibilityCode)?.textContent?.trim() ?? null,
-        },
-      };
-    },
-    { publishedCode: PUBLISHED_CODE, responsibilityCode: RESPONSIBILITY_CODE },
-  );
+  const byCode = await measureCardsByCode(page, [
+    PUBLISHED_CODE,
+    RESPONSIBILITY_CODE,
+  ]);
+  return {
+    published: byCode[PUBLISHED_CODE] ?? null,
+    responsibilityOnly: byCode[RESPONSIBILITY_CODE] ?? null,
+  };
 }
 
 test("UI-V15-B · 改后 V31 实拍", async ({ browser }) => {
@@ -302,24 +251,37 @@ test("UI-V15-B · 改后 V31 实拍", async ({ browser }) => {
       );
 
       // 7. **真实发布与责任**（UI-V15-A 时 BLOCKED-B03；B03 落地后可真实复现）
+      //
+      // ⚠️ 取景口径：1440×900 下 6 张卡片**两行就排完，工作区不滚动**
+      //    ⇒ `scrollIntoView` 无效，若直接拍整页会得到与基线帧**逐字节相同**的图
+      //    （无任何新增视觉信息，G1 复检看不出「已发布绿标」）。
+      //    这里改用**工作区搜索**（真实前端筛选，客户端 code/名称子串匹配），
+      //    把三张演示对象提到**首行**：已发布（有发布指针）/ 有责任人（无指针）/
+      //    只读演示（无指针）⇒ 「已发布绿标」与「未发布仍是待维护」同屏可比。
+      //    卡片级实测在**筛选前**取（筛选后未命中的卡片会离开 DOM）。
+      let publishedMetrics: Record<string, unknown> = {};
       await runScenario(
         "published_responsibility",
         "published",
         "1440x900",
         async (page) => {
+          publishedMetrics = await measurePublishedAndResponsibility(page);
+          const input = page
+            .locator('[data-testid="page-header"] input[placeholder]')
+            .first();
+          await input.fill("演示业务对象");
+          await page.waitForTimeout(1500);
           const published = page.locator(
             `[data-testid="ont01-card-item-${PUBLISHED_CODE}"]`,
           );
           if ((await published.count()) === 0) {
             throw new Error(
-              `BLOCKED: 未渲染已发布演示对象卡片 ${PUBLISHED_CODE}（种子未生效或后端未重启）`,
+              `BLOCKED: 筛选后未渲染已发布演示对象卡片 ${PUBLISHED_CODE}（种子未生效或后端未重启）`,
             );
           }
-          await published.scrollIntoViewIfNeeded();
-          await page.waitForTimeout(800);
         },
-        "真实发布状态（权威发布指针 ⇒ 卡片绿标）与真实责任部门/责任人",
-        measurePublishedAndResponsibility,
+        "真实发布状态（权威发布指针 ⇒ 卡片绿标）与真实责任部门/责任人（搜索「演示业务对象」后置首行）",
+        async () => publishedMetrics,
       );
 
       // 8. 空态（真实搜索无命中）

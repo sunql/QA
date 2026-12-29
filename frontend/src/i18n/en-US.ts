@@ -3766,6 +3766,7 @@ export const enUS = {
 },
   businessObject: {
   title: "Business Objects",
+  newMenu: "Create",
   newButton: "New Business Object",
   view: {
     list: "List",
@@ -3894,7 +3895,8 @@ export const enUS = {
     unbound: "Pending (no ontology class)",
     searchPlaceholder: "Search business objects (code / name)",
     total: "{count} in total",
-    empty: "No matching business objects. Try another keyword or relax the filters."
+    empty: "No matching business objects. Try another keyword or relax the filters.",
+    openPanel: "Filters"
   },
   groups: {
     identity: "1. Identity · what this object is called",

@@ -12,7 +12,6 @@ import { Button, Dropdown, Tooltip } from "antd";
 import type { MenuProps } from "antd";
 
 import { useTranslation } from "../../i18n";
-import { useToolbarText } from "./businessObjectToolbarText";
 import styles from "./BusinessObjectToolbarActions.module.css";
 
 export interface BusinessObjectToolbarActionsProps {
@@ -29,7 +28,6 @@ export default function BusinessObjectToolbarActions(
 ): JSX.Element | null {
   const { canMaintain, canModel = true, onCreate, onOpenModeling } = props;
   const { t } = useTranslation();
-  const text = useToolbarText();
 
   // 无维护权 ⇒ 「新建」不出现；建模入口按自己的口径单独判定。
   if (!canMaintain) {
@@ -86,7 +84,7 @@ export default function BusinessObjectToolbarActions(
         icon={<DownOutlined />}
         iconPosition="end"
       >
-        {text("newMenu")}
+        {t("businessObject.newMenu")}
       </Button>
     </Dropdown>
   );

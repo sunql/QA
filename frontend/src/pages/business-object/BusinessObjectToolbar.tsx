@@ -15,7 +15,6 @@ import { Button, Drawer, Input, Segmented, Select, Tooltip } from "antd";
 
 import { useTranslation } from "../../i18n";
 import type { DataDomain } from "../../types/dataDomain";
-import { useToolbarText } from "./businessObjectToolbarText";
 import { useNarrowViewport } from "./useNarrowViewport";
 import styles from "./BusinessObjectToolbar.module.css";
 
@@ -221,8 +220,8 @@ function NarrowToolbar(props: NarrowToolbarProps): JSX.Element {
     onStatusChange,
     onSearchChange,
   } = props;
-  const text = useToolbarText();
   const [panelOpen, setPanelOpen] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <div className={styles.row} data-testid="bizobj-toolbar-row">
@@ -236,12 +235,12 @@ function NarrowToolbar(props: NarrowToolbarProps): JSX.Element {
         aria-haspopup="dialog"
         aria-expanded={panelOpen}
       >
-        {text("filterPanel")}
+        {t("businessObject.filters.openPanel")}
       </Button>
       <Drawer
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        title={text("filterPanel")}
+        title={t("businessObject.filters.openPanel")}
         placement="bottom"
         height="auto"
         data-testid="bizobj-filter-panel"

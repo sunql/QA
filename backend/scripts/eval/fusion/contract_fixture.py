@@ -350,7 +350,12 @@ async def restoreContractDocument(session: AsyncSession) -> None:
 
 
 def _hit(chunkText: str) -> dict[str, Any]:
-    """一条命中（形状与 ``RagService.searchDocuments`` 一致）。"""
+    """一条命中（形状与 ``RagService.searchDocuments`` 一致）。
+
+    ``page_number=1``：两条条款逐字取自语料第 1 页（金标 c-001/c-002
+    ``expectedPages=[1]``）⇒ 生产证据装配产出**页级**引用锚点
+    ``DOC-EVAL-001#p1``（C03 引用定位契约；此前缺该字段 ⇒ 只能文档级）。
+    """
     return {
         "document_id": CONTRACT_DOCUMENT_ID,
         "chunk_text": chunkText,
@@ -358,6 +363,7 @@ def _hit(chunkText: str) -> dict[str, Any]:
         "distance": 0.2,
         "score": 0.8,
         "document_name": CONTRACT_DOCUMENT_NAME,
+        "page_number": 1,
     }
 
 

@@ -1,0 +1,4 @@
+id,item,status,approved,owner,pending,source
+A-04,PDF 锚点与条款真值（R17 anchors）,BLOCKED,2/8,C 线 + 法务/合同负责人（Q9）+ A04,法务确认 013～015 真值与量纲；C 线为 015～020 提供含条款锚点的授权原件；不补造页码,D01 approval-checklist.csv
+A-05,Excel/表格可定位锚点授权（C03）,BLOCKED,0/0,C 线 + 业务/文档提供方,业务方提供授权 Excel 样本及目录/版本/可见范围；C03 建立可定位锚点并核对（不补造）,D01 approval-checklist.csv
+A-11,真实模型凭据与模型配置（v4 真实来源发现）,BLOCKED,0/1,环境方 / A 线,提供获准模型端点与凭据（环境变量注入，不落库明文）后重跑真实 v4 建模,D01 approval-checklist.csv

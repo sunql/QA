@@ -84,6 +84,12 @@ const modalScope = () => {
   return modal;
 };
 
+/** UI-V07：写入口合并进「新建」下拉 ⇒ 先开菜单再点「新建业务对象」条目。 */
+async function clickCreateMenuItem(): Promise<void> {
+  fireEvent.click(screen.getByTestId("bizobj-new-menu"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /新建业务对象/ }));
+}
+
 /** admin 身份（D02 · V1.4：写入口按服务端同口径的 admin 判定展示）。 */
 const ADMIN_USER: AuthMeRead = {
   id: 1,
@@ -130,7 +136,8 @@ describe("BusinessObjectPage", () => {
     await waitFor(() => {
       expect(screen.getByText("业务对象")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /新建业务对象/ })).toBeNull();
+    // UI-V07：写入口收进「新建」下拉 ⇒ 无维护权时整个下拉不出现
+    expect(screen.queryByTestId("bizobj-new-menu")).toBeNull();
     expect(screen.queryByRole("button", { name: /编\s*辑/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /删\s*除/ })).toBeNull();
   });
@@ -176,14 +183,14 @@ describe("BusinessObjectPage", () => {
 
   it("打开新建弹窗时加载本体类列表（一次）", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickCreateMenuItem();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
     expect(listClassesMock).toHaveBeenCalledTimes(1);
   });
 
   it("headerClassId 下拉框含 showSearch，可按 className 与 classAlias 模糊过滤", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickCreateMenuItem();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     // 限定到 modal 内（避免与 Table column header 冲突）
@@ -221,7 +228,7 @@ describe("BusinessObjectPage", () => {
 
   it("选择 headerClassId 后 graphLabel 自动填充本体类名，且 graphLabel 输入框被禁用", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickCreateMenuItem();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());
@@ -238,7 +245,7 @@ describe("BusinessObjectPage", () => {
 
   it("清空 headerClassId 时 graphLabel 也被清空", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickCreateMenuItem();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());
@@ -265,7 +272,7 @@ describe("BusinessObjectPage", () => {
     const { createBusinessObject } = await import("../api/businessObject");
     vi.mocked(createBusinessObject).mockClear();
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickCreateMenuItem();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());
@@ -305,7 +312,7 @@ describe("BusinessObjectPage", () => {
     const { createBusinessObject } = await import("../api/businessObject");
     vi.mocked(createBusinessObject).mockClear();
     render(<BusinessObjectPage />, { wrapper });
-    fireEvent.click(screen.getByRole("button", { name: /新建业务对象/ }));
+    await clickCreateMenuItem();
     await waitFor(() => expect(listClassesMock).toHaveBeenCalled());
 
     const modal = await waitFor(() => modalScope());
@@ -484,6 +491,10 @@ describe("业务对象卡片视图", () => {
 
 // ── 建模向导入口（2026-12-15 本地反馈：入口要出现在业务对象主页）──────────
 describe("业务对象主页的建模向导入口", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ token: "test-jwt", user: ADMIN_USER });
+  });
+
   it("提供「新建对象并建模」按钮并能打开向导", async () => {
     const user = userEvent.setup();
     render(
@@ -491,7 +502,10 @@ describe("业务对象主页的建模向导入口", () => {
         <BusinessObjectPage />
       </MemoryRouter>,
     );
-    const entry = await screen.findByRole("button", { name: /新建对象并建模/ });
+    // UI-V07：建模入口收进「新建」下拉 ⇒ 先开菜单再点条目
+    const trigger = await screen.findByTestId("bizobj-new-menu");
+    await user.click(trigger);
+    const entry = await screen.findByRole("menuitem", { name: /新建对象并建模/ });
     expect(entry).toBeInTheDocument();
     await user.click(entry);
     await waitFor(() => expect(document.querySelector(".ant-modal")).toBeTruthy());

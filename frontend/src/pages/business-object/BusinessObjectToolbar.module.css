@@ -1,0 +1,92 @@
+/* UI-V07 · V31 业务对象页搜索与筛选栏样式。
+ *
+ * 结构目标（视觉验收标准「搜索」行）：
+ * - 一行放得下：域选择（可搜索单选）+ 宽搜索在左，状态 / 视图 / 数量靠右；
+ * - 宽搜索占**剩余宽度**（flex 撑满），不再固定 240px；
+ * - 1440 下筛选不换行 ⇒ 行内 `flex-wrap: nowrap`，域数量增加也不增加行数；
+ * - 窄屏（<1024px）由组件切到「筛选面板」形态，这里只需保证搜索不被压扁。
+ * 颜色与圆角走主题变量（亮/暗两套自动生效），不覆盖 antd 全局选择器。
+ */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.leftGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rightGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.domainSlot {
+  /* 240px：既放得下常见中文域名（≤8 字），也让下拉列表不因触发器窄而截断 */
+  flex: 0 0 240px;
+  min-width: 0;
+}
+
+.statusSlot {
+  /* 190px：装得下「待完善（未绑本体类）」整句（旧实现是 180px，不得更窄） */
+  flex: 0 0 190px;
+  min-width: 0;
+}
+
+/* 宽搜索：占剩余宽度（父级 flex 撑开），保证不出现固定宽度导致的留白/裁切 */
+.searchSlot {
+  flex: 1 1 auto;
+  /* 允许缩到 100px：768～1023 的窄档若仍用宽筛选行，搜索框会被压到不可用 */
+  min-width: 100px;
+}
+
+/* 窄屏「筛选面板」入口按钮：不被搜索框挤压 */
+.filterTrigger {
+  flex: none;
+}
+
+/* ⚠️ 用后代选择器而不是给 antd 组件加 class：
+ * Tooltip 会给子节点包一层，宽度必须落在 antd 根节点上才不会被压扁。 */
+.domainSlot :global(.ant-select),
+.statusSlot :global(.ant-select) {
+  width: 100%;
+}
+
+/* 只作用于 affix-wrapper：真正的圆角盒子是它，内层 .ant-input 本身无边框 */
+.searchSlot :global(.ant-input-affix-wrapper) {
+  width: 100%;
+  /* 视觉标准「搜索」行：输入框圆角 8px（沿用全局 --border-radius） */
+  border-radius: var(--border-radius, 8px);
+}
+
+.total {
+  flex: none;
+  font-size: 13px;
+  color: var(--color-text-secondary, #64748b);
+  white-space: nowrap;
+}
+
+/* 窄屏筛选面板：竖排一列，避免 390 下并排挤爆 */
+.panelStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.panelStack .domainSlot,
+.panelStack .statusSlot {
+  flex: 1 1 auto;
+  width: 100%;
+}

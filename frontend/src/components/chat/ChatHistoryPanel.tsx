@@ -12,7 +12,6 @@ import {
 import {
   DeleteOutlined,
   MenuFoldOutlined,
-  PlusOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -32,7 +31,6 @@ interface ChatHistoryPanelProps {
   error: string | null;
   onSelect: (sessionId: string) => void;
   onDelete: (sessionId: string) => Promise<void> | void;
-  onNewChat: () => void;
   onCollapse: () => void;
 }
 
@@ -43,7 +41,6 @@ export default function ChatHistoryPanel({
   error,
   onSelect,
   onDelete,
-  onNewChat,
   onCollapse,
 }: ChatHistoryPanelProps) {
   const { t } = useTranslation();
@@ -74,15 +71,6 @@ export default function ChatHistoryPanel({
           {t("chat.history.title")}
         </Text>
         <Space size={4}>
-          <Button
-            type="text"
-            size="small"
-            icon={<PlusOutlined />}
-            onClick={onNewChat}
-            aria-label={t("chat.history.newChat")}
-          >
-            {t("chat.history.newChat")}
-          </Button>
           <Button
             type="text"
             size="small"

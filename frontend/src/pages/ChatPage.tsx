@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Select, Space, Spin, Typography, message } from "antd";
-import { FilePdfOutlined } from "@ant-design/icons";
+import { FilePdfOutlined, PlusOutlined } from "@ant-design/icons";
 import ChatPanel from "../components/chat/ChatPanel";
 import AiAppModeView from "../components/chat/AiAppModeView";
 import MessageList from "../components/chat/MessageList";
@@ -171,7 +171,7 @@ export default function ChatPage() {
     [loadSessionMessages]
   );
 
-  // 新对话：清空当前 messages 并切到全新 sessionId
+  // 新对话（主界面头部入口）：清空当前 messages 并切到全新 sessionId
   const handleNewChat = useCallback(() => {
     resetSession();
   }, [resetSession]);
@@ -305,7 +305,18 @@ export default function ChatPage() {
           <Title level={4} style={{ margin: 0 }}>
             {t("pages.chat")}
           </Title>
-          <Space>
+          <Space wrap>
+            {/* 「新对话」放在主界面：发起新会话不必先展开右侧历史问答面板。
+                流式回答进行中禁用：中途丢弃在途回答会让「答案凭空消失」，
+                而 SSE 连接不会真的取消（后端仍会把答案写进旧会话）。 */}
+            <Button
+              icon={<PlusOutlined />}
+              onClick={handleNewChat}
+              disabled={loading}
+              aria-label={t("chat.newChat")}
+            >
+              {t("chat.newChat")}
+            </Button>
             <Button
               icon={<FilePdfOutlined />}
               loading={exporting}
@@ -347,7 +358,6 @@ export default function ChatPage() {
           error={sessionsError}
           onSelect={handleSelectSession}
           onDelete={(sessionId) => deleteSession(sessionId)}
-          onNewChat={handleNewChat}
           onCollapse={toggleHistoryPanel}
         />
       ) : (

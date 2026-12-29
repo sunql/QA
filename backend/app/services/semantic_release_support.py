@@ -40,6 +40,7 @@ from app.domain.semantic_manifest_schema import (
 )
 from app.domain.semantic_release_models import SemanticRelease
 from app.services.audit_service import AuditService
+from app.services.business_object_publish import writePublishPointers
 from app.services.messages_zh import (
     MSG_SEMANTIC_RELEASE_ACTOR_INVALID,
     MSG_SEMANTIC_RELEASE_CHECK_CONSTRAINT,
@@ -526,6 +527,11 @@ async def _activateCopy(
     await session.flush()
     await _applyStatus(session, copied, SemanticReleaseStatus.ACTIVE, actor, departments)
     copied.activated_time = datetime.now(UTC)
+
+    # 0234（UI-B03）：**发布指针**与状态迁移同一事务落库（回滚是「副本式激活」
+    # ⇒ 指针指向新副本，而不是复活历史行）⇒ 与 ``SemanticReleaseService.activate``
+    # 同一口径。
+    await writePublishPointers(session, copied)
 
 
 def _manifestClassNames(manifest: Mapping[str, Any]) -> tuple[str, ...]:

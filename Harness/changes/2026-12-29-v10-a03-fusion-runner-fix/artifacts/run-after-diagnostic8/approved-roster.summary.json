@@ -1,0 +1,24 @@
+{
+  "total": 40,
+  "uniqueAfterDedup": 40,
+  "duplicateRows": [],
+  "approved": 0,
+  "candidate": 40,
+  "other": 0,
+  "byApprovalState": {
+    "candidate": 40
+  },
+  "byAnswerability": {
+    "not_measured": 26,
+    "measured_answerable": 1,
+    "measured_value_conflict": 1,
+    "anchor_not_verifiable": 6,
+    "truth_placeholder": 6
+  },
+  "byBindingStatus": {
+    "partial": 40
+  },
+  "officialReady": 0,
+  "g2Status": "**不可签**（业务批准为空 ⇒ 正式集合阻塞）",
+  "note": "本表只登记**已存在**的事实；不代签、不裁定口径争议。approved=0 ⇒ G2 的「40 道批准题 × 4 模式」**分母为空** ⇒ 不写通过率。"
+}

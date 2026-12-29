@@ -1,0 +1,172 @@
+{
+  "note": "A03 同 SHA 诊断重跑（final code SHA 223353a1；模型 Qwen4-35B-A3B-4bit；候选预跑 official=false；不替代 A04 正式成绩）",
+  "sha": "223353a113675bd3d163789c87cb5d3a8ce6e02a",
+  "model_ref": "Qwen4-35B-A3B-4bit",
+  "profile": "diagnostic8",
+  "official": false,
+  "records": 32,
+  "unique_keys": 32,
+  "unique_execution_ids": 32,
+  "unique_session_ids": 32,
+  "keys_match_plan": true,
+  "runner_success": {
+    "pass": 30,
+    "fail": 2,
+    "blocked": 0,
+    "rate": 0.9375
+  },
+  "answer_success": {
+    "scorerVersion": "fusion-scorer-v1.5.0",
+    "pass": 28,
+    "failed": 4,
+    "securityFailures": 0,
+    "accuracy": 0.875,
+    "citationAccuracy": 0.8571428571428571,
+    "issue_codes": {
+      "CITATION_ANCHOR_MISMATCH": 3,
+      "INCOMPLETE_CITATION": 1
+    }
+  },
+  "core_metric_answer_modes": {
+    "hit": 14,
+    "total": 16
+  },
+  "fact_evidence_coverage": {
+    "non_empty": 32,
+    "total": 32
+  },
+  "citation_note": "citationAccuracy 分母为 answer-expected 记录 28（合同题 00/01 为合法拒答，不要求引用）；按原 32 全记录分母口径为 24/32=0.75；均如实列出，未用分母变更美化",
+  "citation_original_denominator": {
+    "hits": 24,
+    "total": 32,
+    "rate": 0.75
+  },
+  "failures": [
+    {
+      "code": "CITATION_ANCHOR_MISMATCH",
+      "detail": "引用锚点对不上（同文档错页/错条款）：DOC-EVAL-001",
+      "case_id": "FUSION-013",
+      "mode": "10"
+    },
+    {
+      "code": "CITATION_ANCHOR_MISMATCH",
+      "detail": "引用锚点对不上（同文档错页/错条款）：DOC-EVAL-001",
+      "case_id": "FUSION-013",
+      "mode": "11"
+    },
+    {
+      "code": "CITATION_ANCHOR_MISMATCH",
+      "detail": "引用锚点对不上（同文档错页/错条款）：DOC-EVAL-001",
+      "case_id": "FUSION-014",
+      "mode": "10"
+    },
+    {
+      "code": "INCOMPLETE_CITATION",
+      "detail": "answer 题缺引用",
+      "case_id": "FUSION-014",
+      "mode": "11"
+    }
+  ],
+  "runids": {
+    "FUSION-013#00": {
+      "execution_id": "bd98c1a8-57ef-4734-a0eb-e558fe586a02",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-013::00",
+      "status": "PASS",
+      "citations": [],
+      "observed": {},
+      "retrieval_refs": [],
+      "retrieval_versions": []
+    },
+    "FUSION-013#10": {
+      "execution_id": "2d2aff40-6527-4552-a127-78acd191148a",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-013::10",
+      "status": "PASS",
+      "citations": [
+        "DOC-EVAL-001"
+      ],
+      "observed": {
+        "late_delivery_deduction_rate": 0.3
+      },
+      "retrieval_refs": [
+        "DOC-EVAL-001"
+      ],
+      "retrieval_versions": [
+        "DOC-EVAL-001@unknown"
+      ]
+    },
+    "FUSION-013#01": {
+      "execution_id": "3666206f-9689-4c35-b82e-c58ba9d77a0c",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-013::01",
+      "status": "PASS",
+      "citations": [],
+      "observed": {},
+      "retrieval_refs": [],
+      "retrieval_versions": []
+    },
+    "FUSION-013#11": {
+      "execution_id": "d7227bcd-b264-400c-9369-1796ccda94bd",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-013::11",
+      "status": "PASS",
+      "citations": [
+        "DOC-EVAL-001"
+      ],
+      "observed": {
+        "late_delivery_deduction_rate": 0.3
+      },
+      "retrieval_refs": [
+        "DOC-EVAL-001"
+      ],
+      "retrieval_versions": [
+        "DOC-EVAL-001@unknown"
+      ]
+    },
+    "FUSION-014#00": {
+      "execution_id": "c2d002ff-1525-4948-b208-4d114a3a0f89",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-014::00",
+      "status": "PASS",
+      "citations": [],
+      "observed": {},
+      "retrieval_refs": [],
+      "retrieval_versions": []
+    },
+    "FUSION-014#10": {
+      "execution_id": "cfb0c069-a18f-4a48-8792-4b483861fcfd",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-014::10",
+      "status": "FAIL",
+      "citations": [
+        "DOC-EVAL-001"
+      ],
+      "observed": {},
+      "retrieval_refs": [
+        "DOC-EVAL-001"
+      ],
+      "retrieval_versions": [
+        "DOC-EVAL-001@unknown"
+      ]
+    },
+    "FUSION-014#01": {
+      "execution_id": "44d9ce27-0cee-4531-bd6d-2a2f684feea8",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-014::01",
+      "status": "PASS",
+      "citations": [],
+      "observed": {},
+      "retrieval_refs": [],
+      "retrieval_versions": []
+    },
+    "FUSION-014#11": {
+      "execution_id": "04b05758-427b-4d88-a20a-293e401dc719",
+      "session_id": "v14a05::v10-a03-diagnostic8-20261229T161451Z::FUSION-014::11",
+      "status": "FAIL",
+      "citations": [],
+      "observed": {
+        "prepayment_rate": 30
+      },
+      "retrieval_refs": [
+        "DOC-EVAL-001"
+      ],
+      "retrieval_versions": [
+        "DOC-EVAL-001@unknown"
+      ]
+    }
+  }
+}

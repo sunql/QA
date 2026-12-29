@@ -48,6 +48,20 @@ _MAX_LISTED_IDS = 50
 # ⇒ **失败的证据会被豁免的说明挤掉**（方向反了）⇒ 必须给豁免段封顶。
 _MAX_LISTED_EXEMPTIONS = 20
 
+# 非 0 退出码 ⇒ check 标题（B03，2026-12-29）。
+#
+# ⚠️ 这些标题是**失败**路径的「一眼可读判据」：GitHub 的 PR 检查列表里
+# 不用展开就能看到 ⇒ 标题必须自己说清「为什么红、下一步做什么」。
+# ⚠️ 退出码 6 **不在这里**：它有两种成因 ⇒ 标题要按归因路径分 ⇒
+# 见 `gateFailureTitle`。
+_GATE_FAILURE_TITLES = {
+    1: "退出码 1（净新增失败用例非空）⇒ 不可合并",
+    2: "退出码 2（存在不可用 job ⇒ 失败集合不可信）⇒ 须复跑该 job 后重新对差",
+    3: "退出码 3（运行错误 / PR run 已过期 / 基线不可信）⇒ 须重跑或换基线后再对差",
+    4: "退出码 4（两次 run 的 job 覆盖不等价）⇒ 对差不成立 ⇒ 须人工确认",
+    5: "退出码 5（净丢失失败用例非空）⇒ 须人工确认不是把失败藏起来了",
+}
+
 
 def _reportFailureId(failureId: str) -> str:
     """失败用例 ID 的报告形态：净化后的可读 ID + 原始 ID 的指纹。
@@ -202,6 +216,58 @@ def _exemptionLines(exemptions: Iterable) -> list[str]:
     if len(items) > len(listed):
         lines.append(f"  …… 另有 {len(items) - len(listed)} 条豁免未列出（清单过长）")
     return lines
+
+
+def mainSideCiSurfaceNote() -> str:
+    """处置办法（**归因不到本 PR** 的那一类）：等**基线前进**，别只推新 commit。
+
+    ⚠️ 为什么「推一个新 commit」在这一类里**不解决问题**（B03，2026-12-29 实测）：
+    闸门取的**基线** = main 上**最新完成**的 push run（`conclusion != cancelled`）
+    ⇒ 推一个新 commit 到 PR 分支只改了两样东西：`M_T`（PR run 的 main 侧底座）
+    与 `P`（PR 自己的改动）⇒ **基线那一条没变**
+    ⇒ 判定集合 `A`（main 在 `[M_base, M_T]` 之间的内容推进）**不变**
+    ⇒ **同样的 exit 6 会再来一次** ⇒ 照着「推一个新 commit」做 = 白跑一轮。
+
+    ⚠️ 实测（2026-12-29）：PR #380 的基线是 run `52445936498`（head `d9f5f8f1`，
+    04:05 完成）—— 期间 main 连推 5 次，那 5 轮 main run **全被
+    `cancel-in-progress` 取消** ⇒ 基线停在 10 个 commit 之前
+    ⇒ 凡是「main 侧改了 CI 相关面」的 PR，在这轮 main run 完成之前**一律 exit 6**。
+
+    ⇒ 正确的处置 = **等含该改动的 main push run 跑完**（它会成为下一次对差的基线）
+    ⇒ 再推一个新 commit 触发新的 CI 事件派发。
+    """
+    return (
+        "处置（归因不到本 PR ⇒ main 侧推进造成的假拦）："
+        "等含该改动的 main push run 跑完（成为新基线）⇒ 再推新 commit 触发新的 CI 事件；"
+        "基线前进之前，单纯推新 commit / 复跑本 run 仍得同样的 exit 6"
+    )
+
+
+def gateFailureTitle(code: int, attributedToPr: bool | None) -> str:
+    """**失败**路径的 check 标题（一眼可读的判据）。
+
+    ⚠️ 为什么失败也要有标题（B03，2026-12-29 实测缺陷）：
+    闸门原本给**所有**非 0 退出码**同一个**通用标题
+    （`退出码 6 ⇒ 不可通过（净新增 / 不可用 job / 核心集合缺失 / 待人工确认）`）
+    ⇒ 而退出码 6 有**两种截然不同的成因**（归因到本 PR / 归因不到本 PR）
+    ⇒ 处置完全不同（人工裁决 vs 等基线前进）⇒ 标题一样 ⇒ 操作者只能展开长正文
+    ⇒ 每一次 exit 6 都要多走一轮人工仲裁（或白跑一轮）。
+
+    ⚠️ **绝不出现「可合并」**（失败标题里出现它 = 真相被盖住）。
+    """
+    if code == 6:
+        if attributedToPr is None:
+            return "退出码 6（CI 相关面差异**判不出来** ⇒ 保守拦下）⇒ 须人工确认"
+        if attributedToPr:
+            return (
+                "退出码 6（CI 相关面差异**归因到本 PR** ⇒ 两次 run 的失败集合不可比）"
+                "⇒ 须人工裁决"
+            )
+        return (
+            "退出码 6（CI 相关面差异**归因不到本 PR** ⇒ main 侧推进造成的假拦）"
+            "⇒ 等含该改动的 main push run 完成后重跑本 PR"
+        )
+    return _GATE_FAILURE_TITLES.get(code, f"退出码 {code} ⇒ 不可通过")
 
 
 def mainTipRemedyNote() -> str:

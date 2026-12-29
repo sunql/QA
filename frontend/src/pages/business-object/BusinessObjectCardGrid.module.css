@@ -64,7 +64,8 @@
   font-weight: 600;
   /* 卡片名称 16px 突出（样板作用域；其余场景保持 14px） */
   font-size: var(--card-name-font-size, 14px);
-  color: inherit;
+  /* 标题色 #161B22（样板作用域；其余场景保持继承） */
+  color: var(--card-name-color, inherit);
   text-decoration: none;
   overflow: hidden;
 }

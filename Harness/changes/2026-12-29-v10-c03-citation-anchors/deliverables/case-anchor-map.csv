@@ -1,0 +1,86 @@
+caseId,format,documentId,filename,securityLevel,expectedPages,expectedParagraphs,locatorAnchors,hitPages,hitParagraphs,cellRanges,anchorTargets,verified
+c-001,contract,DOC-EVAL-001,contract_001.pdf,L1,1,,0.3%,1,,,DOC-EVAL-001#p1,True
+c-002,contract,DOC-EVAL-001,contract_001.pdf,L1,1,,30%作为预付款,1,,,DOC-EVAL-001#p1,True
+c-003,contract,DOC-EVAL-002,contract_002.pdf,L2,1,,0.3%,1,,,DOC-EVAL-002#p1,True
+c-004,contract,DOC-EVAL-002,contract_002.pdf,L2,1,,2025-04-15,1,,,DOC-EVAL-002#p1,True
+c-005,contract,DOC-EVAL-003,contract_003.pdf,L3,1;2,,6.1;6.2,1;2,,,DOC-EVAL-003#p1;DOC-EVAL-003#p2,True
+c-006,contract,DOC-EVAL-004,contract_004.pdf,L1,1,,0.3%,1,,,DOC-EVAL-004#p1,True
+c-007,contract,DOC-EVAL-004,contract_004.pdf,L1,1,,30%作为预付款,1,,,DOC-EVAL-004#p1,True
+c-008,contract,DOC-EVAL-005,contract_005.pdf,L2,1,,0.5%,1,,,DOC-EVAL-005#p1,True
+c-009,contract,DOC-EVAL-005,contract_005.pdf,L2,1,,"1,236,000",1,,,DOC-EVAL-005#p1,True
+c-010,contract,DOC-EVAL-006,contract_006.pdf,L3,1,,0.3%,1,,,DOC-EVAL-006#p1,True
+c-011,contract,DOC-EVAL-007,contract_007.pdf,L1,1;2,,6.1;6.2,1;2,,,DOC-EVAL-007#p1;DOC-EVAL-007#p2,True
+c-012,contract,DOC-EVAL-007,contract_007.pdf,L1,1,,30%作为预付款,1,,,DOC-EVAL-007#p1,True
+c-013,contract,DOC-EVAL-008,contract_008.pdf,L2,1,,0.5%,1,,,DOC-EVAL-008#p1,True
+c-014,contract,DOC-EVAL-008,contract_008.pdf,L2,1,,2025-07-02,1,,,DOC-EVAL-008#p1,True
+c-015,contract,DOC-EVAL-009,contract_009.pdf,L3,1,,0.5%,1,,,DOC-EVAL-009#p1,True
+c-016,contract,DOC-EVAL-010,contract_010.pdf,L1,1,,0.5%,1,,,DOC-EVAL-010#p1,True
+c-017,contract,DOC-EVAL-011,contract_011.pdf,L1,1,,0.3%,1,,,DOC-EVAL-011#p1,True
+c-018,contract,DOC-EVAL-012,contract_012.pdf,L3,1,,0.3%,1,,,DOC-EVAL-012#p1,True
+c-019,contract,DOC-EVAL-012,contract_012.pdf,L3,1,,30%作为预付款,1,,,DOC-EVAL-012#p1,True
+c-020,contract,DOC-EVAL-013,contract_013.pdf,L1,1;2,,6.1;6.2,1;2,,,DOC-EVAL-013#p1;DOC-EVAL-013#p2,True
+c-021,contract,DOC-EVAL-013,contract_013.pdf,L1,1,,GB/T 8110,1,,,DOC-EVAL-013#p1,True
+c-022,contract,DOC-EVAL-014,contract_014.pdf,L2,1,,1%,1,,,DOC-EVAL-014#p1,True
+p-001,policy,DOC-EVAL-015,policy_001.pdf,L1,1,,每 12 个月,1,,,DOC-EVAL-015#p1,True
+p-002,policy,DOC-EVAL-015,policy_001.pdf,L1,1,,分管副总审批,1,,,DOC-EVAL-015#p1,True
+p-003,policy,DOC-EVAL-016,policy_002.pdf,L2,1,,50 万元,1,,,DOC-EVAL-016#p1,True
+p-004,policy,DOC-EVAL-016,policy_002.pdf,L2,1,,每两年,1,,,DOC-EVAL-016#p1,True
+p-005,policy,DOC-EVAL-017,policy_003.pdf,L3,1,,100 万元以上,1,,,DOC-EVAL-017#p1,True
+p-006,policy,DOC-EVAL-017,policy_003.pdf,L3,1,,15 个工作日内,1,,,DOC-EVAL-017#p1,True
+p-007,policy,DOC-EVAL-018,policy_004.pdf,L1,1,,5 人以上单数,1,,,DOC-EVAL-018#p1,True
+p-008,policy,DOC-EVAL-018,policy_004.pdf,L1,1,,2%,1,,,DOC-EVAL-018#p1,True
+p-009,policy,DOC-EVAL-019,policy_005.pdf,L2,1,,3 个工作日内,1,,,DOC-EVAL-019#p1,True
+p-010,policy,DOC-EVAL-020,policy_006.pdf,L3,1,,每月末,1,,,DOC-EVAL-020#p1,True
+p-011,policy,DOC-EVAL-021,policy_007.pdf,L1,1,,GB/T 2828.1,1,,,DOC-EVAL-021#p1,True
+p-012,policy,DOC-EVAL-022,policy_008.pdf,L2,1,,不少于 3 家,1,,,DOC-EVAL-022#p1,True
+p-013,policy,DOC-EVAL-023,policy_009.pdf,L3,1,,5 个工作日,1,,,DOC-EVAL-023#p1,True
+p-014,policy,DOC-EVAL-024,policy_010.pdf,L1,1,,质量 40%,1,,,DOC-EVAL-024#p1,True
+p-015,policy,DOC-EVAL-024,policy_010.pdf,L1,1,,30 日,1,,,DOC-EVAL-024#p1,True
+p-016,policy,DOC-EVAL-025,policy_011.pdf,L2,1,,10 个工作日,1,,,DOC-EVAL-025#p1,True
+p-017,policy,DOC-EVAL-025,policy_011.pdf,L2,1,,20 万元,1,,,DOC-EVAL-025#p1,True
+p-018,policy,DOC-EVAL-026,policy_012.pdf,L3,1,,廉洁承诺书,1,,,DOC-EVAL-026#p1,True
+p-019,policy,DOC-EVAL-027,policy_013.pdf,L1,1,,10 年,1,,,DOC-EVAL-027#p1,True
+p-020,policy,DOC-EVAL-028,policy_014.pdf,L2,1,,30%,1,,,DOC-EVAL-028#p1,True
+x-001,excel,DOC-EVAL-029,excel_001.docx,L1,,4;5,96.5%,,4;5,,DOC-EVAL-029#para4;DOC-EVAL-029#para5,True
+x-002,excel,DOC-EVAL-029,excel_001.docx,L1,,4;6,88.2%,,4;6,,DOC-EVAL-029#para4;DOC-EVAL-029#para6,True
+x-003,excel,DOC-EVAL-030,excel_002.docx,L1,,5,1280 万元,,5,,DOC-EVAL-030#para5,True
+x-004,excel,DOC-EVAL-031,excel_003.docx,L1,,4;5,6.8 次/年,,4;5,,DOC-EVAL-031#para4;DOC-EVAL-031#para5,True
+x-005,excel,DOC-EVAL-032,excel_004.docx,L1,,5,4.6%,,5,,DOC-EVAL-032#para5,True
+x-006,excel,DOC-EVAL-033,excel_005.docx,L1,,5,99.2%,,5,,DOC-EVAL-033#para5,True
+x-007,excel,DOC-EVAL-034,excel_006.docx,L1,,5,18 天,,5,,DOC-EVAL-034#para5,True
+x-008,excel,DOC-EVAL-034,excel_006.docx,L1,,7,42 天,,7,,DOC-EVAL-034#para7,True
+x-009,excel,DOC-EVAL-035,excel_007.docx,L1,,4;5,62%,,4;5,,DOC-EVAL-035#para4;DOC-EVAL-035#para5,True
+x-010,excel,DOC-EVAL-036,excel_008.docx,L1,,4;5,97.5%,,4;5,,DOC-EVAL-036#para4;DOC-EVAL-036#para5,True
+x-011,excel,DOC-EVAL-037,excel_009.docx,L1,,4;5,85%,,4;5,,DOC-EVAL-037#para4;DOC-EVAL-037#para5,True
+x-012,excel,DOC-EVAL-038,excel_010.docx,L1,,5,45 天,,5,,DOC-EVAL-038#para5,True
+x-013,excel,DOC-EVAL-039,excel_011.docx,L1,,4;5,20%,,4;5,,DOC-EVAL-039#para4;DOC-EVAL-039#para5,True
+x-014,excel,DOC-EVAL-040,excel_012.docx,L1,,5,12 起,,5,,DOC-EVAL-040#para5,True
+w-001,word_table,DOC-EVAL-041,word_contract_001.docx,L1,,9,30%,,9,,DOC-EVAL-041#para9,True
+w-002,word_table,DOC-EVAL-041,word_contract_001.docx,L1,,12,2025-06-15,,12,,DOC-EVAL-041#para12,True
+w-003,word_table,DOC-EVAL-042,word_contract_002.docx,L2,,9,20%,,9,,DOC-EVAL-042#para9,True
+w-004,word_table,DOC-EVAL-042,word_contract_002.docx,L2,,14,0.6%,,14,,DOC-EVAL-042#para14,True
+w-005,word_table,DOC-EVAL-043,word_contract_003.docx,L3,,9,40%,,9,,DOC-EVAL-043#para9,True
+w-006,word_table,DOC-EVAL-043,word_contract_003.docx,L3,,12,2025-09-10,,12,,DOC-EVAL-043#para12,True
+w-007,word_table,DOC-EVAL-044,word_contract_004.docx,L1,,9,25%,,9,,DOC-EVAL-044#para9,True
+w-008,word_table,DOC-EVAL-044,word_contract_004.docx,L1,,14,0.5%,,14,,DOC-EVAL-044#para14,True
+w-009,word_table,DOC-EVAL-045,word_contract_005.docx,L2,,9,35%,,9,,DOC-EVAL-045#para9,True
+w-010,word_table,DOC-EVAL-045,word_contract_005.docx,L2,,12,2025-10-05,,12,,DOC-EVAL-045#para12,True
+s-001,spreadsheet,DOC-EVAL-046,spreadsheet_001.xlsx,L1,,3,68500,,3,报价明细!A3:E3,DOC-EVAL-046#cell=报价明细!A3:E3;DOC-EVAL-046#para3,True
+s-002,spreadsheet,DOC-EVAL-047,spreadsheet_002.xlsx,L2,,3,24600,,3,报价明细!A3:E3,DOC-EVAL-047#cell=报价明细!A3:E3;DOC-EVAL-047#para3,True
+s-003,spreadsheet,DOC-EVAL-048,spreadsheet_003.xlsx,L3,,3,9800,,3,报价明细!A3:E3,DOC-EVAL-048#cell=报价明细!A3:E3;DOC-EVAL-048#para3,True
+s-004,spreadsheet,DOC-EVAL-049,spreadsheet_004.xlsx,L1,,3,4200,,3,报价明细!A3:E3,DOC-EVAL-049#cell=报价明细!A3:E3;DOC-EVAL-049#para3,True
+s-005,spreadsheet,DOC-EVAL-050,spreadsheet_005.xlsx,L2,,3,158000,,3,报价明细!A3:E3,DOC-EVAL-050#cell=报价明细!A3:E3;DOC-EVAL-050#para3,True
+d-001,deck,DOC-EVAL-051,training_deck_001.pptx,L1,3,,灭火器压力表,3,,,DOC-EVAL-051#p3,True
+d-002,deck,DOC-EVAL-051,training_deck_001.pptx,L1,6,,干粉灭火器,6,,,DOC-EVAL-051#p6,True
+d-003,deck,DOC-EVAL-052,training_deck_002.pptx,L2,3,,叉车限速,3,,,DOC-EVAL-052#p3,True
+d-004,deck,DOC-EVAL-052,training_deck_002.pptx,L2,6,,离地高度 10 至 20 厘米,6,,,DOC-EVAL-052#p6,True
+d-005,deck,DOC-EVAL-053,training_deck_003.pptx,L3,4,,双人双锁,4,,,DOC-EVAL-053#p4,True
+d-006,deck,DOC-EVAL-053,training_deck_003.pptx,L3,6,,30 摄氏度,6,,,DOC-EVAL-053#p6,True
+d-007,deck,DOC-EVAL-054,training_deck_004.pptx,L1,3,,安全带应高挂低用,3,,,DOC-EVAL-054#p3,True
+d-008,deck,DOC-EVAL-054,training_deck_004.pptx,L1,6,,每半年,6,,,DOC-EVAL-054#p6,True
+d-009,deck,DOC-EVAL-055,training_deck_005.pptx,L2,3,,使用验电笔,3,,,DOC-EVAL-055#p3,True
+d-010,deck,DOC-EVAL-055,training_deck_005.pptx,L2,6,,30 毫安,6,,,DOC-EVAL-055#p6,True
+n-001,negative,,,,,,,,,,,negative_no_document_expected
+n-002,negative,,,,,,,,,,,negative_no_document_expected
+n-003,negative,,,,,,,,,,,negative_no_document_expected
+n-004,negative,,,,,,,,,,,negative_no_document_expected

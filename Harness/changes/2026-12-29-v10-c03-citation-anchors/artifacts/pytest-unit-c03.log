@@ -1,0 +1,14 @@
+........................................................................ [ 72%]
+...........................                                              [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c03/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+app/tests/unit/test_v14_p105_relation_fusion.py::test_h2_relation_targets_require_visible_entity_type
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c03/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:352: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+99 passed, 2 warnings in 74.27s (0:01:14)
+EXIT=0

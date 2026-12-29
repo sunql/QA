@@ -84,8 +84,10 @@ class V15MainRecord:
     # ── V1.5.2 INT-03 增补（可追溯性：提示版本 / 召回结果 / 行键 / 原件定位）──
     #: 实际使用的 **system prompt 指纹**（sha256 前 16 位）⇒ 提示版本可核。
     promptVersion: str = ""
-    #: **实际召回结果**的文档引用（生产检索返回的 ref）⇒ 与模型引用区分。
+    #: **实际召回结果**的文档引用（生产检索返回的 ref；页级优先）⇒ 与模型引用区分。
     retrievalRefs: tuple[str, ...] = ()
+    #: 实际召回证据的版本/定位审计串（版本未知记 ``unknown``；O-5/O-10）。
+    retrievalVersions: tuple[str, ...] = ()
     #: **行键**（数据面证据引用的行标识，如 ``PROC-D1``）⇒ 可回查原件。
     rowKeys: tuple[str, ...] = ()
     #: **原件定位**（文档面证据引用，如 ``DOC-EVAL-001#p1``）。
@@ -156,6 +158,7 @@ class V15MainRecord:
             "created_at": self.createdAt,
             "prompt_version": self.promptVersion,
             "retrieval_refs": list(self.retrievalRefs),
+            "retrieval_versions": list(self.retrievalVersions),
             "row_keys": list(self.rowKeys),
             "original_locator": list(self.originalLocator),
             "source_kind": self.sourceKind,

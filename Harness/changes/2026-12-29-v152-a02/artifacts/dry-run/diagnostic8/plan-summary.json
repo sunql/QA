@@ -1,0 +1,73 @@
+{
+  "profile": {
+    "name": "diagnostic8",
+    "official": false,
+    "require_approval": false,
+    "expected_case_count": 8,
+    "expected_key_count": 32,
+    "note": "8 题诊断口径（R17 预跑同集：6 采购数据运行样本 + 2 合同事实题）；非正式成绩。"
+  },
+  "case_count": 8,
+  "key_count": 32,
+  "unique_key_count": 32,
+  "modes": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "case_ids": [
+    "FUSION-013",
+    "FUSION-014",
+    "V15-ANOMALY",
+    "V15-CROSS-ORG",
+    "V15-ORG-A",
+    "V15-REVOKED-B",
+    "V15-SAME-DAY",
+    "V15-SUPPLIER-A"
+  ],
+  "plan_integrity_ok": true,
+  "blocker_count": 24,
+  "refuse_count": 0,
+  "block_count": 24,
+  "by_blocker_code": {
+    "TRUTH_PENDING": 19,
+    "CROSS_ORG_SCOPE": 1,
+    "DISPUTE_OPEN": 2,
+    "TRUTH_RECONFIRM": 2
+  },
+  "official": false,
+  "note": "正式计划**不等于**正式成绩：只有业务签认齐备且闸门全开时才允许执行；本模块不代签、不裁定争议、不覆盖既有证据。",
+  "read_errors": [],
+  "plan_fixture": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/a02/backend/scripts/eval/fixtures/fusion/plans.jsonl",
+  "approved_rules": "",
+  "candidate_version": "",
+  "model_ref": "",
+  "unified_switch": "0",
+  "experiment_note": "",
+  "today": "2026-12-29",
+  "sample_fingerprint": "",
+  "mode_flags": {
+    "00": {
+      "CHAT_DOC_CONTEXT": "0",
+      "CHAT_DOC_CONTEXT_SQL": "0",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "10": {
+      "CHAT_DOC_CONTEXT": "1",
+      "CHAT_DOC_CONTEXT_SQL": "0",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "01": {
+      "CHAT_DOC_CONTEXT": "0",
+      "CHAT_DOC_CONTEXT_SQL": "1",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "11": {
+      "CHAT_DOC_CONTEXT": "1",
+      "CHAT_DOC_CONTEXT_SQL": "1",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    }
+  },
+  "plan_keys_written": true
+}

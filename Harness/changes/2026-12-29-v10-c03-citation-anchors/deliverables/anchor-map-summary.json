@@ -1,0 +1,19 @@
+{
+  "goldenCases": 85,
+  "goldenDocuments": 55,
+  "casesVerified": 81,
+  "casesNotVerified": [
+    "n-001",
+    "n-002",
+    "n-003",
+    "n-004"
+  ],
+  "documentsWithAnchors": 55,
+  "r17": {
+    "total": 8,
+    "verified_anchor_truth_pending": 2,
+    "blocked_anchor_unverifiable": 6,
+    "status_matches_r17": true,
+    "goldenContainsClauseAnchor": false
+  }
+}

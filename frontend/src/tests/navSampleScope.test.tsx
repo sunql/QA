@@ -54,6 +54,8 @@ describe("标准值（docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md）"
   it("通栏 64±2px", () => {
     expect(NAV_SAMPLE_SCOPE_VARS["--header-height"]).toBe("64px");
     expect(NAV_SAMPLE_SCOPE_VARS["--topbar-divider-color"]).toBe("transparent");
+    expect(NAV_SAMPLE_SCOPE_VARS["--nav-panel-title-color"]).toBe("#161b22");
+    expect(NAV_SAMPLE_SCOPE_VARS["--card-name-color"]).toBe("#161b22");
   });
 
   it("一级：普通文字 #B8CBE0（选中底 #3267A2 / 白字为全局值）", () => {
@@ -76,6 +78,42 @@ describe("标准值（docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md）"
     expect(NAV_SAMPLE_SCOPE_VARS["--card-body-font-size"]).toBe("14px");
     expect(NAV_SAMPLE_SCOPE_VARS["--card-aux-font-size"]).toBe("13px");
     expect(NAV_SAMPLE_SCOPE_VARS["--nav-published-color"]).toBe("#21966a");
+  });
+});
+
+describe("样板作用域取值必须落在**两个壳都用的** CSS module 上", () => {
+  const centersCss = readFileSync(
+    resolve(__dirname, "..", "components/layout/centers.module.css"),
+    "utf8",
+  );
+  const layoutCss = readFileSync(
+    resolve(__dirname, "..", "components/layout/layout.module.css"),
+    "utf8",
+  );
+  const cardCss = readFileSync(
+    resolve(__dirname, "..", "pages/business-object/BusinessObjectCardGrid.module.css"),
+    "utf8",
+  );
+
+  it("通栏分隔线：旧壳（layout.module.css）与新壳（centers.module.css）都走同一变量", () => {
+    // ⚠️ 两个 module 各自有一条 `.topBar`（CSS Modules 作用域独立）⇒ 只改一个 ⇒ 另一个壳不生效
+    for (const css of [layoutCss, centersCss]) {
+      expect(css).toMatch(
+        /\.topBar\s*\{[^}]*border-bottom:\s*1px solid var\(--topbar-divider-color,\s*var\(--color-border\)\)/,
+      );
+    }
+  });
+
+  it("二级中心标题色走样板变量（全局默认仍是 --color-text）", () => {
+    expect(centersCss).toMatch(
+      /\.secondaryTitle\s*\{[^}]*color:\s*var\(--nav-panel-title-color,\s*var\(--color-text\)\)/,
+    );
+  });
+
+  it("卡片名色走样板变量（全局默认仍是 inherit）", () => {
+    expect(cardCss).toMatch(
+      /\.name\s*\{[^}]*color:\s*var\(--card-name-color,\s*inherit\)/,
+    );
   });
 });
 

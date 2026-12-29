@@ -27,6 +27,7 @@
 - [数据库环境使用规范](../rules/数据库环境使用规范.md) - 表结构/新增表需求直接用 prod qa_metadata（先备份 `<表名>_<YYYYMMDD>`），仅测试走 qa_metadata_test
 - [前端列表分页规范](../rules/前端列表分页规范.md) - 列表分页统一用 `useTablePagination()` 通用模板 + 守卫白名单基线（38 文件/44 处，只减不增）
 - [界面可用性与可理解性规范](../rules/界面可用性与可理解性规范.md) - 枚举/标识符必须中文 + 页面与动作须有说明 + 字段须标注归属模块 + 「填完才炸」禁止 + 交付前自检清单
+- [CI并行合并执行策略](../rules/CI并行合并执行策略.md) - 并行 CI > 2 且可合并运行时，自动合成一条分支 + 一个 PR 统一跑 CI（同基点/无文件交集/无依赖才合；关闭原 PR 须留指向评论；不取消 main push 基线）
 
 ### 技能 `skills/`
 - [request-analysis](../skills/request-analysis/SKILL.md) - 需求分析

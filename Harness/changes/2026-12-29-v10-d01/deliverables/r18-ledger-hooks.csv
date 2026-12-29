@@ -1,0 +1,55 @@
+ledgerFile,ledgerRow,chainId,step,ledgerRole,d01EnvEvidence,d01RoleEvidence,d01IdentityMapping,prereqBlockers,hookStatus,note
+L1.csv,1,R18-CH-L1-PROC,L1.01,admin#1,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a,BLOCKED_APPROVED_RULES;BLOCKED_APP_AUTH;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,2,R18-CH-L1-PROC,L1.02,admin#1/admin#2,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a; d01_admin_b,BLOCKED_APPROVAL;BLOCKED_APPROVED_RULES,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,3,R18-CH-L1-PROC,L1.02,admin#1; user-gray(甲); user-stable(乙); user-none(丙),D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a,BLOCKED_APPROVED_RULES,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,4,R18-CH-L1-PROC,L1.03,proc-user(org A),D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,5,R18-CH-L1-PROC,L1.03,proc-user(org A),D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,6,R18-CH-L1-PROC,L1.04,proc-user(org A) · 真实应用身份,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,7,R18-CH-L1-PROC,L1.04,proc-user(org A) · 真实应用身份,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,8,R18-CH-L1-PROC,L1.04,proc-ab(org A+B) · 真实应用身份,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc（A 组织）,BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,9,R18-CH-L1-PROC,L1.04,proc-user(org A) · 真实应用身份,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,10,R18-CH-L1-PROC,L1.05,proc-user(org A)（同身份同快照）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,11,R18-CH-L1-PROC,L1.05,proc-user(org A)（同身份同快照）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,12,R18-CH-L1-PROC,L1.05,proc-user(org A)（同身份同快照）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,13,R18-CH-L1-PROD,L1.05,prod-user(org PLANT)（同身份同快照）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,14,R18-CH-L1-PROD,L1.05,prod-user(org PLANT)（同身份同快照）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,15,R18-CH-L1-PROD,L1.05,prod-user(org PLANT)（同身份同快照）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,16,R18-CH-L1-CROSS,L1.05,dual(A+PLANT)（同身份）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,17,R18-CH-L1-PROD,L1.05,prod-user(org PLANT),D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APPROVAL;BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,18,R18-CH-L1-CROSS,L1.05,dual(A+PLANT) · admin(D1),D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APP_AUTH;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,19,R18-CH-L1-PROC,L1.06,proc-user(org A),D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,20,R18-CH-L1-PROC,L1.06,proc-ab(A+B) -> 撤 B,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc（A 组织）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,21,R18-CH-L1-PROC,L1.06,proc-user(org A) -> 撤应用授权,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,22,R18-CH-L1-PROC,L1.06,admin#1; proc-user; prod-user,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc; d01_admin_a,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L1.csv,23,R18-CH-L3-FEEDBACK,L1.06,proc-user(org A) -> B4 治理,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_APPROVAL;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,1,R18-CH-L2-DISCOVERY,L2.01,admin（建模管理员）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVAL;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,2,R18-CH-L2-DISCOVERY,L2.01,ordinary-user（非 admin）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_user_plain,BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,3,R18-CH-L2-ONTO,L2.02,admin（建模/本体管理员）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVED_RULES;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,4,R18-CH-L2-RULE,L2.02,admin（建模管理员）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVED_RULES;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,5,R18-CH-L2-RULE,L2.02,admin,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVED_RULES;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,6,R18-CH-L2-RULE,L2.02,admin; ordinary-user,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_user_plain,BLOCKED_APPROVED_RULES;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,7,R18-CH-L2-DISCOVERY,L2.02,admin,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVED_RULES;BLOCKED_MODEL,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,8,R18-CH-L2-ONTO,L2.03,admin; reader（无权）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_user_plain（撤权序列 D01-E-006）,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,9,R18-CH-L2-ONTO,L2.03,admin（导入管理员）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,10,R18-CH-L2-ONTO,L2.03,admin; reader（无权）; 并发另一管理员,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_user_plain（撤权序列 D01-E-006）,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,11,R18-CH-L2-ONTO,L2.04,admin（本体审批/发布）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVAL;BLOCKED_APPROVED_RULES,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,12,R18-CH-L2-RULE,L2.04,admin(创建) -> 另一人 approver(≠创建人) -> 隔离应用绑定,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,BLOCKED_APPROVAL;BLOCKED_APPROVED_RULES,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,13,R18-CH-L2-ONTO,L2.05,同一真实身份（阅读者）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_ANCHOR;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,14,R18-CH-L2-ONTO,L2.05,admin（发布负责人）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,15,R18-CH-L2-EVAL,L2.06,A5 运行账号; 业务批准真值; C 核原件; B 核口径,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_ANCHOR;BLOCKED_APPROVAL;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,16,R18-CH-L2-EVAL,L2.06,A5 运行账号; 撤权用户; 业务真值,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_user_plain（撤权序列 D01-E-006）,BLOCKED_ANCHOR;BLOCKED_APPROVAL;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L2.csv,17,R18-CH-L2-EVAL,L2.06,业务负责人; A5; D 总控,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APPROVAL;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,1,R18-CH-L3-FEEDBACK,L3.01,proc-user(org A)（真实应用身份）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc,BLOCKED_APPROVAL;BLOCKED_APP_AUTH,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,2,R18-CH-L3-FEEDBACK,L3.01,proc-user(org A)（普通用户）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_buyer_proc; d01_user_plain,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,3,R18-CH-L3-FEEDBACK,L3.02,授权运营人员（非普通用户）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_user_plain; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,4,R18-CH-L3-FEEDBACK,L3.02,授权运营人员,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,5,R18-CH-L3-FEEDBACK,L3.02,无权用户/非 admin/撤权用户,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_user_plain（撤权序列 D01-E-006）,-,ENV_READY,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,6,R18-CH-L3-FEEDBACK,L3.03,admin（治理员）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,7,R18-CH-L3-FEEDBACK,L3.03,admin（治理员）; 维护者(数据/规则/本体/知识),D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,8,R18-CH-L3-FEEDBACK,L3.04,维护者(数据/规则/本体/知识 责任人) · admin,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,9,R18-CH-L3-FEEDBACK,L3.04,治理员 · A5（原题/相同口径/可比快照）· 业务真值,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_reviewer_b（受限复核，非治理全权）,BLOCKED_APPROVAL;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,10,R18-CH-L3-FEEDBACK,L3.05,授权运营人员 · 治理员,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,11,R18-CH-L3-FEEDBACK,L3.05,治理员 · 授权运营人员 · A5,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,12,R18-CH-L3-FEEDBACK,L3.06,revoked-user / other-org-user / analyst（撤权）,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_user_plain（撤权序列 D01-E-006）; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,13,R18-CH-L3-FEEDBACK,L3.06,治理员 · 无权用户 · admin,D01-E-001; D01-E-004,D01-E-006; D01-E-007,d01_admin_a/d01_admin_b; d01_user_plain（撤权序列 D01-E-006）; d01_reviewer_b（受限复核，非治理全权）,BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账
+L3.csv,14,R18-CH-L3-FEEDBACK,L3.06,D 总控 · B4 · D3 · 发布负责人,D01-E-001; D01-E-004,D01-E-006; D01-E-007,-,BLOCKED_APPROVAL;BLOCKED_IDENTITY,PREREQ_BLOCKED,仅前置挂接；R18 原行 result 保持「待验」，不改原台账

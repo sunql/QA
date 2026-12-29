@@ -151,7 +151,7 @@ from app.utils.ci_pytest_log import (
     extractFailureIds,
     parseShardDoneMarkers,
 )
-from app.utils.ci_report import mainTipRemedyNote, renderReport
+from app.utils.ci_report import gateFailureTitle, mainSideCiSurfaceNote, mainTipRemedyNote, renderReport
 from app.utils.ci_surface import CiSurfaceInfo, detectCiSurfaceChanges, resolveCiSurface
 from app.utils.ci_text import sanitizeForReport
 
@@ -404,8 +404,29 @@ def _isCiSurfaceChange(surface: CiSurfaceInfo) -> bool:
     return bool(detectCiSurfaceChanges(surface.netChangedFiles))
 
 
-def _reportNotes(surface: CiSurfaceInfo, freshness: HeadFreshness, allowCiChanges: bool) -> list[str]:
-    """报告里要显式留痕的提示（「不拦但必须让人看见」的那几件事）。"""
+def _ciSurfaceAttribution(surface: CiSurfaceInfo) -> bool | None:
+    """CI 相关面差异**归因到本 PR**吗？（`None` = 判不出来 ⇒ 不知道）
+
+    ⚠️ 归因集 = `P`（PR **自己**改的文件）∩ CI 相关面清单；
+    判定集 = `A ∪ P` ⇒ 差集 `A`（main 侧推进）就是「归因不到本 PR」那一类。
+    """
+    if surface.error is not None:
+        return None
+    return bool(detectCiSurfaceChanges(surface.changedFiles))
+
+
+def _reportNotes(
+    surface: CiSurfaceInfo,
+    freshness: HeadFreshness,
+    allowCiChanges: bool,
+    ciSurfaceBlocked: bool,
+) -> list[str]:
+    """报告里要显式留痕的提示（「不拦但必须让人看见」的那几件事）。
+
+    `ciSurfaceBlocked` = 本次结论确实由 CI 相关面守卫拦下（即退出码 6）。
+    ⚠️ 只有它为真时才该给出 exit 6 专属处置：`--allow-ci-changes` 豁免后
+    （exit 0）或已有其它阻断（exit 1/3）时再写「同样的 exit 6」是假话。
+    """
     notes: list[str] = [
         # 剔除本身是**设计**，不是「静默忽略」⇒ 报告里留痕（否则看报告的人
         # 会以为「PR 侧的 job 列表就只有这 9 个」）。
@@ -429,7 +450,15 @@ def _reportNotes(surface: CiSurfaceInfo, freshness: HeadFreshness, allowCiChange
         mismatchNote = _mainTipMismatchNote(surface)
         if mismatchNote is not None:
             notes.append(mismatchNote)
-            notes.append(mainTipRemedyNote())
+        if ciSurfaceBlocked:
+            if _ciSurfaceAttribution(surface) is False:
+                # ⚠️ 「推一个新 commit」在这一类里**不解决问题**（基线没前进 ⇒
+                # 判定集合 A 不变 ⇒ 同样的 exit 6 会再来一次）⇒ 必须只给正确处置；
+                # 同时保留 `mainTipRemedyNote` 会与这一条矛盾（一条叫推 commit、
+                # 下一条说推了也没用）⇒ 按归因路径二选一。
+                notes.append(mainSideCiSurfaceNote())
+            elif mismatchNote is not None:
+                notes.append(mainTipRemedyNote())
     if surface.error is not None:
         notes.append(f"CI 相关面判定失败：{surface.error}")
     return notes
@@ -502,22 +531,27 @@ def _printReport(
 def _gateTitle(
     code: int,
     exemptions: tuple[FlakeExemption, ...],
+    attributedToPr: bool | None = None,
 ) -> str | None:
-    """给 GitHub check 的**标题**（人第一眼看到的东西）⇒ 豁免必须出现在标题里。
+    """给 GitHub check 的**标题**（人第一眼看到的东西）。
 
-    ⚠️ 为什么标题里必须有它：对称豁免的代价是「PR 侧确定性弄红白名单用例也不拦」
+    ⚠️ 为什么标题里必须有豁免条数：对称豁免的代价是「PR 侧确定性弄红白名单用例也不拦」
     ⇒ 唯一的提示原本只躺在 check summary 正文里（要展开才看得到），
     而 GitHub UI 上人先看到的是**标题 + 绿色对勾** ⇒ 「干净、可合并」会盖住真相。
 
     ⇒ 标题里带上豁免条数；**PR 侧新增红**时额外点明（那一类必须人工确认）。
-    非 0 退出码不给标题（沿用 workflow 里按退出码生成的「退出码 N ⇒ 不可合并」）。
 
     ⚠️ 2026-11-06 代码评审 L-1：只数「**PR 侧新增红**」（基线不红、PR 红了）。
     两侧都红是**最典型**的抖动形态 ⇒ 却每次都报「请人工确认不是确定性回归」
     ⇒ 告警变噪音 ⇒ 真告警被淹没。
+
+    ⚠️ **失败路径也要标题**（B03，2026-12-29）：退出码 6 有两种截然不同的成因
+    （归因到本 PR = 真需人工裁决 / 归因不到本 PR = main 侧推进造成的假拦）
+    ⇒ 而闸门给所有失败码**同一个**通用标题 ⇒ 操作者只能展开长正文才能分辨
+    ⇒ 标题必须自己说清（呈现层的固定措辞在 `ci_report.gateFailureTitle`）。
     """
     if code != 0:
-        return None
+        return gateFailureTitle(code, attributedToPr)
     prSideCount = sum(1 for item in exemptions if item.inPr and not item.inBase)
     if not exemptions:
         return None
@@ -678,7 +712,8 @@ def _decide(
     verdict = verdictFor(diff, comparison.baseAssessments, comparison.prAssessments)
     verdict = _applyFreshnessGuard(verdict, freshness)
     verdict = _applyCiSurfaceGuard(verdict, surface, allowCiChanges)
-    notes = list(_reportNotes(surface, freshness, allowCiChanges))
+    ciSurfaceBlocked = not verdict.canMerge and verdict.reasonCode == _REASON_CI_SURFACE
+    notes = list(_reportNotes(surface, freshness, allowCiChanges, ciSurfaceBlocked))
     unmatchedNote = _unmatchedWhitelistNote(entries, outcome.exemptions, outcome.skipped)
     if unmatchedNote is not None:
         notes.append(unmatchedNote)
@@ -732,7 +767,11 @@ def _reportAndFinish(
 ) -> int:
     """渲染报告 + 落闸门标题 ⇒ 返回退出码（3 = 报告/落盘失败）。"""
     code = _exitCodeFor(decision.verdict, comparison)
-    title = _gateTitle(code, decision.outcome.exemptions)
+    title = _gateTitle(
+        code,
+        decision.outcome.exemptions,
+        _ciSurfaceAttribution(surface),
+    )
     if not _printReport(
         decision.counted,
         decision.diff,
@@ -746,7 +785,10 @@ def _reportAndFinish(
     ):
         return 3
     writeCode = _writeGateTitleIfNeeded(gateTitleFile, title)
-    if writeCode != 0:
+    # ⚠️ 失败路径的标题是**呈现层**：写不出标题文件不得把真实失败码（1/2/4/5/6）
+    # 改写成 3（运行错误）⇒ 会丢失「净新增失败 / 不可用 job / 归因路径」的诊断。
+    # 成功路径（code=0）写不出标题仍必须 fail-closed 返回 3（豁免可见性不可丢）。
+    if writeCode != 0 and code == 0:
         return writeCode
     return code
 

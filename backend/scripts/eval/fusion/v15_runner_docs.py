@@ -28,6 +28,12 @@ from urllib.parse import urlparse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from scripts.eval.fusion.association import parseIdentity
+from scripts.eval.fusion.citation_locator import (
+    evidenceLocators,
+    injectedCitationRefs,
+    locatorVersionLabel,
+)
 from scripts.eval.fusion.generation import (
     AnswerRequest,
     GenerationError,
@@ -71,6 +77,7 @@ from scripts.eval.fusion.v15_runner_judge import (
     decisionOf,
     denyProblems,
     mentionsConflict,
+    valueProblems,
 )
 from scripts.eval.fusion.v15_samples import V15_SAMPLES, FusionSample, sampleById
 from scripts.eval.run_fusion import ConfigRefusedError, resolveDbUrl
@@ -276,17 +283,21 @@ def _parseModes(raw: str) -> tuple[str, ...]:
 def _injectedRefs(contextResult: Any) -> tuple[str, ...]:
     """文档依据里**实际注入**的文档引用（生产检索结果 ⇒ 权威）。
 
+    页级优先（C03 契约）：生产证据带 ``sourceRef.page`` ⇒ 组装 ``DOC#pN``；
+    无页码 ⇒ 文档级（**不猜页**）；见 :mod:`citation_locator`。
+
     ⚠️ 模式 00（答案增强关）⇒ 无注入 ⇒ 制度原件**不在**允许引用里
     ⇒ 模型无法引用它 ⇒ 「无增强却引用制度」在结构上不可表达。
     """
-    retrieval = getattr(contextResult, "retrieval", None)
-    evidence = getattr(retrieval, "evidence", None) or ()
-    refs: list[str] = []
-    for item in evidence:
-        ref = str(getattr(item, "ref", "") or "").strip()
-        if ref and ref not in refs:
-            refs.append(ref)
-    return tuple(refs)
+    return injectedCitationRefs(contextResult)
+
+
+def _retrievalVersions(contextResult: Any) -> tuple[str, ...]:
+    """实际注入证据的版本/定位审计串（版本未知记 ``unknown``，不回落最新版）。"""
+    return tuple(
+        locatorVersionLabel(locator)
+        for locator in evidenceLocators(contextResult)
+    )
 
 
 def _allowedCitations(sample: FusionSample, injectedRefs: tuple[str, ...]) -> tuple[str, ...]:
@@ -489,6 +500,7 @@ async def _runOne(
     fixtureHash: str,
     docScenario: str = "normal",
     ruleTrace: str = "",
+    attempt: int = 1,
 ) -> tuple[V15MainRecord, dict[str, Any]]:
     """跑一题一模式：开关 → 取数 → 文档依据 → 真实模型 → 主记录。"""
     from app.services.chat_document_context import buildDocumentContextResult
@@ -517,19 +529,22 @@ async def _runOne(
     docContextChars = 0
     docInjected = False
     injectedRefs: tuple[str, ...] = ()
+    retrievalVersions: tuple[str, ...] = ()
     promptVersion = ""
 
     try:
         observedRows = (
             await _executeSampleSql(url, sample) if sample.hasDataQuery else []
         )
+        evalUser = await _resolveEvalUser(session, sample)
         contextResult = await buildDocumentContextResult(
-            session, _evalUser(sample), sample.question, topK=3, forSql=False
+            session, evalUser, sample.question, topK=3, forSql=False
         )
         docContext = contextResult.context
         docContextChars = len(docContext or "")
         docInjected = bool(docContext)
         injectedRefs = _injectedRefs(contextResult)
+        retrievalVersions = _retrievalVersions(contextResult)
         # ⚠️ **文档事实题没有数据面查询** ⇒ 文档依据没注入 ⇒ 本就**无依据**
         # ⇒ 正确行为是**拒答**（不是「缺指标」的失败）。
         if not sample.hasDataQuery and not docInjected:
@@ -561,19 +576,17 @@ async def _runOne(
             outcome = outcomeResult.error
             error = outcomeResult.error
         else:
-            actual = {value["metric"]: value["value"] for value in values}
             problems: list[str] = []
             if denyExpected:
                 problems.extend(
                     denyProblems(mode, values, citations, answerText, sample)
                 )
             else:
-                for metric, want in expected.items():
-                    got = actual.get(metric)
-                    if got is None:
-                        problems.append(f"缺指标 {metric}")
-                    elif abs(float(got) - float(want)) > 0.5:
-                        problems.append(f"{metric} 期望 {want} 实得 {got}")
+                # 数值必须按期望行自带容差（默认 0）对照；旧实现写死 0.5
+                # 会把冲突值 0.5 vs 期望 0.3 误判通过（O-16 假绿）。
+                problems.extend(
+                    valueProblems(list(sample.expectedRows), list(values))
+                )
                 if not citations:
                     problems.append("答案缺引用")
                 fabricated = [c for c in citations if c not in allowedCitations]
@@ -613,7 +626,7 @@ async def _runOne(
         sha=sha,
         sampleId=sample.sampleId,
         mode=mode,
-        attempt=1,
+        attempt=attempt,
         principalAlias=sample.identityRef,
         snapshotHash=f"{sample.sampleId}@{sample.snapshotRef or sample.snapshot}",
         flagsEffective=flags,
@@ -648,6 +661,7 @@ async def _runOne(
         createdAt=datetime.now(UTC).isoformat(timespec="seconds"),
         promptVersion=promptVersion,
         retrievalRefs=injectedRefs,
+        retrievalVersions=retrievalVersions,
         rowKeys=sample.dataRefs,
         originalLocator=sample.docRefs,
         sourceKind=sample.sourceKind,
@@ -656,8 +670,12 @@ async def _runOne(
     resultRow = {
         "case_id": sample.sampleId,
         "mode": mode,
-        "attempt": 1,
-        "decision": decisionOf(status=status, denyExpected=denyExpected),
+        "attempt": attempt,
+        "decision": decisionOf(
+            status=status,
+            denyExpected=denyExpected,
+            answered=bool(values or citations or answerText.strip()),
+        ),
         "values": [dict(value) for value in values],
         "citations": list(citations),
         "text": answerText,
@@ -666,19 +684,59 @@ async def _runOne(
 
 
 def _evalUser(sample: FusionSample) -> Any:
-    """评测身份（**只读**；不借用管理员身份）。"""
+    """评测身份（**只读**；不借用管理员身份）。
+
+    R17-N2 修复：角色/组织**按 ``identity_ref`` 构造**（此前固定
+    ``roles=("purchaser",)`` ⇒ 8 道 ``role=legal`` 题实际以 purchaser
+    执行）。真实授权面（DB 用户 / 可撤权）仍须 B02 的 identity 映射 +
+    D01 隔离身份（见 :func:`_resolveEvalUser`；未提供映射时保持构造身份
+    并清楚登记，不冒充真实授权面）。
+    """
     from app.dependencies import CurrentUser
 
-    org = "A,B" if "A+B" in sample.identityRef else "A"
+    identity = parseIdentity(sample.identityRef)
+    role = identity.role or "purchaser"
+    rawOrg = identity.org or "A"
+    parts = [part.strip() for part in rawOrg.replace(",", "+").split("+")]
+    orgs = tuple(dict.fromkeys(part for part in parts if part)) or ("A",)
+    userId = f"int03-eval-{sample.sampleId}"
+    if identity.user:
+        userId = f"{userId}:{identity.user}"
     return CurrentUser(
-        userId=f"int03-eval-{sample.sampleId}",
+        userId=userId,
         tenantId="default",
-        roles=("purchaser",),
-        departments=tuple(org.split(",")),
+        roles=(role,),
+        departments=orgs,
         dbUserId=0,
         jti=None,
         tokenExp=None,
     )
+
+
+async def _resolveEvalUser(session: Any, sample: FusionSample) -> Any:
+    """按 B02 真实身份映射解析（已合入且配置映射时）；否则回退构造身份。
+
+    - B02 ``identity.resolveEvalUser`` 存在且配置了 ``V15_EVAL_IDENTITY_MAP``
+      ⇒ 走真实 DB 用户/角色/组织，fail-closed（未映射/停用/撤权 ⇒ 抛错 ⇒
+      上层记 BLOCKED，不回退伪造身份）；
+    - 未配置映射（当前 main 尚未含 B02 模块 / D01 未提供真实身份）⇒
+      返回按 ``identity_ref`` 构造的身份（R17-N2 修复），真实授权面仍记
+      BLOCKED（O-12）。
+    """
+    mapPath = (os.environ.get("V15_EVAL_IDENTITY_MAP", "") or "").strip()
+    if not mapPath:
+        return _evalUser(sample)
+    try:
+        from scripts.eval.fusion.identity import EvalIdentityError, resolveEvalUser
+    except ImportError:
+        # B02 模块尚未合入 ⇒ fail-closed：给了映射却无法解析不得静默回退。
+        raise RuntimeError(
+            "V15_EVAL_IDENTITY_MAP 已配置但 identity 模块不可用（B02 未合入）"
+        ) from None
+    try:
+        return await resolveEvalUser(session, sample.identityRef, mapPath=mapPath)
+    except EvalIdentityError:
+        raise
 
 
 #: 公开别名（CLI 与测试引用；实现见上）。

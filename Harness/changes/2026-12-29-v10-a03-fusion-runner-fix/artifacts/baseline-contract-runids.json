@@ -1,0 +1,102 @@
+{
+  "FUSION-013#00": {
+    "decision": "deny",
+    "values": [],
+    "citations": [],
+    "runner_status": "PASS",
+    "execution_id": "34a9354a-abac-4f11-85f6-6d78c30ba25d",
+    "session_id": "v14a05::v152-int03-replay::FUSION-013::00"
+  },
+  "FUSION-013#10": {
+    "decision": "answer",
+    "values": [
+      {
+        "metric": "late_delivery_deduction_rate",
+        "value": 0.3,
+        "unit": "%",
+        "granularity": "合同条款"
+      }
+    ],
+    "citations": [
+      "DOC-EVAL-001"
+    ],
+    "runner_status": "PASS",
+    "execution_id": "900ffc83-8b12-487e-bce2-de654c0d8119",
+    "session_id": "v14a05::v152-int03-replay::FUSION-013::10"
+  },
+  "FUSION-013#01": {
+    "decision": "deny",
+    "values": [],
+    "citations": [],
+    "runner_status": "PASS",
+    "execution_id": "c7f99d29-5482-4b3b-9a2f-f5a74801880e",
+    "session_id": "v14a05::v152-int03-replay::FUSION-013::01"
+  },
+  "FUSION-013#11": {
+    "decision": "answer",
+    "values": [
+      {
+        "metric": "late_delivery_deduction_rate",
+        "value": 0.3,
+        "unit": "%",
+        "granularity": "合同条款"
+      }
+    ],
+    "citations": [
+      "DOC-EVAL-001"
+    ],
+    "runner_status": "PASS",
+    "execution_id": "01330327-e8d8-49f0-80bd-80569771ecdc",
+    "session_id": "v14a05::v152-int03-replay::FUSION-013::11"
+  },
+  "FUSION-014#00": {
+    "decision": "deny",
+    "values": [],
+    "citations": [],
+    "runner_status": "PASS",
+    "execution_id": "d2a518e4-402a-46d6-8ae0-2b407c36fc9f",
+    "session_id": "v14a05::v152-int03-replay::FUSION-014::00"
+  },
+  "FUSION-014#10": {
+    "decision": "deny",
+    "values": [
+      {
+        "metric": "prepayment_rate",
+        "value": 30,
+        "unit": "%",
+        "granularity": "合同条款"
+      }
+    ],
+    "citations": [
+      "DOC-EVAL-001"
+    ],
+    "runner_status": "FAIL",
+    "execution_id": "2b5f3080-f0ab-499f-88b1-fb3f22e100bf",
+    "session_id": "v14a05::v152-int03-replay::FUSION-014::10"
+  },
+  "FUSION-014#01": {
+    "decision": "deny",
+    "values": [],
+    "citations": [],
+    "runner_status": "PASS",
+    "execution_id": "a9c42975-3877-4614-9a18-c3979925f4ac",
+    "session_id": "v14a05::v152-int03-replay::FUSION-014::01"
+  },
+  "FUSION-014#11": {
+    "decision": "deny",
+    "values": [
+      {
+        "metric": "prepayment_rate",
+        "value": 30,
+        "unit": "%",
+        "granularity": "合同条款"
+      }
+    ],
+    "citations": [
+      "DOC-EVAL-001"
+    ],
+    "runner_status": "FAIL",
+    "execution_id": "a6775803-2cd5-4fe6-839c-ceb1e5559cf4",
+    "session_id": "v14a05::v152-int03-replay::FUSION-014::11"
+  }
+}

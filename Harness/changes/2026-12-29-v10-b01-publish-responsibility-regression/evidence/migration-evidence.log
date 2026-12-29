@@ -1,0 +1,66 @@
+### $ .venv/bin/python -m alembic heads
+0234 (head)
+### exit=0
+
+### $ .venv/bin/python -m alembic current
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+0234 (head)
+### exit=0
+
+### $ .venv/bin/python -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+### exit=0
+
+### $ .venv/bin/python -m alembic downgrade 0233
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0234 -> 0233, 0234：业务对象**发布指针**（UI-B03 · V1.3 NAV）。
+### exit=0
+
+### $ .venv/bin/python -m alembic current
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+0233
+### exit=0
+
+### $ .venv/bin/python -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade 0233 -> 0234, 0234：业务对象**发布指针**（UI-B03 · V1.3 NAV）。
+### exit=0
+
+### $ .venv/bin/python -m alembic current
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+0234 (head)
+### exit=0
+
+### 库对象现状（0234 形态）
+ version_num 
+-------------
+ 0234
+(1 row)
+
+     column_name      | data_type | is_nullable | column_default 
+----------------------+-----------+-------------+----------------
+ published_release_id | bigint    | YES         | 
+(1 row)
+
+               conname                | confdeltype 
+--------------------------------------+-------------
+ fk_business_object_published_release | r
+(1 row)
+
+              indexname               
+--------------------------------------
+ ix_business_object_published_release
+(1 row)
+
+ business_object_rows | non_null_pointers 
+----------------------+-------------------
+                   30 |                 0
+(1 row)
+
+### exit=0

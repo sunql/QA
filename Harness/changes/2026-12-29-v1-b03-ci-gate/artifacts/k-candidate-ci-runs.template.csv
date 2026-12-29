@@ -1,0 +1,4 @@
+run_index,run_id,workflow,event,head_sha,run_attempt,created_at_utc,run_started_at_utc,completed_at_utc,conclusion,jobs_success_count,jobs_total,core_check_result,logs_url,counted,reason
+1,,,,,,,,,,,,,no,K 未冻结；计划见 design.md §7
+2,,,,,,,,,,,,,no,K 未冻结
+3,,,,,,,,,,,,,no,K 未冻结

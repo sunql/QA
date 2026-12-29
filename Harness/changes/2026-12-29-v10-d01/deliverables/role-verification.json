@@ -1,0 +1,639 @@
+{
+  "tool": "D01 verify_identity_matrix",
+  "baseUrl": "http://127.0.0.1:18001",
+  "datasourceId": 1,
+  "baseline": [
+    {
+      "username": "d01_admin_a",
+      "roles": [
+        "admin"
+      ],
+      "organizations": [
+        "d01_org_admin"
+      ],
+      "menuCodes": [
+        "agentmg",
+        "item.adminAudit",
+        "item.adminFeatureRules",
+        "item.adminMenus",
+        "item.adminOrganizations",
+        "item.adminRoles",
+        "item.adminSystemConfig",
+        "item.adminTools",
+        "item.adminUsers",
+        "item.agentRuntime",
+        "item.agents",
+        "item.businessObjects",
+        "item.chat",
+        "item.contractClauses",
+        "item.dataDomains",
+        "item.dataQuality",
+        "item.dataQualityGenerate",
+        "item.dataQualityReport",
+        "item.dataQualityRuleParams",
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.discoveryReview",
+        "item.documentRelationReview",
+        "item.documents",
+        "item.embeddings",
+        "item.entityMapping",
+        "item.features",
+        "item.graph",
+        "item.home",
+        "item.kpiCatalog",
+        "item.kpiGovernance",
+        "item.lineage",
+        "item.localImport",
+        "item.models",
+        "item.objectWorkbench",
+        "item.ontology",
+        "item.ontologyProperties",
+        "item.opsDashboard",
+        "item.procurementAgents",
+        "item.procurementChase",
+        "item.procurementCopilot",
+        "item.procurementPendingDelivery",
+        "item.profile",
+        "item.researchCompare",
+        "item.researchSession",
+        "item.retrievalEval",
+        "item.semanticRelease",
+        "item.status",
+        "item.usage",
+        "item.vectors",
+        "item.wikiCategories",
+        "item.wikiChat",
+        "item.wikiGraph",
+        "item.wikiImport",
+        "item.wikiLinks",
+        "item.wikiPages",
+        "item.workflowApprovals",
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "ontologycon",
+        "section.aiAgent",
+        "section.auditSecurity",
+        "section.bizConfig",
+        "section.enterpriseWiki",
+        "section.foundation",
+        "section.procurement",
+        "section.research",
+        "section.systemConfig",
+        "sectionprocess",
+        "serviceconfig"
+      ],
+      "menuCount": 70,
+      "visibleDatasources": [
+        "d01_mysql_demo_ro"
+      ],
+      "effectiveDataPermissions": {
+        "fullAccess": true,
+        "tables": []
+      },
+      "datasourceSchemaAccess": "ALLOWED",
+      "alias": "admin_a"
+    },
+    {
+      "username": "d01_admin_b",
+      "roles": [
+        "admin"
+      ],
+      "organizations": [
+        "d01_org_admin"
+      ],
+      "menuCodes": [
+        "agentmg",
+        "item.adminAudit",
+        "item.adminFeatureRules",
+        "item.adminMenus",
+        "item.adminOrganizations",
+        "item.adminRoles",
+        "item.adminSystemConfig",
+        "item.adminTools",
+        "item.adminUsers",
+        "item.agentRuntime",
+        "item.agents",
+        "item.businessObjects",
+        "item.chat",
+        "item.contractClauses",
+        "item.dataDomains",
+        "item.dataQuality",
+        "item.dataQualityGenerate",
+        "item.dataQualityReport",
+        "item.dataQualityRuleParams",
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.discoveryReview",
+        "item.documentRelationReview",
+        "item.documents",
+        "item.embeddings",
+        "item.entityMapping",
+        "item.features",
+        "item.graph",
+        "item.home",
+        "item.kpiCatalog",
+        "item.kpiGovernance",
+        "item.lineage",
+        "item.localImport",
+        "item.models",
+        "item.objectWorkbench",
+        "item.ontology",
+        "item.ontologyProperties",
+        "item.opsDashboard",
+        "item.procurementAgents",
+        "item.procurementChase",
+        "item.procurementCopilot",
+        "item.procurementPendingDelivery",
+        "item.profile",
+        "item.researchCompare",
+        "item.researchSession",
+        "item.retrievalEval",
+        "item.semanticRelease",
+        "item.status",
+        "item.usage",
+        "item.vectors",
+        "item.wikiCategories",
+        "item.wikiChat",
+        "item.wikiGraph",
+        "item.wikiImport",
+        "item.wikiLinks",
+        "item.wikiPages",
+        "item.workflowApprovals",
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "ontologycon",
+        "section.aiAgent",
+        "section.auditSecurity",
+        "section.bizConfig",
+        "section.enterpriseWiki",
+        "section.foundation",
+        "section.procurement",
+        "section.research",
+        "section.systemConfig",
+        "sectionprocess",
+        "serviceconfig"
+      ],
+      "menuCount": 70,
+      "visibleDatasources": [
+        "d01_mysql_demo_ro"
+      ],
+      "effectiveDataPermissions": {
+        "fullAccess": true,
+        "tables": []
+      },
+      "datasourceSchemaAccess": "ALLOWED",
+      "alias": "admin_b"
+    },
+    {
+      "username": "d01_buyer_proc",
+      "roles": [
+        "d01_buyer_proc"
+      ],
+      "organizations": [
+        "d01_org_proc"
+      ],
+      "menuCodes": [
+        "item.businessObjects",
+        "item.chat",
+        "item.datasource",
+        "item.home",
+        "item.objectWorkbench",
+        "item.ontology",
+        "item.procurementAgents",
+        "item.procurementChase",
+        "item.procurementCopilot",
+        "item.procurementPendingDelivery",
+        "item.profile",
+        "ontologycon",
+        "section.aiAgent",
+        "section.bizConfig",
+        "section.foundation",
+        "section.procurement",
+        "section.systemConfig"
+      ],
+      "menuCount": 17,
+      "visibleDatasources": [
+        "d01_mysql_demo_ro"
+      ],
+      "effectiveDataPermissions": {
+        "fullAccess": true,
+        "tables": []
+      },
+      "datasourceSchemaAccess": "ALLOWED",
+      "alias": "buyer_proc"
+    },
+    {
+      "username": "d01_legal_proc",
+      "roles": [
+        "d01_legal_proc"
+      ],
+      "organizations": [
+        "d01_org_legal"
+      ],
+      "menuCodes": [
+        "item.businessObjects",
+        "item.chat",
+        "item.contractClauses",
+        "item.documents",
+        "item.home",
+        "item.objectWorkbench",
+        "item.profile",
+        "item.wikiChat",
+        "section.aiAgent",
+        "section.bizConfig",
+        "section.enterpriseWiki",
+        "section.systemConfig"
+      ],
+      "menuCount": 12,
+      "visibleDatasources": [],
+      "effectiveDataPermissions": {
+        "fullAccess": false,
+        "tables": [
+          "WMS_CUSTOMER"
+        ]
+      },
+      "datasourceSchemaAccess": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}",
+      "alias": "legal_proc"
+    },
+    {
+      "username": "d01_user_plain",
+      "roles": [
+        "d01_user_plain"
+      ],
+      "organizations": [
+        "d01_org_plain"
+      ],
+      "menuCodes": [
+        "item.chat",
+        "item.home",
+        "item.profile",
+        "section.aiAgent",
+        "section.systemConfig"
+      ],
+      "menuCount": 5,
+      "visibleDatasources": [],
+      "effectiveDataPermissions": {
+        "fullAccess": false,
+        "tables": []
+      },
+      "datasourceSchemaAccess": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}",
+      "alias": "user_plain"
+    },
+    {
+      "username": "d01_reviewer_b",
+      "roles": [
+        "d01_reviewer"
+      ],
+      "organizations": [
+        "d01_org_review"
+      ],
+      "menuCodes": [
+        "item.adminAudit",
+        "item.businessObjects",
+        "item.chat",
+        "item.home",
+        "item.objectWorkbench",
+        "item.profile",
+        "section.aiAgent",
+        "section.auditSecurity",
+        "section.bizConfig",
+        "section.systemConfig"
+      ],
+      "menuCount": 10,
+      "visibleDatasources": [],
+      "effectiveDataPermissions": {
+        "fullAccess": false,
+        "tables": []
+      },
+      "datasourceSchemaAccess": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}",
+      "alias": "reviewer_b"
+    }
+  ],
+  "checks": [
+    {
+      "check": "各角色菜单集合互不相同",
+      "expected": "6 个身份至少 4 种不同菜单集合",
+      "actual": "不同集合数=5",
+      "result": "PASS",
+      "note": "组织级授权（ORG_MENU_GRANTS）差异的端到端验证"
+    },
+    {
+      "check": "普通角色菜单为最小集",
+      "expected": "普通角色 item.* 仅 chat/home/profile",
+      "actual": "item.chat,item.home,item.profile",
+      "result": "PASS",
+      "note": "普通角色不得代用管理员菜单"
+    },
+    {
+      "check": "受限复核员无用户/角色/菜单管理面",
+      "expected": "不含 item.adminUsers/item.adminRoles/item.adminMenus",
+      "actual": "item.adminAudit,item.businessObjects,item.chat,item.home,item.objectWorkbench,item.profile",
+      "result": "PASS",
+      "note": "技术意义上的责任分离对照位"
+    },
+    {
+      "check": "采购角色可见只读业务源",
+      "expected": "d01_mysql_demo_ro 在可见列表内",
+      "actual": "d01_mysql_demo_ro",
+      "result": "PASS",
+      "note": "visible_roles=d01_buyer_proc"
+    },
+    {
+      "check": "普通/法务/复核员不可见该业务源",
+      "expected": "三者可见列表均不含 d01_mysql_demo_ro",
+      "actual": "plain=[] legal=[] reviewer=[]",
+      "result": "PASS",
+      "note": "L0 可见性过滤（服务端按 roleCodes 过滤）"
+    },
+    {
+      "check": "只撤角色绑定时组织级授权仍然生效（并集语义）",
+      "expected": "撤角色后菜单仍为 17 项（组织授权未撤）",
+      "actual": "撤角色后 17 项",
+      "result": "PASS",
+      "note": "有效权限 = USER ∪ ROLE ∪ ORGANIZATION 并集；撤权须同时撤组织归属"
+    },
+    {
+      "check": "撤权（角色+组织）后采购身份菜单收缩",
+      "expected": "撤权前 17 项 → 撤权后应显著减少",
+      "actual": "撤权后 2 项：item.profile,section.systemConfig",
+      "result": "PASS",
+      "note": "PUT /roles {roleIds:[]} + PUT /organizations {organizationIds:[]}"
+    },
+    {
+      "check": "撤权后采购身份看不到只读业务源",
+      "expected": "撤权后可见列表不含 d01_mysql_demo_ro",
+      "actual": "",
+      "result": "PASS",
+      "note": ""
+    },
+    {
+      "check": "撤权后采购身份读业务源被拒",
+      "expected": "datasourceSchemaAccess=DENIED",
+      "actual": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}",
+      "result": "PASS",
+      "note": "L0 可见性 + L1/L2 表级授权双层守卫"
+    },
+    {
+      "check": "回滚后采购角色菜单恢复",
+      "expected": "恢复后菜单数回到 17",
+      "actual": "恢复后 17 项",
+      "result": "PASS",
+      "note": "重新 PUT 回角色 id + 组织 id"
+    },
+    {
+      "check": "回滚后采购角色重新看到只读业务源",
+      "expected": "可见列表含 d01_mysql_demo_ro",
+      "actual": "d01_mysql_demo_ro",
+      "result": "PASS",
+      "note": ""
+    },
+    {
+      "check": "回滚后采购身份可重新读业务源",
+      "expected": "datasourceSchemaAccess=ALLOWED",
+      "actual": "ALLOWED",
+      "result": "PASS",
+      "note": "撤权→回滚闭环"
+    },
+    {
+      "check": "撤销表级授权后采购身份读业务源被拒",
+      "expected": "datasourceSchemaAccess=DENIED",
+      "actual": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}",
+      "result": "PASS",
+      "note": "表级授权撤销 ⇒ fail-closed"
+    },
+    {
+      "check": "恢复表级授权后采购身份可读业务源",
+      "expected": "datasourceSchemaAccess=ALLOWED",
+      "actual": "ALLOWED",
+      "result": "PASS",
+      "note": "授权回滚闭环"
+    }
+  ],
+  "revokeSequence": [
+    {
+      "phase": "baseline",
+      "snapshot": {
+        "username": "d01_buyer_proc",
+        "roles": [
+          "d01_buyer_proc"
+        ],
+        "organizations": [
+          "d01_org_proc"
+        ],
+        "menuCodes": [
+          "item.businessObjects",
+          "item.chat",
+          "item.datasource",
+          "item.home",
+          "item.objectWorkbench",
+          "item.ontology",
+          "item.procurementAgents",
+          "item.procurementChase",
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery",
+          "item.profile",
+          "ontologycon",
+          "section.aiAgent",
+          "section.bizConfig",
+          "section.foundation",
+          "section.procurement",
+          "section.systemConfig"
+        ],
+        "menuCount": 17,
+        "visibleDatasources": [
+          "d01_mysql_demo_ro"
+        ],
+        "effectiveDataPermissions": {
+          "fullAccess": true,
+          "tables": []
+        },
+        "datasourceSchemaAccess": "ALLOWED",
+        "alias": "buyer_proc"
+      }
+    },
+    {
+      "phase": "role_revoked_only",
+      "snapshot": {
+        "username": "d01_buyer_proc",
+        "roles": [],
+        "organizations": [
+          "d01_org_proc"
+        ],
+        "menuCodes": [
+          "item.businessObjects",
+          "item.chat",
+          "item.datasource",
+          "item.home",
+          "item.objectWorkbench",
+          "item.ontology",
+          "item.procurementAgents",
+          "item.procurementChase",
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery",
+          "item.profile",
+          "ontologycon",
+          "section.aiAgent",
+          "section.bizConfig",
+          "section.foundation",
+          "section.procurement",
+          "section.systemConfig"
+        ],
+        "menuCount": 17,
+        "visibleDatasources": [],
+        "effectiveDataPermissions": {
+          "fullAccess": false,
+          "tables": []
+        },
+        "datasourceSchemaAccess": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}"
+      }
+    },
+    {
+      "phase": "role_and_org_revoked",
+      "snapshot": {
+        "username": "d01_buyer_proc",
+        "roles": [],
+        "organizations": [],
+        "menuCodes": [
+          "item.profile",
+          "section.systemConfig"
+        ],
+        "menuCount": 2,
+        "visibleDatasources": [],
+        "effectiveDataPermissions": {
+          "fullAccess": false,
+          "tables": []
+        },
+        "datasourceSchemaAccess": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}"
+      }
+    },
+    {
+      "phase": "restored",
+      "snapshot": {
+        "username": "d01_buyer_proc",
+        "roles": [
+          "d01_buyer_proc"
+        ],
+        "organizations": [
+          "d01_org_proc"
+        ],
+        "menuCodes": [
+          "item.businessObjects",
+          "item.chat",
+          "item.datasource",
+          "item.home",
+          "item.objectWorkbench",
+          "item.ontology",
+          "item.procurementAgents",
+          "item.procurementChase",
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery",
+          "item.profile",
+          "ontologycon",
+          "section.aiAgent",
+          "section.bizConfig",
+          "section.foundation",
+          "section.procurement",
+          "section.systemConfig"
+        ],
+        "menuCount": 17,
+        "visibleDatasources": [
+          "d01_mysql_demo_ro"
+        ],
+        "effectiveDataPermissions": {
+          "fullAccess": true,
+          "tables": []
+        },
+        "datasourceSchemaAccess": "ALLOWED"
+      }
+    }
+  ],
+  "grantRevokeSequence": [
+    {
+      "phase": "grant_revoked",
+      "snapshot": {
+        "username": "d01_buyer_proc",
+        "roles": [
+          "d01_buyer_proc"
+        ],
+        "organizations": [
+          "d01_org_proc"
+        ],
+        "menuCodes": [
+          "item.businessObjects",
+          "item.chat",
+          "item.datasource",
+          "item.home",
+          "item.objectWorkbench",
+          "item.ontology",
+          "item.procurementAgents",
+          "item.procurementChase",
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery",
+          "item.profile",
+          "ontologycon",
+          "section.aiAgent",
+          "section.bizConfig",
+          "section.foundation",
+          "section.procurement",
+          "section.systemConfig"
+        ],
+        "menuCount": 17,
+        "visibleDatasources": [
+          "d01_mysql_demo_ro"
+        ],
+        "effectiveDataPermissions": {
+          "fullAccess": false,
+          "tables": []
+        },
+        "datasourceSchemaAccess": "DENIED:POST /api/v1/datasources/1/introspect -> HTTP 400: {\"success\":false,\"error\":\"数据源连接失败，请稍后重试或联系管理员\",\"detail\":\"业务数据库读取失败，请检查数据源连接配置，详见服务端日志\",\"details\":null}"
+      }
+    },
+    {
+      "phase": "grant_restored",
+      "snapshot": {
+        "username": "d01_buyer_proc",
+        "roles": [
+          "d01_buyer_proc"
+        ],
+        "organizations": [
+          "d01_org_proc"
+        ],
+        "menuCodes": [
+          "item.businessObjects",
+          "item.chat",
+          "item.datasource",
+          "item.home",
+          "item.objectWorkbench",
+          "item.ontology",
+          "item.procurementAgents",
+          "item.procurementChase",
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery",
+          "item.profile",
+          "ontologycon",
+          "section.aiAgent",
+          "section.bizConfig",
+          "section.foundation",
+          "section.procurement",
+          "section.systemConfig"
+        ],
+        "menuCount": 17,
+        "visibleDatasources": [
+          "d01_mysql_demo_ro"
+        ],
+        "effectiveDataPermissions": {
+          "fullAccess": true,
+          "tables": []
+        },
+        "datasourceSchemaAccess": "ALLOWED"
+      }
+    }
+  ],
+  "summary": {
+    "total": 14,
+    "pass": 14,
+    "fail": 0
+  },
+  "secretPolicy": "口令只经环境变量注入；输出不含口令/token"
+}

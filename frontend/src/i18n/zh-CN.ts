@@ -3766,6 +3766,7 @@ export const zhCN = {
 },
   businessObject: {
   title: "业务对象",
+  newMenu: "新建",
   newButton: "新建业务对象",
   view: {
     list: "列表",
@@ -3894,7 +3895,8 @@ export const zhCN = {
     unbound: "待完善（未绑本体类）",
     searchPlaceholder: "搜索业务对象（代码 / 名称）",
     total: "共 {count} 个",
-    empty: "没有匹配的业务对象。换一个关键词，或把筛选条件放宽一些。"
+    empty: "没有匹配的业务对象。换一个关键词，或把筛选条件放宽一些。",
+    openPanel: "筛选"
   },
   groups: {
     identity: "一、标识 · 这个对象叫什么",

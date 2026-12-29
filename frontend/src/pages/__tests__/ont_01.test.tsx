@@ -147,7 +147,19 @@ describe("ONT-01 目录交互（T03/T04）", () => {
     renderRoute();
     await waitFor(() => expect(screen.getByText(/共 6 个/)).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: /质量域/ }));
+    // UI-V07：数据域从「一排按钮」改成可搜索单选下拉 ⇒ 改从下拉里选
+    const domainHolder = screen.getByTestId("bizobj-domain-select");
+    fireEvent.mouseDown(
+      domainHolder.querySelector(".ant-select-selector") as HTMLElement,
+    );
+    const dropdown = await waitFor(() => {
+      const el = document.querySelector(
+        ".ant-select-dropdown:not(.ant-select-dropdown-hidden)",
+      ) as HTMLElement | null;
+      if (!el) throw new Error("下拉未打开");
+      return el;
+    });
+    fireEvent.click(within(dropdown).getByText("质量域"));
     await waitFor(() => {
       expect(listCodes()).toEqual(["NCR", "SUPPLIER"]);
     });

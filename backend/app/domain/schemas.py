@@ -4128,6 +4128,29 @@ class BusinessObjectRead(CamelModel):
 
     created_time / updated_time 允许缺省（与 LlmConfigRead 同模式）：DTO 也用于
     未落库的构造场景，时间戳由 TimestampMixin 在持久化时补齐。
+
+    **责任归属（UI-B03 · V1.3）**：四列皆可空，来源是**头表类**
+    （``header_class_id`` → ``ontology_class``）的维护元数据
+    ``responsible_department`` / ``responsible_user``，显示名由服务端解析
+    （``organizations.name`` / ``users.display_name``）。口径与本体类卡片视图
+    （V1.2 §3.1）一致 ⇒ 标识解析不到实体时**显示名为空**（未建立关联 = 未填）。
+
+    ⚠️ **不是** ``ontology_class.object_owner``：那是 ACL 归属（创建者部门），
+    把它当「责任人」等于让「改责任人」变成「改权限」。
+
+    ⚠️ **发布状态（UI-B03 · 迁移 0234）**：来自**权威发布指针**
+    ``business_object.published_release_id`` → ``semantic_release.status``。
+    指针由**发布写路径**（``SemanticReleaseService.activate`` / 回滚副本激活）
+    写入，读侧**只读指针** ⇒ **不**用「对象是否出现在 ACTIVE manifest 里」
+    推导（那条路既会漏也会留）。``publish_status`` 取值由
+    ``semantic_release.status`` **映射**而来（不新造生命周期）：
+
+    - ``ACTIVE`` → ``PUBLISHED``（已发布）
+    - ``ARCHIVED`` → ``ARCHIVED``（已归档）
+    - ``VALIDATED`` → ``PENDING``、``DRAFT`` → ``DRAFT``（兜底，实际不可达）
+    - 指针为空 → ``None``（**未知**：不回落成「已发布」）
+
+    完整映射表见 ``app/services/business_object_publish.py``。
     """
 
     code: BusinessObjectCodeType
@@ -4139,6 +4162,16 @@ class BusinessObjectRead(CamelModel):
     description: str | None = None
     created_time: datetime | None = None
     updated_time: datetime | None = None
+    responsible_department: str | None = None
+    responsible_department_name: str | None = None
+    responsible_user: str | None = None
+    responsible_user_name: str | None = None
+    #: 对外发布状态（PUBLISHED / ARCHIVED / DRAFT / PENDING / None=未知）
+    publish_status: str | None = None
+    #: 权威发布指针（semantic_release.id）
+    published_release_id: int | None = None
+    #: 发布版本号（semantic_release.version，展示用）
+    published_release_version: str | None = None
 
 
 class DataDomainCreate(CamelModel):

@@ -28,7 +28,8 @@
   font-size: var(--page-title-font-size, 22px);
   line-height: 1.3;
   font-weight: 600;
-  color: var(--color-text);
+  /* 标题色：样板作用域内用标准标题色变量，其余场景沿用主题正文色 */
+  color: var(--page-title-color, var(--color-text));
   overflow-wrap: anywhere;
 }
 

@@ -205,7 +205,8 @@
   border-radius: var(--radius-menu-item);
   background: transparent;
   color: var(--nav-text);
-  font-size: 14px;
+  /* 二级栏分组 16px（样板作用域；其余场景保持 14px） */
+  font-size: var(--nav-group-font-size, 14px);
   font-weight: 500;
   text-align: left;
   cursor: pointer;

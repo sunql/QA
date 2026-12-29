@@ -12,10 +12,12 @@ const BASE = "/ontology-governance";
  */
 export async function getObjectGovernancePanel(
   code: string,
+  options?: { silentErrors?: boolean },
 ): Promise<GovernancePanel> {
-  const res = await httpClient.get<GovernancePanel>(
-    `${BASE}/workbench/${encodeURIComponent(code)}`,
-  );
+  const url = `${BASE}/workbench/${encodeURIComponent(code)}`;
+  const res = options?.silentErrors
+    ? await httpClient.get<GovernancePanel>(url, { silentErrors: true })
+    : await httpClient.get<GovernancePanel>(url);
   return res.data;
 }
 

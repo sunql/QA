@@ -38,7 +38,8 @@ export interface WorkbenchExtraSection {
 /** 治理页签的可用性探测：服务端开关关闭 ⇒ 整组 404 ⇒ 不显示。 */
 async function probeGovernance(code: string): Promise<boolean> {
   try {
-    await getObjectGovernancePanel(code);
+    // 探测不弹全局错误 toast（404/403 都是「不可用」信号，由是否显示页签表达）。
+    await getObjectGovernancePanel(code, { silentErrors: true });
     return true;
   } catch {
     // 404 = 新入口未启用（服务端开关关闭）；其它失败同样不显示该页签 ——
@@ -50,7 +51,7 @@ async function probeGovernance(code: string): Promise<boolean> {
 /** 实例与知识页签的可用性探测：服务端开关关闭 ⇒ 整组 404 ⇒ 不显示。 */
 async function probeObjectKnowledge(code: string): Promise<boolean> {
   try {
-    await getObjectKnowledge(code);
+    await getObjectKnowledge(code, { silentErrors: true });
     return true;
   } catch {
     // 404 = ONT-04 新入口未启用；其它失败同样不显示该页签（不拖坏工作台导航）。
@@ -61,7 +62,8 @@ async function probeObjectKnowledge(code: string): Promise<boolean> {
 /** ONT-05 动作配置页签探测：服务端开关关闭 ⇒ 整组 404 ⇒ 不显示。 */
 async function probeActions(code: string): Promise<boolean> {
   try {
-    await getOntologyActionsView(code);
+    // ONT-05 仅隔离测试沙箱可用（非沙箱 ⇒ 403）；探测静默，失败即不显示页签。
+    await getOntologyActionsView(code, { silentErrors: true });
     return true;
   } catch {
     return false;

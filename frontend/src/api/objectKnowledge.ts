@@ -53,10 +53,12 @@ export async function getObjectMetricExplanation(
 
 export async function getObjectKnowledge(
   code: string,
+  options?: { silentErrors?: boolean },
 ): Promise<KnowledgePanel> {
-  const res = await httpClient.get<KnowledgePanel>(
-    `${BASE}/${encodeURIComponent(code)}/knowledge`,
-  );
+  const url = `${BASE}/${encodeURIComponent(code)}/knowledge`;
+  const res = options?.silentErrors
+    ? await httpClient.get<KnowledgePanel>(url, { silentErrors: true })
+    : await httpClient.get<KnowledgePanel>(url);
   return res.data;
 }
 

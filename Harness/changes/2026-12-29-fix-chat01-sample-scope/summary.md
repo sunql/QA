@@ -40,9 +40,32 @@
 - `frontend/src/tests/answerSamplesApi.test.ts`（新增）：能力/采购/生产路径、逗号序列化、
   空 `orgs` 不传参、`silentErrors: true` 透传。
 
+## 追加（同 PR）：对象工作台扩展页签探测静默化（ONT-03/04/05）
+
+**问题**：打开业务对象/对象工作台页时，三个扩展页签的可用性探测
+（`GET /ontology-governance/workbench/{code}`、`GET /object-knowledge/workbench/{code}/knowledge`、
+`GET /ontology-actions/capabilities?objectCode={code}`）在开关关闭时 404、或 ONT-05 非隔离沙箱时 403；
+这些 API 未传 `silentErrors` ⇒ 响应拦截器弹全局 toast（如「仅隔离测试沙箱允许执行该操作」/
+「Not Found」），而探测本应只决定页签是否显示（`probeXxx` 已 catch 并返回 false）。
+
+**改动**：
+- `api/ontologyGovernance.ts` / `api/objectKnowledge.ts` / `api/ontologyActions.ts`：对应读接口增加
+  可选 `{ silentErrors?: boolean }` 参数（默认行为不变，既有测试调用签名不变）；
+- `pages/object-workbench/objectWorkbenchSections.tsx`：三个 `probeXxx` 探测调用均传
+  `{ silentErrors: true }`，不可用只隐藏页签、不弹 toast、不拖坏工作台导航。
+
+**新增测试**：
+- `src/tests/workbenchProbeSilent.test.ts`：三个 API 默认不带 `silentErrors`、传参时透传；
+- `src/tests/objectWorkbenchSectionsProbe.test.ts`：三个页签 `isEnabled` 以 `silentErrors: true`
+  探测，404/403 返回 false，成功返回 true。
+- 定向：`workbenchProbeSilent + objectWorkbenchSectionsProbe + ont03/ont04/ont05 + ont_02 + v15_chat_01`
+  = **7 files / 94 tests passed**；`tsc -b` exit 0。
+
 ## 验证
 
 - `npx vitest run src/pages/__tests__/v15_chat_01.test.tsx src/tests/answerSamplesApi.test.ts`：36 passed
 - `npx vitest run src/tests/ChatPage.test.tsx src/tests/pages.test.tsx src/tests/App.test.tsx src/pages/__tests__/v152_app02_entry.test.tsx`：54 passed
+- 全量前端套件（追加前）：395 files / 4137 tests passed（exit 0）
 - `npx tsc -b`：exit 0
 - 无新增迁移、无 CI 面文件、无后端改动；本地重建前端镜像后可验证 `/chat` 不再弹提示。
+

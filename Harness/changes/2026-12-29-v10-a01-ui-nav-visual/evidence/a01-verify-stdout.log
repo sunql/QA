@@ -1,0 +1,23 @@
+{
+  "outFile": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/a01/Harness/changes/2026-12-29-v10-a01-ui-nav-visual/evidence/a01-nav-visual-metrics-d3d6731a.json",
+  "summary": {
+    "total": 82,
+    "pass": 82,
+    "fail": 0,
+    "failed": []
+  },
+  "browser": {
+    "name": "chromium",
+    "version": "151.0.7922.34"
+  },
+  "screenshots": [
+    "A01_1440x900_business_objects_admin_d3d6731a.png",
+    "A01_1440x900_business_objects_admin_full_d3d6731a.png",
+    "A01_1440x900_business_objects_list_admin_d3d6731a.png",
+    "A01_1440x900_local_import_technical_admin_d3d6731a.png",
+    "A01_1440x900_business_objects_buyer_proc_d3d6731a.png",
+    "A01_1440x900_object_workbench_buyer_proc_d3d6731a.png",
+    "A01_1440x900_business_objects_user_plain_d3d6731a.png",
+    "A01_1440x900_business_objects_legacy_switch_off_d3d6731a.png"
+  ]
+}

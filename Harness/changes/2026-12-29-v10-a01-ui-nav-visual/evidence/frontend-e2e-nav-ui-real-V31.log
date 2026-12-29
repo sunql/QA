@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 e2e/nav-ui-real.spec.ts:401:3 › V31 数据 · 业务对象管理（/business-objects｜F 档） (8.5s)
+  ✓  2 e2e/nav-ui-real.spec.ts:413:1 › UI-06 采集汇总（run report 与矩阵分母核对） (0ms)
+
+  2 passed (9.9s)

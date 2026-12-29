@@ -46,6 +46,7 @@ import {
 } from "../../api/opsFeedback";
 import { statusOf } from "../../api/document";
 import { useTranslation } from "../../i18n";
+import HelpDrawer from "../common/HelpDrawer";
 import { useTablePagination } from "../../utils/useTablePagination";
 import {
   QUALITY_FALLBACK_PATH,
@@ -371,6 +372,20 @@ export default function OpsFeedbackPanel({ canWrite = false }: OpsFeedbackPanelP
       title={t("opsFeedback.title")}
       extra={
         <Space>
+          <HelpDrawer
+            title={t("ui02.help.title", { page: t("opsFeedback.title") })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("opsFeedback.title"),
+            })}
+            triggerTestId="ui02-ops-feedback-help-trigger"
+            drawerTestId="ui02-ops-feedback-help-content"
+          >
+            <Space direction="vertical" size={4} style={{ width: "100%" }}>
+              <Text>{t("ui02B.opsFeedback.purpose")}</Text>
+              <Text>{t("ui02B.opsFeedback.step1")}</Text>
+              <Text>{t("ui02B.opsFeedback.step2")}</Text>
+            </Space>
+          </HelpDrawer>
           {canWrite ? (
             <Button
               size="small"
@@ -392,8 +407,12 @@ export default function OpsFeedbackPanel({ canWrite = false }: OpsFeedbackPanelP
         </Space>
       }
     >
-      <Text type="secondary" style={{ fontSize: 12 }} data-testid="ops-feedback-intro">
-        {t("opsFeedback.pageIntro")}
+      <Text
+        type="secondary"
+        style={{ fontSize: 12, display: "block", marginBottom: 8 }}
+        data-testid="ops-feedback-keep-notice"
+      >
+        {t("ui02B.opsFeedback.keepNotice")}
       </Text>
       {error ? (
         <Alert

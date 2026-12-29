@@ -107,7 +107,7 @@ RED 证据（临时 `git stash` 4 个源码文件回基线，跑本包新增用�
 |---|---:|---|
 | `git diff --check` | 0 | 无行尾空白/CRLF |
 | `verify_anchors.py` 二次运行对比（`diff -rq`） | 0 | 两个输出目录字节一致（确定性复算） |
-| `ruff check` 改动文件 | 0（仅 1 条既有 UP037 在 `knowledge_schemas.py:294`，非本包行） | 本包改动无新增 lint |
+| `ruff check` 改动文件（不含既有 UP037 行） | 0 | 本包新增/修改行无 lint；`knowledge_schemas.py:294` 有 1 条**既有** UP037（`tuple["KnowledgeEntityHintRead", ...]`，非本包行，未改以免扩大 diff） |
 | `ruff check Harness/.../tools/verify_anchors.py` | 0 | All checks passed |
 | `py_compile` 改动文件 | 0 | OK |
 

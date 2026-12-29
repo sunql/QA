@@ -10,4 +10,4 @@
 | C03.T05 | v4 来源发现/候选到模型对象/负例（普通用户不可访问、版本变更、删除撤权、解析失败、空文本） | 技术侧完成；真实模型 BLOCKED | `modeling_scope.py` 版本确定性+解析失败/空文本排除；新增负例测试；真实模型 v4 调用 A-11 BLOCKED |
 | C03.T06 | 交 A03/B02/D03：引用/版本契约、D03 可用数据清单、阻塞项 | 完成 | `deliverables/citation-version-contract.md`、`d03-modeling-source-list.csv`、`business-authorization-blockers.csv` |
 | C03.T07 | 真实 40×4 复跑 / 业务锚点授权 / 真实模型 / 真实 Milvus 召回 | BLOCKED / NOT_RUN | A-01/A-04/A-05/A-11；O-13 联 B02；O-14/O-15 业务建模 |
-| C03.T08 | 提交独立分支（不合并、不开 PR） | 完成 | `feat/c03-citation-anchors`（见 `summary.md` SHA） |
+| C03.T08 | 提交独立分支（不合并、不开 PR） | 完成 | `feat/c03-citation-anchors`@`3714ed13` 已推送 origin；**未开 PR、未合并** |

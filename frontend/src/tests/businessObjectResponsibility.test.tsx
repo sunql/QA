@@ -1,0 +1,155 @@
+/** UI-B03 · 业务对象卡片的责任归属契约（前端消费侧）。
+ *
+ * 覆盖任务书 §5 的前端可测项：
+ * - 真实责任字段（`responsibleUserName` / `responsibleDepartmentName`）被消费；
+ * - 责任缺失 / 标识解析不到实体 ⇒ 显示「待维护」，不显示成别的名字；
+ * - **不得**把 ACL 归属 `objectOwner` 当「责任人」；
+ * - **空责任不得覆盖状态**：已发布但无责任 ⇒ 仍显示「已发布」，责任另示「待维护」；
+ * - 未知状态值回退原文（不回落成「已发布」、不吞掉原文）；
+ * - 「已发布」用真实已发布绿（作用域变量 `--nav-published-color`，不硬编码）。
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { ConfigProvider } from "antd";
+import zhCNLocale from "antd/locale/zh_CN";
+import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router-dom";
+import { i18n } from "../i18n";
+import BusinessObjectCardGrid from "../pages/business-object/BusinessObjectCardGrid";
+import { readBusinessObjectCardMeta } from "../pages/business-object/businessObjectCardMeta";
+import type { BusinessObject } from "../types/businessObject";
+
+function baseRow(overrides: Partial<BusinessObject> = {}): BusinessObject {
+  return {
+    code: "SUPPLIER",
+    name: "供应商",
+    headerClassId: 3,
+    primaryDomainId: "PROCUREMENT",
+    attachedDomainIds: [],
+    graphLabel: "DIM_SUPPLIER",
+    description: null,
+    createdTime: "2026-12-01T00:00:00Z",
+    updatedTime: "2026-12-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function renderGrid(rows: BusinessObject[]): void {
+  render(
+    <MemoryRouter>
+      <ConfigProvider locale={zhCNLocale}>
+        <I18nextProvider i18n={i18n}>
+          <BusinessObjectCardGrid
+            rows={rows}
+            nameByCode={new Map([["PROCUREMENT", "采购域"]])}
+            canMaintain={false}
+            onEdit={() => undefined}
+            onDelete={() => undefined}
+            onOpenDetail={() => undefined}
+          />
+        </I18nextProvider>
+      </ConfigProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("UI-B03 · 责任归属读取", () => {
+  it("真实责任字段优先：责任人显示名 > 责任部门显示名", () => {
+    const row = baseRow({
+      responsibleDepartment: "procurement",
+      responsibleDepartmentName: "采购部门",
+      responsibleUser: "CG004",
+      responsibleUserName: "采购CG004",
+    });
+    expect(readBusinessObjectCardMeta(row)).toEqual({
+      responsibility: "采购CG004",
+      status: null,
+    });
+  });
+
+  it("只有责任部门时回落为责任部门显示名", () => {
+    const row = baseRow({
+      responsibleDepartment: "tc",
+      responsibleDepartmentName: "技术部门",
+      responsibleUser: null,
+      responsibleUserName: null,
+    });
+    expect(readBusinessObjectCardMeta(row).responsibility).toBe("技术部门");
+  });
+
+  it("标识解析不到实体（显示名为空）⇒ 视为未填", () => {
+    const row = baseRow({
+      responsibleDepartment: "ghost_dept",
+      responsibleDepartmentName: null,
+      responsibleUser: "ghost_user",
+      responsibleUserName: null,
+    });
+    expect(readBusinessObjectCardMeta(row).responsibility).toBeNull();
+  });
+
+  it("完全没有责任元数据 ⇒ null（展示层显示「待维护」）", () => {
+    expect(readBusinessObjectCardMeta(baseRow()).responsibility).toBeNull();
+  });
+
+  it("不得把 ACL 归属 objectOwner 当「责任人」", () => {
+    const row = baseRow({
+      objectOwner: "采购部",
+    } as Partial<BusinessObject>);
+    expect(readBusinessObjectCardMeta(row).responsibility).toBeNull();
+  });
+});
+
+describe("UI-B03 · 卡片渲染（责任与状态互不覆盖）", () => {
+  it("真实责任 ⇒ 卡片显示责任人与责任部门名", () => {
+    renderGrid([
+      baseRow({
+        responsibleDepartment: "procurement",
+        responsibleDepartmentName: "采购部门",
+        responsibleUser: "CG004",
+        responsibleUserName: "采购CG004",
+      }),
+    ]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    const responsibility = within(card).getByTestId(
+      "ont01-card-responsibility-SUPPLIER",
+    );
+    expect(responsibility.textContent).toContain("采购CG004");
+  });
+
+  it("空责任不得覆盖状态：已发布但无责任 ⇒ 仍显示「已发布」，责任另示「待维护」", () => {
+    renderGrid([baseRow({ publishStatus: "PUBLISHED" } as Partial<BusinessObject>)]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
+    const responsibility = within(card).getByTestId(
+      "ont01-card-responsibility-SUPPLIER",
+    );
+    expect(status.textContent).toContain("已发布");
+    expect(status.textContent).not.toContain("PUBLISHED");
+    expect(responsibility.textContent).toContain("待维护");
+  });
+
+  it("未知状态值回退原文（不吞信息、不回落成「已发布」）", () => {
+    renderGrid([baseRow({ status: "CUSTOM_STATE" } as Partial<BusinessObject>)]);
+    const card = screen.getByTestId("ont01-card-item-SUPPLIER");
+    const status = within(card).getByTestId("ont01-card-status-SUPPLIER");
+    expect(status.textContent).toContain("CUSTOM_STATE");
+    expect(status.textContent).not.toContain("已发布");
+  });
+
+  it("已发布用真实已发布绿作用域变量（不硬编码颜色）", () => {
+    const css = readFileSync(
+      resolve(
+        __dirname,
+        "..",
+        "pages",
+        "business-object",
+        "BusinessObjectCardGrid.module.css",
+      ),
+      "utf8",
+    );
+    expect(css).toContain("var(--nav-published-color");
+    expect(css).toContain("ant-tag-success");
+  });
+});

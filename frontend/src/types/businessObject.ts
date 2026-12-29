@@ -17,6 +17,15 @@ export interface BusinessObject {
   description?: string | null;
   createdTime: string;
   updatedTime: string;
+  /** 责任部门标识（organizations.code）——来自头表类 ontology_class 的维护元数据。
+   *  ⚠️ 不是 `objectOwner`：那是 ACL 归属（创建者部门），不是责任部门。 */
+  responsibleDepartment?: string | null;
+  /** 责任部门显示名（organizations.name）；标识解析不到实体时为 null（未建立关联 = 未填）。 */
+  responsibleDepartmentName?: string | null;
+  /** 责任人标识（users.username）。 */
+  responsibleUser?: string | null;
+  /** 责任人显示名（users.display_name）；标识解析不到实体时为 null。 */
+  responsibleUserName?: string | null;
 }
 
 /** Shape for POST /api/v1/business-objects. */

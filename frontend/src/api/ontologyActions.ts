@@ -11,9 +11,11 @@ const BASE = "/ontology-actions";
 /** GET /ontology-actions/capabilities?objectCode=... — registered items + bindings. */
 export async function getOntologyActionsView(
   objectCode: string,
+  options?: { silentErrors?: boolean },
 ): Promise<CapabilitiesView> {
   const res = await httpClient.get<CapabilitiesView>(`${BASE}/capabilities`, {
     params: { objectCode },
+    ...(options?.silentErrors ? { silentErrors: true } : {}),
   });
   return res.data;
 }

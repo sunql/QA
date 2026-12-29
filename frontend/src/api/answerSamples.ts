@@ -76,7 +76,11 @@ export async function getAnswerSampleCapabilities(): Promise<AnswerSampleCapabil
 export async function getProcurementAnswerSample(
   query: ProcurementAnswerSampleQuery = {},
 ): Promise<AnswerCardModel | null> {
-  const res = await httpClient.get(`${BASE}/procurement`, { params: toParams(query) });
+  // 样本 403/失败由面板自己的状态横幅呈现；不弹全局错误 toast（进入对话页不打扰）。
+  const res = await httpClient.get(`${BASE}/procurement`, {
+    params: toParams(query),
+    silentErrors: true,
+  });
   return normalizeAnswerCard(res.data);
 }
 
@@ -84,6 +88,9 @@ export async function getProcurementAnswerSample(
 export async function getProductionAnswerSample(
   query: ProductionAnswerSampleQuery = {},
 ): Promise<AnswerCardModel | null> {
-  const res = await httpClient.get(`${BASE}/production`, { params: toParams(query) });
+  const res = await httpClient.get(`${BASE}/production`, {
+    params: toParams(query),
+    silentErrors: true,
+  });
   return normalizeAnswerCard(res.data);
 }

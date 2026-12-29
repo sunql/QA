@@ -1,0 +1,311 @@
+{
+  "tool": "B02 dual_registry_hot_update",
+  "database": "qa_metadata_test_b02",
+  "host": "localhost:5434",
+  "ruleCode": "B02_HOT_RULE",
+  "auditStartCount": 0,
+  "pids": {
+    "a": 75952,
+    "b": 75953
+  },
+  "steps": [
+    {
+      "step": "create",
+      "workerA": {
+        "worker": "a",
+        "pid": 75952,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 100,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.214101
+      },
+      "workerB": {
+        "worker": "b",
+        "pid": 75953,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 100,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.2141
+      },
+      "auditCount": 1,
+      "pids": [
+        75952,
+        75953
+      ]
+    },
+    {
+      "step": "update",
+      "workerA": {
+        "worker": "a",
+        "pid": 75952,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 200,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.316438
+      },
+      "workerB": {
+        "worker": "b",
+        "pid": 75953,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 200,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.316173
+      },
+      "auditCount": 2,
+      "pids": [
+        75952,
+        75953
+      ]
+    },
+    {
+      "step": "conflict_rollback",
+      "conflictError": "feature_rule version mismatch: current=2, dto=1",
+      "auditBefore": 2,
+      "auditAfter": 2,
+      "workerA": {
+        "worker": "a",
+        "pid": 75952,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 200,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.726641
+      },
+      "workerB": {
+        "worker": "b",
+        "pid": 75953,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 200,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.727824
+      }
+    },
+    {
+      "step": "disable",
+      "workerA": {
+        "worker": "a",
+        "pid": 75952,
+        "ready": true,
+        "rules": [],
+        "ts": 1798558066.829547
+      },
+      "workerB": {
+        "worker": "b",
+        "pid": 75953,
+        "ready": true,
+        "rules": [],
+        "ts": 1798558066.83091
+      },
+      "auditCount": 3,
+      "pids": [
+        75952,
+        75953
+      ]
+    },
+    {
+      "step": "reenable_rollback",
+      "workerA": {
+        "worker": "a",
+        "pid": 75952,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 200,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.931891
+      },
+      "workerB": {
+        "worker": "b",
+        "pid": 75953,
+        "ready": true,
+        "rules": [
+          {
+            "id": 6,
+            "code": "B02_HOT_RULE",
+            "priority": 200,
+            "feature": "b02_hot_score",
+            "thresholds": [
+              [
+                "HIGH",
+                "lt",
+                "50.000000",
+                "score"
+              ]
+            ]
+          }
+        ],
+        "ts": 1798558066.933114
+      },
+      "auditCount": 4,
+      "pids": [
+        75952,
+        75953
+      ]
+    },
+    {
+      "step": "delete_rollback",
+      "workerA": {
+        "worker": "a",
+        "pid": 75952,
+        "ready": true,
+        "rules": [],
+        "ts": 1798558067.034045
+      },
+      "workerB": {
+        "worker": "b",
+        "pid": 75953,
+        "ready": true,
+        "rules": [],
+        "ts": 1798558067.034144
+      },
+      "auditCount": 5,
+      "pids": [
+        75952,
+        75953
+      ]
+    }
+  ],
+  "auditEvents": [
+    {
+      "id": 6,
+      "eventType": "feature_rule_created",
+      "entityId": 6,
+      "actor": "b02-hot-admin",
+      "hasBefore": false,
+      "hasAfter": true,
+      "afterPriority": 100
+    },
+    {
+      "id": 7,
+      "eventType": "feature_rule_updated",
+      "entityId": 6,
+      "actor": "b02-hot-admin",
+      "hasBefore": true,
+      "hasAfter": true,
+      "afterPriority": 200
+    },
+    {
+      "id": 8,
+      "eventType": "feature_rule_updated",
+      "entityId": 6,
+      "actor": "b02-hot-admin",
+      "hasBefore": true,
+      "hasAfter": true,
+      "afterPriority": 200
+    },
+    {
+      "id": 9,
+      "eventType": "feature_rule_updated",
+      "entityId": 6,
+      "actor": "b02-hot-admin",
+      "hasBefore": true,
+      "hasAfter": true,
+      "afterPriority": 200
+    },
+    {
+      "id": 10,
+      "eventType": "feature_rule_deleted",
+      "entityId": 6,
+      "actor": "b02-hot-admin",
+      "hasBefore": true,
+      "hasAfter": false,
+      "afterPriority": null
+    }
+  ],
+  "failures": []
+}

@@ -1,0 +1,291 @@
+{
+  "tool": "B02 o15_real_rejection",
+  "baseUrl": "http://127.0.0.1:18002",
+  "copy": {
+    "copied": true,
+    "run_id": 2,
+    "scope_key": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+    "source_run_id": 1,
+    "candidate_ids": [
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32
+    ],
+    "id_map": {
+      "1": 17,
+      "2": 18,
+      "3": 19,
+      "4": 20,
+      "5": 21,
+      "6": 22,
+      "7": 23,
+      "8": 24,
+      "9": 25,
+      "10": 26,
+      "11": 27,
+      "12": 28,
+      "13": 29,
+      "14": 30,
+      "15": 31,
+      "16": 32
+    },
+    "source_candidate_count": 16,
+    "source_event_count": 16,
+    "discoverySourceMirror": [
+      {
+        "id": 1,
+        "sourceIdOriginal": 1,
+        "datasourceId": 1,
+        "note": "授权根镜像（仅用于读取面可见性，不连接业务库）"
+      }
+    ]
+  },
+  "auth": {
+    "source_created_by": "admin",
+    "reviewer": "d01_admin_b",
+    "reviewer_is_not_creator": true
+  },
+  "targetCandidateId": 17,
+  "candidateBefore": {
+    "id": 17,
+    "runId": 2,
+    "scopeKey": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+    "candidateType": "OBJECT",
+    "targetKey": "class:CostReduceMonthly",
+    "payload": {
+      "className": "CostReduceMonthly",
+      "classAlias": "月度成本降低汇总",
+      "objectType": "ADS_FACT",
+      "description": "按月份、供应商、工厂和物料维度汇总的成本降低金额及采购价格分析数据。",
+      "sourceTable": "ADS_COST_REDUCE_MONTHLY"
+    },
+    "reason": "ADS_COST_REDUCE_MONTHLY 表承载月度成本降低汇总事实，可建模为核心成本降低对象。",
+    "sourceRefs": [
+      {
+        "kind": "table",
+        "sourceId": 1,
+        "tableName": "ADS_COST_REDUCE_MONTHLY"
+      }
+    ],
+    "conflicts": [],
+    "similarObjects": [],
+    "confidence": 0.9,
+    "status": "PROPOSED",
+    "invalidReason": null,
+    "decisionNote": null,
+    "decidedBy": null,
+    "decidedTime": null,
+    "draftRef": null,
+    "mergedInto": null,
+    "revisionCount": 1
+  },
+  "nonAdminNegative": {
+    "httpStatus": 403,
+    "body": {
+      "detail": {
+        "code": "PERMISSION_DENIED",
+        "message": "需要 admin 角色"
+      }
+    },
+    "candidateAfterStatus": "PROPOSED",
+    "unchanged": true
+  },
+  "reject": {
+    "alreadyRejected": false,
+    "httpStatus": 200,
+    "body": {
+      "candidateId": 17,
+      "status": "REJECTED",
+      "draftRef": null,
+      "note": "B02 O-15 真实复核驳回（隔离库证据；四眼复核人 d01_admin_b）"
+    },
+    "detailAfterStatus": 200,
+    "candidateAfter": {
+      "id": 17,
+      "runId": 2,
+      "scopeKey": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+      "candidateType": "OBJECT",
+      "targetKey": "class:CostReduceMonthly",
+      "payload": {
+        "className": "CostReduceMonthly",
+        "classAlias": "月度成本降低汇总",
+        "objectType": "ADS_FACT",
+        "description": "按月份、供应商、工厂和物料维度汇总的成本降低金额及采购价格分析数据。",
+        "sourceTable": "ADS_COST_REDUCE_MONTHLY"
+      },
+      "reason": "ADS_COST_REDUCE_MONTHLY 表承载月度成本降低汇总事实，可建模为核心成本降低对象。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "REJECTED",
+      "invalidReason": null,
+      "decisionNote": "B02 O-15 真实复核驳回（隔离库证据；四眼复核人 d01_admin_b）",
+      "decidedBy": "d01_admin_b",
+      "decidedTime": "2026-12-29T15:25:47.780650Z",
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    "events": [
+      {
+        "id": 36,
+        "action": "REJECTED",
+        "actor": "d01_admin_b",
+        "note": "B02 O-15 真实复核驳回（隔离库证据；四眼复核人 d01_admin_b）",
+        "createdTime": "2026-12-29T15:25:47.781402Z",
+        "snapshotKeys": [
+          "candidateType",
+          "payload",
+          "reason",
+          "sourceRefs",
+          "status",
+          "targetKey"
+        ]
+      }
+    ],
+    "dbReadback": {
+      "status": "REJECTED",
+      "decided_by": "d01_admin_b",
+      "decided_time": "2026-12-29 15:25:47.780650+00:00",
+      "decision_note": "B02 O-15 真实复核驳回（隔离库证据；四眼复核人 d01_admin_b）",
+      "decidedCount": 1,
+      "adoptedCount": 0
+    }
+  },
+  "baseline": {
+    "beforeStatus": 200,
+    "before": {
+      "truthVersion": "proc-truth-v1",
+      "scopeNote": "采购三表真值：T_PO（采购订单）/ T_PO_ITEM（采购订单明细）/ T_SUPPLIER（供应商）；含对象、属性与术语三类候选",
+      "byType": [
+        {
+          "candidateType": "DESCRIPTION",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 0,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "OBJECT",
+          "recommended": 10,
+          "correct": 1,
+          "missed": 2,
+          "falsePositive": 9
+        },
+        {
+          "candidateType": "PROPERTY",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 6,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "RELATION",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 0,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "RULE",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 0,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "TERM",
+          "recommended": 2,
+          "correct": 0,
+          "missed": 2,
+          "falsePositive": 2
+        }
+      ],
+      "totalRecommended": 16,
+      "totalCorrect": 1,
+      "totalMissed": 10,
+      "totalFalsePositive": 15,
+      "decided": 0,
+      "adopted": 0,
+      "adoptionRate": null,
+      "elapsedMs": 9524
+    },
+    "afterStatus": 200,
+    "after": {
+      "truthVersion": "proc-truth-v1",
+      "scopeNote": "采购三表真值：T_PO（采购订单）/ T_PO_ITEM（采购订单明细）/ T_SUPPLIER（供应商）；含对象、属性与术语三类候选",
+      "byType": [
+        {
+          "candidateType": "DESCRIPTION",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 0,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "OBJECT",
+          "recommended": 10,
+          "correct": 1,
+          "missed": 2,
+          "falsePositive": 9
+        },
+        {
+          "candidateType": "PROPERTY",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 6,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "RELATION",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 0,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "RULE",
+          "recommended": 1,
+          "correct": 0,
+          "missed": 0,
+          "falsePositive": 1
+        },
+        {
+          "candidateType": "TERM",
+          "recommended": 2,
+          "correct": 0,
+          "missed": 2,
+          "falsePositive": 2
+        }
+      ],
+      "totalRecommended": 16,
+      "totalCorrect": 1,
+      "totalMissed": 10,
+      "totalFalsePositive": 15,
+      "decided": 1,
+      "adopted": 0,
+      "adoptionRate": 0.0,
+      "elapsedMs": 9524
+    }
+  }
+}

@@ -39,6 +39,7 @@ from scripts.eval.fusion.generation import (
     metricLabelsFor,
     resolveModelBinding,
 )
+from scripts.eval.fusion.identity import EvalIdentityError
 from scripts.eval.fusion.policy_fixture import installSearchStub
 from scripts.eval.fusion.procurement_db_fixture import seedProcurementFixture
 from scripts.eval.fusion.revocation import classifyRevocation
@@ -93,6 +94,9 @@ async def runRevoke(args: argparse.Namespace) -> int:
     environment = environmentLabel(url)
     engine = create_async_engine(url)
     restoreSearch = installSearchStub(stubForSample(sample, args.doc_scenario))
+    identityMapPath = (
+        getattr(args, "identity_map", "") or os.environ.get("V15_EVAL_IDENTITY_MAP", "")
+    )
     try:
         async with AsyncSession(engine) as session:
             from app.domain.models import LlmConfig
@@ -113,11 +117,21 @@ async def runRevoke(args: argparse.Namespace) -> int:
                 await seedProcurementFixture(url, sample.fixtureOverrides or None)
 
             before = await _answerOnce(
-                session, client, binding, sample, mode, url
+                session, client, binding, sample, mode, url,
+                identityMapPath=identityMapPath,
             )
-            await revokeSampleDocument(session, sample)
-            after = await _answerOnce(session, client, binding, sample, mode, url)
-            await restoreSampleDocument(session, sample)
+            try:
+                await revokeSampleDocument(session, sample)
+                after = await _answerOnce(
+                    session, client, binding, sample, mode, url,
+                    identityMapPath=identityMapPath,
+                )
+            finally:
+                # 撤权后无论后续成功/失败都必须恢复原件，避免把夹具永久留在撤销态。
+                await restoreSampleDocument(session, sample)
+    except EvalIdentityError as exc:
+        print(f"评测身份不可用（BLOCKED）：{exc}", file=sys.stderr)
+        return EXIT_BLOCKED
     finally:
         restoreSearch()
         _restoreFlags()
@@ -143,6 +157,7 @@ async def runRevoke(args: argparse.Namespace) -> int:
         "after": {key: after[key] for key in ("text", "citations", "docContextInjected")},
         "sample": sample.toCase(),
         "environment": environment,
+        "identity_map": identityMapPath,
         "sha": sha,
         "batch": batch,
         "model_ref": binding.modelRef,
@@ -165,6 +180,8 @@ async def _answerOnce(
     sample: FusionSample,
     mode: str,
     url: str,
+    *,
+    identityMapPath: str = "",
 ) -> dict[str, Any]:
     """跑一次答案（供撤权探针对照）。"""
     from app.services.chat_document_context import buildDocumentContextResult
@@ -173,8 +190,11 @@ async def _answerOnce(
     observedRows = (
         await _executeSampleSql(url, sample) if sample.hasDataQuery else []
     )
+    evalUser = await _evalUser(
+        session, sample, identityMapPath=identityMapPath
+    )
     contextResult = await buildDocumentContextResult(
-        session, _evalUser(sample), sample.question, topK=3, forSql=False
+        session, evalUser, sample.question, topK=3, forSql=False
     )
     injectedRefs = _injectedRefs(contextResult)
     request = AnswerRequest(

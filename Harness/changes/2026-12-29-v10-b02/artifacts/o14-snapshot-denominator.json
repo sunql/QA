@@ -1,0 +1,91 @@
+{
+  "tool": "B02 o14_snapshot_denominator",
+  "sharedReadOnly": "qa_metadata@localhost:5433",
+  "fixedCorpusSnapshot": {
+    "source": "Harness/changes/2026-12-24-v15-ont08/tools/baseline_run.py::FIXED_TABLES",
+    "stats": {
+      "tableCount": 3,
+      "columnCount": 13,
+      "foreignKeyCount": 2,
+      "items": 18
+    },
+    "truthCoverage": {
+      "truthVersion": "proc-truth-v1",
+      "truthEntries": 11,
+      "truthByType": {
+        "OBJECT": 3,
+        "PROPERTY": 6,
+        "TERM": 2
+      },
+      "snapshotItems": 18,
+      "truthCoversSnapshotColumns": 7,
+      "truthCoversSnapshotForeignKeys": 0,
+      "truthMissingSnapshotColumns": 6,
+      "truthMissingSnapshotForeignKeys": 2
+    }
+  },
+  "realRunSnapshot": {
+    "runId": 1,
+    "scopeKey": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+    "createdBy": "admin",
+    "promptVersion": "ont08-modeling-v2",
+    "modelVersion": "deepseek-chat",
+    "mode": "shared metadata_snapshot (source_id=1, latest) ∩ run.table_names",
+    "snapshotId": 7,
+    "stats": {
+      "tableCount": 20,
+      "columnCount": 848,
+      "foreignKeyCount": 0,
+      "items": 868
+    },
+    "snapshotFileFksZero": true,
+    "truthCoverage": {
+      "truthVersion": "proc-truth-v1",
+      "truthEntries": 11,
+      "truthByType": {
+        "OBJECT": 3,
+        "PROPERTY": 6,
+        "TERM": 2
+      },
+      "snapshotItems": 868,
+      "truthCoversSnapshotColumns": 17,
+      "truthCoversSnapshotForeignKeys": 0,
+      "truthMissingSnapshotColumns": 831,
+      "truthMissingSnapshotForeignKeys": 0,
+      "candidateCount": 16,
+      "candidateRefTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "DIM_DATE",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "candidateRefColumnsCount": 9,
+      "snapshotTablesCoveredByCandidates": 10,
+      "snapshotColumnsCoveredByCandidates": 9,
+      "snapshotDenominatorMissedTables": 10,
+      "snapshotDenominatorMissedColumns": 839
+    }
+  },
+  "truthDenominatorMetrics": {
+    "truthVersion": "proc-truth-v1",
+    "totalRecommended": 16,
+    "totalCorrect": 1,
+    "totalMissed": 10,
+    "totalFalsePositive": 15,
+    "decided": 0,
+    "adopted": 0,
+    "adoptionRate": null
+  },
+  "findings": {
+    "o14_aligned": false,
+    "reason": "遗漏分母仍是固定真值集（PROCUREMENT_TRUTH），不是授权快照；真实快照 20 表 / 848 列（FK 快照为 0）vs 真值集 11 条 ⇒ 扫描分母不一致",
+    "blockedBy": "业务建模人员 + C4（版本化真值名册覆盖快照全列 + 外键 + 规则/指标）",
+    "injectionPoint": "modeling_baseline.buildBaseline(session, scopeKey=..., truth=OntologyTruthSet)"
+  }
+}

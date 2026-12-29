@@ -1,0 +1,6 @@
+identity_ref,alias,resolved_username,db_user_id,db_roles,db_departments,http_roles,http_orgs,admin_only_status,datasource_introspect_status,status
+role=purchaser;org=A,d01_buyer_proc,d01_buyer_proc,4,d01_buyer_proc,d01_org_proc,d01_buyer_proc,d01_org_proc,403,200,PASS
+role=legal;org=A,d01_legal_proc,d01_legal_proc,5,d01_legal_proc,d01_org_legal,d01_legal_proc,d01_org_legal,403,400,PASS
+role=user;org=A,d01_user_plain,d01_user_plain,6,d01_user_plain,d01_org_plain,d01_user_plain,d01_org_plain,403,400,PASS
+role=reviewer;org=A,d01_reviewer_b,d01_reviewer_b,7,d01_reviewer,d01_org_review,d01_reviewer,d01_org_review,403,400,PASS
+role=admin;org=A,d01_admin_a,d01_admin_a,2,admin,d01_org_admin,admin,d01_org_admin,200,200,PASS

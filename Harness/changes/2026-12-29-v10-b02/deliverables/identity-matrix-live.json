@@ -1,0 +1,196 @@
+{
+  "tool": "B02 verify_identity_matrix",
+  "baseUrl": "http://127.0.0.1:18001",
+  "map": "Harness/changes/2026-12-29-v10-b02/identity-map.json",
+  "database": "qa_metadata_test_d01",
+  "identities": [
+    {
+      "identity_ref": "role=purchaser;org=A",
+      "alias": "d01_buyer_proc",
+      "evalUser": {
+        "resolved": true,
+        "code": "",
+        "username": "d01_buyer_proc",
+        "dbUserId": 4,
+        "roles": [
+          "d01_buyer_proc"
+        ],
+        "departments": [
+          "d01_org_proc"
+        ]
+      },
+      "http": {
+        "username": "d01_buyer_proc",
+        "roles": [
+          "d01_buyer_proc"
+        ],
+        "organizations": [
+          "d01_org_proc"
+        ],
+        "adminOnlyStatus": 403,
+        "datasourceIntrospectStatus": 200
+      },
+      "status": "PASS"
+    },
+    {
+      "identity_ref": "role=legal;org=A",
+      "alias": "d01_legal_proc",
+      "evalUser": {
+        "resolved": true,
+        "code": "",
+        "username": "d01_legal_proc",
+        "dbUserId": 5,
+        "roles": [
+          "d01_legal_proc"
+        ],
+        "departments": [
+          "d01_org_legal"
+        ]
+      },
+      "http": {
+        "username": "d01_legal_proc",
+        "roles": [
+          "d01_legal_proc"
+        ],
+        "organizations": [
+          "d01_org_legal"
+        ],
+        "adminOnlyStatus": 403,
+        "datasourceIntrospectStatus": 400
+      },
+      "status": "PASS"
+    },
+    {
+      "identity_ref": "role=user;org=A",
+      "alias": "d01_user_plain",
+      "evalUser": {
+        "resolved": true,
+        "code": "",
+        "username": "d01_user_plain",
+        "dbUserId": 6,
+        "roles": [
+          "d01_user_plain"
+        ],
+        "departments": [
+          "d01_org_plain"
+        ]
+      },
+      "http": {
+        "username": "d01_user_plain",
+        "roles": [
+          "d01_user_plain"
+        ],
+        "organizations": [
+          "d01_org_plain"
+        ],
+        "adminOnlyStatus": 403,
+        "datasourceIntrospectStatus": 400
+      },
+      "status": "PASS"
+    },
+    {
+      "identity_ref": "role=reviewer;org=A",
+      "alias": "d01_reviewer_b",
+      "evalUser": {
+        "resolved": true,
+        "code": "",
+        "username": "d01_reviewer_b",
+        "dbUserId": 7,
+        "roles": [
+          "d01_reviewer"
+        ],
+        "departments": [
+          "d01_org_review"
+        ]
+      },
+      "http": {
+        "username": "d01_reviewer_b",
+        "roles": [
+          "d01_reviewer"
+        ],
+        "organizations": [
+          "d01_org_review"
+        ],
+        "adminOnlyStatus": 403,
+        "datasourceIntrospectStatus": 400
+      },
+      "status": "PASS"
+    },
+    {
+      "identity_ref": "role=admin;org=A",
+      "alias": "d01_admin_a",
+      "evalUser": {
+        "resolved": true,
+        "code": "",
+        "username": "d01_admin_a",
+        "dbUserId": 2,
+        "roles": [
+          "admin"
+        ],
+        "departments": [
+          "d01_org_admin"
+        ]
+      },
+      "http": {
+        "username": "d01_admin_a",
+        "roles": [
+          "admin"
+        ],
+        "organizations": [
+          "d01_org_admin"
+        ],
+        "adminOnlyStatus": 200,
+        "datasourceIntrospectStatus": 200
+      },
+      "status": "PASS"
+    }
+  ],
+  "unmappedNegative": [
+    {
+      "identity_ref": "role=purchaser;org=A+B",
+      "status": "PASS",
+      "code": "IDENTITY_UNMAPPED"
+    },
+    {
+      "identity_ref": "role=purchaser;org=A;user=甲",
+      "status": "PASS",
+      "code": "IDENTITY_UNMAPPED"
+    }
+  ],
+  "revocationNegative": {
+    "priorRoleIds": [
+      2
+    ],
+    "revokeHttpStatus": 204,
+    "resolver": {
+      "resolved": false,
+      "code": "IDENTITY_ROLE_REVOKED"
+    },
+    "http": {
+      "username": "d01_buyer_proc",
+      "roles": [],
+      "organizations": [
+        "d01_org_proc"
+      ],
+      "adminOnlyStatus": 403,
+      "datasourceIntrospectStatus": 400
+    },
+    "passed": true,
+    "restoreHttpStatus": 204,
+    "restored": {
+      "username": "d01_buyer_proc",
+      "dbUserId": 4,
+      "roles": [
+        "d01_buyer_proc"
+      ]
+    },
+    "restoreOk": true
+  },
+  "summary": {
+    "identitiesPass": 5,
+    "identitiesTotal": 5,
+    "unmappedPass": 2,
+    "revocationPass": true,
+    "restoreOk": true
+  }
+}

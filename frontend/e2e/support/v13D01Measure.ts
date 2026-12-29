@@ -182,6 +182,61 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
       };
     };
 
+    /**
+     * 样板作用域（`theme/navSampleScope.ts`）的**变量生效情况**。
+     *
+     * CSS 自定义属性会继承 ⇒ 从顶栏元素读到的就是外壳根节点注入的那一份：
+     * - 样板路由 + 浅色 ⇒ **作用域专属**变量有值（`active = true`）；
+     * - **非样板路由** / **暗色模式** ⇒ 作用域专属变量未注入（空串）⇒ 组件回退到全局取值。
+     *
+     * ⚠️ 判定「作用域是否生效」只能看**作用域专属**变量：`--header-height` 与
+     *    `--nav-rail-text` 是**全局 token**（样板作用域只是覆写它们的值），
+     *    在任何路由上都有值 ⇒ 不能用来判定作用域是否生效。
+     *
+     * 这是「非样板路由 / 暗色模式零影响」的**直接证据**（而不是靠肉眼比对）。
+     */
+    const buildSampleScope = (): Record<string, unknown> => {
+      const probe = topbar ?? document.documentElement;
+      const computed = getComputedStyle(probe);
+      const read = (name: string): string =>
+        computed.getPropertyValue(name).trim();
+      // 仅由样板作用域注入的变量（全局主题**没有**这些键 ⇒ 非样板路由 / 暗色模式为空串）。
+      const scopeOnlyVars = [
+        "--topbar-divider-color",
+        "--nav-panel-title-color",
+        "--card-name-color",
+        "--page-title-color",
+        "--nav-panel-title-font-size",
+        "--card-name-font-size",
+        "--card-body-font-size",
+        "--card-aux-font-size",
+        "--nav-published-color",
+      ];
+      // 全局 token（全局主题有键，样板作用域只是**覆写其值** ⇒ 任何路由上都有值）。
+      const globalTokens = [
+        "--header-height",
+        "--nav-rail-text",
+        "--page-title-font-size",
+        "--nav-text-active",
+      ];
+      const scopeVars: Record<string, string> = {};
+      for (const name of scopeOnlyVars) scopeVars[name] = read(name);
+      const tokens: Record<string, string> = {};
+      for (const name of globalTokens) tokens[name] = read(name);
+      // 作用域生效的直接证据：外壳根节点上带着作用域变量的 **inline style**。
+      const scopeHost = Array.from(
+        document.querySelectorAll<HTMLElement>("[style]"),
+      ).find((el) =>
+        (el.getAttribute("style") ?? "").includes("--nav-panel-title-color"),
+      );
+      return {
+        active: scopeHost !== undefined,
+        scopeHostFound: scopeHost !== undefined,
+        scopeVars,
+        globalTokens: tokens,
+      };
+    };
+
     const gridStyle = grid ? getComputedStyle(grid) : null;
     const cardStyle = firstCard ? getComputedStyle(firstCard) : null;
     const cardRect = firstCard?.getBoundingClientRect() ?? null;
@@ -255,6 +310,7 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
       toolbar: buildToolbar(),
       toasts: buildToasts(),
       a11y: buildA11y(),
+      sampleScope: buildSampleScope(),
       cards: {
         count: document.querySelectorAll('[data-testid^="ont01-card-item-"]').length,
         gridGap: gridStyle ? gridStyle.gap : null,

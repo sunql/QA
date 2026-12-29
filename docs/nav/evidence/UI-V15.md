@@ -1,8 +1,8 @@
 # UI-V15 · V1.3「改后 V31 实拍 + 并排逐项判定」（UI-V15-B）
 
 > 状态：**改后实拍完成 ⇒ WAIT_USER**（按任务书 §3.2 / §5：首验交用户；用户未明确确认前不推广、不锁样板）
-> 日期：2026-12-29 ｜ 责任线：**D（取证）** ｜ 分支：`feat/v13-ui15b` ｜ worktree：`.worktrees/ui15b`
-> 改后候选 SHA：**`d3d6731a`**（= origin/main，批次 2 整改包 #380 合入后）
+> 日期：2026-12-29（首轮）／2026-12-29（**按 #381 修复重拍**）｜ 责任线：**D（取证）** ｜ 分支：`feat/v13-ui15b` ｜ worktree：`.worktrees/ui15b`
+> 改后候选 SHA：**`cd3eb943`**（= #381「样板作用域补齐——新壳顶栏无灰缝（DEV-02）+ 二级中心标题/卡片名标题色 #161B22（DEV-15 余项）」；其父 `d3d6731a` = 批次 2 整改包 #380）
 > 改前基线 SHA：**`f2e45d72`**（UI-V15-A，已合入 main，**本包不重测、不改写**）
 > 任务书：`docs/1227/QA_NAV_UI_Harness_V1.3/任务/UI-V15_两阶段实拍与人工确认.md`
 > 视觉标准：`docs/1227/QA_NAV_UI_Harness_V1.3/视觉验收标准.md`
@@ -25,8 +25,8 @@
 
 | 组件 | 地址 | 代码基线 | 说明 |
 |---|---|---|---|
-| 前端（vite dev） | `http://localhost:5180` | `d3d6731a`（worktree `.worktrees/ui-local-preview/frontend`） | 隔离环境既有进程，未重启；`/api` 反代到 18000 |
-| 后端（uvicorn） | `http://127.0.0.1:18000` | `d3d6731a`（worktree `.worktrees/ui-local-preview/backend`） | **本包因种子数据重启过一次**（见 §1.4 运维备注） |
+| 前端（vite dev） | `http://localhost:5180` | `cd3eb943`（worktree `.worktrees/ui-local-preview/frontend`） | 隔离环境既有进程，未重启；`/api` 反代到 18000 |
+| 后端（uvicorn） | `http://127.0.0.1:18000` | `cd3eb943`（worktree `.worktrees/ui-local-preview/backend`） | **本包因种子数据重启过一次**（见 §1.4 运维备注） |
 | 数据库 | `postgresql://qa_user@localhost:5434/qa_metadata_test_ui06` | alembic `0234` | **仅测试库**；5433 `qa_metadata` 未接触 |
 | 探活 | `GET /api/v1/health` → 200；`GET /api/v1/menu-config/navigation` → 200 | | 导航接口返回 7 中心 / 授权叶码含 `item.businessObjects` |
 
@@ -90,7 +90,7 @@
 cd frontend
 # ① 五档基线 + 883 对照图 + 1440 追加场景（含新增 #13 真实发布与责任）+ 390 菜单展开
 NAV_UI_BASE_URL=http://localhost:5180 NAV_UI_USERNAME=<合成admin> NAV_UI_PASSWORD=<口令> \
-NAV_UI_SHA=d3d6731a NAV_UI_SHOTS_DIR=shots/v13-after NAV_UI_RUN_FILE=run-v13-after.json \
+NAV_UI_SHA=cd3eb943 NAV_UI_SHOTS_DIR=shots/v13-after NAV_UI_RUN_FILE=run-v13-after.json \
 NAV_UI_SHOT_TOKEN=after NAV_UI_PHASE=after NAV_UI_D01_STEP=main \
 npx playwright test -c e2e/v13-d01-after.playwright.config.ts --workers=1 --reporter=list
 # ⇒ exit 0（1 passed，≈39s）
@@ -136,7 +136,7 @@ npx vitest run --reporter=dot
 | 文件 | 说明 |
 |---|---|
 | `docs/nav/ui/shots/v13-after/**`（**20 张 PNG** + 2 张 `_full` 长页） | 改后实拍原图（整页截图，未裁切、未局部替代） |
-| `docs/nav/ui/run-v13-after.json` | 逐视口 / 逐场景运行记录（`schema=nav-ui-run/v1`，`phase=after`，`sha=d3d6731a`） |
+| `docs/nav/ui/run-v13-after.json` | 逐视口 / 逐场景运行记录（`schema=nav-ui-run/v1`，`phase=after`，`sha=cd3eb943`） |
 | `docs/nav/ui/compare-v13-before-after.html` | **并排对照页**（20 行，左改前 / 右改后原图） |
 | `docs/nav/evidence/UI-V15.md` | 本文件（并排逐项判定表 + 差异 + 阻断 + 下游） |
 | `docs/nav/evidence/UI-V15-B-after-seed.sql` | 补充合成数据种子（仅 5434；口令只经 `:'demo_hash'` 传入） |
@@ -154,7 +154,7 @@ npx vitest run --reporter=dot
 |---|---|---|
 | **改** | `frontend/e2e/support/v13D01Before.ts` | ① 阶段参数化（`NAV_UI_SHOT_TOKEN` 单源派生 `PHASE`；两者不一致即拒绝采集）+ **阶段守卫**（不覆盖其它阶段的运行记录）+ 阶段段白名单；② 新增 5 组只读实测测点（`cards.cardTypography` / `search.toolbar.wrapper` / `toolbar` / `toasts` / `a11y`，抽成 5 个小闭包）；③ 新增 `measureCardsByCode()`（卡片级实测，供改后 spec 复用）；④ 失败态**显式断言**有全局错误提示（防「没看到 toast」被误读成假绿） |
 | 新增 | `frontend/e2e/support/v13D01After.ts` | 脚手架别名（复用改前同源实现） |
-| 新增 | `frontend/e2e/support/v13D01Measure.ts` | **计算样式实测模块**（从 `v13D01Before.ts` 拆出；含 `measure()` / `measureCardsByCode()`；拆分原因：合并会让两个文件都超 800 行上限） |
+| 新增 | `frontend/e2e/support/v13D01Measure.ts` | **计算样式实测模块**（从 `v13D01Before.ts` 拆出；含 `measure()` / `measureCardsByCode()`；拆分原因：合并会让两个文件都超 800 行上限）；含 `sampleScope` 测点（作用域生效与否） |
 | 新增 | `frontend/e2e/v13-d01-after.spec.ts` | 改后采集 spec（真实浏览器 / 真实后端 / 禁 mock；只编排场景；头部写明「改前 spec 的冻结镜像」约定） |
 | 新增 | `frontend/e2e/v13-d01-after.playwright.config.ts` | 采集专用 Playwright 配置（浅色 / 中文 / DPR 1 / workers=1） |
 | 新增 | `docs/nav/evidence/UI-V15-B-after-seed.sql` | 补充合成数据种子（**仅 5434**；口令只经 `:'demo_hash'` 传入） |
@@ -173,31 +173,31 @@ npx vitest run --reporter=dot
 
 | # | 视口 | 落地 URL | 导航接口 | 卡片列数 | 首排卡片顶 | 文件（改后） | 改前同场景 |
 |---|---|---|---|---|---|---|---|
-| 1 | 1440×900 | `/business-objects` | 200 | 3 | **239px** | `V31_business_1440x900_after_d3d6731a.png` | 423px |
-| 2 | 1920×1080 | `/business-objects` | 200 | 5 | **239px** | `V31_business_1920x1080_after_d3d6731a.png` | 423px |
-| 3 | 1280×800 | `/business-objects` | 200 | 3 | **239px** | `V31_business_1280x800_after_d3d6731a.png` | 423px |
-| 4 | 1024×768 | `/business-objects` | 200 | 3 | **239px** | `V31_business_1024x768_after_d3d6731a.png` | 423px |
-| 5 | 390×844 | `/business-objects` | 200 | 1 | **239px** | `V31_business_390x844_after_d3d6731a.png` + `…_full.png` | 551px |
-| 6 | **883×912**（与原型同尺寸） | `/business-objects` | 200 | 2 | **239px** | `V31_business_883x912_after_d3d6731a.png` + `…_full.png` | 423px |
+| 1 | 1440×900 | `/business-objects` | 200 | 3 | **239px** | `V31_business_1440x900_after_cd3eb943.png` | 423px |
+| 2 | 1920×1080 | `/business-objects` | 200 | 5 | **239px** | `V31_business_1920x1080_after_cd3eb943.png` | 423px |
+| 3 | 1280×800 | `/business-objects` | 200 | 3 | **239px** | `V31_business_1280x800_after_cd3eb943.png` | 423px |
+| 4 | 1024×768 | `/business-objects` | 200 | 3 | **239px** | `V31_business_1024x768_after_cd3eb943.png` | 423px |
+| 5 | 390×844 | `/business-objects` | 200 | 1 | **239px** | `V31_business_390x844_after_cd3eb943.png` + `…_full.png` | 551px |
+| 6 | **883×912**（与原型同尺寸） | `/business-objects` | 200 | 2 | **239px** | `V31_business_883x912_after_cd3eb943.png` + `…_full.png` | 423px |
 
 ### 4.2 1440 追加场景（13 场景 / 13 张）
 
 | # | 场景 | 落地 URL | 导航接口 | 文件（改后） | 改前 |
 |---|---|---|---|---|---|
-| 7 | 帮助展开 | `/business-objects`（抽屉展开） | 200 | `V31_help_1440x900_after_d3d6731a.png` | 有 |
-| 8 | 技术视角 | 二级栏切「技术视角」→ `/local-import` | 200 | `V31_technical_1440x900_after_d3d6731a.png` | 有 |
-| 9 | 列表视图 | 工具条切「列表」 | 200 | `V31_list_1440x900_after_d3d6731a.png` | 有 |
-| 10 | 搜索后 | 工作区搜索「采购」 | 200 | `V31_search_1440x900_after_d3d6731a.png` | 有 |
-| 11 | 长名 | `V13D01LONG` + hover tooltip | 200 | `V31_longname_1440x900_after_d3d6731a.png` | 有 |
-| 12 | 多域 | `V13D01MULTI`（主域 + 附域） | 200 | `V31_multidomain_1440x900_after_d3d6731a.png` | 有 |
-| 13 | **真实发布与责任** | `/business-objects`（工作区搜索「演示业务对象」⇒ 3 张演示对象提到首行） | 200 | `V31_published_1440x900_after_d3d6731a.png` | **BLOCKED-B03（改前无图）** |
-| 14 | 只读 | 合成只读 `v13viewer`（1 卡片） | 200 | `V31_readonly_1440x900_after_d3d6731a.png` | 有 |
-| 15 | 空态 | 搜索无命中 | 200 | `V31_empty_1440x900_after_d3d6731a.png` | 有 |
-| 16 | 失败重试（失败态） | 真实断后端 ⇒ 导航 500 | **500** | `V31_retry_1440x900_after_d3d6731a.png` | 有 |
-| 17 | 失败重试（点「重试」后恢复） | 真实重启后端 + 真实点「重 试」 | 200 | `V31_retry_recovered_1440x900_after_d3d6731a.png` | 有 |
-| 18 | 暗色 | antd darkAlgorithm | 200 | `V31_dark_1440x900_after_d3d6731a.png` | 有 |
-| 19 | 英文 | en-US locale | 200 | `V31_en_1440x900_after_d3d6731a.png` | 有 |
-| 20 | 移动端菜单展开 | 390 抽屉式导航 | 200 | `V31_menu_390x844_after_d3d6731a.png` | 有 |
+| 7 | 帮助展开 | `/business-objects`（抽屉展开） | 200 | `V31_help_1440x900_after_cd3eb943.png` | 有 |
+| 8 | 技术视角 | 二级栏切「技术视角」→ `/local-import` | 200 | `V31_technical_1440x900_after_cd3eb943.png` | 有 |
+| 9 | 列表视图 | 工具条切「列表」 | 200 | `V31_list_1440x900_after_cd3eb943.png` | 有 |
+| 10 | 搜索后 | 工作区搜索「采购」 | 200 | `V31_search_1440x900_after_cd3eb943.png` | 有 |
+| 11 | 长名 | `V13D01LONG` + hover tooltip | 200 | `V31_longname_1440x900_after_cd3eb943.png` | 有 |
+| 12 | 多域 | `V13D01MULTI`（主域 + 附域） | 200 | `V31_multidomain_1440x900_after_cd3eb943.png` | 有 |
+| 13 | **真实发布与责任** | `/business-objects`（工作区搜索「演示业务对象」⇒ 3 张演示对象提到首行） | 200 | `V31_published_1440x900_after_cd3eb943.png` | **BLOCKED-B03（改前无图）** |
+| 14 | 只读 | 合成只读 `v13viewer`（1 卡片） | 200 | `V31_readonly_1440x900_after_cd3eb943.png` | 有 |
+| 15 | 空态 | 搜索无命中 | 200 | `V31_empty_1440x900_after_cd3eb943.png` | 有 |
+| 16 | 失败重试（失败态） | 真实断后端 ⇒ 导航 500 | **500** | `V31_retry_1440x900_after_cd3eb943.png` | 有 |
+| 17 | 失败重试（点「重试」后恢复） | 真实重启后端 + 真实点「重 试」 | 200 | `V31_retry_recovered_1440x900_after_cd3eb943.png` | 有 |
+| 18 | 暗色 | antd darkAlgorithm | 200 | `V31_dark_1440x900_after_cd3eb943.png` | 有 |
+| 19 | 英文 | en-US locale | 200 | `V31_en_1440x900_after_cd3eb943.png` | 有 |
+| 20 | 移动端菜单展开 | 390 抽屉式导航 | 200 | `V31_menu_390x844_after_cd3eb943.png` | 有 |
 
 全部 20 张均为**整页截图**（含品牌 + 一级导航 + 二级导航 + 工作区），未裁切、未用局部组件图替代。
 
@@ -214,7 +214,7 @@ npx vitest run --reporter=dot
 > 测点：1440×900 业务视角首屏（除注明视口/场景外）。色值以 `rgb()` 原值换算十六进制。
 > **「改前实测」列直接引用 `docs/nav/evidence/UI-V15-A-before.md` §5 与 `docs/nav/ui/run-v13-before.json`
 > （未重测改前）。**
-> 「证据」列：`图 N` = 改后 `docs/nav/ui/shots/v13-after/V31_<label>_<viewport>_after_d3d6731a.png`；
+> 「证据」列：`图 N` = 改后 `docs/nav/ui/shots/v13-after/V31_<label>_<viewport>_after_cd3eb943.png`；
 > `改前图 N` = 改前对应原图。
 
 ### 5.0 偏差闭合总览
@@ -222,7 +222,7 @@ npx vitest run --reporter=dot
 | 改前偏差编号 | 改后实测 | 结论 |
 |---|---|---|
 | DEV-01 通栏 72px | **64px** | ✅ **已闭合** |
-| DEV-02 通栏底边 1px #E2E8F0 灰缝 | **仍 1px solid rgb(226,232,240)** | ❌ **仍在** |
+| DEV-02 通栏底边 1px #E2E8F0 灰缝 | **`1px solid rgba(0,0,0,0)`（透明 ⇒ 无可见分隔线）；通栏高度仍 64px** | ✅ **已闭合**（#381） |
 | DEV-03 一级普通文字 #B9C9DD | **rgb(184,203,224) = #B8CBE0** | ✅ **已闭合** |
 | DEV-04 二级中心标题 16px | **18px / 600** | ✅ **已闭合** |
 | DEV-05 二级分组 14px | **16px / 500** | ✅ **已闭合** |
@@ -235,9 +235,9 @@ npx vitest run --reporter=dot
 | DEV-12 首排卡片顶 423px | **239px（≤260）** | ✅ **已闭合** |
 | DEV-13 卡片名称 14px | **16px / 600** | ✅ **已闭合** |
 | DEV-14 状态恒「待维护」灰标 | **`V13D01PUB` 真实「已发布」绿 #21966A** | ✅ **已闭合**（B03 落地） |
-| DEV-15 标题色 #0F172A | **页标题 #161B22 ✔；二级标题/卡片名仍 #0F172A** | 🟡 **部分闭合** |
+| DEV-15 标题色 #0F172A | **页标题 / 二级中心标题 / 卡片名 三处同为 rgb(22,27,34)=#161B22** | ✅ **已闭合**（#381） |
 | DEV-16 13 条 toast 堆叠满屏 | **1 条「请求失败 (HTTP 500) ×13」** | ✅ **已闭合** |
-| DEV-17 英文态叶标签/域名未本地化 | **外壳全英；叶标签「业务对象」「数据域」+ 面包屑 + 数据域名仍中文** | 🟡 **部分闭合** |
+| DEV-17 英文态叶标签/域名未本地化 | **外壳全英；叶标签「业务对象」「数据域」+ 面包屑 + 数据域名仍中文** | ⚠️ **用户决定保留中文（不修）** |
 | DEV-18 只读仍露写入口 | **只读态无「新建」下拉** | ✅ **已闭合** |
 | DEV-19 重试后身份未恢复 | **重试后头像/用户名/写入口恢复** | ✅ **已闭合** |
 | DEV-20 业务视角列表露技术字段 | **业务视角列表无「对象代码」列** | ✅ **已闭合** |
@@ -252,7 +252,7 @@ npx vitest run --reporter=dot
 | 1 | 高度 | 64±2px | 72px | **64px** | metrics `topbar.rect.height` / `style.height`；图 1 | ✅ PASS（DEV-01 闭合） |
 | 2 | 白底贯穿 | #FFFFFF | rgb(255,255,255) | rgb(255,255,255) | metrics `topbar.style.backgroundColor` | ✅ PASS |
 | 3 | 无圆角 / 无投影 | 0 / none | 0px / none | 0px / none | metrics | ✅ PASS |
-| 4 | 无灰缝 | 无分隔线 | `borderBottom=1px solid #E2E8F0` | **`borderBottom=1px solid rgb(226,232,240)`（未变）** | metrics + 图 1 | ❌ **仍在（DEV-02）** |
+| 4 | 无灰缝 | 无分隔线 | `borderBottom=1px solid #E2E8F0` | **`borderBottom=1px solid rgba(0, 0, 0, 0)`（transparent ⇒ 无可见分隔线）**；同时 `topbar.rect.height = 64px`（保留 1px 边框位、只改颜色 ⇒ 布局零变化） | metrics `topbar.style.borderBottom` / `topbar.rect.height`；图 1 | ✅ **PASS（DEV-02 闭合，#381）** |
 | 5 | 单品牌 | Easy AI Plat 唯一 | 唯一品牌 + 站点图标 | 唯一品牌「Easy AI Plat」+ 站点图标 | 图 1 | ✅ PASS |
 | 6 | 通知 / 个人入口右对齐 | 右对齐 | 铃铛 + 个人菜单在右端 | 铃铛 + 「admin」个人菜单在右端 | 图 1 | ✅ PASS |
 
@@ -323,13 +323,13 @@ npx vitest run --reporter=dot
 
 | # | 判定点 | 预期 | 改前实测 | 改后实测 | 证据 | 结果 |
 |---|---|---|---|---|---|---|
-| 45 | 标题色 | #161B22 | rgb(15,23,42)=#0F172A（页标题/二级标题/卡片名同色） | **页标题 rgb(22,27,34)=#161B22 ✔**；二级标题 rgb(15,23,42) ✗；卡片名 rgb(15,23,42) ✗ | metrics `pageHeader.titleStyle.color` / `secondary.titleStyle.color` / `cards.nameStyle.color` | 🟡 **部分闭合（DEV-15）**：仅页标题达标 |
+| 45 | 标题色 | #161B22 | rgb(15,23,42)=#0F172A（页标题/二级标题/卡片名同色） | **三处同为 rgb(22,27,34)=#161B22**：页标题（`pageHeader.titleStyle.color`）、二级中心标题（`secondary.titleStyle.color`，18px/600）、卡片名（`cards.nameStyle.color` = `cards.cardTypography.name.color`，16px/600） | metrics 三处 + 图 1 / 图 6 / 图 13 | ✅ **PASS（DEV-15 闭合，#381）** |
 | 46 | 辅助色 | #64748B | 卡片编码 rgb(100,116,139) ✔ | **卡片编码 rgb(100,116,139)=#64748B ✔** | metrics `cards.cardTypography.code.color` | ✅ PASS |
 | 47 | 无遮挡 / 越界 / 无意义横滚 | ✔ | 常态无横滚；**断后端瞬间 13 条 toast 堆叠满屏** ✗ | 常态无横滚；**断后端瞬间仅 1 条 toast「请求失败 (HTTP 500) ×13」**（同轮多条聚合计数，不再逐条堆叠） | metrics `toasts.count=1` / `toasts.texts`；图 16 | ✅ PASS（DEV-16 闭合） |
 | 48 | 键盘可见 | ✔ | 卡片 `role=link tabIndex=0` + `:focus-visible` | **卡片 `role=link` / `tabIndex=0`（实测）** | metrics `a11y.firstCard` | ✅ PASS |
 | 49 | 触控目标 44px | 建议 | 一级项 72×68 ✔；顶栏菜单按钮 44×44 ✔ | **390 档菜单按钮 44×44 ✔；一级项 72×68 ✔**（1440/1920/1280/1024 桌面档按钮 36×36；883 档不渲染该按钮，页面仍走一级轨） | metrics `a11y.topbarMenuButton`（逐视口） | ✅ PASS |
 | 50 | 暗色 | 可用 | darkAlgorithm 生效（通栏 #17243A、标题 #F1F5F9） | 同：通栏 #17243A、页标题 rgb(241,245,249)；**样板作用域按设计只在浅色启用 ⇒ 暗色页标题 22px / #F1F5F9（与改前同，非回归）** | metrics `dark_mode` + 图 18 | ✅ PASS |
-| 51 | 英文 | 全英文 | 外壳已英文化，但**二级叶标签「业务对象」与数据域名仍是中文**；视角切换文案截断成「Business vi…」 | **外壳已全英**（Data Center / Business Architecture / Business Objects / Create / Help / All domains / Published / Owner / To maintain）；视角切换**不再截断**（Business view / Technical view 完整）；**但二级叶标签「业务对象」「数据域」、面包屑「业务对象」、数据域名（数据域/物流域/采购域/质量域）仍中文** | 图 19 | 🟡 **部分闭合（DEV-17）**：截断已闭合，中文残留未闭合 |
+| 51 | 英文 | 全英文 | 外壳已英文化，但**二级叶标签「业务对象」与数据域名仍是中文**；视角切换文案截断成「Business vi…」 | **外壳已全英**（Data Center / Business Architecture / Business Objects / Create / Help / All domains / Published / Owner / To maintain）；视角切换**不再截断**（Business view / Technical view 完整）；**但二级叶标签「业务对象」「数据域」、面包屑「业务对象」、数据域名（数据域/物流域/采购域/质量域）仍中文 —— 用户 2026-12-29 明确决定保留中文、不做本地化**（⇒ 本行判为「不修」，非阻断） | 图 19 | ⚠️ **用户决定保留中文（不修）**（截断部分已闭合） |
 | 52 | 空态 | 空态 | antd Empty +「没有匹配的业务对象。换一个关键词，或把筛选条件放宽一些。」 | 同（文案逐字一致） | 图 15 | ✅ PASS |
 | 53 | 只读 | 只读提示 | 「业务视角只读说明」提示条 ✔；一级轨只剩「数据中心」、二级只剩「业务对象」✔；**但仍显示「新建对象并建模」写入口 ✗** | **「业务视角只读说明」提示条 ✔；二级只剩「业务对象」✔；**「新建」下拉（含建模）整体不出现 ✔**；共 1 个对象（新增合成对象不可见） | 图 14 + metrics `read_only` | ✅ PASS（DEV-18 闭合） |
 | 54 | 失败重试 | 有「重试」并可恢复 | 失败态有真实「重 试」；恢复后**身份未恢复**（头像「?」、用户名「—」、无新建入口）✗ | **失败态真实「重 试」按钮 ✔（导航 500）；后端恢复后点「重 试」⇒ 导航 200、通栏/一级/二级全部回归、头像显示「A / admin」、「新建」下拉恢复** ✔ | 图 16 / 图 17 + metrics `failure_retry`(nav=500, toast=1) / `failure_retry_recovered`(nav=200) | ✅ PASS（DEV-19 闭合） |
@@ -346,22 +346,39 @@ npx vitest run --reporter=dot
 | 13-b | 责任人为**真实**维护元数据 | 非伪造 | ⛔ BLOCKED-B03（无图） | 头表类 `responsible_user='v13demo'` / `responsible_department='V13DEPT'` ⇒ 服务端解析显示名「V13 演示责任人」 | 图 13 + metrics `extra.published.responsibilityText` | ✅ PASS |
 | 13-c | 未发布对象不得被误标 | 不回退成「已发布」 | — | `V13D01RESP`（无发布指针）仍显示「待维护」灰标（与 `V13D01PUB` 同屏对照） | metrics `extra.responsibilityOnly.statusText`；图 13 | ✅ PASS |
 
+### 5.9 作用域隔离复核（#381 新增改动的零影响证明）
+
+#381 改了 `centers.module.css` / `BusinessObjectCardGrid.module.css` 的取值来源
+⇒ 必须证明**非样板路由**与**暗色模式**未被影响。实测（metrics `sampleScope` +
+各处的计算样式）：
+
+| 场景 | 样板作用域是否生效 | `--topbar-divider-color` | 顶栏 `border-bottom` | 顶栏高度 | 二级中心标题 color | 卡片名 color | 页标题 color |
+|---|---|---|---|---|---|---|---|
+| **样板路由·浅色**（`/business-objects`，1440） | **是**（外壳根节点带作用域 inline style） | `transparent` | **`1px solid rgba(0, 0, 0, 0)`**（无可见分隔线） | **64px** | **rgb(22,27,34)=#161B22**（18px/600） | **rgb(22,27,34)=#161B22**（16px/600） | **rgb(22,27,34)=#161B22**（20px/600） |
+| **非样板路由·浅色**（`/local-import?perspective=technical`，1440） | **否**（作用域变量全为空串） | `""`（未注入） | `1px solid rgb(226, 232, 240)`（全局原色，未变） | 72px（全局） | rgb(15,23,42)=#0F172A（全局，未变） | 该页无业务对象卡片 ⇒ 不适用（作用域变量未注入 ⇒ 回退 `inherit`） | 该页无标准页标题 |
+| **样板路由·暗色**（`/business-objects`，暗色） | **否**（样板作用域按设计只在浅色启用） | `""`（未注入） | `1px solid rgb(51, 65, 85)`（暗色全局，未变） | 72px | rgb(241,245,249)=#F1F5F9（暗色全局，未变） | rgb(241,245,249)=#F1F5F9（14px，未变） | rgb(241,245,249)=#F1F5F9（22px，未变） |
+
+> 判定口径说明：`sampleScope.scopeVars` 里的变量**全局主题没有定义**（仓库自测
+> `navSampleScope.test.tsx` 亦断言 `LAYOUT_CSS_VARS["--topbar-divider-color"]` 未定义），
+> 因此「非样板路由 / 暗色模式下为空串」就是**作用域未生效的直接证据**；
+> `--header-height` / `--nav-rail-text` / `--page-title-font-size` / `--nav-text-active`
+> 是**全局 token**（样板作用域只是覆写其值），任何路由上都有值 ⇒ 不用来判作用域。
+
 ---
 
 ## 6. 与原型的并排结论（摘要）
 
-- **一致（改后）**：单品牌 + 通栏白底 64px + 一级深色轨（88px / #172C48 / 12px / 选中 #3267A2）
-  + 二级浅色栏（236px / #F4F8FC / 中心标题 18px / 分组 16px / 叶 14px / 选中 #DCE9FA / 选中字 #2563C5）
-  + **双视角只一组** + 工作区连续白底 24px 内边距 + 页标题 20px/600/#161B22
+- **一致（改后）**：单品牌 + 通栏白底 64px **且底边无可见分隔线**（`border-bottom: 1px solid rgba(0,0,0,0)`）
+  + 一级深色轨（88px / #172C48 / 12px / 选中 #3267A2）
+  + 二级浅色栏（236px / #F4F8FC / 中心标题 18px **#161B22** / 分组 16px / 叶 14px / 选中 #DCE9FA / 选中字 #2563C5）
+  + **双视角只一组** + 工作区连续白底 24px 内边距 + 页标题 20px/600/**#161B22**
   + 工具条**一行**（宽搜索占剩余宽度、圆角 8px、不换行）+ **首排卡片顶 239px（≤260）**
-  + 卡片白底 1px #DFE6EF / 10px 圆角 / 14px 间距 / 无投影 / 名称 16px 突出 / 正文 14px / 辅助 13px
+  + 卡片白底 1px #DFE6EF / 10px 圆角 / 14px 间距 / 无投影 / 名称 16px 突出 **#161B22** / 正文 14px / 辅助 13px
   + **真实已发布绿 #21966A** + **真实责任人** + 自适应列数 + 原型顺序。
-- **仍不一致（3 类）**：
-  1. **DEV-02** 通栏底边仍有 1px #E2E8F0 灰缝（标准：通栏白底贯穿、无灰缝）；
-  2. **DEV-15（部分）** 二级标题与卡片名仍是 #0F172A（标准 #161B22；页标题已达标）；
-  3. **DEV-10** 页标题文案仍是「业务对象」（原型为「业务对象管理」，原型本身声明为风格延展）。
-- **部分不一致（1 类）**：**DEV-17** 英文态二级叶标签 / 面包屑 / 数据域名仍是中文（外壳其余部分已全英；
-  视角切换截断已修掉）。
+- **仍不一致（1 类）**：**DEV-10** 页标题文案仍是「业务对象」（原型为「业务对象管理」，原型本身声明为风格延展）
+  ⇒ **待用户裁定**，本包不自行决定。
+- **用户决定不修（1 类）**：**DEV-17** 英文态二级叶标签 / 面包屑 / 数据域名仍是中文
+  （外壳其余部分已全英、视角切换截断已修掉）⇒ 用户 2026-12-29 明确决定**保留中文、不做本地化**。
 - **不能判定（0 类）**：改前唯一的 BLOCKED-B03（真实发布与责任）已闭合，**本批无待验的无证据项**
   （58 条判定点全部有改后实测或原图证据）。
 
@@ -369,11 +386,13 @@ npx vitest run --reporter=dot
 
 ## 7. 逐项差异说明（改前 → 改后）
 
-### 7.1 已闭合（17 项）
+### 7.1 已闭合（19 项）
 
 | 偏差 | 根因 | 闭合它的改动 | 改后实测 |
 |---|---|---|---|
 | DEV-01 / DEV-03 / DEV-04 / DEV-05 / DEV-06 / DEV-08 / DEV-13 / DEV-15(页标题) | 通栏/导航/标题/卡片取值未按视觉标准 | #369 UI-V01「NAV 视觉样板作用域」（`theme/navSampleScope.ts` + CSS 变量，样板路由浅色才启用） | 见 §5.1–5.4 |
+| **DEV-02** 通栏灰缝 | **CSS Modules 作用域分裂**：`centers.module.css`（新壳 `CenterTopBar`）与 `layout.module.css`（旧壳 `TopBar`）**各有一条 `.topBar`** ⇒ #369 只改了旧壳那份，样板所在的新壳根本没接上变量 | **#381（`cd3eb943`）「样板作用域补齐」**：新壳 `.topBar` 的分隔线改走 `var(--topbar-divider-color, var(--color-border))`，并在作用域内注入 `--topbar-divider-color: transparent` | 顶栏 `border-bottom: 1px solid rgba(0,0,0,0)`（**无可见分隔线**）；`topbar.rect.height = 64px`（保留 1px 位、只改颜色 ⇒ 布局零变化）；非样板路由仍 `1px solid rgb(226,232,240)`、暗色仍 `1px solid rgb(51,65,85)`（见 §5.9） |
+| **DEV-15（余项）** 二级中心标题 / 卡片名标题色 | 同上：取值来源没接上作用域变量 | **#381**：`centers.module.css .secondaryTitle` → `var(--nav-panel-title-color, var(--color-text))`；`BusinessObjectCardGrid.module.css .name` → `var(--card-name-color, inherit)`；作用域注入 `--nav-panel-title-color` / `--card-name-color` = `#161b22` | 页标题 / 二级中心标题 / 卡片名 **三处同为 rgb(22,27,34)=#161B22**；非样板路由二级标题仍 rgb(15,23,42)=#0F172A、暗色仍 rgb(241,245,249)=#F1F5F9（见 §5.9） |
 | DEV-11 / DEV-12 | 工作区搜索固定 240px + 工具条三行 | #371 UI-V07「宽搜索占剩余宽度 + 主操作并入新建下拉 + 域改可搜索单选」 | 包装层 444.63px / 工具条 1 行 / 首排卡片顶 239px |
 | DEV-07 | 二级栏与页头各自渲染视角切换器 | #380「双视角只保留一组视角切换器（二级栏导航为唯一入口）」 | `secondaryCount=1 / pageCount=0` |
 | DEV-09 | 卡片正文/辅助字号未走样板作用域变量 | #380「卡片正文 14px / 辅助 13px 走样板作用域变量」 | 域 14px、描述/责任人/编码 13px |
@@ -383,14 +402,12 @@ npx vitest run --reporter=dot
 | DEV-20 | 列定义把「保留契约标识」当全局口径 | #380「新增 `businessObjectFieldVisibility.ts`，按视角决定代码列与域码原值」 | 业务视角列表无「对象代码」 |
 | DEV-14 / BLOCKED-B03 | 后端 `BusinessObjectRead` 不含发布/责任字段 | #370 UI-B03「发布指针 + 责任归属契约落地」（迁移 0234） | 已发布绿标 #21966A + 真实责任人 |
 
-### 7.2 仍在（4 项）
+### 7.2 仍在（1 项待裁定 + 1 项用户决定不修）
 
-| 偏差 | 改后实测 | 为什么没闭合 | 建议归属 |
+| 偏差 | 改后实测 | 为什么没闭合 | 归属 |
 |---|---|---|---|
-| **DEV-02** 通栏灰缝 | `borderBottom: 1px solid rgb(226,232,240)` | 通栏底边仍读全局 `--topbar-divider-color` / `--color-border`；#369 只覆写了 `--header-height` 等取值，未动分隔线 | 视觉收口包（UI-V01 作用域，下一批） |
-| **DEV-15（部分）** 标题色 | 页标题 #161B22 ✔；二级标题 / 卡片名 #0F172A ✗ | 样板作用域只提供了 `--page-title-color`；二级标题与卡片名仍用全局 `--color-text`(#0F172A) | 同上 |
-| **DEV-10** 页标题文案 | 「业务对象」 | 原型「业务对象管理」为**风格延展**（视觉标准原文已声明），改前即记为 △；需用户裁定 | 用户（G1）+ 控制器 i18n |
-| **DEV-17（部分）** 英文本地化 | 叶标签「业务对象」「数据域」+ 面包屑 + 数据域名仍中文 | 叶标签的 `label_key` 在 `backend/app/nav/nav_config_v1.json` / `seed_menu_config.py` 里是**中文字面量**（不是 i18n key）⇒ 前端 i18n 层无从翻译；数据域名是 `data_domain.name` 的**库内业务数据** | **控制器 + 菜单种子责任线**（详见 §9 i18n 清单） |
+| **DEV-10** 页标题文案 | 「业务对象」 | 原型「业务对象管理」为**风格延展**（视觉标准原文已声明），改前即记为 △；**本包不自行决定** | **待用户裁定**（若要改，见 §9 第 5 条） |
+| **DEV-17（部分）** 英文本地化 | 叶标签「业务对象」「数据域」+ 面包屑 + 数据域名仍中文 | **用户 2026-12-29 明确决定保留中文、不做本地化** ⇒ 判为「不修」，不是待修阻断。<br>⚠️ 根因备注（对以后有用）：叶标签的 `label_key` 在 `backend/app/nav/nav_config_v1.json` / `seed_menu_config.py` 里是**中文字面量**（**不是 i18n key**）⇒ **只补前端 i18n 字典并不足以闭合**；真要本地化必须先改菜单种子（涉 5433 目标库，走菜单迁移流程）。数据域名则是 `data_domain.name` 的**库内业务数据** | **用户决定（不修）**；根因已留档供将来需要时参考（§9） |
 
 ### 7.3 新引入（0 项）
 
@@ -407,32 +424,38 @@ npx vitest run --reporter=dot
 
 | 编号 | 内容 | 状态 | 阻断等级 |
 |---|---|---|---|
-| **BLK-01** | **DEV-02 通栏灰缝** 未闭合（1px #E2E8F0） | 未闭合 | 视觉偏差（按视觉标准属「主框无圆角、灰缝或投影」项） |
-| **BLK-02** | **DEV-15 部分** 未闭合（二级标题 / 卡片名 #0F172A ≠ #161B22） | 未闭合 | 视觉偏差 |
-| **BLK-03** | **DEV-17 部分** 未闭合（二级叶标签 / 面包屑 / 数据域名英文态仍中文） | 未闭合 | 需**控制器 + 菜单种子责任线**（非纯前端） |
-| **BLK-04** | **DEV-10** 页标题文案「业务对象」vs 原型「业务对象管理」 | 未闭合 | 需**用户裁定**（原型声明为风格延展） |
+| **BLK-01** | ~~DEV-02 通栏灰缝~~ | **已闭合**（#381 `cd3eb943`）⇒ 顶栏 `border-bottom: 1px solid rgba(0,0,0,0)`、高度仍 64px | — |
+| **BLK-02** | ~~DEV-15 部分（二级标题 / 卡片名 #0F172A）~~ | **已闭合**（#381 `cd3eb943`）⇒ 页标题 / 二级中心标题 / 卡片名三处同为 rgb(22,27,34)=#161B22 | — |
+| **BLK-03** | **DEV-17 部分**（二级叶标签 / 面包屑 / 数据域名英文态仍中文） | **用户决定保留中文（不修）** —— 用户 2026-12-29 明确决定**不做本地化** ⇒ **本行不是待修阻断**。<br>⚠️ 根因备注（对以后有用）：菜单叶标签的 `label_key` 在 `backend/app/nav/nav_config_v1.json` / `backend/scripts/seed_menu_config.py` 里是**中文字面量**，**不是 i18n key** ⇒ **只补前端 i18n 字典并不足以闭合**；真要本地化必须先改菜单种子（涉 5433 目标库，需走菜单迁移流程）。 | **不阻断**（用户决定） |
+| **BLK-04** | **DEV-10** 页标题文案「业务对象」vs 原型「业务对象管理」 | **待用户裁定**（原型声明为风格延展）—— 本包**不自行决定** | 待裁定 |
 | **BLK-05** | 用户（G1）尚未对**改后**这一版做首验确认 | **WAIT_USER** | **流程阻断**：任务书 §3.2/§5 明示，未获明确确认前不推广、不锁样板 |
 
 > 本批**无**「缺证据」导致的待验项：58 条判定点全部有改后实测或原图证据。
 > 改前唯一的 BLOCKED-B03（真实发布与责任）已由 B03（#370）落地后闭合。
+> **已闭合 19 条**（DEV-01/03/04/05/06/07/08/09/11/12/13/14/02/15/16/18/19/20 + registry 运维项）、
+> **1 条用户决定不修**（DEV-17）、**1 条待用户裁定**（DEV-10）、**新引入 0 条**。
 
 ---
 
-## 9. 需要控制器补的 i18n key / 字典项清单
+## 9. i18n 诉求清单（**当前无待办项 —— 用户已决定保留中文**）
 
-> 约束：`frontend/src/i18n/*.ts` 为**控制器独占**，本包**零改动**；以下仅登记诉求。
+> 约束：`frontend/src/i18n/*.ts` 为**控制器独占**，本包**零改动**。
+> ⚠️ **状态变更**：用户 2026-12-29 明确决定 **英文态保留中文、不做本地化** ⇒ 下表 1–4 条
+> **不再是待办**，仅为「将来若要改」的根因留档（本包不据此改动任何字典）。
 
-| # | 位置 | 现状 | 诉求 | 建议 key | 中文 / 英文 |
-|---|---|---|---|---|---|
-| 1 | 菜单叶标签 `item.businessObjects` | `label_key = "业务对象"`（**中文字面量**，见 `backend/app/nav/nav_config_v1.json:774`、`backend/scripts/seed_menu_config.py:108`） | 英文态下仍显示「业务对象」 | `nav.menu.item.businessObjects` | 业务对象 / Business Objects |
-| 2 | 菜单叶标签 `group.data.business.architecture` 的子叶「数据域」 | `label_key` 为中文字面量 | 英文态仍显示「数据域」 | `nav.menu.item.dataDomains` | 数据域 / Data Domains |
-| 3 | 面包屑末级「业务对象」 | 复用菜单叶标签的中文字面量 | 英文态面包屑应随语言切换 | 同 #1 | 业务对象 / Business Objects |
-| 4 | 数据域名（卡片上的「UI06 演示数据域 / 物流域 / 采购域 / 质量域」） | 来自 `data_domain.name`（**库内业务数据**，非 UI 文案） | 需**数据侧**提供英文名列或按语言维护 | （数据侧，非 i18n） | — |
-| 5 | 页标题文案 | `businessObject.title = "业务对象"` / `"Business Objects"` | 是否改为原型文案「业务对象管理」待用户裁定 | 复用 `businessObject.title` | 业务对象管理 / Business Object Management（**待裁定**） |
+| # | 位置 | 现状 | 将来若要本地化，需要动哪里 | 建议 key | 中文 / 英文 | 当前状态 |
+|---|---|---|---|---|---|---|
+| 1 | 菜单叶标签 `item.businessObjects` | `label_key = "业务对象"`（**中文字面量**，见 `backend/app/nav/nav_config_v1.json:774`、`backend/scripts/seed_menu_config.py:108`） | **先改菜单种子**把 `label_key` 换成 i18n key，再由前端字典提供文案 | `nav.menu.item.businessObjects` | 业务对象 / Business Objects | **用户决定保留中文（不修）** |
+| 2 | 菜单叶标签 `group.data.business.architecture` 的子叶「数据域」 | `label_key` 为中文字面量 | 同 #1 | `nav.menu.item.dataDomains` | 数据域 / Data Domains | **用户决定保留中文（不修）** |
+| 3 | 面包屑末级「业务对象」 | 复用菜单叶标签的中文字面量 | 随 #1 一并解决 | 同 #1 | 业务对象 / Business Objects | **用户决定保留中文（不修）** |
+| 4 | 数据域名（卡片上的「UI06 演示数据域 / 物流域 / 采购域 / 质量域」） | 来自 `data_domain.name`（**库内业务数据**，非 UI 文案） | 需**数据侧**提供英文名列或按语言维护 | （数据侧，非 i18n） | — | **用户决定保留中文（不修）** |
+| 5 | 页标题文案 | `businessObject.title = "业务对象"` / `"Business Objects"` | 是否改为原型文案「业务对象管理」**待用户裁定** | 复用 `businessObject.title` | 业务对象管理 / Business Object Management | **待裁定（DEV-10）** |
 
-> #1–#3 的根因在**菜单种子**（`label_key` 是中文字面量而非 i18n key）⇒ 仅补前端 i18n 字典**不足以**闭合，
-> 需要菜单种子责任线把 `label_key` 换成 key（注意：`nav_config_v1.json` 属**后端资产**，需走菜单迁移流程，
-> 涉及 5433 目标库，**不在本包权限内**）。
+> ★ **根因留档（对以后有用）**：#1–#3 的问题不在前端 i18n 层，而在**菜单种子** ——
+> 叶标签的 `label_key` 是**中文字面量**而不是 i18n key ⇒ **只补前端 i18n 字典并不足以闭合**，
+> 必须先由菜单种子责任线把 `label_key` 换成 key（`nav_config_v1.json` 属**后端资产**，
+> 需走菜单迁移流程并涉及 5433 目标库，**不在本包权限内**）。
+> #5（页标题文案）**本包不自行决定**，保持「待用户裁定」。
 
 ---
 
@@ -440,12 +463,12 @@ npx vitest run --reporter=dot
 
 | 接收人 | 需要处理 |
 |---|---|
-| **用户（G1 确认人）** | 本批 20 张改后原图 + §5 并排逐项判定表 + `docs/nav/ui/compare-v13-before-after.html` ⇒ **首验**。按任务书 §3.2/§5，**未获明确确认前保持 WAIT_USER，不推广、不锁样板**；确认时需记录**确认原话、日期、候选 SHA（`d3d6731a`）与截图路径** |
-| **UI-V14（七中心模板分批推广）** | 依赖本批 G1 结论；BLK-01/02 建议在推广前先闭合或由用户裁定豁免（推广会把通栏灰缝与 #0F172A 标题色带到其它六中心） |
-| **NAV-R08（复检）** | 复检对象：`docs/nav/ui/shots/v13-after/**`（20 张）+ `docs/nav/ui/run-v13-after.json`（`schema=nav-ui-run/v1`, `phase=after`, `sha=d3d6731a`）+ 本文件 §5 判定表。复检口径建议沿用 §5.0 偏差闭合总览的 20 条编号（DEV-01…DEV-20 + 附项） |
-| **视觉收口责任包（UI-V01 作用域）** | **BLK-01（DEV-02 通栏灰缝）**、**BLK-02（DEV-15 二级标题/卡片名 #0F172A）** —— 建议在同一批次内补 `--topbar-divider-color` 与二级/卡片标题色取值 |
-| **控制器（A 线 / i18n 独占）** | §9 的 5 条字典/文案诉求（其中 #1–#3 需与菜单种子责任线联动） |
-| **菜单种子责任线** | `nav_config_v1.json` / `seed_menu_config.py` 的 `label_key` 中文字面量 ⇒ 英文态无法本地化（BLK-03 根因） |
+| **用户（G1 确认人）** | 本批 20 张改后原图 + §5 并排逐项判定表 + `docs/nav/ui/compare-v13-before-after.html` ⇒ **首验**。按任务书 §3.2/§5，**未获明确确认前保持 WAIT_USER，不推广、不锁样板**；确认时需记录**确认原话、日期、候选 SHA（`cd3eb943`）与截图路径**。待裁定的只有 **DEV-10（页标题文案）** 一条 |
+| **UI-V14（七中心模板分批推广）** | 依赖本批 G1 结论；**DEV-02 / DEV-15 已闭合**（#381）⇒ 推广不再带「通栏灰缝 / #0F172A 标题色」两处偏差 |
+| **NAV-R08（复检）** | 复检对象：`docs/nav/ui/shots/v13-after/**`（20 张 + 2 张 `_full`）+ `docs/nav/ui/run-v13-after.json`（`schema=nav-ui-run/v1`, `phase=after`, `sha=cd3eb943`）+ 本文件 §5 判定表 + §5.9 作用域隔离复核表。复检口径建议沿用 §5.0 偏差闭合总览的 20 条编号（DEV-01…DEV-20 + 附项） |
+| **视觉收口责任包（UI-V01 作用域）** | **BLK-01 / BLK-02 已闭合（#381 `cd3eb943`）**；后续同类改动请注意本包发现的两条坑：① `centers.module.css` 与 `layout.module.css` **各有 `.topBar`**（CSS Modules 作用域独立，改一处不等于两处都改）；② 判定「样板作用域是否生效」只能看**作用域专属**变量（`--topbar-divider-color` / `--nav-panel-title-color` / `--card-name-color` …），`--header-height` / `--page-title-font-size` / `--nav-text-active` 是**全局 token**，任何路由上都有值 |
+| **控制器（A 线 / i18n 独占）** | **当前无待办** —— 用户已决定英文态保留中文（§9 1–4 条作废）；只有 DEV-10（页标题文案）待裁定，如需改则复用 `businessObject.title` |
+| **菜单种子责任线** | 无当前待办；但请留档：叶标签 `label_key` 是**中文字面量而非 i18n key** ⇒ 将来若要本地化，**只补前端字典不足以闭合**，须先改种子（§9 根因留档） |
 | **B 线（UI-B03）** | 已闭合：`published_release_id` → `semantic_release.status` 的映射与责任装配均**实测**生效（`publishStatus=PUBLISHED`、`responsibleUserName` 已下发）；无回灌需求 |
 | **后端（运维）** | 新增 `business_object.code` 需**重启后端**才进 `businessObjectRegistry`（否则列表整体 500）——本包已按此处置并复测 |
 
@@ -473,13 +496,20 @@ npx vitest run --reporter=dot
 | 首次 `main` 步发现 `V31_business_1440x900` / `multidomain` / `published` 三张 PNG 字节完全相同（md5 均为 `b82d0fcf…`） | **证据有效性缺陷**：`published` 场景本应提供「已发布绿标」的新增视觉信息，却与基线帧逐字节相同 ⇒ G1 复检在并排页上看不出差别 | **已修**：1440×900 下 6 张卡片两行排完、工作区不滚动 ⇒ `scrollIntoView` 无效；改用**工作区搜索「演示业务对象」**（真实客户端筛选）把 3 张演示对象提到首行，重拍后 `published` 的 md5 = `0206adc7…`（与基线不同），绿标/责任人/待维护三者同屏可读。**`multidomain` 仍与基线同帧**（改前亦然，md5 `67c416e4…`）⇒ 为与改前**同口径可比**而保留 |
 | 代码评审（code-reviewer）提出「`published` 图与基线逐字节相同、无独立视觉信息」 | 证据可能被误读为「什么都没拍到」 | 已按上述修法重拍；并已把评审提的其余问题一并修掉（见 §11.4） |
 | 改前 `v13viewer` 口令不可得 | 无法用改前同一口令登录只读身份 | 在 5434 内重置口令哈希（任务书允许）；**身份/角色/授权链零改动** ⇒ 判定口径不变 |
+| **#381 修复后需整体重拍** | 顶栏出现在全部 20 张里 ⇒ DEV-02 / DEV-15 两处取值变化会落到每一张图上 | 隔离环境已切到 `cd3eb943` ⇒ **20 张整体重拍**（3 步 exit 0），运行记录 `sha` 更新为 `cd3eb943`，旧候选 `after_d3d6731a` 的 22 张图从工作区删除（git 历史仍可追溯），并排页同步换成新图 |
 
 ### 11.3 已知口径说明（供复检者）
 
 - `run-v13-after.json` 的 `metrics` 比改前**多**了 `cards.cardTypography`、`search.toolbar.wrapper`、
-  `toolbar`、`toasts`、`a11y` 五组测点（采集器在 UI-V15-B 追加）⇒ 改前记录里没有这些键，
+  `toolbar`、`toasts`、`a11y`、`sampleScope` 六组测点（采集器在 UI-V15-B 追加）⇒ 改前记录里没有这些键，
   比对时以 UI-V15-A-before.md §5 的**文字读数**为准。
 - `metrics.cards.count` 改后为 6（改前 3）⇒ 差值即本包补的 2 个合成对象。
+- `metrics.sampleScope` 用于判定「样板作用域是否生效」：只有**作用域专属变量**
+  （`--topbar-divider-color` / `--nav-panel-title-color` / `--card-name-color` / `--page-title-color`
+  / `--nav-panel-title-font-size` / `--card-name-font-size` / `--card-body-font-size`
+  / `--card-aux-font-size` / `--nav-published-color`）在非样板路由与暗色模式下为空串；
+  `--header-height` / `--nav-rail-text` / `--page-title-font-size` / `--nav-text-active`
+  是**全局 token**（样板作用域只是覆写其值），任何路由上都有值 ⇒ **不可**用来判作用域。
 
 ---
 
@@ -487,13 +517,26 @@ npx vitest run --reporter=dot
 
 | 项 | 值 |
 |---|---|
-| 改后候选 SHA | **`d3d6731a`** |
+| 改后候选 SHA | **`cd3eb943`**（= #381；本文件所有实测值均取自该候选） |
+| 前一轮候选 SHA | `d3d6731a`（= #380）—— 已**整体重拍**并从工作区移除其 22 张图（git 历史可追溯） |
 | 分支 | **`feat/v13-ui15b`**（worktree `.worktrees/ui15b`） |
 | 改前基线 SHA | `f2e45d72`（已合入 main，本包未改动） |
-| 截图目录 | `docs/nav/ui/shots/v13-after/**`（20 张 + 2 张 `_full`） |
-| 运行记录 | `docs/nav/ui/run-v13-after.json` |
+| 截图目录 | `docs/nav/ui/shots/v13-after/**`（20 张 + 2 张 `_full`，命名段 `after_cd3eb943`） |
+| 运行记录 | `docs/nav/ui/run-v13-after.json`（`sha=cd3eb943`） |
 | 并排对照页 | `docs/nav/ui/compare-v13-before-after.html` |
-| G1 状态 | **WAIT_USER**（待用户对 `d3d6731a` 这一版明确确认推广；确认时记录确认原话、日期、候选 SHA、截图路径） |
+| G1 状态 | **WAIT_USER**（待用户对 `cd3eb943` 这一版明确确认推广；确认时记录确认原话、日期、候选 SHA、截图路径） |
+
+---
+
+## 14. 两轮候选与重拍记录
+
+| 轮次 | 候选 SHA | 内容 | 结论 |
+|---|---|---|---|
+| 第 1 轮 | `d3d6731a`（#380） | 首轮 20 张改后实拍 + 58 条判定表 | 17 条闭合；**DEV-02 / DEV-15 部分未闭合** ⇒ 报给控制器 ⇒ 定位到根因是 **`centers.module.css` 与 `layout.module.css` 各有一条 `.topBar`**（CSS Modules 作用域独立，#369 只改了旧壳那份，样板所在的新壳没接上变量） |
+| 第 2 轮（**本文件当前版本**） | **`cd3eb943`**（#381） | 控制器修好新壳取值来源后，**20 张整体重拍**（3 步 exit 0）+ 复测 DEV-02 / DEV-15 + 补 `sampleScope` 作用域隔离证据（§5.9） | **19 条闭合**、1 条用户决定不修（DEV-17）、1 条待裁定（DEV-10）、新引入 0 条 |
+
+> 第 1 轮的 22 张图（命名段 `after_d3d6731a`）已从工作区移除，避免与当前候选混淆；
+> 它们仍保留在本分支的 git 历史里（`3d50e587` / `b8d3e004` / `212b335c` / `319e61b5`）。
 
 ---
 

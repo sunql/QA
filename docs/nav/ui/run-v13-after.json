@@ -1,10 +1,10 @@
 {
   "schema": "nav-ui-run/v1",
   "phase": "after",
-  "sha": "d3d6731a",
+  "sha": "cd3eb943",
   "baseUrl": "http://localhost:5180",
-  "startedAt": "2026-12-29T14:04:54.731Z",
-  "updatedAt": "2026-12-29T14:24:22.702Z",
+  "startedAt": "2026-12-29T14:31:22.195Z",
+  "updatedAt": "2026-12-29T14:35:31.749Z",
   "navApiStatus": 200,
   "authorizedCenters": [
     "center.qa",
@@ -27,7 +27,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_business_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -41,7 +41,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -106,7 +106,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -238,6 +238,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -261,7 +282,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -276,7 +297,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -316,7 +337,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:31.255Z"
+          "capturedAt": "2026-12-29T14:34:40.757Z"
         },
         {
           "viewport": "1920x1080",
@@ -324,7 +345,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1920x1080_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_business_1920x1080_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -338,7 +359,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -403,7 +424,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -535,6 +556,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -558,7 +600,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -573,7 +615,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -613,7 +655,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:32.440Z"
+          "capturedAt": "2026-12-29T14:34:41.929Z"
         },
         {
           "viewport": "1280x800",
@@ -621,7 +663,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1280x800_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_business_1280x800_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -635,7 +677,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -700,7 +742,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -832,6 +874,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -855,7 +918,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -870,7 +933,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -910,7 +973,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:33.621Z"
+          "capturedAt": "2026-12-29T14:34:43.088Z"
         },
         {
           "viewport": "1024x768",
@@ -918,7 +981,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1024x768_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_business_1024x768_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -932,7 +995,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -1090,6 +1153,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1113,7 +1197,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -1128,7 +1212,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -1168,7 +1252,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:34.783Z"
+          "capturedAt": "2026-12-29T14:34:44.233Z"
         },
         {
           "viewport": "390x844",
@@ -1176,8 +1260,8 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_390x844_after_d3d6731a.png",
-          "fullPageScreenshot": "shots/v13-after/V31_business_390x844_after_d3d6731a_full.png",
+          "screenshot": "shots/v13-after/V31_business_390x844_after_cd3eb943.png",
+          "fullPageScreenshot": "shots/v13-after/V31_business_390x844_after_cd3eb943_full.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1191,7 +1275,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -1315,6 +1399,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1338,7 +1443,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -1353,7 +1458,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -1393,7 +1498,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:36.086Z"
+          "capturedAt": "2026-12-29T14:34:45.513Z"
         },
         {
           "viewport": "883x912",
@@ -1401,8 +1506,8 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_883x912_after_d3d6731a.png",
-          "fullPageScreenshot": "shots/v13-after/V31_business_883x912_after_d3d6731a_full.png",
+          "screenshot": "shots/v13-after/V31_business_883x912_after_cd3eb943.png",
+          "fullPageScreenshot": "shots/v13-after/V31_business_883x912_after_cd3eb943_full.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1416,7 +1521,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -1566,6 +1671,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1589,7 +1715,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -1604,7 +1730,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -1644,7 +1770,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:37.419Z",
+          "capturedAt": "2026-12-29T14:34:46.813Z",
           "notes": "与最早确认UI原型同尺寸对照图（883×912）"
         }
       ],
@@ -1656,7 +1782,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_help_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_help_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1670,7 +1796,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -1735,7 +1861,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -1867,6 +1993,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1890,7 +2037,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -1905,7 +2052,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -1945,7 +2092,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:39.019Z",
+          "capturedAt": "2026-12-29T14:34:48.365Z",
           "notes": "点击页面「使用帮助」⇒ 帮助抽屉展开（默认收起）"
         },
         {
@@ -1955,7 +2102,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/local-import?perspective=technical",
-          "screenshot": "shots/v13-after/V31_technical_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_technical_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2120,6 +2267,27 @@
                 "tabIndex": null
               }
             },
+            "sampleScope": {
+              "active": false,
+              "scopeHostFound": false,
+              "scopeVars": {
+                "--topbar-divider-color": "",
+                "--nav-panel-title-color": "",
+                "--card-name-color": "",
+                "--page-title-color": "",
+                "--nav-panel-title-font-size": "",
+                "--card-name-font-size": "",
+                "--card-body-font-size": "",
+                "--card-aux-font-size": "",
+                "--nav-published-color": ""
+              },
+              "globalTokens": {
+                "--header-height": "72px",
+                "--nav-rail-text": "#b9c9dd",
+                "--page-title-font-size": "22px",
+                "--nav-text-active": "#215ba4"
+              }
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -2146,7 +2314,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:23:42.202Z",
+          "capturedAt": "2026-12-29T14:34:51.466Z",
           "notes": "二级栏「技术视角」切换（数据中心双视角）"
         },
         {
@@ -2156,7 +2324,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?view=list",
-          "screenshot": "shots/v13-after/V31_list_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_list_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2170,7 +2338,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -2235,7 +2403,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -2367,6 +2535,27 @@
                 "tabIndex": null
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -2399,7 +2588,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:23:45.294Z",
+          "capturedAt": "2026-12-29T14:34:54.485Z",
           "notes": "工具条切换到「列表」视图"
         },
         {
@@ -2409,7 +2598,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?q=%E9%87%87%E8%B4%AD",
-          "screenshot": "shots/v13-after/V31_search_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_search_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2423,7 +2612,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -2488,7 +2677,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -2620,6 +2809,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 1,
               "gridGap": "14px",
@@ -2643,7 +2853,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -2658,7 +2868,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -2698,7 +2908,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:48.394Z",
+          "capturedAt": "2026-12-29T14:34:57.562Z",
           "notes": "工作区搜索框输入「采购」后（真实筛选）"
         },
         {
@@ -2708,7 +2918,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_longname_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_longname_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2722,7 +2932,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -2787,7 +2997,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -2919,6 +3129,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -2942,7 +3173,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -2957,7 +3188,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -2997,7 +3228,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:51.189Z",
+          "capturedAt": "2026-12-29T14:35:00.358Z",
           "notes": "长对象名卡片（V13D01LONG，hover 出完整名 tooltip）"
         },
         {
@@ -3007,7 +3238,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_multidomain_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_multidomain_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3021,7 +3252,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -3086,7 +3317,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -3218,6 +3449,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -3241,7 +3493,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -3256,7 +3508,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -3296,7 +3548,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:53.605Z",
+          "capturedAt": "2026-12-29T14:35:02.730Z",
           "notes": "多域对象卡片（V13D01MULTI：主域 + 质量域/物流域附域标签）"
         },
         {
@@ -3306,7 +3558,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?q=%E6%BC%94%E7%A4%BA%E4%B8%9A%E5%8A%A1%E5%AF%B9%E8%B1%A1",
-          "screenshot": "shots/v13-after/V31_published_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_published_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3320,7 +3572,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -3385,7 +3637,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -3517,6 +3769,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 3,
               "gridGap": "14px",
@@ -3540,7 +3813,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -3555,7 +3828,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -3633,7 +3906,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:23:56.697Z",
+          "capturedAt": "2026-12-29T14:35:05.779Z",
           "notes": "真实发布状态（权威发布指针 ⇒ 卡片绿标）与真实责任部门/责任人（搜索「演示业务对象」后置首行）"
         },
         {
@@ -3643,7 +3916,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?q=V13D01-NO-SUCH-OBJECT",
-          "screenshot": "shots/v13-after/V31_empty_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_empty_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3657,7 +3930,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -3722,7 +3995,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -3854,6 +4127,27 @@
                 "tabIndex": null
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -3880,7 +4174,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:23:59.785Z",
+          "capturedAt": "2026-12-29T14:35:08.826Z",
           "notes": "搜索无命中 ⇒ 真实空态（Empty）"
         },
         {
@@ -3890,7 +4184,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_dark_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_dark_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4101,6 +4395,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": false,
+              "scopeHostFound": false,
+              "scopeVars": {
+                "--topbar-divider-color": "",
+                "--nav-panel-title-color": "",
+                "--card-name-color": "",
+                "--page-title-color": "",
+                "--nav-panel-title-font-size": "",
+                "--card-name-font-size": "",
+                "--card-body-font-size": "",
+                "--card-aux-font-size": "",
+                "--nav-published-color": ""
+              },
+              "globalTokens": {
+                "--header-height": "72px",
+                "--nav-rail-text": "#b6c4d9",
+                "--page-title-font-size": "22px",
+                "--nav-text-active": "#ffffff"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -4179,7 +4494,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:24:03.004Z",
+          "capturedAt": "2026-12-29T14:35:12.019Z",
           "notes": "个人菜单切暗色（antd darkAlgorithm）"
         },
         {
@@ -4189,7 +4504,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_en_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_en_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4203,7 +4518,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -4268,7 +4583,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -4400,6 +4715,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -4423,7 +4759,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -4438,7 +4774,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -4478,7 +4814,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:24:06.228Z",
+          "capturedAt": "2026-12-29T14:35:15.198Z",
           "notes": "语言切 English（同一 i18n 实例）"
         },
         {
@@ -4488,7 +4824,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_menu_390x844_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_menu_390x844_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4502,7 +4838,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -4665,6 +5001,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -4688,7 +5045,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -4703,7 +5060,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -4743,7 +5100,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:24:08.619Z",
+          "capturedAt": "2026-12-29T14:35:17.614Z",
           "notes": "390 下点击菜单按钮 ⇒ 抽屉式导航展开"
         },
         {
@@ -4753,7 +5110,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_readonly_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_readonly_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4767,7 +5124,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -4823,7 +5180,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -4950,6 +5307,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 1,
               "gridGap": "14px",
@@ -4973,7 +5351,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -4988,7 +5366,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -5028,7 +5406,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:24:12.459Z",
+          "capturedAt": "2026-12-29T14:35:21.496Z",
           "notes": "合成只读身份（角色不含 admin）⇒ 只读提示条"
         },
         {
@@ -5037,7 +5415,7 @@
           "status": "captured",
           "navApiStatus": 500,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_retry_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_retry_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -5051,7 +5429,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -5143,6 +5521,27 @@
                 "tabIndex": null
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -5169,7 +5568,7 @@
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:24:16.508Z",
+          "capturedAt": "2026-12-29T14:35:25.597Z",
           "notes": "后端真实断开后重载 ⇒ 导航加载失败（带「重试」按钮的真实错误态）"
         },
         {
@@ -5179,7 +5578,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_retry_recovered_1440x900_after_d3d6731a.png",
+          "screenshot": "shots/v13-after/V31_retry_recovered_1440x900_after_cd3eb943.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -5193,7 +5592,7 @@
                 "backgroundColor": "rgb(255, 255, 255)",
                 "borderRadius": "0px",
                 "boxShadow": "none",
-                "borderBottom": "1px solid rgb(226, 232, 240)"
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
               }
             },
             "rail": {
@@ -5258,7 +5657,7 @@
                 "fontSize": "18px",
                 "fontWeight": "600",
                 "lineHeight": "28.2857px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "groupLabelStyle": {
@@ -5390,6 +5789,27 @@
                 "tabIndex": "0"
               }
             },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -5413,7 +5833,7 @@
                 "fontSize": "16px",
                 "fontWeight": "600",
                 "lineHeight": "25.1429px",
-                "color": "rgb(15, 23, 42)",
+                "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
               "cardTypography": {
@@ -5428,7 +5848,7 @@
                   "fontSize": "16px",
                   "fontWeight": "600",
                   "lineHeight": "25.1429px",
-                  "color": "rgb(15, 23, 42)",
+                  "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
                 "code": {
@@ -5468,7 +5888,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:24:22.610Z",
+          "capturedAt": "2026-12-29T14:35:31.659Z",
           "notes": "后端恢复后点击真实「重试」按钮 ⇒ 页面恢复"
         }
       ]

@@ -245,6 +245,8 @@
 
 .perspectiveSwitch {
   display: inline-flex;
+  /* DEV-07：标签过长时换行而不是截断（英文 Business/Technical view 不再显示省略号）。 */
+  flex-wrap: wrap;
   padding: 2px;
   border-radius: var(--radius-menu-item);
   background: var(--nav-active-bg);
@@ -252,8 +254,10 @@
 }
 
 .perspectiveButton {
-  flex: 1;
-  min-width: 0;
+  /* 按内容宽度伸展；min-width: max-content ⇒ 不低于文字宽度（不截断）。 */
+  flex: 1 1 auto;
+  min-width: max-content;
+  max-width: 100%;
   padding: 4px 8px;
   border: none;
   border-radius: 6px;

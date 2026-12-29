@@ -51,6 +51,18 @@ function makeNetworkErrorAdapter() {
 const PERSIST_KEY = useAuthStore.persist.getOptions().name ?? "";
 const EXPIRED_TOKEN = "fake-token-12345";
 
+/**
+ * 装一个 antd message 实例替身，返回记录调用次数的 spy。
+ *
+ * DEV-16 起全局错误提示走 `message.open({ key, ... })`（固定 key ⇒ 同一时刻
+ * 最多 1 条），所以替身要同时提供 `open` 与 `error`；断言只看「弹没弹」。
+ */
+function installMessageMock(): ReturnType<typeof vi.fn> {
+  const spy = vi.fn();
+  setMessageApi({ error: spy, open: spy } as unknown as MessageInstance);
+  return spy;
+}
+
 /** 读持久层里存的 token（解析 zustand persist 的 {state:{...},version} 结构）。 */
 function readPersistedToken(): string | null {
   const raw = localStorage.getItem(PERSIST_KEY);
@@ -210,8 +222,7 @@ describe("client.ts response interceptor 401 vs 403（真链路）", () => {
     // 404 = 「尚未缓存」⇒ 调用方据此触发 introspect。拦截器若把 404 弹成
     // 「请求失败 (HTTP 404)」，用户看到的是报错，而流程本身是正常的。
     it("schema 404 不弹 toast（错误仍向上抛，调用方靠 isNotFound 判定）", async () => {
-      const errorMock = vi.fn();
-      setMessageApi({ error: errorMock } as unknown as MessageInstance);
+      const errorMock = installMessageMock();
       client.defaults.adapter = makeRejectingAdapter(404, { detail: { code: "NOT_FOUND" } });
 
       await expect(client.get("/datasources/11/schema", { params: { schema: "LC019999" } }))
@@ -221,8 +232,7 @@ describe("client.ts response interceptor 401 vs 403（真链路）", () => {
     });
 
     it("对照：其他 URL 的 404 仍然弹 toast（白名单不是全局静默）", async () => {
-      const errorMock = vi.fn();
-      setMessageApi({ error: errorMock } as unknown as MessageInstance);
+      const errorMock = installMessageMock();
       client.defaults.adapter = makeRejectingAdapter(404, { detail: { code: "NOT_FOUND" } });
 
       await expect(client.get("/datasources/11")).rejects.toMatchObject({ status: 404 });
@@ -236,8 +246,7 @@ describe("client.ts response interceptor 401 vs 403（真链路）", () => {
   // 「连接中断」提示重复。silentErrors 让调用方独占提示时机。
   describe("silentErrors：请求级关闭全局错误 toast", () => {
     it("silentErrors:true 的请求失败 ⇒ 不弹 toast（错误仍向上抛，调用方自行处理）", async () => {
-      const errorMock = vi.fn();
-      setMessageApi({ error: errorMock } as unknown as MessageInstance);
+      const errorMock = installMessageMock();
       client.defaults.adapter = makeNetworkErrorAdapter();
 
       await expect(
@@ -250,8 +259,7 @@ describe("client.ts response interceptor 401 vs 403（真链路）", () => {
     // 对照：同一 URL、同一个网络异常，但不带 silentErrors ⇒ 必须弹。
     // 否则「不弹」的断言在「拦截器整体不弹任何 toast」的坏实现下也恒真（空集假通过）。
     it("对照：不带 silentErrors 的同一请求失败仍然弹 toast", async () => {
-      const errorMock = vi.fn();
-      setMessageApi({ error: errorMock } as unknown as MessageInstance);
+      const errorMock = installMessageMock();
       client.defaults.adapter = makeNetworkErrorAdapter();
 
       await expect(

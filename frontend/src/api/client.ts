@@ -3,6 +3,12 @@ import type { MessageInstance } from "antd/es/message/interface";
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, DEFAULT_TENANT_ID } from "../config";
 import type { ApiResponse } from "../types/common";
 import { i18n } from "../i18n";
+import {
+  GLOBAL_ERROR_TOAST_KEY,
+  formatGlobalErrorContent,
+  recordGlobalError,
+  resetGlobalErrorSnapshot,
+} from "./globalErrorToast";
 import { useAuthStore, clearPersistedAuth } from "../stores/authStore";
 import { clearLastSessionIds } from "../stores/persistChatUiState";
 import { notifyUserSwitch } from "../stores/userSwitch";
@@ -112,14 +118,34 @@ export function normalizeError(err: AxiosError<ApiResponse<unknown>>): AppError 
  */
 let messageApi: MessageInstance | null = null;
 
-export function setMessageApi(api: MessageInstance): void {
+/**
+ * 注入 antd message 实例。
+ *
+ * 传 `null` 表示卸载（测试里复位 holder 用）—— 复位后全局提示回到「不弹」
+ * 的初始语义，不会误挂到上一个测试的实例上。
+ */
+export function setMessageApi(api: MessageInstance | null): void {
   messageApi = api;
 }
 
+/**
+ * 弹**全局**错误提示（单槽位，DEV-16）。
+ *
+ * 后端断开瞬间有多个并发探针同时失败；旧实现对每个失败都弹一条 message，
+ * antd 会把它们纵向堆叠（实测 13 条铺满工作区 ⇒ 遮挡内容）。
+ * 现在用固定 antd `key`：同一条 notice 原地更新内容 ⇒ 同一时刻最多 1 条
+ * 全局错误提示；同轮内的多条错误会计数（文案尾部 `×N`）并留控制台痕迹，
+ * 错误既不被吞掉、也不堆成风暴。
+ */
 function showError(content: string): void {
-  if (messageApi) {
-    void messageApi.error(content);
-  }
+  if (!messageApi) return;
+  const snapshot = recordGlobalError(content);
+  void messageApi.open({
+    type: "error",
+    content: formatGlobalErrorContent(content, snapshot.count),
+    key: GLOBAL_ERROR_TOAST_KEY,
+    onClose: () => resetGlobalErrorSnapshot(),
+  });
 }
 
 /**
@@ -242,6 +268,16 @@ export function createHttpClient(): AxiosInstance {
         !isExpected404(error.config?.url, status) &&
         !error.config?.silentErrors
       ) {
+        // DEV-16：全局提示是**单槽位**（见 showError）⇒ 后端断开时 13 个并发
+        // 失败只会占 1 个槽位。但错误不能因此不可诊断 ⇒ 每条被聚合的错误都写
+        // 一条控制台痕迹（方法 / URL / 状态 / 文案），定位到具体哪个接口挂了。
+        // eslint-disable-next-line no-console
+        console.error(
+          "[api] 请求失败",
+          `${(error.config?.method ?? "get").toUpperCase()} ${error.config?.url ?? "(未知 URL)"}`,
+          `status=${status ?? 0}`,
+          errMsg,
+        );
         showError(errMsg);
       }
       // audit-fx-3.3: use normalizeError to produce AppError with code + status + detail

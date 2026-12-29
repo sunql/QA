@@ -84,6 +84,7 @@ import AnswerCard from "../../components/chat/answer/AnswerCard";
 import MessageItem from "../../components/chat/MessageItem";
 import { normalizeAnswerCard } from "../../utils/answerCard";
 import { useChatStore } from "../../stores/chatStore";
+import { useAuthStore } from "../../stores/authStore";
 import { messagePatchFromRunRead } from "../../utils/runReadMessage";
 import type { StreamEventHandlers } from "../../api/chat";
 import type { AnswerCardModel } from "../../types/answerCard";
@@ -130,6 +131,30 @@ function renderWithProviders(node: React.ReactElement) {
   );
 }
 
+/** 设置当前登录用户的授权组织（样本面板据此构造请求组织范围）。 */
+function setUserOrganizations(organizations: string[]): void {
+  useAuthStore.setState({
+    user: {
+      id: 1,
+      username: "chat01-ab",
+      displayName: "Chat01 AB",
+      email: null,
+      enabled: true,
+      mustChangePassword: false,
+      roles: ["analyst"],
+      organizations,
+      tenantId: "default",
+      lastLoginAt: null,
+    },
+  });
+}
+
+/** 渲染样本面板并打开抽屉（样本仅在抽屉打开时按需加载）。 */
+function renderOpenSamplePanel(): void {
+  renderWithProviders(<AnswerSamplePanel enabled />);
+  fireEvent.click(screen.getByTestId("answer-sample-open"));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   sampleApi.getAnswerSampleCapabilities.mockResolvedValue({
@@ -155,6 +180,7 @@ beforeEach(() => {
     revoke: vi.fn(),
   });
   useChatStore.setState({ messages: [], loading: false });
+  setUserOrganizations(["A", "B"]);
 });
 
 // ===== C01：三种状态分开 =====
@@ -209,7 +235,7 @@ describe("C01 旧纯文本 / 空结果 / 中断流", () => {
 
 describe("C02/C04 结论卡 · 范围切换与分页", () => {
   it("A 共 2 行 60 件：指标与服务端一致", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
     expect(screen.getByTestId("answer-metric-overdueLines").textContent).toContain("2");
     expect(screen.getByTestId("answer-metric-overdueQty").textContent).toContain("60");
@@ -217,7 +243,7 @@ describe("C02/C04 结论卡 · 范围切换与分页", () => {
   });
 
   it("追问甲 → 1 行 30 件；重置 → 回到 2 行 60 件", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
 
     fireEvent.click(screen.getByTestId("answer-sample-follow-up"));
@@ -234,7 +260,7 @@ describe("C02/C04 结论卡 · 范围切换与分页", () => {
   });
 
   it("扩大到 A+B → 3 行 140 件，且旧范围明细不再出现", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
 
     fireEvent.click(screen.getByTestId("answer-sample-expand"));
@@ -246,7 +272,7 @@ describe("C02/C04 结论卡 · 范围切换与分页", () => {
   });
 
   it("A+B 切回 A：140 → 60，旧范围的 B 明细不再出现", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
 
     fireEvent.click(screen.getByTestId("answer-sample-expand"));
@@ -285,7 +311,7 @@ describe("C02/C04 结论卡 · 范围切换与分页", () => {
 
 describe("C03 按维度选图", () => {
   it("分类比较 → 条形图", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-chart")).toBeTruthy());
     expect(screen.getByTestId("echarts-mock").textContent).toContain("未交量");
   });
@@ -306,7 +332,7 @@ describe("C03 按维度选图", () => {
   });
 
   it("图与表可切换（表格切换入口存在）", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-view-toggle")).toBeTruthy());
     fireEvent.click(screen.getByText("表格"));
     await waitFor(() => expect(screen.getByTestId("answer-table")).toBeTruthy());
@@ -414,7 +440,7 @@ describe("C07 权限不足与依赖不可用", () => {
 
   it("样本请求失败：显示失败提示且不伪造卡片", async () => {
     sampleApi.getProcurementAnswerSample.mockRejectedValue(new Error("boom"));
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-status-timeout")).toBeTruthy());
     expect(screen.queryByTestId("answer-card")).toBeNull();
   });
@@ -426,20 +452,43 @@ describe("C07 权限不足与依赖不可用", () => {
 
   it("样本请求 403（越权/失权）：显示失权横幅且不渲染卡片", async () => {
     sampleApi.getProcurementAnswerSample.mockRejectedValue({ status: 403 });
-    renderWithProviders(<AnswerSamplePanel enabled />);
+    renderOpenSamplePanel();
     await waitFor(() => expect(screen.getByTestId("answer-status-forbidden")).toBeTruthy());
     expect(screen.queryByTestId("answer-card")).toBeNull();
   });
 
-  it("保留 #305 抽屉交互：默认收起，点入口才展开", async () => {
-    renderWithProviders(<AnswerSamplePanel enabled />);
-    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
-    // 抽屉内容常驻 DOM（forceRender）但默认未打开。
+  it("保留 #305 抽屉交互：默认收起且不自动取数，点入口才展开", async () => {
+    renderWithProviders(<AnswerSamplePanel />);
+    await waitFor(() => expect(screen.getByTestId("answer-sample-open")).toBeTruthy());
+    // 抽屉内容常驻 DOM（forceRender）但默认未打开；样本按需加载 ⇒ 进入对话页不自动请求/不弹 403。
     expect(document.querySelector(".ant-drawer-open")).toBeNull();
+    expect(sampleApi.getProcurementAnswerSample).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("answer-sample-open"));
     await waitFor(() =>
       expect(document.querySelector(".ant-drawer-open")).not.toBeNull(),
     );
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+  });
+
+  it("授权组织不含样本组织（如仅 procurement）：不请求 A/B，由服务端按授权范围返回", async () => {
+    setUserOrganizations(["procurement"]);
+    renderOpenSamplePanel();
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+    const calls = sampleApi.getProcurementAnswerSample.mock.calls;
+    const lastCall = calls[calls.length - 1]?.[0];
+    expect(lastCall?.orgs).toEqual([]);
+    expect(screen.queryByTestId("answer-sample-expand")).toBeNull();
+    expect(screen.queryByTestId("answer-status-forbidden")).toBeNull();
+  });
+
+  it("仅授权 A：初始仅请求 A，不提供扩大到 A+B（避免越权）", async () => {
+    setUserOrganizations(["A"]);
+    renderOpenSamplePanel();
+    await waitFor(() => expect(screen.getByTestId("answer-card")).toBeTruthy());
+    const calls = sampleApi.getProcurementAnswerSample.mock.calls;
+    const lastCall = calls[calls.length - 1]?.[0];
+    expect(lastCall?.orgs).toEqual(["A"]);
+    expect(screen.queryByTestId("answer-sample-expand")).toBeNull();
   });
 });
 

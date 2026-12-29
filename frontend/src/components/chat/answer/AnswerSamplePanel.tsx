@@ -11,7 +11,7 @@
  * 生产同期间两行计划 100/50、完成 80/30 ⇒ 110/150 = 73.33%。
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Card, Drawer, Segmented, Space, Typography } from "antd";
 import { useTranslation } from "../../../i18n";
 import {
@@ -20,6 +20,7 @@ import {
   getProductionAnswerSample,
   type ProcurementAnswerSampleQuery,
 } from "../../../api/answerSamples";
+import { useAuthStore } from "../../../stores/authStore";
 import { AnswerCard } from "./AnswerCard";
 import { AnswerStatusBanner } from "./AnswerStatusBanner";
 import type { AnswerCardModel } from "../../../types/answerCard";
@@ -28,9 +29,16 @@ const { Text } = Typography;
 
 type Dataset = "procurement" | "production";
 type GroupBy = "none" | "supplier" | "promiseDate";
+type ScopePreset = "initial" | "expanded";
 
-/** 初始范围（重置基准）：组织 A，未限定供应商。 */
-const INITIAL_ORGS = ["A"];
+/**
+ * 样本数据集使用的合成组织键（D1–D7 真值锚点：A / B）。
+ * ⚠️ 服务端授权口径（V1.5.2 CHAT-01）会按 DB 身份派生授权组织并与 `orgs` 求交：
+ * 请求授权外组织 ⇒ 403。前端只允许在本人授权组织内构造 `orgs`：
+ * - 初始范围（重置基准）：本人已授权的首个样本组织（有 A 时为 A），未限定供应商；
+ * - 没有任何样本组织授权 ⇒ 不传 `orgs`，交给服务端按本人全部授权组织派生（不越界）。
+ */
+const SAMPLE_ORGS = ["A", "B"] as const;
 
 export interface AnswerSamplePanelProps {
   /** 样本是否可用（由上层探测后传入；缺省 = 自行探测）。 */
@@ -39,10 +47,15 @@ export interface AnswerSamplePanelProps {
 
 export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   const { t } = useTranslation();
+  const userOrgs = useAuthStore((state) => state.user?.organizations);
+  const authorizedSampleOrgs = useMemo(
+    () => SAMPLE_ORGS.filter((org) => userOrgs?.includes(org)),
+    [userOrgs],
+  );
   const [available, setAvailable] = useState<boolean | null>(enabled ?? null);
   const [dataset, setDataset] = useState<Dataset>("procurement");
   const [groupBy, setGroupBy] = useState<GroupBy>("supplier");
-  const [orgs, setOrgs] = useState<string[]>(INITIAL_ORGS);
+  const [scopePreset, setScopePreset] = useState<ScopePreset>("initial");
   const [suppliers, setSuppliers] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -54,6 +67,14 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   // ⚠️ **默认收起**：本面板是**演练面板**，常驻展开会挤掉对话区（对话窗口看不到）⇒
   // 改为「点击入口才在抽屉里展开」，不占用对话区空间。
   const [open, setOpen] = useState(false);
+  // 请求范围（只在本人授权组织内构造；`forceRender` 下仅抽屉展开后才真正取数）。
+  const orgs = useMemo<string[]>(
+    () =>
+      scopePreset === "expanded"
+        ? [...authorizedSampleOrgs]
+        : authorizedSampleOrgs.slice(0, 1),
+    [scopePreset, authorizedSampleOrgs],
+  );
 
   useEffect(() => {
     if (enabled !== undefined) {
@@ -109,9 +130,11 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   }, [dataset, groupBy, orgs, suppliers, page, pageSize, sortBy, sortOrder, t]);
 
   useEffect(() => {
-    if (available !== true) return;
+    // 抽屉默认收起（forceRender 仍挂载内容）⇒ 只有展开时才请求样本，避免进入对话页
+    // 就自动触发一次样本请求（越界时会在对话页弹 403 提示）。
+    if (available !== true || !open) return;
     void load();
-  }, [available, load]);
+  }, [available, open, load]);
 
   if (available !== true) return null;
 
@@ -121,13 +144,13 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
   };
 
   const resetScope = (): void => {
-    setOrgs(INITIAL_ORGS);
+    setScopePreset("initial");
     setSuppliers([]);
     setPage(1);
   };
 
   const expandScope = (): void => {
-    setOrgs(["A", "B"]);
+    setScopePreset("expanded");
     setSuppliers([]);
     setPage(1);
   };
@@ -194,9 +217,11 @@ export function AnswerSamplePanel({ enabled }: AnswerSamplePanelProps) {
             <Button size="small" data-testid="answer-sample-follow-up" onClick={followUpSupplier}>
               {t("answerCard.sample.followUpSupplier")}
             </Button>
-            <Button size="small" data-testid="answer-sample-expand" onClick={expandScope}>
-              {t("answerCard.sample.expandScope")}
-            </Button>
+            {authorizedSampleOrgs.length >= 2 ? (
+              <Button size="small" data-testid="answer-sample-expand" onClick={expandScope}>
+                {t("answerCard.sample.expandScope")}
+              </Button>
+            ) : null}
             <Button size="small" data-testid="answer-sample-reset" onClick={resetScope}>
               {t("answerCard.scope.reset")}
             </Button>

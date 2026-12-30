@@ -1,10 +1,10 @@
 {
   "schema": "nav-ui-run/v1",
   "phase": "after",
-  "sha": "cd3eb943",
+  "sha": "b8979ad2",
   "baseUrl": "http://localhost:5180",
-  "startedAt": "2026-12-29T14:31:22.195Z",
-  "updatedAt": "2026-12-29T14:35:31.749Z",
+  "startedAt": "2026-12-30T07:16:29.322Z",
+  "updatedAt": "2026-12-30T07:26:23.321Z",
   "navApiStatus": 200,
   "authorizedCenters": [
     "center.qa",
@@ -27,7 +27,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_business_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -109,6 +109,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -122,7 +123,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -148,6 +150,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -169,26 +172,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -259,6 +262,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -266,7 +275,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -293,6 +302,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -300,13 +310,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -321,6 +325,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -329,6 +347,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -337,7 +381,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:40.757Z"
+          "capturedAt": "2026-12-30T07:25:12.581Z"
         },
         {
           "viewport": "1920x1080",
@@ -345,7 +389,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1920x1080_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_business_1920x1080_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -427,6 +471,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -440,7 +485,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -466,6 +512,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1548,
                 "height": 84,
@@ -487,26 +534,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 884.63,
+                  "width": 720.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "884.625px",
+                  "width": "720.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 924.63,
+                    "width": 760.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "924.625px",
+                    "width": "760.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -577,6 +624,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -584,7 +637,7 @@
               "first": {
                 "rect": {
                   "width": 298.39,
-                  "height": 253.56,
+                  "height": 248.98,
                   "top": 239,
                   "left": 348
                 },
@@ -611,6 +664,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -618,13 +672,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -639,6 +687,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -647,6 +709,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -655,7 +743,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:41.929Z"
+          "capturedAt": "2026-12-30T07:25:14.177Z"
         },
         {
           "viewport": "1280x800",
@@ -663,7 +751,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1280x800_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_business_1280x800_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -745,6 +833,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -758,7 +847,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -784,6 +874,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 908,
                 "height": 84,
@@ -805,26 +896,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 244.63,
+                  "width": 80.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "244.625px",
+                  "width": "80.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 284.63,
+                    "width": 120.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "284.625px",
+                    "width": "120.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -895,6 +986,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -902,7 +999,7 @@
               "first": {
                 "rect": {
                   "width": 293.33,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -929,6 +1026,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -936,13 +1034,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -957,6 +1049,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -965,6 +1071,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -973,7 +1105,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:43.088Z"
+          "capturedAt": "2026-12-30T07:25:15.719Z"
         },
         {
           "viewport": "1024x768",
@@ -981,7 +1113,8 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_1024x768_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_business_1024x768_after_b8979ad2.png",
+          "fullPageScreenshot": "shots/v13-after/V31_business_1024x768_after_b8979ad2_full.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1049,8 +1182,10 @@
               "rect": null,
               "style": null,
               "titleStyle": null,
+              "titleText": "",
               "groupLabelStyle": null,
-              "activeLeafStyle": null
+              "activeLeafStyle": null,
+              "activeLeafText": ""
             },
             "workspace": {
               "rect": {
@@ -1076,6 +1211,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 888,
                 "height": 84,
@@ -1092,26 +1228,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 224.63,
+                  "width": 60.63,
                   "height": 22,
                   "top": 194,
                   "left": 376
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "224.625px",
+                  "width": "60.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 264.63,
+                    "width": 100.63,
                     "height": 36,
                     "top": 187,
                     "left": 364
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "264.625px",
+                    "width": "100.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -1174,6 +1310,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1181,7 +1323,7 @@
               "first": {
                 "rect": {
                   "width": 286.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 112
                 },
@@ -1208,6 +1350,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -1215,13 +1358,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -1236,6 +1373,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -1244,6 +1395,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -1252,7 +1429,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:44.233Z"
+          "capturedAt": "2026-12-30T07:25:17.398Z"
         },
         {
           "viewport": "390x844",
@@ -1260,8 +1437,8 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_390x844_after_cd3eb943.png",
-          "fullPageScreenshot": "shots/v13-after/V31_business_390x844_after_cd3eb943_full.png",
+          "screenshot": "shots/v13-after/V31_business_390x844_after_b8979ad2.png",
+          "fullPageScreenshot": "shots/v13-after/V31_business_390x844_after_b8979ad2_full.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1295,8 +1472,10 @@
               "rect": null,
               "style": null,
               "titleStyle": null,
+              "titleText": "",
               "groupLabelStyle": null,
-              "activeLeafStyle": null
+              "activeLeafStyle": null,
+              "activeLeafText": ""
             },
             "workspace": {
               "rect": {
@@ -1322,6 +1501,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 342,
                 "height": 84,
@@ -1420,6 +1600,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1427,7 +1613,7 @@
               "first": {
                 "rect": {
                   "width": 342,
-                  "height": 225.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 24
                 },
@@ -1454,6 +1640,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -1461,13 +1648,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -1482,6 +1663,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -1490,6 +1685,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -1498,7 +1719,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:45.513Z"
+          "capturedAt": "2026-12-30T07:25:19.027Z"
         },
         {
           "viewport": "883x912",
@@ -1506,8 +1727,8 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_business_883x912_after_cd3eb943.png",
-          "fullPageScreenshot": "shots/v13-after/V31_business_883x912_after_cd3eb943_full.png",
+          "screenshot": "shots/v13-after/V31_business_883x912_after_b8979ad2.png",
+          "fullPageScreenshot": "shots/v13-after/V31_business_883x912_after_b8979ad2_full.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1575,8 +1796,10 @@
               "rect": null,
               "style": null,
               "titleStyle": null,
+              "titleText": "",
               "groupLabelStyle": null,
-              "activeLeafStyle": null
+              "activeLeafStyle": null,
+              "activeLeafText": ""
             },
             "workspace": {
               "rect": {
@@ -1602,6 +1825,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 747,
                 "height": 84,
@@ -1692,6 +1916,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -1699,7 +1929,7 @@
               "first": {
                 "rect": {
                   "width": 366.5,
-                  "height": 225.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 112
                 },
@@ -1726,6 +1956,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -1733,13 +1964,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -1754,6 +1979,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -1762,6 +2001,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -1770,7 +2035,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:46.813Z",
+          "capturedAt": "2026-12-30T07:25:20.676Z",
           "notes": "与最早确认UI原型同尺寸对照图（883×912）"
         }
       ],
@@ -1782,7 +2047,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_help_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_help_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -1864,6 +2129,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -1877,7 +2143,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -1903,6 +2170,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -1924,26 +2192,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -2014,6 +2282,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -2021,7 +2295,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -2048,6 +2322,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -2055,13 +2330,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -2076,6 +2345,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -2084,6 +2367,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -2092,7 +2401,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:48.365Z",
+          "capturedAt": "2026-12-30T07:25:22.669Z",
           "notes": "点击页面「使用帮助」⇒ 帮助抽屉展开（默认收起）"
         },
         {
@@ -2102,7 +2411,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/local-import?perspective=technical",
-          "screenshot": "shots/v13-after/V31_technical_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_technical_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2184,8 +2493,10 @@
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": null,
-              "activeLeafStyle": null
+              "activeLeafStyle": null,
+              "activeLeafText": ""
             },
             "workspace": {
               "rect": {
@@ -2205,6 +2516,7 @@
             },
             "pageHeader": {
               "titleStyle": null,
+              "titleText": "",
               "rect": null
             },
             "perspectiveSwitch": {
@@ -2288,6 +2600,12 @@
                 "--nav-text-active": "#215ba4"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -2305,16 +2623,20 @@
               "nameStyle": null,
               "cardTypography": {
                 "icon": null,
+                "iconKind": null,
                 "name": null,
                 "code": null,
                 "domain": null,
                 "responsibility": null,
+                "department": null,
+                "user": null,
                 "description": null
               },
+              "iconKinds": [],
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:34:51.466Z",
+          "capturedAt": "2026-12-30T07:25:26.161Z",
           "notes": "二级栏「技术视角」切换（数据中心双视角）"
         },
         {
@@ -2324,7 +2646,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?view=list",
-          "screenshot": "shots/v13-after/V31_list_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_list_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2406,6 +2728,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -2419,7 +2742,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -2445,6 +2769,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -2466,26 +2791,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -2555,6 +2880,12 @@
                 "--page-title-font-size": "20px",
                 "--nav-text-active": "#2563c5"
               }
+            },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
             },
             "cards": {
               "count": 0,
@@ -2579,16 +2910,20 @@
               },
               "cardTypography": {
                 "icon": null,
+                "iconKind": null,
                 "name": null,
                 "code": null,
                 "domain": null,
                 "responsibility": null,
+                "department": null,
+                "user": null,
                 "description": null
               },
+              "iconKinds": [],
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:34:54.485Z",
+          "capturedAt": "2026-12-30T07:25:29.611Z",
           "notes": "工具条切换到「列表」视图"
         },
         {
@@ -2598,7 +2933,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?q=%E9%87%87%E8%B4%AD",
-          "screenshot": "shots/v13-after/V31_search_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_search_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -2680,6 +3015,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -2693,7 +3029,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -2719,6 +3056,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -2740,26 +3078,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 406.88,
+                  "width": 242.88,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "406.875px",
+                  "width": "242.875px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 446.88,
+                    "width": 282.88,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "446.875px",
+                    "width": "282.875px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -2830,6 +3168,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 1,
               "gridGap": "14px",
@@ -2837,7 +3181,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -2864,6 +3208,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "receipt",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -2871,13 +3216,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -2892,6 +3231,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -2900,6 +3253,12 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -2908,7 +3267,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:34:57.562Z",
+          "capturedAt": "2026-12-30T07:25:33.155Z",
           "notes": "工作区搜索框输入「采购」后（真实筛选）"
         },
         {
@@ -2918,7 +3277,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_longname_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_longname_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3000,6 +3359,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -3013,7 +3373,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -3039,6 +3400,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -3060,26 +3422,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -3150,6 +3512,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -3157,7 +3525,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -3184,6 +3552,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -3191,13 +3560,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -3212,6 +3575,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -3220,6 +3597,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -3228,7 +3631,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:00.358Z",
+          "capturedAt": "2026-12-30T07:25:36.400Z",
           "notes": "长对象名卡片（V13D01LONG，hover 出完整名 tooltip）"
         },
         {
@@ -3238,7 +3641,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_multidomain_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_multidomain_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3320,6 +3723,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -3333,7 +3737,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -3359,6 +3764,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -3380,26 +3786,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -3470,6 +3876,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -3477,7 +3889,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -3504,6 +3916,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -3511,13 +3924,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -3532,6 +3939,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -3540,6 +3961,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -3548,7 +3995,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:02.730Z",
+          "capturedAt": "2026-12-30T07:25:39.166Z",
           "notes": "多域对象卡片（V13D01MULTI：主域 + 质量域/物流域附域标签）"
         },
         {
@@ -3558,7 +4005,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects?q=%E6%BC%94%E7%A4%BA%E4%B8%9A%E5%8A%A1%E5%AF%B9%E8%B1%A1",
-          "screenshot": "shots/v13-after/V31_published_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_published_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3640,6 +4087,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -3653,7 +4101,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -3679,6 +4128,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -3700,26 +4150,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.77,
+                  "width": 240.77,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.766px",
+                  "width": "240.766px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.77,
+                    "width": 280.77,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.766px",
+                    "width": "280.766px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -3790,6 +4240,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 3,
               "gridGap": "14px",
@@ -3797,7 +4253,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 226.56,
+                  "height": 248.98,
                   "top": 239,
                   "left": 348
                 },
@@ -3824,6 +4280,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -3831,13 +4288,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -3852,6 +4303,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -3860,6 +4325,20 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(33, 150, 106)",
                 "backgroundColor": "rgb(234, 247, 240)",
@@ -3878,13 +4357,19 @@
                   "fontSize": "12px",
                   "fontWeight": "400"
                 },
-                "responsibilityText": "责任人：V13 演示责任人",
+                "responsibilityText": "责任部门：V13 演示责任部门责任人：V13 演示责任人",
                 "responsibilityRect": {
                   "width": 312.66,
-                  "height": 20.42,
-                  "top": 611.7,
+                  "height": 42.84,
+                  "top": 606.13,
                   "left": 365
-                }
+                },
+                "departmentText": "责任部门：V13 演示责任部门",
+                "userText": "责任人：V13 演示责任人",
+                "iconKind": "unknown",
+                "codeText": null,
+                "linkSpanCount": 1,
+                "linkText": "已发布演示业务对象"
               },
               "responsibilityOnly": {
                 "cardPresent": true,
@@ -3896,27 +4381,33 @@
                   "fontSize": "12px",
                   "fontWeight": "400"
                 },
-                "responsibilityText": "责任人：V13 演示责任人",
+                "responsibilityText": "责任部门：V13 演示责任部门责任人：V13 演示责任人",
                 "responsibilityRect": {
                   "width": 312.67,
-                  "height": 20.42,
-                  "top": 611.7,
+                  "height": 42.84,
+                  "top": 606.13,
                   "left": 725.66
-                }
+                },
+                "departmentText": "责任部门：V13 演示责任部门",
+                "userText": "责任人：V13 演示责任人",
+                "iconKind": "unknown",
+                "codeText": null,
+                "linkSpanCount": 1,
+                "linkText": "有责任人演示业务对象"
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:05.779Z",
+          "capturedAt": "2026-12-30T07:25:42.609Z",
           "notes": "真实发布状态（权威发布指针 ⇒ 卡片绿标）与真实责任部门/责任人（搜索「演示业务对象」后置首行）"
         },
         {
-          "scenario": "empty_state",
+          "scenario": "group_view",
           "viewport": "1440x900",
           "status": "captured",
           "navApiStatus": 200,
           "leafCodePresent": true,
-          "finalUrl": "http://localhost:5180/business-objects?q=V13D01-NO-SUCH-OBJECT",
-          "screenshot": "shots/v13-after/V31_empty_1440x900_after_cd3eb943.png",
+          "finalUrl": "http://localhost:5180/business-objects?group=department",
+          "screenshot": "shots/v13-after/V31_group_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -3998,6 +4489,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -4011,7 +4503,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -4037,6 +4530,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -4058,26 +4552,393 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.72,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.719px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.72,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.719px",
+                    "width": "280.625px",
+                    "fontSize": "14px",
+                    "height": "36px"
+                  }
+                }
+              },
+              "secondary": {
+                "rect": {
+                  "width": 211,
+                  "height": 32,
+                  "top": 155.28,
+                  "left": 100
+                },
+                "style": {
+                  "borderRadius": "8px",
+                  "width": "211px"
+                }
+              }
+            },
+            "toolbar": {
+              "rowCount": 1,
+              "rowHeights": [
+                36
+              ],
+              "rowFlexWrap": [
+                "nowrap"
+              ]
+            },
+            "toasts": {
+              "count": 0,
+              "texts": []
+            },
+            "a11y": {
+              "topbarMenuButton": {
+                "rect": {
+                  "width": 36,
+                  "height": 36,
+                  "top": 13.5,
+                  "left": 20
+                },
+                "style": {
+                  "width": "36px",
+                  "height": "36px"
+                }
+              },
+              "firstCard": {
+                "role": "link",
+                "tabIndex": "0"
+              }
+            },
+            "sampleScope": {
+              "active": true,
+              "scopeHostFound": true,
+              "scopeVars": {
+                "--topbar-divider-color": "transparent",
+                "--nav-panel-title-color": "#161b22",
+                "--card-name-color": "#161b22",
+                "--page-title-color": "#161b22",
+                "--nav-panel-title-font-size": "18px",
+                "--card-name-font-size": "16px",
+                "--card-body-font-size": "14px",
+                "--card-aux-font-size": "13px",
+                "--nav-published-color": "#21966a"
+              },
+              "globalTokens": {
+                "--header-height": "64px",
+                "--nav-rail-text": "#b8cbe0",
+                "--page-title-font-size": "20px",
+                "--nav-text-active": "#2563c5"
+              }
+            },
+            "groupSections": {
+              "present": true,
+              "titleCount": 2,
+              "titles": [
+                "V13 演示责任部门",
+                "未维护"
+              ],
+              "dimension": "department"
+            },
+            "cards": {
+              "count": 6,
+              "gridGap": "14px",
+              "gridColumns": "346.656px 346.672px 346.656px",
+              "first": {
+                "rect": {
+                  "width": 346.66,
+                  "height": 248.98,
+                  "top": 274,
+                  "left": 348
+                },
+                "border": "1px solid rgb(223, 230, 239)",
+                "borderColor": "rgb(223, 230, 239)",
+                "borderRadius": "10px",
+                "boxShadow": "none",
+                "backgroundColor": "rgb(255, 255, 255)",
+                "topViewport": 274,
+                "topFromDocumentTop": 274
+              },
+              "nameStyle": {
+                "fontSize": "16px",
+                "fontWeight": "600",
+                "lineHeight": "25.1429px",
+                "color": "rgb(22, 27, 34)",
+                "backgroundColor": "rgba(0, 0, 0, 0)"
+              },
+              "cardTypography": {
+                "icon": {
+                  "fontSize": "16px",
+                  "fontWeight": "400",
+                  "lineHeight": "16px",
+                  "color": "rgb(49, 107, 186)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "iconKind": "unknown",
+                "name": {
+                  "fontSize": "16px",
+                  "fontWeight": "600",
+                  "lineHeight": "25.1429px",
+                  "color": "rgb(22, 27, 34)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "code": null,
+                "domain": {
+                  "fontSize": "14px",
+                  "fontWeight": "400",
+                  "lineHeight": "22px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "responsibility": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "description": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "18px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                }
+              },
+              "iconKinds": [
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
+              "statusTagStyle": {
+                "color": "rgb(33, 150, 106)",
+                "backgroundColor": "rgb(234, 247, 240)",
+                "borderColor": "rgb(33, 150, 106)",
+                "fontSize": "12px"
+              }
+            }
+          },
+          "capturedAt": "2026-12-30T07:25:46.810Z",
+          "notes": "C01 卡片分组视图（按责任部门分组 ⇒ 有责任部门组 + 未维护组同屏）"
+        },
+        {
+          "scenario": "empty_state",
+          "viewport": "1440x900",
+          "status": "captured",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "finalUrl": "http://localhost:5180/business-objects?q=V13D01-NO-SUCH-OBJECT",
+          "screenshot": "shots/v13-after/V31_empty_1440x900_after_b8979ad2.png",
+          "metrics": {
+            "topbar": {
+              "rect": {
+                "width": 1440,
+                "height": 64,
+                "top": 0,
+                "left": 0
+              },
+              "style": {
+                "height": "64px",
+                "backgroundColor": "rgb(255, 255, 255)",
+                "borderRadius": "0px",
+                "boxShadow": "none",
+                "borderBottom": "1px solid rgba(0, 0, 0, 0)"
+              }
+            },
+            "rail": {
+              "rect": {
+                "width": 88,
+                "height": 836,
+                "top": 64,
+                "left": 0
+              },
+              "style": {
+                "width": "88px",
+                "backgroundColor": "rgb(23, 44, 72)"
+              },
+              "activeItem": {
+                "rect": {
+                  "width": 72,
+                  "height": 68,
+                  "top": 304,
+                  "left": 8
+                },
+                "style": {
+                  "backgroundColor": "rgb(50, 103, 162)",
+                  "color": "rgb(255, 255, 255)",
+                  "borderRadius": "10px",
+                  "width": "72px",
+                  "height": "68px"
+                },
+                "labelStyle": {
+                  "fontSize": "12px",
+                  "fontWeight": "400",
+                  "lineHeight": "14.4px",
+                  "color": "rgb(255, 255, 255)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                }
+              },
+              "normalItem": {
+                "style": {
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "color": "rgb(184, 203, 224)"
+                },
+                "labelStyle": {
+                  "fontSize": "12px",
+                  "fontWeight": "400",
+                  "lineHeight": "14.4px",
+                  "color": "rgb(184, 203, 224)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                }
+              }
+            },
+            "secondary": {
+              "rect": {
+                "width": 236,
+                "height": 836,
+                "top": 64,
+                "left": 88
+              },
+              "style": {
+                "backgroundColor": "rgb(244, 248, 252)",
+                "width": "236px"
+              },
+              "titleStyle": {
+                "fontSize": "18px",
+                "fontWeight": "600",
+                "lineHeight": "28.2857px",
+                "color": "rgb(22, 27, 34)",
+                "backgroundColor": "rgba(0, 0, 0, 0)"
+              },
+              "titleText": "数据中心",
+              "groupLabelStyle": {
+                "fontSize": "16px",
+                "fontWeight": "500",
+                "lineHeight": "normal",
+                "color": "rgb(37, 99, 197)",
+                "backgroundColor": "rgba(0, 0, 0, 0)"
+              },
+              "activeLeafStyle": {
+                "fontSize": "14px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(37, 99, 197)",
+                "backgroundColor": "rgb(220, 233, 250)"
+              },
+              "activeLeafText": "业务对象管理"
+            },
+            "workspace": {
+              "rect": {
+                "width": 1116,
+                "height": 836,
+                "top": 64,
+                "left": 324
+              },
+              "scrollRect": {
+                "width": 1116,
+                "height": 785,
+                "top": 115,
+                "left": 324
+              },
+              "contentLeftGap": 24,
+              "contentTopGap": 75
+            },
+            "pageHeader": {
+              "titleStyle": {
+                "fontSize": "20px",
+                "fontWeight": "600",
+                "lineHeight": "26px",
+                "color": "rgb(22, 27, 34)",
+                "backgroundColor": "rgba(0, 0, 0, 0)"
+              },
+              "titleText": "业务对象管理",
+              "rect": {
+                "width": 1068,
+                "height": 84,
+                "top": 139,
+                "left": 348
+              }
+            },
+            "perspectiveSwitch": {
+              "secondaryCount": 1,
+              "pageCount": 0,
+              "secondaryRect": {
+                "width": 203,
+                "height": 29,
+                "top": 118.28,
+                "left": 104
+              },
+              "pageRect": null
+            },
+            "search": {
+              "toolbar": {
+                "rect": {
+                  "width": 240.72,
+                  "height": 22,
+                  "top": 194,
+                  "left": 612
+                },
+                "style": {
+                  "borderRadius": "0px",
+                  "width": "240.719px",
+                  "fontSize": "14px"
+                },
+                "wrapper": {
+                  "rect": {
+                    "width": 280.72,
+                    "height": 36,
+                    "top": 187,
+                    "left": 600
+                  },
+                  "style": {
+                    "borderRadius": "8px",
+                    "width": "280.719px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -4148,6 +5009,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -4165,16 +5032,20 @@
               "nameStyle": null,
               "cardTypography": {
                 "icon": null,
+                "iconKind": null,
                 "name": null,
                 "code": null,
                 "domain": null,
                 "responsibility": null,
+                "department": null,
+                "user": null,
                 "description": null
               },
+              "iconKinds": [],
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:35:08.826Z",
+          "capturedAt": "2026-12-30T07:25:50.304Z",
           "notes": "搜索无命中 ⇒ 真实空态（Empty）"
         },
         {
@@ -4184,7 +5055,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_dark_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_dark_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4266,6 +5137,7 @@
                 "color": "rgb(241, 245, 249)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "14px",
                 "fontWeight": "500",
@@ -4279,7 +5151,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(255, 255, 255)",
                 "backgroundColor": "rgb(37, 99, 235)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -4305,6 +5178,7 @@
                 "color": "rgb(241, 245, 249)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -4326,26 +5200,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 202,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 195,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -4416,6 +5290,12 @@
                 "--nav-text-active": "#ffffff"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -4423,7 +5303,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 221.69,
+                  "height": 242.11,
                   "top": 247,
                   "left": 348
                 },
@@ -4450,6 +5330,7 @@
                   "color": "rgb(96, 165, 250)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "14px",
                   "fontWeight": "600",
@@ -4457,13 +5338,7 @@
                   "color": "rgb(241, 245, 249)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "12px",
-                  "fontWeight": "400",
-                  "lineHeight": "18.8571px",
-                  "color": "rgb(148, 163, 184)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -4478,6 +5353,20 @@
                   "color": "rgb(203, 213, 225)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "12px",
+                  "fontWeight": "400",
+                  "lineHeight": "18.8571px",
+                  "color": "rgb(203, 213, 225)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "12px",
+                  "fontWeight": "400",
+                  "lineHeight": "18.8571px",
+                  "color": "rgb(203, 213, 225)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "12px",
                   "fontWeight": "400",
@@ -4486,6 +5375,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(241, 245, 249)",
                 "backgroundColor": "rgb(32, 45, 66)",
@@ -4494,7 +5409,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:12.019Z",
+          "capturedAt": "2026-12-30T07:25:53.925Z",
           "notes": "个人菜单切暗色（antd darkAlgorithm）"
         },
         {
@@ -4504,7 +5419,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_en_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_en_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4586,6 +5501,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "Data Center",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -4599,7 +5515,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -4625,6 +5542,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "Business Object Management",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -4646,26 +5564,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 387.66,
+                  "width": 223.66,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "387.656px",
+                  "width": "223.656px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 427.66,
+                    "width": 263.66,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "427.656px",
+                    "width": "263.656px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -4736,6 +5654,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -4743,7 +5667,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -4770,6 +5694,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -4777,13 +5702,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -4798,6 +5717,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -4806,6 +5739,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -4814,7 +5773,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:15.198Z",
+          "capturedAt": "2026-12-30T07:25:57.585Z",
           "notes": "语言切 English（同一 i18n 实例）"
         },
         {
@@ -4824,7 +5783,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_menu_390x844_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_menu_390x844_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -4872,6 +5831,7 @@
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "14px",
                 "fontWeight": "500",
@@ -4885,7 +5845,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(33, 91, 164)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -4911,6 +5872,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 342,
                 "height": 84,
@@ -5022,6 +5984,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -5029,7 +5997,7 @@
               "first": {
                 "rect": {
                   "width": 342,
-                  "height": 225.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 24
                 },
@@ -5056,6 +6024,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -5063,13 +6032,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -5084,6 +6047,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -5092,6 +6069,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -5100,7 +6103,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:17.614Z",
+          "capturedAt": "2026-12-30T07:26:00.310Z",
           "notes": "390 下点击菜单按钮 ⇒ 抽屉式导航展开"
         },
         {
@@ -5110,7 +6113,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_readonly_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_readonly_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -5183,6 +6186,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -5196,7 +6200,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -5222,6 +6227,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -5238,26 +6244,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 406.88,
+                  "width": 242.88,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "406.875px",
+                  "width": "242.875px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 446.88,
+                    "width": 282.88,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "446.875px",
+                    "width": "282.875px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -5328,6 +6334,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 1,
               "gridGap": "14px",
@@ -5335,7 +6347,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 203.56,
+                  "height": 225.98,
                   "top": 370.14,
                   "left": 348
                 },
@@ -5362,6 +6374,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -5369,13 +6382,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -5390,6 +6397,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -5398,6 +6419,12 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -5406,8 +6433,242 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:21.496Z",
+          "capturedAt": "2026-12-30T07:26:05.894Z",
           "notes": "合成只读身份（角色不含 admin）⇒ 只读提示条"
+        },
+        {
+          "scenario": "readonly_workbench",
+          "viewport": "1440x900",
+          "status": "captured",
+          "navApiStatus": 200,
+          "leafCodePresent": true,
+          "finalUrl": "http://localhost:5180/object-workbench",
+          "screenshot": "shots/v13-after/V31_readonly_workbench_1440x900_after_b8979ad2.png",
+          "metrics": {
+            "topbar": {
+              "rect": {
+                "width": 1440,
+                "height": 72,
+                "top": 0,
+                "left": 0
+              },
+              "style": {
+                "height": "72px",
+                "backgroundColor": "rgb(255, 255, 255)",
+                "borderRadius": "0px",
+                "boxShadow": "none",
+                "borderBottom": "1px solid rgb(226, 232, 240)"
+              }
+            },
+            "rail": {
+              "rect": {
+                "width": 88,
+                "height": 828,
+                "top": 72,
+                "left": 0
+              },
+              "style": {
+                "width": "88px",
+                "backgroundColor": "rgb(23, 44, 72)"
+              },
+              "activeItem": {
+                "rect": null,
+                "style": null,
+                "labelStyle": null
+              },
+              "normalItem": {
+                "style": {
+                  "backgroundColor": "rgba(0, 0, 0, 0)",
+                  "color": "rgb(185, 201, 221)"
+                },
+                "labelStyle": {
+                  "fontSize": "12px",
+                  "fontWeight": "400",
+                  "lineHeight": "14.4px",
+                  "color": "rgb(185, 201, 221)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                }
+              }
+            },
+            "secondary": {
+              "rect": {
+                "width": 236,
+                "height": 828,
+                "top": 72,
+                "left": 88
+              },
+              "style": {
+                "backgroundColor": "rgb(244, 248, 252)",
+                "width": "236px"
+              },
+              "titleStyle": {
+                "fontSize": "16px",
+                "fontWeight": "600",
+                "lineHeight": "25.1429px",
+                "color": "rgb(15, 23, 42)",
+                "backgroundColor": "rgba(0, 0, 0, 0)"
+              },
+              "titleText": "数据中心",
+              "groupLabelStyle": {
+                "fontSize": "14px",
+                "fontWeight": "500",
+                "lineHeight": "normal",
+                "color": "rgb(82, 103, 128)",
+                "backgroundColor": "rgba(0, 0, 0, 0)"
+              },
+              "activeLeafStyle": null,
+              "activeLeafText": ""
+            },
+            "workspace": {
+              "rect": {
+                "width": 1116,
+                "height": 828,
+                "top": 72,
+                "left": 324
+              },
+              "scrollRect": {
+                "width": 1116,
+                "height": 777,
+                "top": 123,
+                "left": 324
+              },
+              "contentLeftGap": null,
+              "contentTopGap": null
+            },
+            "pageHeader": {
+              "titleStyle": null,
+              "titleText": "",
+              "rect": null
+            },
+            "perspectiveSwitch": {
+              "secondaryCount": 0,
+              "pageCount": 0,
+              "secondaryRect": null,
+              "pageRect": null
+            },
+            "search": {
+              "toolbar": {
+                "rect": null,
+                "style": null,
+                "wrapper": {
+                  "rect": null,
+                  "style": null
+                }
+              },
+              "secondary": {
+                "rect": {
+                  "width": 211,
+                  "height": 32,
+                  "top": 121.14,
+                  "left": 100
+                },
+                "style": {
+                  "borderRadius": "8px",
+                  "width": "211px"
+                }
+              }
+            },
+            "toolbar": {
+              "rowCount": 0,
+              "rowHeights": [],
+              "rowFlexWrap": []
+            },
+            "toasts": {
+              "count": 0,
+              "texts": []
+            },
+            "a11y": {
+              "topbarMenuButton": {
+                "rect": {
+                  "width": 36,
+                  "height": 36,
+                  "top": 17.5,
+                  "left": 20
+                },
+                "style": {
+                  "width": "36px",
+                  "height": "36px"
+                }
+              },
+              "firstCard": {
+                "role": null,
+                "tabIndex": null
+              }
+            },
+            "sampleScope": {
+              "active": false,
+              "scopeHostFound": false,
+              "scopeVars": {
+                "--topbar-divider-color": "",
+                "--nav-panel-title-color": "",
+                "--card-name-color": "",
+                "--page-title-color": "",
+                "--nav-panel-title-font-size": "",
+                "--card-name-font-size": "",
+                "--card-body-font-size": "",
+                "--card-aux-font-size": "",
+                "--nav-published-color": ""
+              },
+              "globalTokens": {
+                "--header-height": "72px",
+                "--nav-rail-text": "#b9c9dd",
+                "--page-title-font-size": "22px",
+                "--nav-text-active": "#215ba4"
+              }
+            },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
+            "cards": {
+              "count": 0,
+              "gridGap": null,
+              "gridColumns": null,
+              "first": {
+                "rect": null,
+                "border": null,
+                "borderColor": null,
+                "borderRadius": null,
+                "boxShadow": null,
+                "backgroundColor": null,
+                "topViewport": null,
+                "topFromDocumentTop": null
+              },
+              "nameStyle": null,
+              "cardTypography": {
+                "icon": null,
+                "iconKind": null,
+                "name": null,
+                "code": null,
+                "domain": null,
+                "responsibility": null,
+                "department": null,
+                "user": null,
+                "description": null
+              },
+              "iconKinds": [],
+              "statusTagStyle": null
+            },
+            "workbench": {
+              "url": "/object-workbench",
+              "listPresent": true,
+              "buttonTexts": [
+                "",
+                "EAEasy AI Plat",
+                "",
+                "Vv13viewer",
+                "数据中心",
+                "业务架构",
+                "使用帮助",
+                ""
+              ],
+              "modelingEntryPresent": false
+            }
+          },
+          "capturedAt": "2026-12-30T07:26:09.676Z",
+          "notes": "只读身份的对象工作台页（#400：建模入口按 admin 闸门收口 ⇒ 应看不到「新建对象并建模」）"
         },
         {
           "scenario": "failure_retry",
@@ -5415,7 +6676,7 @@
           "status": "captured",
           "navApiStatus": 500,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_retry_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_retry_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -5449,8 +6710,10 @@
               "rect": null,
               "style": null,
               "titleStyle": null,
+              "titleText": "",
               "groupLabelStyle": null,
-              "activeLeafStyle": null
+              "activeLeafStyle": null,
+              "activeLeafText": ""
             },
             "workspace": {
               "rect": {
@@ -5470,6 +6733,7 @@
             },
             "pageHeader": {
               "titleStyle": null,
+              "titleText": "",
               "rect": null
             },
             "perspectiveSwitch": {
@@ -5542,6 +6806,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 0,
               "gridGap": null,
@@ -5559,16 +6829,20 @@
               "nameStyle": null,
               "cardTypography": {
                 "icon": null,
+                "iconKind": null,
                 "name": null,
                 "code": null,
                 "domain": null,
                 "responsibility": null,
+                "department": null,
+                "user": null,
                 "description": null
               },
+              "iconKinds": [],
               "statusTagStyle": null
             }
           },
-          "capturedAt": "2026-12-29T14:35:25.597Z",
+          "capturedAt": "2026-12-30T07:26:15.028Z",
           "notes": "后端真实断开后重载 ⇒ 导航加载失败（带「重试」按钮的真实错误态）"
         },
         {
@@ -5578,7 +6852,7 @@
           "navApiStatus": 200,
           "leafCodePresent": true,
           "finalUrl": "http://localhost:5180/business-objects",
-          "screenshot": "shots/v13-after/V31_retry_recovered_1440x900_after_cd3eb943.png",
+          "screenshot": "shots/v13-after/V31_retry_recovered_1440x900_after_b8979ad2.png",
           "metrics": {
             "topbar": {
               "rect": {
@@ -5660,6 +6934,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "数据中心",
               "groupLabelStyle": {
                 "fontSize": "16px",
                 "fontWeight": "500",
@@ -5673,7 +6948,8 @@
                 "lineHeight": "normal",
                 "color": "rgb(37, 99, 197)",
                 "backgroundColor": "rgb(220, 233, 250)"
-              }
+              },
+              "activeLeafText": "业务对象管理"
             },
             "workspace": {
               "rect": {
@@ -5699,6 +6975,7 @@
                 "color": "rgb(22, 27, 34)",
                 "backgroundColor": "rgba(0, 0, 0, 0)"
               },
+              "titleText": "业务对象管理",
               "rect": {
                 "width": 1068,
                 "height": 84,
@@ -5720,26 +6997,26 @@
             "search": {
               "toolbar": {
                 "rect": {
-                  "width": 404.63,
+                  "width": 240.63,
                   "height": 22,
                   "top": 194,
                   "left": 612
                 },
                 "style": {
                   "borderRadius": "0px",
-                  "width": "404.625px",
+                  "width": "240.625px",
                   "fontSize": "14px"
                 },
                 "wrapper": {
                   "rect": {
-                    "width": 444.63,
+                    "width": 280.63,
                     "height": 36,
                     "top": 187,
                     "left": 600
                   },
                   "style": {
                     "borderRadius": "8px",
-                    "width": "444.625px",
+                    "width": "280.625px",
                     "fontSize": "14px",
                     "height": "36px"
                   }
@@ -5810,6 +7087,12 @@
                 "--nav-text-active": "#2563c5"
               }
             },
+            "groupSections": {
+              "present": false,
+              "titleCount": 0,
+              "titles": [],
+              "dimension": "none"
+            },
             "cards": {
               "count": 6,
               "gridGap": "14px",
@@ -5817,7 +7100,7 @@
               "first": {
                 "rect": {
                   "width": 346.66,
-                  "height": 253.56,
+                  "height": 247.98,
                   "top": 239,
                   "left": 348
                 },
@@ -5844,6 +7127,7 @@
                   "color": "rgb(49, 107, 186)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "iconKind": "unknown",
                 "name": {
                   "fontSize": "16px",
                   "fontWeight": "600",
@@ -5851,13 +7135,7 @@
                   "color": "rgb(22, 27, 34)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
-                "code": {
-                  "fontSize": "13px",
-                  "fontWeight": "400",
-                  "lineHeight": "20.4286px",
-                  "color": "rgb(100, 116, 139)",
-                  "backgroundColor": "rgba(0, 0, 0, 0)"
-                },
+                "code": null,
                 "domain": {
                   "fontSize": "14px",
                   "fontWeight": "400",
@@ -5872,6 +7150,20 @@
                   "color": "rgb(71, 85, 105)",
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 },
+                "department": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
+                "user": {
+                  "fontSize": "13px",
+                  "fontWeight": "400",
+                  "lineHeight": "20.4286px",
+                  "color": "rgb(71, 85, 105)",
+                  "backgroundColor": "rgba(0, 0, 0, 0)"
+                },
                 "description": {
                   "fontSize": "13px",
                   "fontWeight": "400",
@@ -5880,6 +7172,32 @@
                   "backgroundColor": "rgba(0, 0, 0, 0)"
                 }
               },
+              "iconKinds": [
+                {
+                  "code": "UI06DEMO",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01LONG",
+                  "kind": "supplier"
+                },
+                {
+                  "code": "V13D01MULTI",
+                  "kind": "receipt"
+                },
+                {
+                  "code": "V13D01PUB",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RESP",
+                  "kind": "unknown"
+                },
+                {
+                  "code": "V13D01RO",
+                  "kind": "unknown"
+                }
+              ],
               "statusTagStyle": {
                 "color": "rgb(15, 23, 42)",
                 "backgroundColor": "rgb(250, 250, 250)",
@@ -5888,7 +7206,7 @@
               }
             }
           },
-          "capturedAt": "2026-12-29T14:35:31.659Z",
+          "capturedAt": "2026-12-30T07:26:23.192Z",
           "notes": "后端恢复后点击真实「重试」按钮 ⇒ 页面恢复"
         }
       ]

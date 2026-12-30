@@ -154,6 +154,11 @@ def _buildParser() -> argparse.ArgumentParser:
         choices=["normal", "conflict", "no-hit"],
         help="制度原件场景：normal / conflict（口径相左）/ no-hit（无命中）",
     )
+    generate.add_argument(
+        "--identity-map",
+        default="",
+        help="真实授权身份映射（json；缺省读 V15_EVAL_IDENTITY_MAP；未映射⇒BLOCKED）",
+    )
     generate.set_defaults(func=lambda a: asyncio.run(runGenerate(a)))
 
     revoke = sub.add_parser("revoke", help="T04 撤权探针（J04 样本）")
@@ -168,6 +173,11 @@ def _buildParser() -> argparse.ArgumentParser:
         default="normal",
         choices=["normal", "conflict", "no-hit"],
         help="制度原件场景：normal / conflict / no-hit",
+    )
+    revoke.add_argument(
+        "--identity-map",
+        default="",
+        help="真实授权身份映射（json；缺省读 V15_EVAL_IDENTITY_MAP；未映射⇒BLOCKED）",
     )
     revoke.add_argument(
         "--recompute-authorized",

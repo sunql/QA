@@ -54,12 +54,18 @@ _BACKEND_ROOT = _REPO_ROOT / "backend"
 # 见 `ci_surface._CI_SURFACE_PATTERNS` 的「conftest 收集前 import」块）；且把日常
 # ORM / 路由 PR 的必改文件入清单 ⇒ 全部判退出码 6 ⇒ 假拦代价不成比例。
 # ⚠️ 改这份清单 = 改守卫口径 ⇒ 本文件在 CI 相关面 + CODEOWNERS 里 ⇒ 必须复核。
+# `business_db_pool` 与下面两个 cache 注册表同类：**模块级缓存注册表**
+# （`_adapters`），模块级代码只是「定义一个 dict + 若干函数」⇒ 无 import 期钩子。
+# 它进链是因为 integration 夹具用它清理**跨用例的陈旧适配器**（适配器按
+# datasourceId 索引，而夹具每用例 TRUNCATE ... RESTART IDENTITY ⇒ id 被复用 ⇒
+# 后一个用例会取到前一个用例留下的适配器 ⇒ 跨用例污染，2026-12-29 CI 实测）。
 # ⚠️ 「定义性」不是宣称而是被钉住的：豁免文件全在传递闭包里 ⇒
 #   `test_transitive_closure_files_are_surface_or_hook_free` 的
 #   `findImportTimeHooks` 检查对它们同样生效（第十二轮复审 MEDIUM-4）。
 _EXEMPT_PRE_COLLECTION_IMPORTS = frozenset({
     "backend/app/dependencies.py",
     "backend/app/domain/models.py",
+    "backend/app/infrastructure/business_db_pool.py",
     "backend/app/infrastructure/llm/embedding_provider_factory.py",
     "backend/app/services/agent_binding_cache.py",
     "backend/app/services/agent_tool_config_registry.py",

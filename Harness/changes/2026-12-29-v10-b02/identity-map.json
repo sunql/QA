@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "v10-b02/1.0",
+  "environment": "d01-isolated-qa_metadata_test_d01",
+  "note": "identity_ref -> 真实 D01 用户/角色/组织映射；不含口令/密钥。只做声明映射，授权内容逐字取自 DB（fail-closed）。",
+  "entries": [
+    {
+      "role": "purchaser",
+      "org": "A",
+      "user": "",
+      "username": "d01_buyer_proc",
+      "roleCode": "d01_buyer_proc",
+      "orgCode": "d01_org_proc"
+    },
+    {
+      "role": "legal",
+      "org": "A",
+      "user": "",
+      "username": "d01_legal_proc",
+      "roleCode": "d01_legal_proc",
+      "orgCode": "d01_org_legal"
+    },
+    {
+      "role": "user",
+      "org": "A",
+      "user": "",
+      "username": "d01_user_plain",
+      "roleCode": "d01_user_plain",
+      "orgCode": "d01_org_plain"
+    },
+    {
+      "role": "reviewer",
+      "org": "A",
+      "user": "",
+      "username": "d01_reviewer_b",
+      "roleCode": "d01_reviewer",
+      "orgCode": "d01_org_review"
+    },
+    {
+      "role": "admin",
+      "org": "A",
+      "user": "",
+      "username": "d01_admin_a",
+      "roleCode": "admin",
+      "orgCode": "d01_org_admin"
+    }
+  ]
+}

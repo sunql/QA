@@ -1,0 +1,72 @@
+
+ RUN  v2.1.9 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/frontend
+
+stderr | src/components/aiApplications/__tests__/AiAppDesignerWizard.test.tsx > AiAppDesignerWizard > 失效资源阻断推进并展示字段级问题
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+
+stderr | src/components/aiApplications/__tests__/AiAppDesignerWizard.test.tsx > AiAppDesignerWizard > 待维护项（INCOMPLETE）放行并展示清单，硬错误（INVALID）阻断
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+
+stderr | src/components/aiApplications/__tests__/AiAppDesignerWizard.test.tsx > AiAppDesignerWizard > 预览 200 但含硬错误（INVALID）时阻断推进
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+
+stderr | src/components/aiApplications/__tests__/AiAppDesignerWizard.test.tsx > AiAppDesignerWizard > 预览 422 时用 details.errors 展示字段级清单并阻断推进
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/c01/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Warning: [antd: Table] `index` parameter of `rowKey` function is deprecated. There is no guarantee that it will work as expected.
+
+ ✓ src/components/aiApplications/__tests__/AiAppDesignerWizard.test.tsx (13 tests) 1049ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  23:55:23
+   Duration  2.10s (transform 188ms, setup 204ms, collect 567ms, tests 1.05s, environment 125ms, prepare 30ms)

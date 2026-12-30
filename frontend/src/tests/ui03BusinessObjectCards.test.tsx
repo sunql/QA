@@ -131,8 +131,9 @@ const RICH_ROW: BusinessObject = {
   name: "供应商",
   primaryDomainId: "PROCUREMENT",
   attachedDomainIds: ["FINANCE", "LOGISTICS"],
-  responsibility: "采购部",
-  status: "PUBLISHED",
+  responsibleDepartmentName: "采购部",
+  responsibleUserName: "采购员张三",
+  publishStatus: "PUBLISHED",
 } as BusinessObject;
 
 beforeEach(() => {
@@ -166,7 +167,8 @@ describe("UI-03 · 业务对象卡片（原型顺序与信息层级）", () => {
     expect(icon.querySelector(".anticon")).not.toBeNull();
     expect(icon).toHaveAttribute("aria-hidden", "true");
     expect(link).toHaveTextContent("供应商");
-    expect(link).toHaveTextContent("SUPPLIER");
+    // C01：业务视角卡片不展示对象码 / 域码（放详情技术区）；技术视角保留（见 c01 测试）
+    expect(link).not.toHaveTextContent("SUPPLIER");
 
     expectBefore(icon, link);
     expectBefore(link, domain);
@@ -174,11 +176,15 @@ describe("UI-03 · 业务对象卡片（原型顺序与信息层级）", () => {
     expectBefore(status, responsibility);
 
     expect(domain).toHaveTextContent("采购域");
-    expect(domain).toHaveTextContent("PROCUREMENT");
+    expect(domain).not.toHaveTextContent("PROCUREMENT");
     expect(status).toHaveTextContent("已发布");
     expect(status).not.toHaveTextContent("PUBLISHED");
     expect(responsibility).toHaveTextContent("采购部");
+    expect(responsibility).toHaveTextContent("采购员张三");
     expect(responsibility).toHaveTextContent(zhCN.nav05.objectCard.responsibility);
+    expect(responsibility).toHaveTextContent(
+      zhCN.nav05.objectCard.responsibleDepartment,
+    );
   });
 
   it("责任/状态缺失显示待维护；enabled=true 不得解释为已发布", async () => {
@@ -200,14 +206,16 @@ describe("UI-03 · 业务对象卡片（原型顺序与信息层级）", () => {
     expect(status).not.toHaveTextContent("已发布");
     expect(responsibility).toHaveTextContent(zhCN.nav05.objectCard.pending);
     expect(readBusinessObjectCardMeta(enabledOnly)).toEqual({
-      responsibility: null,
+      department: null,
+      user: null,
       status: null,
+      releaseVersion: null,
     });
   });
 
   it("未知状态值回退原文（不显示 undefined）", async () => {
     api.listBusinessObjects.mockResolvedValue([
-      { ...RICH_ROW, status: "CUSTOM_STATE" } as BusinessObject,
+      { ...RICH_ROW, publishStatus: "CUSTOM_STATE" } as BusinessObject,
     ]);
     renderPage();
     const status = await screen.findByTestId("ont01-card-status-SUPPLIER");
@@ -232,11 +240,12 @@ describe("UI-03 · 业务对象卡片（原型顺序与信息层级）", () => {
     const link = within(card).getByTestId(`ont01-link-${longCode}`);
     expect(link).toHaveAttribute("title");
     expect(link.getAttribute("title")).toContain(longName);
+    // 业务视角不展示对象码（长编码不越界；完整值仍由技术视角/详情承担）
+    expect(link).not.toHaveTextContent(longCode);
 
     fireEvent.mouseEnter(link);
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent(longName);
-    expect(tooltip).toHaveTextContent(longCode);
 
     const description = within(card).getByTestId(
       `ont01-card-description-${longCode}`,

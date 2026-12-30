@@ -1,0 +1,628 @@
+{
+  "tool": "B02 real_retrieval_evidence",
+  "generatedAtUtc": "2026-12-29T15:28:14+00:00",
+  "query": "预付款比例与逾期交货扣款比例",
+  "databaseIsolated": "qa_metadata_test_d01@localhost:5434",
+  "databaseSharedReadOnly": "qa_metadata@localhost:5433",
+  "minio": {
+    "endpoint": "localhost:9000",
+    "bucket": "qa-knowledge-sources",
+    "readOnly": true
+  },
+  "embeddingProvider": {
+    "source": "shared metadata read-only (active provider)",
+    "name": "oMLX bge-m3 8bit",
+    "model": "bge-m3-mlx-8bit",
+    "base_url": "http://127.0.0.1:8888/v1",
+    "dimension": 1024,
+    "api_key_in_evidence": false
+  },
+  "milvusInventoryBefore": {
+    "databases": [
+      "default",
+      "qa_d01",
+      "qa_b02_test"
+    ],
+    "collections": {
+      "default": [
+        {
+          "name": "ontology_class_embeddings_v2",
+          "rows": 234
+        },
+        {
+          "name": "ontology_property_embeddings_v2",
+          "rows": 9982
+        },
+        {
+          "name": "ontology_metric_embeddings_v2",
+          "rows": 12
+        },
+        {
+          "name": "ontology_class_embeddings",
+          "rows": 234
+        },
+        {
+          "name": "ontology_property_embeddings",
+          "rows": 9982
+        },
+        {
+          "name": "ontology_metric_embeddings",
+          "rows": 12
+        },
+        {
+          "name": "query_embeddings",
+          "rows": 4
+        }
+      ],
+      "qa_d01": [
+        {
+          "name": "document_embeddings_v2",
+          "rows": 14,
+          "queryRows": 14
+        }
+      ],
+      "qa_b02_test": []
+    }
+  },
+  "milvusInventoryAfter": {
+    "databases": [
+      "qa_d01",
+      "qa_b02_test",
+      "default"
+    ],
+    "collections": {
+      "qa_d01": [
+        {
+          "name": "document_embeddings_v2",
+          "rows": 28,
+          "queryRows": 14
+        }
+      ],
+      "qa_b02_test": [],
+      "default": [
+        {
+          "name": "ontology_property_embeddings",
+          "rows": 9982
+        },
+        {
+          "name": "ontology_metric_embeddings",
+          "rows": 12
+        },
+        {
+          "name": "query_embeddings",
+          "rows": 4
+        },
+        {
+          "name": "ontology_class_embeddings_v2",
+          "rows": 234
+        },
+        {
+          "name": "ontology_property_embeddings_v2",
+          "rows": 9982
+        },
+        {
+          "name": "ontology_metric_embeddings_v2",
+          "rows": 12
+        },
+        {
+          "name": "ontology_class_embeddings",
+          "rows": 234
+        }
+      ]
+    }
+  },
+  "seededDocuments": [
+    {
+      "document_id": "DOC-EVAL-001",
+      "document_name": "中远供应链采购合同",
+      "document_type": "OTHER",
+      "security_level": "L1",
+      "status": "ACTIVE",
+      "ai_context_enabled": true,
+      "isolated_ids": {
+        "catalog_id": 11,
+        "version_id": 21,
+        "parse_run_id": 11,
+        "index_run_id": 22,
+        "old_version_id": 22,
+        "old_index_run_id": 21,
+        "block_count": 1,
+        "chunk_count": 2
+      },
+      "minio_version_association": {
+        "document_id": "DOC-EVAL-001",
+        "source_key": "s3://qa-knowledge-sources/sources/11/11df30816b208a96d919d5fb37b6bd1294d724ba1797440e484e79e7dbe725ce/contract_001.pdf",
+        "object_exists": true,
+        "object_size": 4063,
+        "object_sha256": "11df30816b208a96d919d5fb37b6bd1294d724ba1797440e484e79e7dbe725ce",
+        "db_sha256": "11df30816b208a96d919d5fb37b6bd1294d724ba1797440e484e79e7dbe725ce",
+        "db_file_size": 4063,
+        "size_matches": true,
+        "sha256_matches": true
+      },
+      "milvus": {
+        "collection": "document_embeddings_v2",
+        "database": "qa_d01",
+        "written_records": 4,
+        "embedding_provider": {
+          "model": "bge-m3-mlx-8bit",
+          "dimension": 1024,
+          "prompt_tokens": 424
+        }
+      },
+      "shared_source": {
+        "catalog_id": 287,
+        "version_id": 30,
+        "parse_run_id": 15,
+        "block_count": 1
+      }
+    },
+    {
+      "document_id": "DOC-EVAL-002",
+      "document_name": "博远机械采购合同",
+      "document_type": "OTHER",
+      "security_level": "L2",
+      "status": "ACTIVE",
+      "ai_context_enabled": true,
+      "isolated_ids": {
+        "catalog_id": 12,
+        "version_id": 23,
+        "parse_run_id": 12,
+        "index_run_id": 24,
+        "old_version_id": 24,
+        "old_index_run_id": 23,
+        "block_count": 1,
+        "chunk_count": 2
+      },
+      "minio_version_association": {
+        "document_id": "DOC-EVAL-002",
+        "source_key": "s3://qa-knowledge-sources/sources/dd/dd34fdc5176dbe2e389f21b3733abf0b3c1643c176439cf22a4cdc5dd41460f0/contract_002.pdf",
+        "object_exists": true,
+        "object_size": 4073,
+        "object_sha256": "dd34fdc5176dbe2e389f21b3733abf0b3c1643c176439cf22a4cdc5dd41460f0",
+        "db_sha256": "dd34fdc5176dbe2e389f21b3733abf0b3c1643c176439cf22a4cdc5dd41460f0",
+        "db_file_size": 4073,
+        "size_matches": true,
+        "sha256_matches": true
+      },
+      "milvus": {
+        "collection": "document_embeddings_v2",
+        "database": "qa_d01",
+        "written_records": 4,
+        "embedding_provider": {
+          "model": "bge-m3-mlx-8bit",
+          "dimension": 1024,
+          "prompt_tokens": 425
+        }
+      },
+      "shared_source": {
+        "catalog_id": 288,
+        "version_id": 31,
+        "parse_run_id": 16,
+        "block_count": 1
+      }
+    },
+    {
+      "document_id": "DOC-EVAL-003",
+      "document_name": "华信实业采购合同",
+      "document_type": "OTHER",
+      "security_level": "L3",
+      "status": "ACTIVE",
+      "ai_context_enabled": true,
+      "isolated_ids": {
+        "catalog_id": 13,
+        "version_id": 25,
+        "parse_run_id": 13,
+        "index_run_id": 26,
+        "old_version_id": 26,
+        "old_index_run_id": 25,
+        "block_count": 2,
+        "chunk_count": 3
+      },
+      "minio_version_association": {
+        "document_id": "DOC-EVAL-003",
+        "source_key": "s3://qa-knowledge-sources/sources/22/227d7dea24bd0e573500c71d8b1848b6d79a4bb3f4ac72578b645b63e6dae69e/contract_003.pdf",
+        "object_exists": true,
+        "object_size": 4647,
+        "object_sha256": "227d7dea24bd0e573500c71d8b1848b6d79a4bb3f4ac72578b645b63e6dae69e",
+        "db_sha256": "227d7dea24bd0e573500c71d8b1848b6d79a4bb3f4ac72578b645b63e6dae69e",
+        "db_file_size": 4647,
+        "size_matches": true,
+        "sha256_matches": true
+      },
+      "milvus": {
+        "collection": "document_embeddings_v2",
+        "database": "qa_d01",
+        "written_records": 6,
+        "embedding_provider": {
+          "model": "bge-m3-mlx-8bit",
+          "dimension": 1024,
+          "prompt_tokens": 427
+        }
+      },
+      "shared_source": {
+        "catalog_id": 289,
+        "version_id": 32,
+        "parse_run_id": 17,
+        "block_count": 2
+      }
+    }
+  ],
+  "identities": [
+    {
+      "alias": "purchaser",
+      "identity_ref": "role=purchaser;org=A",
+      "username": "d01_buyer_proc",
+      "dbUserId": 4,
+      "roles": [
+        "d01_buyer_proc"
+      ],
+      "organizations": [
+        "d01_org_proc"
+      ]
+    },
+    {
+      "alias": "legal",
+      "identity_ref": "role=legal;org=A",
+      "username": "d01_legal_proc",
+      "dbUserId": 5,
+      "roles": [
+        "d01_legal_proc"
+      ],
+      "organizations": [
+        "d01_org_legal"
+      ]
+    },
+    {
+      "alias": "plain",
+      "identity_ref": "role=user;org=A",
+      "username": "d01_user_plain",
+      "dbUserId": 6,
+      "roles": [
+        "d01_user_plain"
+      ],
+      "organizations": [
+        "d01_org_plain"
+      ]
+    },
+    {
+      "alias": "admin",
+      "identity_ref": "role=admin;org=A",
+      "username": "d01_admin_a",
+      "dbUserId": 2,
+      "roles": [
+        "admin"
+      ],
+      "organizations": [
+        "d01_org_admin"
+      ]
+    }
+  ],
+  "retrieval": {
+    "purchaser": {
+      "identity_ref": "role=purchaser;org=A",
+      "username": "d01_buyer_proc",
+      "top_k": 10,
+      "hit_count": 2,
+      "hits": [
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0002",
+          "chunk_sequence": 2,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.579869,
+          "score": 0.633,
+          "security_level": "L1"
+        },
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0001",
+          "chunk_sequence": 1,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.804003,
+          "score": 0.5543,
+          "security_level": "L1"
+        }
+      ],
+      "anchors_ok": [
+        true,
+        true
+      ],
+      "search_procurement_evidence_count": 2,
+      "search_procurement_refs": [
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.4201
+        },
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.196
+        }
+      ]
+    },
+    "legal": {
+      "identity_ref": "role=legal;org=A",
+      "username": "d01_legal_proc",
+      "top_k": 10,
+      "hit_count": 2,
+      "hits": [
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0002",
+          "chunk_sequence": 2,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.579869,
+          "score": 0.633,
+          "security_level": "L1"
+        },
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0001",
+          "chunk_sequence": 1,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.804003,
+          "score": 0.5543,
+          "security_level": "L1"
+        }
+      ],
+      "anchors_ok": [
+        true,
+        true
+      ],
+      "search_procurement_evidence_count": 2,
+      "search_procurement_refs": [
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.4201
+        },
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.196
+        }
+      ]
+    },
+    "plain": {
+      "identity_ref": "role=user;org=A",
+      "username": "d01_user_plain",
+      "top_k": 10,
+      "hit_count": 2,
+      "hits": [
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0002",
+          "chunk_sequence": 2,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.579869,
+          "score": 0.633,
+          "security_level": "L1"
+        },
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0001",
+          "chunk_sequence": 1,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.804003,
+          "score": 0.5543,
+          "security_level": "L1"
+        }
+      ],
+      "anchors_ok": [
+        true,
+        true
+      ],
+      "search_procurement_evidence_count": 2,
+      "search_procurement_refs": [
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.4201
+        },
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.196
+        }
+      ]
+    },
+    "admin": {
+      "identity_ref": "role=admin;org=A",
+      "username": "d01_admin_a",
+      "top_k": 10,
+      "hit_count": 5,
+      "hits": [
+        {
+          "document_id": "DOC-EVAL-003",
+          "version_id": 25,
+          "parse_run_id": 13,
+          "index_run_id": 26,
+          "chunk_id": "v25r1s0002",
+          "chunk_sequence": 2,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.5272,
+          "score": 0.6548,
+          "security_level": "L3"
+        },
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0002",
+          "chunk_sequence": 2,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.579869,
+          "score": 0.633,
+          "security_level": "L1"
+        },
+        {
+          "document_id": "DOC-EVAL-002",
+          "version_id": 23,
+          "parse_run_id": 12,
+          "index_run_id": 24,
+          "chunk_id": "v23r1s0002",
+          "chunk_sequence": 2,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.610314,
+          "score": 0.621,
+          "security_level": "L2"
+        },
+        {
+          "document_id": "DOC-EVAL-003",
+          "version_id": 25,
+          "parse_run_id": 13,
+          "index_run_id": 26,
+          "chunk_id": "v25r1s0003",
+          "chunk_sequence": 3,
+          "page_number": 2,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0002"
+          ],
+          "distance": 0.619891,
+          "score": 0.6173,
+          "security_level": "L3"
+        },
+        {
+          "document_id": "DOC-EVAL-001",
+          "version_id": 21,
+          "parse_run_id": 11,
+          "index_run_id": 22,
+          "chunk_id": "v21r1s0001",
+          "chunk_sequence": 1,
+          "page_number": 1,
+          "paragraph_no": 1,
+          "section_name": "",
+          "block_ids": [
+            "b_1_0001"
+          ],
+          "distance": 0.804003,
+          "score": 0.5543,
+          "security_level": "L1"
+        }
+      ],
+      "anchors_ok": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "search_procurement_evidence_count": 5,
+      "search_procurement_refs": [
+        {
+          "ref": "DOC-EVAL-003",
+          "security_level": "L3",
+          "confidence": 0.4728
+        },
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.4201
+        },
+        {
+          "ref": "DOC-EVAL-002",
+          "security_level": "L2",
+          "confidence": 0.3897
+        },
+        {
+          "ref": "DOC-EVAL-003",
+          "security_level": "L3",
+          "confidence": 0.3801
+        },
+        {
+          "ref": "DOC-EVAL-001",
+          "security_level": "L1",
+          "confidence": 0.196
+        }
+      ]
+    }
+  },
+  "negatives": {
+    "revoked_catalog": {
+      "dataset": "DOC-EVAL-001",
+      "hits": 0,
+      "leaked_doc_ids": [],
+      "evidence_refs": [],
+      "zero_leak": true
+    },
+    "null_published_pointer": {
+      "dataset": "DOC-EVAL-001",
+      "hits": 0,
+      "leaked_doc_ids": [],
+      "fail_closed": true
+    },
+    "old_version_leak": {
+      "leaks": [],
+      "zero_leak": true
+    }
+  },
+  "cleanupErrors": []
+}

@@ -500,7 +500,7 @@ class TestApprovedRulesSource:
         "ruleCode": "RULE-001",
         "formalVersion": "1",
         "effectiveFromUtc": "2026-12-01",
-        "effectiveToUtc": "2027-01-01",
+        "effectiveToUtc": "2099-01-01",
         "approvedBy": "procurement-owner",
         "source": "candidate-17/v152-rule01/1.0",
     }

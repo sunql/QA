@@ -1,0 +1,18 @@
+{
+  "code": "C01BOTH",
+  "name": "供应商",
+  "headerClassId": 6,
+  "primaryDomainId": "PROCUREMENT",
+  "attachedDomainIds": [],
+  "graphLabel": "C01_Supplier",
+  "description": "同时维护责任部门与责任人；真实已发布（ACTIVE 发布指针）",
+  "createdTime": "2026-12-29T15:47:09.512288Z",
+  "updatedTime": "2026-12-29T15:47:09.512288Z",
+  "responsibleDepartment": "d01_org_proc",
+  "responsibleDepartmentName": "D01 采购部",
+  "responsibleUser": "d01_buyer_proc",
+  "responsibleUserName": "D01 采购角色",
+  "publishStatus": "PUBLISHED",
+  "publishedReleaseId": 1,
+  "publishedReleaseVersion": "c01-release-active"
+}

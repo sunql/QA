@@ -171,13 +171,20 @@
 
 .responsibility {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
   gap: 2px;
   min-width: 0;
   margin-top: 6px;
   /* 卡片辅助 13px（样板作用域；其余场景保持 12px） */
   font-size: var(--card-aux-font-size, 12px);
   color: var(--color-text-secondary, #475569);
+}
+
+.responsibilityRow {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
 }

@@ -43,6 +43,7 @@ from scripts.eval.fusion.generation import (
     promptVersionOf,
     resolveModelBinding,
 )
+from scripts.eval.fusion.identity import IDENTITY_MAP_ENV
 from scripts.eval.fusion.mode_flags import (
     FLAG_ANSWER,
     FLAG_SQL,
@@ -398,6 +399,9 @@ async def runGenerate(args: argparse.Namespace) -> int:
                 return EXIT_BLOCKED
 
             ruleTrace = ruleTraceOf(getattr(args, "approved_rules", "") or "")
+            identityMapPath = (
+                getattr(args, "identity_map", "") or os.environ.get(IDENTITY_MAP_ENV, "")
+            )
             for sample in samples:
                 # 检索替身**按样本安装**（合同事实题召回合同原件；
                 # 采购数据题召回制度副本）⇒ 两类样本的可用引用互不串味。
@@ -425,6 +429,7 @@ async def runGenerate(args: argparse.Namespace) -> int:
                             fixtureHash=fixtureHash,
                             docScenario=args.doc_scenario,
                             ruleTrace=ruleTrace,
+                            identityMapPath=identityMapPath,
                         )
                         records.append(record)
                         resultRows.append(resultRow)
@@ -459,6 +464,7 @@ async def runGenerate(args: argparse.Namespace) -> int:
         "model_ref": binding.modelRef if binding is not None else args.model_ref,
         "sha": sha,
         "environment": environment,
+        "identity_map": identityMapPath,
         "modes": list(modes),
         "samples": [sample.sampleId for sample in samples],
         "passed": passed,
@@ -500,6 +506,7 @@ async def _runOne(
     fixtureHash: str,
     docScenario: str = "normal",
     ruleTrace: str = "",
+    identityMapPath: str = "",
     attempt: int = 1,
 ) -> tuple[V15MainRecord, dict[str, Any]]:
     """跑一题一模式：开关 → 取数 → 文档依据 → 真实模型 → 主记录。"""
@@ -536,7 +543,14 @@ async def _runOne(
         observedRows = (
             await _executeSampleSql(url, sample) if sample.hasDataQuery else []
         )
-        evalUser = await _resolveEvalUser(session, sample)
+        mapPath = (
+            identityMapPath or os.environ.get("V15_EVAL_IDENTITY_MAP", "") or ""
+        ).strip()
+        evalUser = (
+            await _evalUser(session, sample, identityMapPath=identityMapPath)
+            if mapPath
+            else _constructEvalUser(sample)
+        )
         contextResult = await buildDocumentContextResult(
             session, evalUser, sample.question, topK=3, forSql=False
         )
@@ -683,7 +697,8 @@ async def _runOne(
     return record, resultRow
 
 
-def _evalUser(sample: FusionSample) -> Any:
+
+def _constructEvalUser(sample: FusionSample) -> Any:
     """评测身份（**只读**；不借用管理员身份）。
 
     R17-N2 修复：角色/组织**按 ``identity_ref`` 构造**（此前固定
@@ -713,7 +728,12 @@ def _evalUser(sample: FusionSample) -> Any:
     )
 
 
-async def _resolveEvalUser(session: Any, sample: FusionSample) -> Any:
+async def _evalUser(
+    session: Any,
+    sample: FusionSample,
+    *,
+    identityMapPath: str = "",
+) -> Any:
     """按 B02 真实身份映射解析（已合入且配置映射时）；否则回退构造身份。
 
     - B02 ``identity.resolveEvalUser`` 存在且配置了 ``V15_EVAL_IDENTITY_MAP``
@@ -723,9 +743,18 @@ async def _resolveEvalUser(session: Any, sample: FusionSample) -> Any:
       返回按 ``identity_ref`` 构造的身份（R17-N2 修复），真实授权面仍记
       BLOCKED（O-12）。
     """
-    mapPath = (os.environ.get("V15_EVAL_IDENTITY_MAP", "") or "").strip()
+    # 显式参数（B02 贯通）优先于环境变量。
+    mapPath = (
+        identityMapPath or os.environ.get("V15_EVAL_IDENTITY_MAP", "") or ""
+    ).strip()
     if not mapPath:
-        return _evalUser(sample)
+        # 未配置映射 ⇒ **不伪造身份**：由调用方决定是否改用构造身份
+        # （见 :func:`_runOne`；构造身份只用于「无真实授权面」的诊断跑，
+        #  且必须清楚登记，不冒充真实授权面）。
+        raise RuntimeError(
+            "未配置身份映射（identityMapPath / V15_EVAL_IDENTITY_MAP）"
+            "⇒ 无法解析真实授权身份（fail-closed）"
+        )
     try:
         from scripts.eval.fusion.identity import EvalIdentityError, resolveEvalUser
     except ImportError:

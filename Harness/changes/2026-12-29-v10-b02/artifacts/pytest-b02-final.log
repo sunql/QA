@@ -1,0 +1,13 @@
+........................................................................ [ 48%]
+........................................................................ [ 96%]
+s....                                                                    [100%]
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] app/tests/integration/test_v15_int03_fusion.py:295: 未配置 V15_INT03_MODEL_NAME / V15_INT03_MODEL_ENDPOINT；本用例需真实模型档（凭据只走环境变量，不进仓库）
+148 passed, 1 skipped, 1 warning in 68.93s (0:01:08)
+EXIT=0

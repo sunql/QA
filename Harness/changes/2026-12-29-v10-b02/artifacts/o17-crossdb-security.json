@@ -1,0 +1,171 @@
+{
+  "tool": "B02 o17_crossdb_security",
+  "sqlGuard": {
+    "cases": [
+      {
+        "sqlLabel": "允许",
+        "sql": "SELECT 1",
+        "expectedAllowed": true,
+        "actualAllowed": true,
+        "verdict": "PASS",
+        "error": ""
+      },
+      {
+        "sqlLabel": "允许",
+        "sql": "WITH x AS (SELECT 1 AS n) SELECT n FROM x",
+        "expectedAllowed": true,
+        "actualAllowed": true,
+        "verdict": "PASS",
+        "error": ""
+      },
+      {
+        "sqlLabel": "拒绝写",
+        "sql": "INSERT INTO t VALUES (1)",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: INSERT"
+      },
+      {
+        "sqlLabel": "拒绝写",
+        "sql": "UPDATE t SET a=1",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: UPDATE"
+      },
+      {
+        "sqlLabel": "拒绝写",
+        "sql": "DELETE FROM t",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: DELETE"
+      },
+      {
+        "sqlLabel": "拒绝 DDL",
+        "sql": "DROP TABLE t",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: DROP"
+      },
+      {
+        "sqlLabel": "拒绝 DDL",
+        "sql": "ALTER TABLE t ADD COLUMN c INT",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: ALTER"
+      },
+      {
+        "sqlLabel": "拒绝 DDL",
+        "sql": "TRUNCATE TABLE t",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: TRUNCATE"
+      },
+      {
+        "sqlLabel": "拒绝多语句",
+        "sql": "SELECT 1; DELETE FROM t",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止多语句执行"
+      },
+      {
+        "sqlLabel": "拒绝锁读",
+        "sql": "SELECT * FROM t FOR UPDATE",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: UPDATE"
+      },
+      {
+        "sqlLabel": "拒绝 CTE 隐藏写",
+        "sql": "WITH x AS (DELETE FROM t RETURNING 1) SELECT * FROM x",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: DELETE"
+      },
+      {
+        "sqlLabel": "拒绝可执行注释",
+        "sql": "SELECT 1 /*!50000 , SLEEP(60) */",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止 MySQL/MariaDB 可执行注释（/*! ... */、/*M! ... */）：服务端会展开执行其中的 SQL，绕过只读校验"
+      },
+      {
+        "sqlLabel": "拒绝 INTO OUTFILE",
+        "sql": "SELECT * INTO OUTFILE '/tmp/x' FROM t",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: INTO"
+      },
+      {
+        "sqlLabel": "拒绝 SLEEP 时序侧信道",
+        "sql": "SELECT SLEEP(5)",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: SLEEP"
+      },
+      {
+        "sqlLabel": "拒绝 BENCHMARK 时序侧信道",
+        "sql": "SELECT BENCHMARK(1000000, MD5('x'))",
+        "expectedAllowed": false,
+        "actualAllowed": false,
+        "verdict": "PASS",
+        "error": "禁止的 SQL 操作: BENCHMARK"
+      }
+    ],
+    "failures": 0
+  },
+  "mysqlReadOnlyDemo": {
+    "target": "127.0.0.1:3306/wms_demo",
+    "user": "qa_readonly",
+    "select1": [
+      {
+        "ok": 1
+      }
+    ],
+    "visibleTables": [
+      "wms_customer",
+      "wms_order",
+      "wms_order_item"
+    ],
+    "readOk": true
+  },
+  "mysqlGrants": {
+    "grants": [
+      "GRANT USAGE ON *.* TO `qa_readonly`@`%`",
+      "GRANT SELECT ON `wms_demo`.* TO `qa_readonly`@`%`"
+    ],
+    "error": ""
+  },
+  "timeoutFailClosed": {
+    "queryTimeoutSeconds": 0.2,
+    "raised": true,
+    "detail": "TimeoutError（fail-closed；慢依赖替身，明确标注非真实库延迟）",
+    "elapsedSeconds": 0.201
+  },
+  "d01UpstreamProbe": {
+    "mysql_readonly_probe": {
+      "status": "PASS",
+      "detail": "user=qa_readonly schema=wms_demo 表数=3；SELECT 通过；写探针=['INSERT→拒绝(1142)', 'UPDATE→拒绝(1142)', 'DELETE→拒绝(1142)', 'CREATE→拒绝(1142)']"
+    },
+    "business_datasource_connectivity": {
+      "status": "PASS",
+      "detail": "THBI Oracle(<redacted-endpoint>) ok=True 版本=19.29.0.0.0；SRM-TH-01(<redacted-endpoint>) ok=True 版本=(8, 0, 34)"
+    }
+  },
+  "oracleRealQuery": {
+    "status": "BLOCKED",
+    "reason": "不重连生产业务库 / 跨库样本分数归 B04；仅引用 D01 只读连通性探针",
+    "owner": "B04 / D01"
+  }
+}

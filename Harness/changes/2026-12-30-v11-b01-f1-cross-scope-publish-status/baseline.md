@@ -47,6 +47,6 @@ AR / MATERIAL / PO / GR / INVOICE / SUPPLIER
 
 ## 5. 授权基线
 
-**缺口 #17**：`publishStatus` 的跨作用域派生语义**未取得业务授权**
+**缺口 #17**（基线时点）：`publishStatus` 的跨作用域派生语义**未取得业务授权**
 （A-01～A-15 无对应条目；A-12 只覆盖业务规则）。
-决定书见 `decision-publish-semantics.md`（**发布负责人已签 1/2**）。
+→ **2026-12-30 已解决**：决定书 `decision-publish-semantics.md`，**2/2 已签**（发布负责人 + 业务负责人 孙启琳）。

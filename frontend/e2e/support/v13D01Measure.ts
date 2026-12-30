@@ -91,19 +91,45 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
       const nameText = nameSpans[0] ?? null;
       const codeText =
         nameSpans.length > 1 ? (nameSpans[nameSpans.length - 1] ?? null) : null;
+      const icon = pick('[data-testid^="ont01-card-icon-"]');
       return {
-        icon: styleOf(pick('[data-testid^="ont01-card-icon-"]'), textProps),
+        icon: styleOf(icon, textProps),
+        // C01：图标按对象类型区分（data-kind = supplier/material/order/receipt/unknown）。
+        iconKind: icon?.getAttribute("data-kind") ?? null,
         name: styleOf(nameText, textProps),
+        // C01：对象码在**业务视角**不渲染 ⇒ 此处可能为 null（= 未渲染，不是测量失败）。
         code: styleOf(codeText, textProps),
         domain: styleOf(pick('[data-testid^="ont01-card-domain-"]'), textProps),
+        // C01：责任部门 / 责任人**各自独立**两行。
         responsibility: styleOf(
           pick('[data-testid^="ont01-card-responsibility-"]'),
           textProps,
         ),
+        department: styleOf(pick('[data-testid^="ont01-card-department-"]'), textProps),
+        user: styleOf(pick('[data-testid^="ont01-card-user-"]'), textProps),
         description: styleOf(
           pick('[data-testid^="ont01-card-description-"]'),
           textProps,
         ),
+      };
+    };
+
+    /**
+     * 分组区实测（C01 · 对象类型 / 责任部门 / 责任人 + 未维护组）。
+     *
+     * 分组由 URL `?group=type|department|user` 驱动（缺省 `none` = 不分组）。
+     */
+    const buildGroupSections = (): Record<string, unknown> => {
+      const wrapper = pick('[data-testid="bizobj-groups"]');
+      const titles = Array.from(
+        document.querySelectorAll('[data-testid^="bizobj-group-title-"]'),
+      ).map((node) => (node.textContent ?? "").trim());
+      return {
+        present: wrapper !== null,
+        titleCount: titles.length,
+        titles,
+        dimension:
+          new URLSearchParams(window.location.search).get("group") ?? "none",
       };
     };
 
@@ -277,8 +303,11 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
         rect: rectOf(secondary),
         style: styleOf(secondary, ["backgroundColor", "width"]),
         titleStyle: styleOf(secondaryTitle, textProps),
+        titleText: (secondaryTitle?.textContent ?? "").trim(),
         groupLabelStyle: styleOf(groupLabel, textProps),
         activeLeafStyle: styleOf(activeLeaf, textProps),
+        // 导航叶标签文案（DB label_key 字面量 ⇒ 不走 i18n）。
+        activeLeafText: (activeLeaf?.textContent ?? "").trim(),
       },
       workspace: {
         rect: rectOf(workspace),
@@ -296,6 +325,8 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
       },
       pageHeader: {
         titleStyle: styleOf(pageTitle, textProps),
+        // DEV-10：页标题**文案**实测（不只测样式）。
+        titleText: (pageTitle?.textContent ?? "").trim(),
         rect: rectOf(pageHeader),
       },
       perspectiveSwitch: {
@@ -311,6 +342,7 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
       toasts: buildToasts(),
       a11y: buildA11y(),
       sampleScope: buildSampleScope(),
+      groupSections: buildGroupSections(),
       cards: {
         count: document.querySelectorAll('[data-testid^="ont01-card-item-"]').length,
         gridGap: gridStyle ? gridStyle.gap : null,
@@ -333,6 +365,16 @@ export async function measure(page: Page): Promise<Record<string, unknown>> {
         },
         nameStyle: styleOf(cardName, textProps),
         cardTypography: buildCardTypography(),
+        // C01：逐卡片的图标类型（data-kind）⇒ 证明「按对象类型区分」不是只对第一张生效。
+        iconKinds: Array.from(
+          document.querySelectorAll('[data-testid^="ont01-card-icon-"]'),
+        ).map((node) => ({
+          code: (node.getAttribute("data-testid") ?? "").replace(
+            "ont01-card-icon-",
+            "",
+          ),
+          kind: node.getAttribute("data-kind"),
+        })),
         statusTagStyle: styleOf(cardStatusTag, [
           "color",
           "backgroundColor",
@@ -394,6 +436,15 @@ export async function measureCardsByCode(
       const responsibility = document.querySelector(
         `[data-testid="ont01-card-responsibility-${code}"]`,
       );
+      // C01：责任部门 / 责任人各自独立一行。
+      const department = document.querySelector(
+        `[data-testid="ont01-card-department-${code}"]`,
+      );
+      const user = document.querySelector(
+        `[data-testid="ont01-card-user-${code}"]`,
+      );
+      const icon = document.querySelector(`[data-testid="ont01-card-icon-${code}"]`);
+      const link = document.querySelector(`[data-testid="ont01-link-${code}"]`);
       out[code] = {
         cardPresent: card !== null,
         statusText: statusTag?.textContent?.trim() ?? null,
@@ -406,6 +457,22 @@ export async function measureCardsByCode(
         ]),
         responsibilityText: responsibility?.textContent?.trim() ?? null,
         responsibilityRect: rectOf(responsibility),
+        departmentText: department?.textContent?.trim() ?? null,
+        userText: user?.textContent?.trim() ?? null,
+        // C01：图标按对象类型区分；业务视角对象码**不渲染** ⇒ 锚点内只剩名称一个
+        // <span> ⇒ 代码文本必须按「span 数 > 1 才取第二个」判定，否则会**把名称当代码**。
+        iconKind: icon?.getAttribute("data-kind") ?? null,
+        codeText: (() => {
+          const spans = link
+            ? Array.from(link.querySelectorAll(":scope > span"))
+            : [];
+          if (spans.length < 2) return null;
+          return (spans[spans.length - 1]?.textContent ?? "").trim() || null;
+        })(),
+        linkSpanCount: link
+          ? link.querySelectorAll(":scope > span").length
+          : 0,
+        linkText: link?.textContent?.trim() ?? null,
       };
     }
     return out;

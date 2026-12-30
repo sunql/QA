@@ -38,11 +38,13 @@ import {
   authorizedLeafCodes,
   createViewportContext,
   parseViewport,
+  waitForShellReady,
   type RunEnv,
 } from "./support/navUiReal";
 import {
   BASE_VIEWPORTS,
   STEP,
+  V31_PATH,
   capture,
   captureAfter,
   captureFailureAndRetry,
@@ -77,6 +79,30 @@ async function measurePublishedAndResponsibility(
     published: byCode[PUBLISHED_CODE] ?? null,
     responsibilityOnly: byCode[RESPONSIBILITY_CODE] ?? null,
   };
+}
+
+/**
+ * 探针：/object-workbench 页上是否出现「新建对象并建模」写入口（DEV-18 补测）。
+ *
+ * 只读 DOM（读按钮文案），不改 DOM、不伪造状态。
+ */
+async function probeWorkbenchWriteEntry(
+  page: Page,
+): Promise<Record<string, unknown>> {
+  return page.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll("button")).map(
+      (node) => (node.textContent ?? "").trim(),
+    );
+    return {
+      url: window.location.pathname,
+      listPresent:
+        document.querySelector('[data-testid="ont02-workbench-list"]') !== null,
+      buttonTexts: buttons,
+      modelingEntryPresent: buttons.some(
+        (text) => text.includes("新建") && text.includes("建模"),
+      ),
+    };
+  });
 }
 
 test("UI-V15-B · 改后 V31 实拍", async ({ browser }) => {
@@ -284,7 +310,32 @@ test("UI-V15-B · 改后 V31 实拍", async ({ browser }) => {
         async () => publishedMetrics,
       );
 
-      // 8. 空态（真实搜索无命中）
+      // 8. **C01 分组视图**（改后新增的取证场景；改前无此功能 ⇒ 改前无对照图）
+      //
+      // 分组维度由 URL `?group=type|department|user` 驱动（缺省 `none` = 不分组），
+      // 工具条亦有「分组」下拉。这里取**责任部门**维度：能同时看到「有责任部门」组
+      // 与「未维护」组 ⇒ 直接证明 C01「责任部门 / 责任人独立 + 未维护组」的契约。
+      await runScenario(
+        "group_view",
+        "group",
+        "1440x900",
+        async (page) => {
+          await page.goto(`${V31_PATH}?group=department`, {
+            waitUntil: "domcontentloaded",
+          });
+          await waitForShellReady(page);
+          await page.waitForTimeout(1500);
+          const groups = page.locator('[data-testid="bizobj-groups"]');
+          if ((await groups.count()) === 0) {
+            throw new Error(
+              "BLOCKED: ?group=department 未渲染分组区（bizobj-groups 缺失）",
+            );
+          }
+        },
+        "C01 卡片分组视图（按责任部门分组 ⇒ 有责任部门组 + 未维护组同屏）",
+      );
+
+      // 9. 空态（真实搜索无命中）
       await runScenario(
         "empty_state",
         "empty",
@@ -371,6 +422,50 @@ test("UI-V15-B · 改后 V31 实拍", async ({ browser }) => {
           "合成只读身份（角色不含 admin）⇒ 只读提示条",
         );
         scenarios.push({ scenario: "read_only", ...result });
+
+        // DEV-18 补测（#400）：/object-workbench 的「新建对象并建模」入口按
+        // **admin 闸门**收口 ⇒ 只读身份不应看到该写入口。
+        // 这是改后才有的验收点（改前无此闸门）⇒ 作为**追加**场景，不进并排页的 20 行。
+        const workbenchContext = await createViewportContext(
+          browser,
+          { ...env, username: viewerUser, password: viewerPassword },
+          viewer.storageState,
+          parseViewport("1440x900"),
+        );
+        const workbenchPage = await workbenchContext.newPage();
+        try {
+          await workbenchPage.goto("/object-workbench", {
+            waitUntil: "domcontentloaded",
+          });
+          await workbenchPage.waitForTimeout(2000);
+          const workbenchResult = await captureAfter(
+            workbenchPage,
+            "readonly_workbench",
+            "1440x900",
+            async () => {
+              await workbenchPage.waitForTimeout(500);
+            },
+            "只读身份的对象工作台页（#400：建模入口按 admin 闸门收口 ⇒ 应看不到「新建对象并建模」）",
+          );
+          workbenchResult.metrics = {
+            ...(workbenchResult.metrics ?? {}),
+            workbench: await probeWorkbenchWriteEntry(workbenchPage),
+          };
+          scenarios.push({
+            scenario: "readonly_workbench",
+            ...workbenchResult,
+          });
+        } catch (error: unknown) {
+          scenarios.push({
+            scenario: "readonly_workbench",
+            viewport: "1440x900",
+            status: "failed",
+            error: error instanceof Error ? error.message : String(error),
+            finalUrl: workbenchPage.url(),
+          });
+        } finally {
+          await workbenchContext.close();
+        }
       }
     }
 

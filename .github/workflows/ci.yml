@@ -264,6 +264,30 @@ jobs:
       # object_storage._getClient 读这三个键 ⇒ 缺 MINIO_ENDPOINT 时所有
       # 对象存储用例抛 ObjectStorageError（2026-12-12 起提供）。
       MINIO_ENDPOINT: 127.0.0.1:9000
+      # ⚠️ **测试库清理口径：selective**（2026-12-30，根治 PG 压测抖动）
+      #
+      # 为什么：integration 分片每个用例都要清一次 151 张表的库。默认 `full` 对
+      # **全部**表发 `TRUNCATE … RESTART IDENTITY CASCADE`（本地实测 413ms/次）；
+      # `selective` 只清「非空表 + 拥有已推进序列的空表 + 反向 FK 闭包」（23ms/次）
+      # ⇒ **降幅约 94%**，直接削掉 PG 的 TRUNCATE 与锁压力。
+      #
+      # 实测诱因（2026-12-30，三次同型红）：
+      # - main push run 52700568955：OPS-02 健康探针 **9 个查 DB 的同时**超 5s
+      # - PR run 52723381193：**11 个探针全超时**（含 milvus/minio/neo4j）
+      # - PG 容器日志：`checkpoint complete … write=157.670 s`、
+      #   `skipping analyze of "business_object" --- lock not available`
+      # ⇒ 元数据库整体被压住，不是某个探针的逻辑错（本地同 commit 25 passed、
+      #   整轮 13 探针只要 25ms）。
+      #
+      # 安全性（**已实跑验证**）：`QA_TEST_PG_RESET=selective` 下
+      # `test_b03_pg_reset.py` **25 passed**（干净库、规范库名 `qa_metadata_test`）。
+      # 该模式由 PG01–PG06 用例守卫，判定一律走 catalog/EXISTS 而非 reltuples；
+      # `RESTART IDENTITY CASCADE` 全路径保留；锁冲突/权限/死锁/取消一律回滚抛出、
+      # **不吞错不重试**；无法证明等价时回退 `full` 一次。
+      # **不改生产代码、不改分片算法、不改超时、不删任何用例。**
+      #
+      # ⚠️ 只给 integration 分片设（unit 分片不碰真实 PG 业务表）。
+      QA_TEST_PG_RESET: selective
       PYTHONDONTWRITEBYTECODE: "1"
     defaults:
       run:

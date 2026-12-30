@@ -498,6 +498,15 @@ async def test_recycledDatasourceIdDoesNotInheritStaleAdapter(
 
     只用回环地址 + 独立测试库；占位主机仅作为 URL 字符串参与断言，不发起连接。
     """
+    # 夹具级隔离（2026-12-29 补）：integration 夹具在**每个用例前**清空业务数据源
+    # 适配器缓存 ⇒ 用例开始时缓存必为空 ⇒ 不可能继承上一个用例的陈旧适配器
+    # （否则：分片里前一个文件留下的 Oracle 适配器落在 id=1 上，后一个文件新建的
+    #  PostgreSQL 数据源复用 id=1 ⇒ get_adapter 直接取到 Oracle 适配器 ⇒ 去连真
+    # Oracle ⇒ 触发 conftest 的真实连接守卫 ⇒ 用例 409 UNAVAILABLE）。
+    assert business_db_pool._adapters == {}, (
+        "integration 夹具未在用例前清空业务数据源适配器缓存 ⇒ 存在跨用例污染"
+    )
+
     stale = DataSource(
         id=1,
         name="stale-pool-entry",

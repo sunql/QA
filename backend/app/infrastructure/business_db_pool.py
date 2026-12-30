@@ -817,6 +817,21 @@ async def dispose_adapter(datasourceId: int) -> None:
             logger.warning("释放数据源 %s 适配器失败", datasourceId, exc_info=True)
 
 
+def clear_adapter_cache() -> None:
+    """清空适配器缓存（**不释放**底层引擎；测试用）。
+
+    为什么需要它：``_adapters`` 是**进程级**注册表、键只有 ``datasourceId``，
+    而集成夹具每用例 ``TRUNCATE ... RESTART IDENTITY CASCADE`` ⇒ ``data_source``
+    自增序列复位 ⇒ **后一个用例新建的数据源会复用同一个 id** ⇒ 前一个用例留在
+    该 id 上的适配器会被后一个用例的 ``get_adapter`` **直接取用**（可能指向别的主机）。
+
+    为什么**不**调用 ``reset_pool()``（那会 dispose 引擎）：引擎绑定在**各自的事件循环**上
+    （pytest-asyncio 每用例新循环）⇒ 跨循环 dispose 会**挂起**（2026-12-29 实测：
+    每用例 dispose 导致 5 分钟超时）⇒ 这里只**摘掉缓存条目**，引擎交给 GC / 各自夹具 teardown。
+    """
+    _adapters.clear()
+
+
 async def reset_pool() -> None:
     """释放全部缓存适配器（测试用）。"""
     ids = list(_adapters.keys())

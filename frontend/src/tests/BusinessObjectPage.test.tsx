@@ -134,7 +134,7 @@ describe("BusinessObjectPage", () => {
     });
     render(<BusinessObjectPage />, { wrapper });
     await waitFor(() => {
-      expect(screen.getByText("业务对象")).toBeInTheDocument();
+      expect(screen.getByText("业务对象管理")).toBeInTheDocument();
     });
     // UI-V07：写入口收进「新建」下拉 ⇒ 无维护权时整个下拉不出现
     expect(screen.queryByTestId("bizobj-new-menu")).toBeNull();
@@ -145,7 +145,7 @@ describe("BusinessObjectPage", () => {
   it("renders title and new button", async () => {
     render(<BusinessObjectPage />, { wrapper });
     await waitFor(() => {
-      expect(screen.getByText("业务对象")).toBeInTheDocument();
+      expect(screen.getByText("业务对象管理")).toBeInTheDocument();
     });
   });
 
@@ -156,7 +156,7 @@ describe("BusinessObjectPage", () => {
     });
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent("业务对象");
+    expect(headings[0]).toHaveTextContent("业务对象管理");
     expect(screen.queryByTestId("center-breadcrumb")).toBeNull();
   });
 
@@ -477,7 +477,7 @@ describe("业务对象卡片视图", () => {
 
   it("视图切换用 i18n 文案（列表 / 卡片），不硬编码", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("业务对象")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("业务对象管理")).toBeInTheDocument());
     expect(screen.getByText("列表")).toBeInTheDocument();
     expect(screen.getByText("卡片")).toBeInTheDocument();
     // 文案必须来自字典（双语都补齐），而不是组件里写死的中文

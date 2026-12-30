@@ -3765,7 +3765,7 @@ export const enUS = {
   }
 },
   businessObject: {
-  title: "Business Objects",
+  title: "Business Object Management",
   newMenu: "Create",
   newButton: "New Business Object",
   view: {

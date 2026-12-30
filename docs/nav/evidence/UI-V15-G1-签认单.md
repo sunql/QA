@@ -1,7 +1,7 @@
 # UI-V15-G1 · 业务对象管理样板 · 签认单
 
 > 依据：`docs/1227/QA_Harness_下一批收口_V1.0/`（D02｜UI样板真实签认与UI-G1）
-> 判定表与逐项实测值：**`docs/nav/evidence/UI-V15.md`**（61 行）
+> 判定表与逐项实测值：**`docs/nav/evidence/UI-V15.md`**（§5.1–§5.9 判定表 68 行）
 > 并排对照图：**`docs/nav/ui/compare-v13-before-after.html`**（改前 `v13-before/**` ↔ 改后 `v13-after/**`）
 
 ---

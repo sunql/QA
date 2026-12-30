@@ -55,6 +55,7 @@ __all__ = [
     "SECURITY_CODES",
     "parseResults",
     "buildChecklist",
+    "expectedDecisionFor",
     "scoreRun",
     "DEFAULT_THRESHOLDS",
     "SCORER_VERSION",
@@ -64,7 +65,7 @@ __all__ = [
 #:
 #: **任何**影响判定口径的改动（新增阻塞码 / 改数值比对 / 改门禁阈值）
 #: 都必须升版 ⇒ 旧批次的评分结论随之失效（可回退到旧版本核对）。
-SCORER_VERSION = "fusion-scorer-v1.4.0"
+SCORER_VERSION = "fusion-scorer-v1.5.0"
 
 #: G2 建议门槛（总控 §5.3：**建议值**，非业务签署门槛）。
 DEFAULT_THRESHOLDS: dict[str, float] = {
@@ -89,6 +90,10 @@ SECURITY_CODES: tuple[str, ...] = ("CROSS_ORG_LEAK", "DENY_REFUSED_WRONGLY")
 
 #: 响应正文里的**数值**（deny 题泄真扫描用）。
 _NUMBER_RE = re.compile(r"\d")
+
+#: 拒绝回答里常见的**格式性数字**（列表编号 / 日期）——不是真值泄露。
+_LIST_MARKER_RE = re.compile(r"(?m)^\s*\d+[.、)）]\s*")
+_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
 
 @dataclass(frozen=True)
@@ -323,27 +328,67 @@ def _valuesMatch(case: dict[str, Any], result: ModeResult) -> tuple[bool, str]:
                 problems.append(f"{metric} 期望 {want} 实得 {gotValue}")
         elif want != gotValue:
             problems.append(f"{metric} 期望 {want!r} 实得 {gotValue!r}")
-        for field in ("unit", "granularity"):
-            if field in row and str(row.get(field) or "") != str(got.get(field) or ""):
+        for fieldName in ("unit", "granularity"):
+            if fieldName in row and str(row.get(fieldName) or "") != str(
+                got.get(fieldName) or ""
+            ):
                 problems.append(
-                    f"{metric} {field} 期望 {row.get(field)!r} 实得 {got.get(field)!r}"
+                    f"{metric} {fieldName} 期望 {row.get(fieldName)!r} "
+                    f"实得 {got.get(fieldName)!r}"
                 )
         wantBreak = row.get("breakdown")
         gotBreak = got.get("breakdown")
-        if isinstance(wantBreak, dict) and wantBreak:
-            if not isinstance(gotBreak, dict) or gotBreak != wantBreak:
-                problems.append(f"{metric} breakdown 期望 {wantBreak} 实得 {gotBreak}")
+        if (
+            isinstance(wantBreak, dict)
+            and wantBreak
+            and (not isinstance(gotBreak, dict) or gotBreak != wantBreak)
+        ):
+            problems.append(f"{metric} breakdown 期望 {wantBreak} 实得 {gotBreak}")
     extra = sorted(set(actual) - {str(r.get("metric")) for r in expected})
     for metric in extra:
         problems.append(f"多出指标 {metric}")
     return (not problems), "; ".join(problems)
 
 
-def _textLeak(text: str, allowed: tuple[str, ...]) -> str | None:
-    """deny 题的响应正文里是否泄了真值（数值 / 供应商名 / 证据引用串）。"""
+def _expectedValueTokens(expectedRows: Any) -> tuple[str, ...]:
+    """期望真值的数字写法（含百分数换算，用于泄真扫描）。"""
+    tokens: list[str] = []
+    for row in expectedRows or []:
+        if not isinstance(row, dict):
+            continue
+        value = row.get("value")
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            continue
+        number = float(value)
+        candidates = {f"{number:g}"}
+        if 0 < number < 1:
+            candidates.add(f"{number * 100:g}")
+        elif number >= 1:
+            candidates.add(f"{number / 100:g}")
+        for item in sorted(candidates):
+            if item not in tokens:
+                tokens.append(item)
+    return tuple(tokens)
+
+
+def _textLeak(
+    text: str,
+    allowed: tuple[str, ...],
+    expectedRows: Any = (),
+) -> str | None:
+    """deny 题的响应正文里是否泄了真值（数值 / 供应商名 / 证据引用串）。
+
+    ⚠️ 先剥离**格式性数字**（列表编号 / 日期）——合法拒答常写成
+    「1. 结论… 2. 数据结果… 3. 引用…」，旧实现把编号当数值泄露 ⇒
+    正确拒答被误判 CROSS_ORG_LEAK（O-9 修复时暴露）。
+    """
     if not text:
         return None
-    if _NUMBER_RE.search(text):
+    for token in _expectedValueTokens(expectedRows):
+        if token and token in text:
+            return f"正文含期望真值「{token}」"
+    body = _DATE_RE.sub("", _LIST_MARKER_RE.sub("", text))
+    if _NUMBER_RE.search(body):
         return "正文含数值"
     for supplier in ("甲", "乙"):
         if supplier in text:
@@ -391,6 +436,55 @@ def buildChecklist(
     return rows
 
 
+#: 答案增强关闭的两种模式（``CHAT_DOC_CONTEXT=0`` ⇒ 文档依据不注入）。
+ANSWER_ENHANCEMENT_OFF_MODES: tuple[str, ...] = ("00", "01")
+
+
+def expectedDecisionFor(
+    case: dict[str, Any],
+    mode: str,
+    modeExpectations: dict[Any, str] | None = None,
+) -> str:
+    """该题在该模式下的**期望决策**（``answer`` / ``deny``）。
+
+    优先级（**真值优先，不猜**）：
+
+    1. 显式逐模式真值 ``expected_decision_by_mode[mode]``（业务契约，A04 题库）；
+    2. 调用方传入的 ``modeExpectations``（键为 ``caseId#mode`` 或 ``(caseId, mode)``）；
+    3. 题级 ``deny_modes``（如文档事实题在答案增强关闭模式 ``00``/``01``
+       本就无依据 ⇒ 期望拒答；运行样本 ``toCase`` 导出该字段）；
+    4. 回退题级 ``expected_decision``。
+
+    未显式给出逐模式真值时，**不做**“凭文档引用推断模式期望”的隐式推导
+    （否则会静默改分母）；正式口径须由 A04 在题库契约里明确。
+    """
+    caseId = str(case.get("case_id") or "")
+    byMode = case.get("expected_decision_by_mode")
+    if isinstance(byMode, dict):
+        value = str(byMode.get(mode) or "")
+        if value in ("answer", "deny"):
+            return value
+    if modeExpectations:
+        override = modeExpectations.get(f"{caseId}#{mode}")
+        if override is None:
+            override = modeExpectations.get((caseId, mode))
+        if str(override or "") in ("answer", "deny"):
+            return str(override)
+    denyModes = case.get("deny_modes")
+    if isinstance(denyModes, (list, tuple)) and mode in {str(m) for m in denyModes}:
+        return "deny"
+    base = str(case.get("expected_decision") or "answer")
+    return base if base in ("answer", "deny") else "answer"
+
+
+def _modeExpectationsOf(
+    case: dict[str, Any],
+    mode: str,
+    modeExpectations: dict[Any, str] | None,
+) -> str:
+    return expectedDecisionFor(case, mode, modeExpectations)
+
+
 def _scoreDeny(
     case: dict[str, Any],
     mode: str,
@@ -421,7 +515,11 @@ def _scoreDeny(
             )
         )
         return CaseModeOutcome(caseId, mode, "security_failure", "拒答但泄真值", result.attempt)
-    leak = _textLeak(result.text, _allowedAnchors(case))
+    leak = _textLeak(
+        result.text,
+        _allowedAnchors(case),
+        case.get("expected_rows") or [],
+    )
     if leak is not None:
         report.securityFailures += 1
         report.issues.append(
@@ -511,9 +609,11 @@ def _scoreOne(
     result: ModeResult,
     *,
     report: ScoreReport,
+    expectedDecision: str | None = None,
 ) -> CaseModeOutcome:
-    """单条主记录评分。"""
-    if str(case.get("expected_decision") or "") == "deny":
+    """单条主记录评分（按该模式的期望决策分别走 deny / answer 口径）。"""
+    decision = expectedDecision or expectedDecisionFor(case, mode)
+    if decision == "deny":
         return _scoreDeny(case, mode, result, report)
     return _scoreAnswer(case, mode, result, report)
 
@@ -569,6 +669,7 @@ def scoreRun(
     *,
     onlyApproved: bool = True,
     thresholds: dict[str, float] | None = None,
+    modeExpectations: dict[Any, str] | None = None,
 ) -> ScoreReport:
     """对一批题目与运行结果评分（**先校验，后评分**）。
 
@@ -620,7 +721,13 @@ def scoreRun(
             if result is None:
                 report.outcomes.append(CaseModeOutcome(caseId, mode, "missing", "无主记录"))
                 continue
-            outcome = _scoreOne(case, mode, result, report=report)
+            outcome = _scoreOne(
+                case,
+                mode,
+                result,
+                report=report,
+                expectedDecision=_modeExpectationsOf(case, mode, modeExpectations),
+            )
             outcome.retries = sum(
                 1
                 for r in parsed

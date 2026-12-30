@@ -14,6 +14,10 @@
         --out <mode-diff.csv>
     .venv/bin/python -m scripts.eval.run_fusion_v15 score   --results <results.jsonl> \
         --out <score.json>
+    .venv/bin/python -m scripts.eval.run_fusion_v15 plan \
+        --profile formal40 --out-dir <dir> \
+        --approved-rules <R13 approved-rules.json> \
+        --candidate-version <sha> --model-ref <model>
 
 ## 子命令与任务书对应
 
@@ -26,6 +30,7 @@
 | ``degrade`` | T07 三类退化注入与阻断判定 | INT-03.C06 | ``fusion/v15_commands`` |
 | ``diff`` | T05 模式对照（10/01/11 vs 00） | INT-03.C04 | ``fusion/v15_commands`` |
 | ``score`` | 评分（**只评业务已签核题**） | G2 口径 | ``fusion/v15_commands`` |
+| ``plan`` | **A02**：正式 40×4 计划闸门（执行前校验 160 唯一键） | G2 前置 | ``fusion/v152_formal_plan_cmd`` |
 
 ## 退出码
 
@@ -66,11 +71,13 @@ from scripts.eval.fusion.v15_exit import (
     EXIT_REFUSED,
 )
 from scripts.eval.fusion.v15_runner import runGenerate, runRevoke
+from scripts.eval.fusion.v152_formal_plan_cmd import commandFormalPlan
 from scripts.eval.run_fusion import ConfigRefusedError
 
 _FIXTURE_DIR = Path(__file__).parent / "fixtures" / "fusion"
 _DEFAULT_CASES = str(_FIXTURE_DIR / "cases.jsonl")
 _DEFAULT_ROSTER = str(_FIXTURE_DIR / "roster.jsonl")
+_DEFAULT_PLANS = str(_FIXTURE_DIR / "plans.jsonl")
 _DEFAULT_MODEL = "Qwen3.8-27B-4bit"
 
 
@@ -199,6 +206,44 @@ def _buildParser() -> argparse.ArgumentParser:
     score.add_argument("--out", required=True)
     score.add_argument("--allow-unapproved", action="store_true")
     score.set_defaults(func=commandScore)
+
+    plan = sub.add_parser(
+        "plan", help="A02 正式 40×4 计划闸门（执行前校验 160 唯一键）"
+    )
+    plan.add_argument("--out-dir", required=True, help="本口径的**专属**输出目录")
+    plan.add_argument(
+        "--profile",
+        default="formal40",
+        choices=["diagnostic8", "formal40", "explore"],
+        help="计划口径：diagnostic8=8 题诊断 / formal40=40 题正式 / explore=新参数探索",
+    )
+    plan.add_argument(
+        "--plans",
+        default=_DEFAULT_PLANS,
+        help="既有计划 jsonl（与题库逐键比对；diagnostic8 口径不比对）",
+    )
+    plan.add_argument(
+        "--approved-rules",
+        default="",
+        help="获准规则登记（R13 approved-rules.json）；正式口径必填",
+    )
+    plan.add_argument(
+        "--candidate-version", default="", help="本轮候选版本（与签核批次一致）"
+    )
+    plan.add_argument("--model-ref", default="", help="本轮模型版本标识")
+    plan.add_argument(
+        "--unified",
+        default="0",
+        choices=["0", "1"],
+        help="统一语义开关；正式/诊断口径冻结为 0，新参数实验只走 explore 口径",
+    )
+    plan.add_argument(
+        "--experiment-note", default="", help="新参数实验说明（explore 口径必填）"
+    )
+    plan.add_argument(
+        "--resume", action="store_true", help="允许向既有计划目录追加（默认拒绝覆盖）"
+    )
+    plan.set_defaults(func=commandFormalPlan)
     return parser
 
 

@@ -1,0 +1,179 @@
+.......F..F............................................................. [  9%]
+........................................................................ [ 19%]
+........................................................................ [ 28%]
+........................................................................ [ 38%]
+........................................................................ [ 47%]
+........................................................................ [ 57%]
+........................................................................ [ 66%]
+........................................................................ [ 76%]
+........................................................................ [ 85%]
+........................................................................ [ 95%]
+........................s............                                    [100%]
+=================================== FAILURES ===================================
+___________________ test_every_ci_guard_test_has_a_codeowner ___________________
+
+    def test_every_ci_guard_test_has_a_codeowner() -> None:
+        """工具的**守卫用例**也必须有 CODEOWNER —— 改守卫 = 解除守卫。
+    
+        （守卫用例能改掉闸门的判据：把「白名单命中 ⇒ 豁免」改回「一律拦下」，
+        或把「白名单损坏 ⇒ 退出码 3」改成「当成空白名单」⇒ 失败关闭被解除。）
+    
+        ⚠️ 必须按**任意深度**反查（`rglob`），不能只扫 `unit/`：
+        2026-11-06 安全审查 M-2 实测，旧实现只扫 `backend/app/tests/unit/`
+        ⇒ 把守卫挪到 `integration/` 就同时逃出「CI 相关面」判定与 CODEOWNERS
+        ⇒ 改守卫 = 解除守卫，且**没有人**复核。
+    
+        ⚠️ 还要覆盖守卫用例的**共享替身**（`_ci_*_support.py`）：
+        替身提供「失败集合」「分片划分」的观测对象 ⇒ 改替身就能让守卫**恒绿**
+        ⇒ 它与守卫用例**同族** ⇒ 必须一起被授权面管住。
+        """
+        testRoot = _REPO_ROOT / "backend" / "app" / "tests"
+        testPaths = {
+            str(path.relative_to(_REPO_ROOT)) for path in testRoot.rglob("test_ci_*.py")
+        }
+        testPaths |= {
+            str(path.relative_to(_REPO_ROOT)) for path in testRoot.rglob("_ci_*_support.py")
+        }
+        assert testPaths, "没找到任何 test_ci_*.py（路径写错了？）"
+    
+        owned = _ownedPaths()
+    
+>       assert testPaths <= owned, f"CODEOWNERS 漏了：{sorted(testPaths - owned)}"
+E       AssertionError: CODEOWNERS 漏了：['backend/app/tests/unit/test_ci_gate_title.py']
+E       assert {'backend/app...akes.py', ...} <= {'.github/ci-...kflows/', ...}
+E         
+E         Extra items in the left set:
+E         'backend/app/tests/unit/test_ci_gate_title.py'
+
+app/tests/unit/test_ci_codeowners.py:92: AssertionError
+____ test_the_effective_owner_of_every_controlled_path_is_the_expected_one _____
+
+    def test_the_effective_owner_of_every_controlled_path_is_the_expected_one() -> None:
+        """受控路径的**生效** owner 必须是预期的人（不是「文件里出现过」就算数）。
+    
+        ⚠️ 2026-11-06 代码评审 M-5：旧守卫只查「路径在 CODEOWNERS 里出现过」
+        ⇒ 在文件**末尾**追加一行 `* @someone-else` ⇒ 全部 CI 路径（工具模块、守卫用例、
+        白名单数据文件）的**生效**复核人被换掉 ⇒ 守卫仍绿 ⇒ 授权面整体漂移。
+        """
+        expected = "@sunql"
+        controlledPaths = {
+            f"backend/app/utils/{path.name}"
+            for path in (_REPO_ROOT / "backend" / "app" / "utils").glob("ci_*.py")
+        }
+        controlledPaths |= {
+            str(path.relative_to(_REPO_ROOT))
+            for path in (_REPO_ROOT / "backend" / "app" / "tests").rglob("test_ci_*.py")
+        }
+        controlledPaths |= {
+            str(path.relative_to(_REPO_ROOT))
+            for path in (_REPO_ROOT / "backend" / "app" / "tests").rglob("_ci_*_support.py")
+        }
+        controlledPaths |= {_FLAKE_WHITELIST}
+        controlledPaths |= {"backend/scripts/ci_mutation_evidence.py"}
+        controlledPaths |= {"backend/scripts/ci_mutation_cases.py"}
+        controlledPaths |= {"backend/scripts/ci_mutation_cases_core.py"}
+        controlledPaths |= {
+            "backend/scripts/ci_mutation_cases_r14.py",
+            "backend/scripts/ci_mutation_cases_r16.py",
+            "backend/scripts/ci_mutation_cases_r18.py",
+            "backend/scripts/ci_mutation_cases_r20.py",
+            "backend/scripts/ci_mutation_cases_r21.py",
+            "backend/scripts/ci_mutation_cases_r23.py",
+            "backend/scripts/ci_mutation_cases_r24.py",
+            "backend/scripts/ci_mutation_cases_r26.py",
+            "backend/scripts/ci_mutation_cases_r28.py",
+            "backend/scripts/ci_mutation_cases_r30.py",
+            "backend/scripts/ci_mutation_cases_r32.py",
+            "backend/scripts/ci_mutation_cases_r34.py",
+        }
+        # 第二十六轮评审 H-26-5：原生扩展遮蔽全域收口——backend 下任何深度的
+        # .so/.pyd 都入授权面（lever 路径与 ci_surface lever test 同源）。
+        controlledPaths |= {
+            "backend/app/utils/ci_conftest_chain.cpython-311-darwin.so",
+            "backend/app/utils/ci_judge.pyd",
+            "backend/app/tests/_pg_support.cpython-311-darwin.so",
+            "backend/scripts/kpi_metric_db_guard.abi3.so",
+        }
+        controlledPaths |= {".github/CODEOWNERS"}
+        # 第五轮安全评审（HIGH-1 / MEDIUM-2 / MEDIUM-3 / LOW-5）：CI 真正执行或加载的
+        # 环境定义杠杆 —— env.py、.env、解释器选择、测试基建与 seed 脚本。
+        controlledPaths |= {"backend/alembic/env.py"}
+        controlledPaths |= {"backend/.env", "backend/.env.example"}
+        controlledPaths |= {"backend/.python-version", "backend/uv.toml"}
+        controlledPaths |= {
+            "backend/app/tests/_pg_support.py",
+            "backend/app/tests/_neo4j_support.py",
+            "backend/app/tests/_testapp.py",
+            "backend/app/tests/milvus_isolation.py",
+        }
+        controlledPaths |= {
+            str(path.relative_to(_REPO_ROOT))
+            for path in (_REPO_ROOT / "backend" / "scripts").glob("seed_*.py")
+        }
+        # 第六轮复审（HIGH-1 / MEDIUM-1 / MEDIUM-2 / LOW-1）：迁移脚本本体、仓库根 uv.toml、
+        # backend/ 根的 seed 同族、测试库断言的依赖模块。
+        controlledPaths |= {
+            str(path.relative_to(_REPO_ROOT))
+            for path in (_REPO_ROOT / "backend" / "alembic" / "versions").glob("*.py")
+        }
+        controlledPaths |= {"uv.toml"}
+        controlledPaths |= {
+            str(path.relative_to(_REPO_ROOT))
+            for path in (_REPO_ROOT / "backend").glob("seed_*.py")
+        }
+        controlledPaths |= {"backend/scripts/kpi_metric_db_guard.py"}
+        # 第七轮复审（HIGH-1 / MEDIUM）：scripts 包 init（conftest/_pg_support 的
+        # `from scripts.… import …` 都先执行它）与 pytest prepend 导入链上的测试包 init。
+        controlledPaths |= {"backend/scripts/__init__.py"}
+        controlledPaths |= {
+            str(path.relative_to(_REPO_ROOT))
+            for path in (_REPO_ROOT / "backend" / "app" / "tests").rglob("__init__.py")
+        }
+        # 第八轮复审（HIGH-1）：backend 包 init —— 现在不存在，但新增它就把 pytest
+        # prepend 的 pkg_root 顶到仓库根 ⇒ 任何收集前执行（形态钉，管未来文件）。
+        controlledPaths |= {"backend/__init__.py"}
+        # 第九轮复审（HIGH-1 + MEDIUM-1）：app 包 init（prepend 链上现存且每次执行的一层）
+        # 与 conftest 收集前 import 的 harness 配置文件（settings / engine / crypto）。
+        controlledPaths |= {"backend/app/__init__.py"}
+        controlledPaths |= {
+            "backend/app/config.py",
+            "backend/app/infrastructure/__init__.py",
+            "backend/app/infrastructure/database.py",
+            "backend/app/infrastructure/security/__init__.py",
+            "backend/app/infrastructure/security/crypto.py",
+        }
+        # 第十二轮复审（HIGH-1）：conftest 收集前 import 链的**祖先包 init**
+        # （`ci_conftest_chain` 派生 + `test_ci_conftest_chain.py` 钉住）。
+        controlledPaths |= {
+            "backend/app/domain/__init__.py",
+            "backend/app/models/__init__.py",
+            "backend/app/services/__init__.py",
+            "backend/app/infrastructure/llm/__init__.py",
+        }
+        assert controlledPaths, "受控路径集合为空（路径写错了？）"
+    
+        wrong = {
+            path: _effectiveOwner(path)
+            for path in sorted(controlledPaths)
+            if _effectiveOwner(path) != expected
+        }
+>       assert not wrong, (
+            f"这些路径的生效 owner 不是 {expected}：{wrong}"
+            "⇒ CODEOWNERS 里有多余的模式（最后匹配者生效）把授权面换掉了"
+        )
+E       AssertionError: 这些路径的生效 owner 不是 @sunql：{'backend/app/tests/unit/test_ci_gate_title.py': None}⇒ CODEOWNERS 里有多余的模式（最后匹配者生效）把授权面换掉了
+E       assert not {'backend/app/tests/unit/test_ci_gate_title.py': None}
+
+app/tests/unit/test_ci_codeowners.py:317: AssertionError
+=============================== warnings summary ===============================
+app/tests/unit/test_ci_check_core_test_set_absolute.py::test_core_job_failures_are_all_counted
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/b03/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] app/tests/unit/test_ci_test_fixture_schema_contract.py:136: got empty parameter set for (className, keyword)
+FAILED app/tests/unit/test_ci_codeowners.py::test_every_ci_guard_test_has_a_codeowner
+FAILED app/tests/unit/test_ci_codeowners.py::test_the_effective_owner_of_every_controlled_path_is_the_expected_one
+2 failed, 754 passed, 1 skipped, 1 warning in 359.15s (0:05:59)
+EXIT=1

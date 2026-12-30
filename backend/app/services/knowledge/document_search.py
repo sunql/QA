@@ -13,6 +13,10 @@ Task 4.3 密级过滤经 user 透传 + catalog 回填）；本模块只做**编�
    保持旧行为（不启用有效期过滤）；
 3. **M2-1 契约回填**：`security.level`（catalog 密级）/ `sourceRef.documentId` /
    `validAt`（catalog 生效日）/ `confidence`（1 - distance）；
+   **C03（O-5/O-10）**：`ref` 页级优先（命中带页码 ⇒ `DOC#p{page}`，未知 ⇒
+   文档级），`sourceRef` 回填 `page`/`chunkId` + 版本维度
+   `versionId`/`parseRunId`/`blockIds`（v1 保持 `None`/`()` = 版本未知）；
+   空文本命中（解析失败 / 空文档）直接剔除；
 4. **provenance**：`source=LIVE`——文档不在本体发布面，但 `catalog.version`
    持久可溯（与治理表「原地 UPDATE 无版本可引」不同，引用可信）。
 
@@ -40,12 +44,21 @@ from app.domain.knowledge_schemas import (
     KnowledgeEvidenceSourceRef,
 )
 from app.domain.models import DocumentCatalog
+from app.services.citation_anchor import (
+    normalizeBlockIds,
+    normalizePageNumber,
+    normalizeParseRunId,
+    normalizeVersionId,
+)
 from app.services.rag_service import RagService
 
 logger = logging.getLogger(__name__)
 
 #: chunk 文本进 snippet 的上限（对齐 RAG 路的 MAX_SNIPPET_LENGTH 口径）。
 MAX_SNIPPET_LENGTH = 300
+
+#: 页级引用锚点的分隔符（与题库 ``citation_locator`` / ``DOC#p1`` 口径一致）。
+PAGE_ANCHOR_SEPARATOR = "#p"
 
 
 def _enumValue(value: object) -> str:
@@ -61,6 +74,35 @@ def _enumValue(value: object) -> str:
 
 def _clip(text: str) -> str:
     return text if len(text) <= MAX_SNIPPET_LENGTH else text[:MAX_SNIPPET_LENGTH] + "…"
+
+
+def _anchorRef(documentId: str, page: int | None) -> str:
+    """引用锚点（**页级**优先；页码未知 ⇒ 文档级，不猜页）。
+
+    口径与题库 ``citation_locator`` 一致（``DOC-EVAL-001#p1``）：
+    有页码 ⇒ ``{documentId}#p{page}``；无页码（v1 哨兵 ``-1`` / 缺失）⇒
+    仅 ``{documentId}``（明确是文档级，而非编一个页码）。
+    """
+    if page is None:
+        return documentId
+    return f"{documentId}{PAGE_ANCHOR_SEPARATOR}{page}"
+
+
+def _chunkIdOf(hit: dict[str, Any]) -> str | None:
+    """命中行里的 chunk id（空串/非字符串 ⇒ ``None``）。"""
+    value = hit.get("chunk_id")
+    if not isinstance(value, str):
+        return None
+    trimmed = value.strip()
+    return trimmed or None
+
+
+def _snippetOf(hit: dict[str, Any]) -> str | None:
+    """空文本（解析失败 / 空文档）⇒ ``None``，**不**产出空串假证据。"""
+    text = hit.get("chunk_text")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    return _clip(text)
 
 
 def _narrowByEntityType(
@@ -154,6 +196,10 @@ def filterDocumentHits(
             continue  # fail-closed：密级/有效期无法核验
         if catalog.status != DocumentStatus.ACTIVE:
             continue  # 过期/归档版本不返回
+        # 空文本/解析失败 ⇒ 无可用正文 ⇒ 不产出证据/引用
+        # （仅对**显式空文本**判定：缺键的极简替身保持旧行为，不误杀）
+        if "chunk_text" in hit and not str(hit.get("chunk_text") or "").strip():
+            continue
         if requestedTypes and _enumValue(catalog.document_type).upper() not in requestedTypes:
             continue
         if requestedEntities:
@@ -175,7 +221,16 @@ def buildDocumentEvidence(
     catalog: DocumentCatalog,
     relatedEntities: tuple[tuple[str, str], ...] = (),
 ) -> KnowledgeEvidenceRead:
-    """chunk 命中 + catalog 全行 → M2-1 契约证据（security/sourceRef/validAt 回填）。"""
+    """chunk 命中 + catalog 全行 → M2-1 契约证据（security/sourceRef/validAt 回填）。
+
+    C03 引用/版本契约：
+    - ``ref`` **页级优先**（命中带 ``page_number`` ⇒ ``DOC#p{page}``；哨兵
+      ``-1`` / 缺失 ⇒ 文档级 ``DOC``，不猜页）；
+    - ``sourceRef`` 回填 ``page`` / ``chunkId``（I2-B 既有字段）+ 版本维度
+      ``versionId`` / ``parseRunId`` / ``blockIds``（v2 检索带版本时；v1 保持
+      ``None``/``()`` = 版本未知，**不回落最新版**）；
+    - 空文本 ⇒ ``snippet=None``（不产出空串假正文）。
+    """
     distance = hit.get("distance")
     confidence = (
         round(max(0.0, min(1.0, 1.0 - float(distance))), 4)
@@ -188,12 +243,13 @@ def buildDocumentEvidence(
         if catalog.effective_date is not None
         else None
     )
+    page = normalizePageNumber(hit.get("page_number"))
     return KnowledgeEvidenceRead(
         channel=KNOWLEDGE_CHANNEL_RAG,
         kind="DOCUMENT",
-        ref=catalog.document_id,
+        ref=_anchorRef(catalog.document_id, page),
         title=catalog.document_name,
-        snippet=_clip(str(hit.get("chunk_text") or "")) or None,
+        snippet=_snippetOf(hit),
         release_id=None,
         release_version=None,
         source=KNOWLEDGE_SOURCE_LIVE,
@@ -214,6 +270,11 @@ def buildDocumentEvidence(
             record_key=None,
             document_id=catalog.document_id,
             query_id=None,
+            page=page,
+            chunk_id=_chunkIdOf(hit),
+            version_id=normalizeVersionId(hit.get("version_id")),
+            parse_run_id=normalizeParseRunId(hit.get("parse_run_id")),
+            block_ids=tuple(normalizeBlockIds(hit.get("block_ids"))),
         ),
     )
 

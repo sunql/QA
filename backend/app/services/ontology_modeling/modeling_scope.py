@@ -35,11 +35,16 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
-from app.domain.document_pipeline_models import DocumentVersion
+from app.domain.document_pipeline_models import (
+    PARSE_STATUS_READY,
+    DocumentBlock,
+    DocumentParseRun,
+    DocumentVersion,
+)
 from app.domain.models import DocumentCatalog
 from app.services.data_permission_service import getDataPermissionService
 from app.services.data_table_keys import normalizeTableName
@@ -310,6 +315,13 @@ async def _loadDocuments(
     - **密级**：``buildClearanceFilter``（L3 需合规角色 / ACL）。
     - **状态**：``EXPIRED`` / ``ARCHIVED`` ⇒ 不可用（任务书「过期文档」）。
     - **AI 上下文**：``ai_context_enabled=False`` ⇒ 人工关掉 ⇒ 不参与建模。
+    - **版本**：优先 ``catalog.published_version_id`` 指向的版本行，其次
+      ``version_no`` 最大的版本行（**确定性**，不依赖查询返回顺序）⇒ 换版后
+      ``scope_key`` 随版本变化，不会把旧版候选当成新版。
+    - **解析失败 / 空文本**（C03 负例）：该版本**最新**一次解析
+      （``run_no`` 最大）存在且非 ``READY``（FAILED/PENDING）⇒ 不可用；或
+      ``READY`` 但没有任何非空文本块（``DocumentBlock.text`` 全空/无块）⇒
+      不可用。**无解析记录**（存量/夹具）保持旧行为放行，不误杀。
     """
     if not requested:
         return ()
@@ -325,18 +337,17 @@ async def _loadDocuments(
         .scalars()
         .all()
     )
-    versionRows = (
-        (
-            await session.execute(
-                select(DocumentVersion).where(
-                    DocumentVersion.catalog_id.in_([row.id for row in rows])
-                )
-            )
-        )
-        .scalars()
-        .all()
+    versionsByCatalog = await _versionsByCatalog(
+        session, catalogIds=[row.id for row in rows]
     )
-    versionByCatalog = {row.catalog_id: row.version_label for row in versionRows}
+    chosen = {
+        row.id: _chosenVersion(row, versionsByCatalog.get(row.id, ()))
+        for row in rows
+    }
+    usableVersions = await _usableVersionIds(
+        session,
+        versionIds=[version.id for version in chosen.values() if version is not None],
+    )
     documents: list[ScopeDocument] = []
     for row in rows:
         if row.security_level not in clearance:
@@ -345,14 +356,118 @@ async def _loadDocuments(
             continue
         if not row.ai_context_enabled:
             continue
+        version = chosen.get(row.id)
+        if version is not None and version.id not in usableVersions:
+            continue  # 解析失败 / 空文本 / 未就绪 ⇒ 不可作建模来源
         documents.append(
             ScopeDocument(
                 document_id=row.document_id,
-                version=versionByCatalog.get(row.id) or row.version,
+                version=(version.version_label if version is not None else row.version),
             )
         )
     documents.sort(key=lambda item: item.document_id)
     return tuple(documents[:MAX_SCOPE_DOCUMENTS])
+
+
+async def _versionsByCatalog(
+    session: AsyncSession, *, catalogIds: list[int]
+) -> dict[int, tuple[DocumentVersion, ...]]:
+    """按目录归组的版本行（**按 version_no/id 升序** ⇒ 选取确定性）。"""
+    if not catalogIds:
+        return {}
+    rows = (
+        (
+            await session.execute(
+                select(DocumentVersion)
+                .where(DocumentVersion.catalog_id.in_(catalogIds))
+                .order_by(DocumentVersion.version_no, DocumentVersion.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    grouped: dict[int, list[DocumentVersion]] = {}
+    for row in rows:
+        grouped.setdefault(row.catalog_id, []).append(row)
+    return {catalogId: tuple(items) for catalogId, items in grouped.items()}
+
+
+def _chosenVersion(
+    catalog: DocumentCatalog, versions: tuple[DocumentVersion, ...]
+) -> DocumentVersion | None:
+    """选定目录当前版本：发布指针优先，否则 ``version_no`` 最大（确定性）。"""
+    if not versions:
+        return None
+    publishedId = getattr(catalog, "published_version_id", None)
+    if publishedId is not None:
+        for version in versions:
+            if version.id == publishedId:
+                return version
+    return versions[-1]
+
+
+async def _usableVersionIds(
+    session: AsyncSession, *, versionIds: list[int]
+) -> set[int]:
+    """可作建模来源的版本 id 集合（解析未失败 + 有非空文本）。
+
+    无解析记录 ⇒ 放行；最新一次解析非 ``READY`` ⇒ 不可用；``READY``
+    但无非空文本块 ⇒ 不可用。
+    """
+    if not versionIds:
+        return set()
+    runs = (
+        (
+            await session.execute(
+                select(DocumentParseRun)
+                .where(DocumentParseRun.version_id.in_(versionIds))
+                .order_by(
+                    DocumentParseRun.version_id,
+                    DocumentParseRun.run_no,
+                    DocumentParseRun.id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    latestByVersion: dict[int, DocumentParseRun] = {}
+    for run in runs:
+        latestByVersion[run.version_id] = run  # 升序遍历 ⇒ 后者覆盖为最新
+    readyRuns = [
+        run for run in latestByVersion.values() if run.quality_status == PARSE_STATUS_READY
+    ]
+    withText: set[int] = set()
+    if readyRuns:
+        runIds = [run.id for run in readyRuns]
+        withText = set(
+            (
+                await session.execute(
+                    select(DocumentBlock.parse_run_id)
+                    .where(
+                        DocumentBlock.parse_run_id.in_(runIds),
+                        func.length(
+                            func.btrim(
+                                DocumentBlock.text, " \t\n\r　"
+                            )
+                        )
+                        > 0,
+                    )
+                    .distinct()
+                )
+            )
+            .scalars()
+            .all()
+        )
+    usable: set[int] = set()
+    for versionId, run in latestByVersion.items():
+        if run.quality_status == PARSE_STATUS_READY and run.id in withText:
+            usable.add(versionId)
+    # 无解析记录的版本 ⇒ 保持旧行为放行
+    for versionId in versionIds:
+        if versionId not in latestByVersion:
+            usable.add(versionId)
+    return usable
 
 
 def _scopeKey(

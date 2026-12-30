@@ -39,7 +39,8 @@ export function isNavSamplePath(pathname: string | null | undefined): boolean {
  * - 一级：普通文字 #B8CBE0（选中底 #3267A2 / 白字为全局值，不变）；
  * - 二级：中心标题 18px、分组 16px（叶 14px 为全局值，不变）、叶子选中文字 #2563C5
  *   （选中底 #DCE9FA 为全局值，不变）；
- * - 工作区：标题 20px/600、标题色 #161B22（辅助 #64748B 为全局值，不变）；
+ * - 工作区：标题 20px/600、标题色 #161B22（页标题 / 二级中心标题 / 卡片名同色；
+ *   辅助 #64748B 为全局值，不变）；
  * - 卡片：名称 16px 突出；正文 14px、辅助 13px；真实已发布绿 #21966A。
  */
 export const NAV_SAMPLE_SCOPE_VARS: Readonly<Record<string, string>> = {
@@ -47,6 +48,9 @@ export const NAV_SAMPLE_SCOPE_VARS: Readonly<Record<string, string>> = {
   "--header-height": "64px",
   // 通栏无灰缝（白底贯穿 ⇒ 无分隔线；全局仍是原色，普通路由不受影响）
   "--topbar-divider-color": "transparent",
+  // 标题色 #161B22：二级中心标题与卡片名（页标题走 --page-title-color）
+  "--nav-panel-title-color": "#161b22",
+  "--card-name-color": "#161b22",
   // 一级：普通文字 #B8CBE0
   "--nav-rail-text": "#b8cbe0",
   // 二级：中心标题 18px / 分组 16px

@@ -1,0 +1,74 @@
+{
+  "source": "Harness/changes/2026-12-27-v152-int-03/artifacts/run (baseline diagnostic8 real model Qwen3.8-27B-4bit, sha e3729816)",
+  "records": 32,
+  "unique_keys": 32,
+  "unique_execution_ids": 32,
+  "unique_session_ids": 32,
+  "runner_success": {
+    "pass": 30,
+    "fail": 2,
+    "blocked": 0,
+    "timeout": 0,
+    "rate": 0.9375
+  },
+  "answer_success": {
+    "pass": 24,
+    "fail": 8,
+    "securityFailures": 0,
+    "accuracy": 0.75,
+    "citationAccuracy": 0.75,
+    "issue_codes": {
+      "ANSWER_REFUSED": 6,
+      "CITATION_ANCHOR_MISMATCH": 2
+    }
+  },
+  "core_metric_answer_modes": {
+    "hit": 14,
+    "total": 16,
+    "details_nonmatch": [
+      {
+        "sample_id": "FUSION-014",
+        "mode": "10",
+        "expected": {
+          "prepayment_rate": 0.3
+        },
+        "observed": {
+          "prepayment_rate": 30
+        },
+        "match": false
+      },
+      {
+        "sample_id": "FUSION-014",
+        "mode": "11",
+        "expected": {
+          "prepayment_rate": 0.3
+        },
+        "observed": {
+          "prepayment_rate": 30
+        },
+        "match": false
+      }
+    ]
+  },
+  "fact_evidence_coverage": {
+    "non_empty": 32,
+    "total": 32
+  },
+  "degradation": {
+    "checked": 72,
+    "passed": 72,
+    "baselineUnchanged": true
+  },
+  "mode_results": {
+    "rows": 184,
+    "questions": 46,
+    "byStatus": {
+      "PASS": 30,
+      "FAIL": 2,
+      "NOT_RUN": 152
+    },
+    "uniqueExecutionIds": 32,
+    "uniqueSessionIds": 32
+  },
+  "distinction": "运行成功(runner PASS 30/32) 与 答案成功(scorer pass 24/32) 分开统计；分母均为 32（未更换分母）"
+}

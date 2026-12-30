@@ -1,0 +1,77 @@
+### A02 复验（2026-12-29，基线 d3d6731a） ###
+### 1/8 formal40 干跑（业务未批准 ⇒ 160 键产出 + 退出码 3）
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --today 2026-12-29 --sample-fingerprint  plan --profile formal40 --out-dir /tmp/a02_reverify/formal40 --plans scripts/eval/fixtures/fusion/plans.jsonl --approved-rules ../Harness/changes/2026-12-27-v152-r13/approved-rules.json --candidate-version d3d6731a --model-ref Qwen3.8-27B-4bit --unified 0
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 0 / block 141
+阻断分布：{'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：/tmp/a02_reverify/formal40
+结论：**业务未签认 ⇒ 正式集合阻塞**：APPROVAL_INCOMPLETE — 业务批准题数 0 ≠ 40（正式分母为空 ⇒ 不得计正式成绩）
+       待办：业务逐题签核并填 reviewer_ref（A02 不代签）
+EXIT=3
+### 2/8 diagnostic8 诊断口径（32 键）
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --today 2026-12-29 plan --profile diagnostic8 --out-dir /tmp/a02_reverify/diagnostic8
+口径：diagnostic8（正式=False）；8 题诊断口径（R17 预跑同集：6 采购数据运行样本 + 2 合同事实题）；非正式成绩。
+题数 8（期望 8）；计划键 32（期望 32）
+计划本体：成立；阻断 refuse 0 / block 24
+阻断分布：{'TRUTH_PENDING': 19, 'CROSS_ORG_SCOPE': 1, 'DISPUTE_OPEN': 2, 'TRUTH_RECONFIRM': 2}
+输出目录：/tmp/a02_reverify/diagnostic8
+结论：**业务未签认 ⇒ 正式集合阻塞**：TRUTH_PENDING — 证据引用 PROC-D1 的来源真值仍待业务确认：backend/scripts/eval/fusion/procurement_fixture.py（D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。）；待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+       待办：由业务确认 backend/scripts/eval/fusion/procurement_fixture.py 的真值口径
+EXIT=3
+### 3/8 explore 新参数探索（unified=1 单列）
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --today 2026-12-29 plan --profile explore --out-dir /tmp/a02_reverify/explore --plans scripts/eval/fixtures/fusion/plans.jsonl --unified 1 --experiment-note 统一语义开关 1 新参数探索（非正式）
+口径：explore（正式=False）；新参数探索口径（统一语义开关等新参数单列）；**非正式**，不得作为成绩。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 0 / block 139
+阻断分布：{'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1}
+输出目录：/tmp/a02_reverify/explore
+结论：**业务未签认 ⇒ 正式集合阻塞**：DISPUTE_OPEN — 口径争议未裁定（影响本题）：Q3 逾期三条件与净未交量口径；待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+       待办：由 采购业务负责人 / 数据 / 口径负责人 裁定 Q3 并回写审批册
+EXIT=3
+### 4/8 反例·重复题号
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --cases /tmp/a02_reverify/cases-duplicate.jsonl --today 2026-12-29 plan --profile formal40 --out-dir /tmp/a02_reverify/illegal-duplicate --plans scripts/eval/fixtures/fusion/plans.jsonl --approved-rules ../Harness/changes/2026-12-27-v152-r13/approved-rules.json --candidate-version d3d6731a --model-ref Qwen3.8-27B-4bit
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：不成立；阻断 refuse 5 / block 147
+阻断分布：{'DUPLICATE_CASE_ID': 1, 'DUPLICATE_PLAN_KEY': 4, 'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 45, 'DISPUTE_LINKED': 17, 'TRUTH_PENDING': 53, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：/tmp/a02_reverify/illegal-duplicate
+结论：**拒绝执行**（输入非法）：DUPLICATE_CASE_ID — 题号重复（首次出现在第 1 行）
+       待办：去重题库；重复题号会破坏 160 唯一键
+EXIT=2
+### 5/8 反例·缺身份
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --cases /tmp/a02_reverify/cases-no-identity.jsonl --today 2026-12-29 plan --profile formal40 --out-dir /tmp/a02_reverify/illegal-no-identity --plans scripts/eval/fixtures/fusion/plans.jsonl --approved-rules ../Harness/changes/2026-12-27-v152-r13/approved-rules.json --candidate-version d3d6731a --model-ref Qwen3.8-27B-4bit
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：不成立；阻断 refuse 1 / block 141
+阻断分布：{'MISSING_IDENTITY': 1, 'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：/tmp/a02_reverify/illegal-no-identity
+结论：**拒绝执行**（输入非法）：MISSING_IDENTITY — 缺 identity_ref：执行身份不明，不得进入正式矩阵
+       待办：补 role=/org= 身份引用
+EXIT=2
+### 6/8 反例·缺锚点
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --cases /tmp/a02_reverify/cases-no-anchor.jsonl --today 2026-12-29 plan --profile formal40 --out-dir /tmp/a02_reverify/illegal-no-anchor --plans scripts/eval/fixtures/fusion/plans.jsonl --approved-rules ../Harness/changes/2026-12-27-v152-r13/approved-rules.json --candidate-version d3d6731a --model-ref Qwen3.8-27B-4bit
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：不成立；阻断 refuse 1 / block 140
+阻断分布：{'MISSING_ANCHOR_REF': 1, 'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'MISSING_EVIDENCE_REF': 1, 'TRUTH_PENDING': 49, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_EMPTY': 1}
+输出目录：/tmp/a02_reverify/illegal-no-anchor
+结论：**拒绝执行**（输入非法）：MISSING_ANCHOR_REF — answer 题缺 evidence_refs：来源不可追溯
+       待办：补 evidence_refs（指回仓库内可核产物）
+EXIT=2
+### 7/8 反例·空/缺规则登记
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --today 2026-12-29 plan --profile formal40 --out-dir /tmp/a02_reverify/illegal-empty-rules --plans scripts/eval/fixtures/fusion/plans.jsonl --candidate-version d3d6731a --model-ref Qwen3.8-27B-4bit
+口径：formal40（正式=True）；40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。
+题数 40（期望 40）；计划键 160（期望 160）
+计划本体：成立；阻断 refuse 1 / block 140
+阻断分布：{'APPROVAL_INCOMPLETE': 1, 'DISPUTE_OPEN': 44, 'DISPUTE_LINKED': 14, 'TRUTH_PENDING': 51, 'CROSS_ORG_SCOPE': 3, 'TRUTH_RECONFIRM': 3, 'ANCHOR_NOT_VERIFIABLE': 12, 'TRUTH_PLACEHOLDER': 11, 'DISPUTE_MENTIONED': 1, 'APPROVED_RULES_PATH_MISSING': 1}
+输出目录：/tmp/a02_reverify/illegal-empty-rules
+结论：**拒绝执行**（输入非法）：APPROVED_RULES_PATH_MISSING — 正式口径必须指定 --approved-rules（R13 交付的已批准规则登记）
+       待办：指向 Harness/changes/2026-12-27-v152-r13/approved-rules.json
+EXIT=2
+### 8/8 反例·覆盖既有目录
+$ /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python -m scripts.eval.run_fusion_v15 --today 2026-12-29 plan --profile formal40 --out-dir /tmp/a02_reverify/formal40 --plans scripts/eval/fixtures/fusion/plans.jsonl --approved-rules ../Harness/changes/2026-12-27-v152-r13/approved-rules.json --candidate-version d3d6731a --model-ref Qwen3.8-27B-4bit
+拒绝执行：RUN_DIR_NOT_EMPTY — 输出目录已有计划证据：/tmp/a02_reverify/formal40/plan-summary.json（拒绝覆盖）
+       待办：换用新目录（或显式 --resume 追加）
+输出目录未改动（既有证据保持原貌）：/tmp/a02_reverify/formal40
+EXIT=2

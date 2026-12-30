@@ -1,0 +1,4 @@
+业务阻断：APPROVAL_INCOMPLETE: 业务批准 0/40（正式分母为空 ⇒ 不得执行/计分）
+结论：**业务未签认 ⇒ 正式集合阻塞**（退出码 3）
+结论：BLOCKED_APPROVAL（退出码 3）
+输出目录：../Harness/changes/2026-12-29-v10-a03-fusion-runner-fix/artifacts/run-formal40-gate

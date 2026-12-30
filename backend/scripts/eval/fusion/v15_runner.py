@@ -53,9 +53,9 @@ from scripts.eval.fusion.v15_io import writeJson
 from scripts.eval.fusion.v15_runner_docs import (
     _allowedCitations,
     _applyFlags,
-    _evalUser,
     _executeSampleSql,
     _injectedRefs,
+    _evalUser,
     _restoreFlags,
     _sampleSummary,
     allowedCitations,
@@ -190,11 +190,20 @@ async def _answerOnce(
     observedRows = (
         await _executeSampleSql(url, sample) if sample.hasDataQuery else []
     )
-    evalUser = await _evalUser(
-        session, sample, identityMapPath=identityMapPath
+    mapPath = (
+        identityMapPath or os.environ.get("V15_EVAL_IDENTITY_MAP", "") or ""
+    ).strip()
+    evalUser = (
+        await _evalUser(session, sample, identityMapPath=identityMapPath)
+        if mapPath
+        else _constructEvalUser(sample)
     )
     contextResult = await buildDocumentContextResult(
-        session, evalUser, sample.question, topK=3, forSql=False
+        session,
+        evalUser,
+        sample.question,
+        topK=3,
+        forSql=False,
     )
     injectedRefs = _injectedRefs(contextResult)
     request = AnswerRequest(

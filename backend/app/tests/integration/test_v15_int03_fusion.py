@@ -425,13 +425,13 @@ class TestContractFactQuestion:
         assert "0.3%" in result.context
         assert "30%作为预付款" in "".join(result.context.split())
 
-    async def test_productionCitationRefIsDocumentLevel(
+    async def test_productionCitationRefIsPageLevel(
         self, engine, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """★ 生产证据引用是**文档级**（``ref=catalog.document_id``）。
+        """★ C03（O-5）：命中带页码 ⇒ 生产证据引用是**页级** ``DOC-EVAL-001#p1``。
 
-        ⇒ 题库若要求**页级**锚点（``DOC-EVAL-001#p1``），A04 评分器会判
-        ``CITATION_ANCHOR_MISMATCH`` ⇒ 本测试**钉住**该粒度事实。
+        口径与题库 ``citation_locator`` 一致（金标 c-001/c-002 expectedPages=[1]）⇒
+        A04 评分器不再因「文档级 vs 页级」结构性判 ``CITATION_ANCHOR_MISMATCH``。
         """
         from app.services.chat_document_context import buildDocumentContextResult
 
@@ -447,8 +447,39 @@ class TestContractFactQuestion:
                 restore()
                 await restoreContractDocument(session)
         refs = [item.ref for item in (result.retrieval.evidence or [])]
-        # 替身返回两条 chunk（付款 / 违约条款）⇒ 生产装配按 chunk 出两条证据，
-        # 两条的引用都是**文档级** ``DOC-EVAL-001``（不是页级）。
+        # 替身返回两条 chunk（付款 / 违约条款，均第 1 页）⇒ 两条都产出页级锚点。
+        assert refs
+        assert set(refs) == {f"{CONTRACT_DOCUMENT_ID}#p1"}
+        assert all(item.source_ref is not None and item.source_ref.page == 1
+                   for item in result.retrieval.evidence or [])
+
+    async def test_productionCitationRefFallsBackToDocumentLevelWithoutPage(
+        self, engine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """无页码（v1 哨兵 / 旧命中形态）⇒ 文档级 ``DOC-EVAL-001``，不猜页。"""
+        from app.services.chat_document_context import buildDocumentContextResult
+
+        base = contractSearchStub()
+
+        async def noPageStub(self, query_text, **kwargs):
+            hits = await base(self, query_text, **kwargs)
+            return [
+                {key: value for key, value in hit.items() if key != "page_number"}
+                for hit in hits
+            ]
+
+        monkeypatch.setenv("CHAT_DOC_CONTEXT", "1")
+        async with AsyncSession(engine) as session:
+            await seedContractDocument(session)
+            restore = installSearchStub(noPageStub)
+            try:
+                result = await buildDocumentContextResult(
+                    session, _user(), "预付款比例是多少？", topK=3, forSql=False
+                )
+            finally:
+                restore()
+                await restoreContractDocument(session)
+        refs = [item.ref for item in (result.retrieval.evidence or [])]
         assert refs
         assert set(refs) == {CONTRACT_DOCUMENT_ID}
         assert all("#" not in ref for ref in refs)

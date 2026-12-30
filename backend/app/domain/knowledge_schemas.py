@@ -224,6 +224,10 @@ class KnowledgeEvidenceSourceRef(CamelModel):
     SQL 需要 `datasourceId`/`queryId`/`sqlHash`/`paramsSummary`/`executedAt`；
     DOCUMENT 需要 `documentId`/`chunkId`/`page`/`validAt`；
     METRIC 需要 `period`/`grain`。**按通道可得性回填**（拿不到就是 None，不编）。
+
+    **C03 版本契约（加性可选字段）**：``versionId`` / ``parseRunId`` / ``blockIds``
+    —— v2 检索命中带版本维度时回填（定位到**当时那一版**）；v1 检索无版本
+    维度 ⇒ 三者保持 ``None`` / ``()`` = **版本未知**，**绝不回落最新版**。
     """
 
     system: str | None = None
@@ -240,6 +244,10 @@ class KnowledgeEvidenceSourceRef(CamelModel):
     executed_at: datetime | None = None
     period: str | None = None
     grain: str | None = None
+    # —— C03 版本/位置契约（加性；未知 ⇒ None/空，不猜）——
+    version_id: int | None = None
+    parse_run_id: int | None = None
+    block_ids: tuple[str, ...] = ()
 
 
 class KnowledgeEvidenceSecurity(CamelModel):

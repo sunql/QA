@@ -151,6 +151,9 @@ class FusionSample:
             "expected_rows": [dict(row) for row in self.expectedRows],
             "evidence_refs": list(self.evidenceRefs),
             "expected_decision": self.expectedDecision,
+            # 逐模式拒答期望（如文档事实题在答案增强关闭的 00/01 模式：
+            # 无文档依据 ⇒ 正确行为是拒答）。空 ⇒ 四模式同一期望。
+            "deny_modes": list(self.denyModes),
             "review_status": "candidate",
             "reviewer_ref": None,
             "owner": "procurement-domain-owner",

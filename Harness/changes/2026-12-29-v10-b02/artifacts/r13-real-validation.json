@@ -1,0 +1,20 @@
+{
+  "path": "Harness/changes/2026-12-27-v152-r13/approved-rules.json",
+  "asOfUtc": "2026-12-29T00:00:00+00:00",
+  "rulesCount": 0,
+  "activeRules": [],
+  "issueCodes": [
+    "EMPTY_RULES"
+  ],
+  "issues": [
+    {
+      "code": "EMPTY_RULES",
+      "ruleCode": "",
+      "formalVersion": "",
+      "detail": "rules=[]（业务尚未批准/发布任何规则）⇒ 无批准来源，不判通过"
+    }
+  ],
+  "passed": false,
+  "file": "Harness/changes/2026-12-27-v152-r13/approved-rules.json",
+  "rulesCountRaw": 0
+}

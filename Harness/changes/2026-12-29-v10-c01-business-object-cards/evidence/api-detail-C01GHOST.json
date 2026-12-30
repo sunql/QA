@@ -1,0 +1,18 @@
+{
+  "code": "C01GHOST",
+  "name": "幽灵责任对象",
+  "headerClassId": 10,
+  "primaryDomainId": "PROCUREMENT",
+  "attachedDomainIds": [],
+  "graphLabel": "C01_Ghost",
+  "description": "责任标识不在组织/用户表 ⇒ 显示名为空，不得伪造人名",
+  "createdTime": "2026-12-29T15:47:09.512288Z",
+  "updatedTime": "2026-12-29T15:47:09.512288Z",
+  "responsibleDepartment": "ghost_dept",
+  "responsibleDepartmentName": null,
+  "responsibleUser": "ghost_user",
+  "responsibleUserName": null,
+  "publishStatus": "DRAFT",
+  "publishedReleaseId": 3,
+  "publishedReleaseVersion": "c01-release-draft"
+}

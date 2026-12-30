@@ -1,0 +1,36 @@
+..................F..................................................... [ 50%]
+..................................................................s....  [100%]
+=================================== FAILURES ===================================
+___________ test_runner_evalUser_no_fabricated_identity_source_guard ___________
+
+    def test_runner_evalUser_no_fabricated_identity_source_guard() -> None:
+        """R17-N2 守卫：评测身份入口不得再固定 purchaser / dbUserId=0。"""
+        import inspect
+    
+        from scripts.eval.fusion.v15_runner_docs import _evalUser
+    
+        source = inspect.getsource(_evalUser)
+>       assert "dbUserId=0" not in source
+E       assert 'dbUserId=0' not in 'async def _...tyMapPath)\n'
+E         
+E         'dbUserId=0' is contained here:
+E           ",)`` / ``dbUserId=0``（R17-N2 记录的身份
+E         ?           ++++++++++
+E               不匹配），本函数改为显式映射 → 真实 DB 用户/角色/组织（fail-closed）。
+E               未映射 / 用户停用 / 角色被撤 / 组织不匹配 ⇒ ``EvalIdentityError``
+E               （由调用方记 BLOCKED，不得回退伪造身份，也不得把权限错误当空数据）。...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+
+app/tests/unit/test_v10_b02_identity_and_rules.py:294: AssertionError
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] app/tests/integration/test_v15_int03_fusion.py:295: 未配置 V15_INT03_MODEL_NAME / V15_INT03_MODEL_ENDPOINT；本用例需真实模型档（凭据只走环境变量，不进仓库）
+FAILED app/tests/unit/test_v10_b02_identity_and_rules.py::test_runner_evalUser_no_fabricated_identity_source_guard
+1 failed, 141 passed, 1 skipped, 1 warning in 64.29s (0:01:04)
+EXIT=1

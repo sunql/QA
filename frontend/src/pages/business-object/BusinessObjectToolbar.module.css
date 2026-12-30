@@ -44,6 +44,12 @@
   min-width: 0;
 }
 
+.groupSlot {
+  /* 152px：装得下「按责任部门」等分组选项（不挤占宽搜索） */
+  flex: 0 0 152px;
+  min-width: 0;
+}
+
 /* 宽搜索：占剩余宽度（父级 flex 撑开），保证不出现固定宽度导致的留白/裁切 */
 .searchSlot {
   flex: 1 1 auto;
@@ -59,7 +65,8 @@
 /* ⚠️ 用后代选择器而不是给 antd 组件加 class：
  * Tooltip 会给子节点包一层，宽度必须落在 antd 根节点上才不会被压扁。 */
 .domainSlot :global(.ant-select),
-.statusSlot :global(.ant-select) {
+.statusSlot :global(.ant-select),
+.groupSlot :global(.ant-select) {
   width: 100%;
 }
 
@@ -86,7 +93,8 @@
 }
 
 .panelStack .domainSlot,
-.panelStack .statusSlot {
+.panelStack .statusSlot,
+.panelStack .groupSlot {
   flex: 1 1 auto;
   width: 100%;
 }

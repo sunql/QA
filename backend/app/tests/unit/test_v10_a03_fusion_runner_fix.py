@@ -8,7 +8,7 @@
 - O-5：引用定位页级优先（有页码 ⇒ ``DOC#pN``；页码未知 ⇒ 文档级不猜页）；
 - O-10：版本维度审计（版本未知记 ``unknown``；不同版本键可区分，不回落最新版）；
 - O-16：运行器数值对照按**期望行容差**（去掉写死 0.5 的假绿）；
-- R17-N2：``_evalUser`` 按 ``identity_ref`` 构造角色/组织；
+- R17-N2：``_constructEvalUser`` 按 ``identity_ref`` 构造角色/组织；
 - A02-N1：正式计划执行器消费 160 唯一键（结构非法 exit 2 / 业务未签认 exit 3 /
   160 唯一主记录 / 重试不覆盖失败主记录）。
 """
@@ -36,7 +36,7 @@ from scripts.eval.fusion.scoring import (
     expectedDecisionFor,
     scoreRun,
 )
-from scripts.eval.fusion.v15_runner_docs import _evalUser, _injectedRefs
+from scripts.eval.fusion.v15_runner_docs import _constructEvalUser, _injectedRefs
 from scripts.eval.fusion.v15_runner_judge import (
     decisionOf,
     mentionsConflict,
@@ -342,7 +342,7 @@ class TestEvalIdentityFromIdentityRef:
         sample = dataclasses.replace(
             CONTRACT_SAMPLES[0], identityRef="role=legal;org=A"
         )
-        user = _evalUser(sample)
+        user = _constructEvalUser(sample)
         assert user.roles == ("legal",)
         assert user.departments == ("A",)
         assert user.dbUserId == 0
@@ -350,7 +350,7 @@ class TestEvalIdentityFromIdentityRef:
     def test_crossOrgSplitsDepartments(self) -> None:
         sample = sampleById("V15-CROSS-ORG")
         assert sample is not None
-        user = _evalUser(sample)
+        user = _constructEvalUser(sample)
         assert user.roles == ("purchaser",)
         assert user.departments == ("A", "B")
 
@@ -358,7 +358,7 @@ class TestEvalIdentityFromIdentityRef:
         sample = dataclasses.replace(
             CONTRACT_SAMPLES[0], identityRef="role=purchaser;org=A;user=甲"
         )
-        assert _evalUser(sample).userId.endswith(":甲")
+        assert _constructEvalUser(sample).userId.endswith(":甲")
 
 
 def _writeJsonl(path: Path, rows: list[dict[str, Any]]) -> None:

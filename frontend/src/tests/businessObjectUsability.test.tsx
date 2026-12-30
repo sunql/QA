@@ -157,7 +157,8 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
     await waitFor(() => expect(screen.getByText("供应商")).toBeInTheDocument());
     const headers = document.querySelectorAll("thead th");
     // ⚠️ 钉死列数：只断言「> 0」的话，掉列也会全绿。
-    expect(headers.length).toBe(7);
+    // C01：技术视角列表 = 代码 + 名称 + 主域 + 附域 + 状态 + 责任归属 + 图标签 + 描述 + 操作 = 9 列
+    expect(headers.length).toBe(9);
     for (const header of headers) {
       expect(
         header.querySelector(".anticon-question-circle"),

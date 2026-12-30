@@ -15,6 +15,11 @@ import { Button, Drawer, Input, Segmented, Select, Tooltip } from "antd";
 
 import { useTranslation } from "../../i18n";
 import type { DataDomain } from "../../types/dataDomain";
+import {
+  BUSINESS_OBJECT_GROUP_DIMENSIONS,
+  type BusinessObjectGroupDimension,
+} from "./businessObjectGrouping";
+import { BO_UI_TEXT, renderUiText } from "./businessObjectUiText";
 import { useNarrowViewport } from "./useNarrowViewport";
 import styles from "./BusinessObjectToolbar.module.css";
 
@@ -67,6 +72,9 @@ interface BusinessObjectToolbarProps {
   total: number;
   /** 是否展示条数（加载中 / 出错时**不展示**，避免显示假零）。 */
   showTotal: boolean;
+  /** 分组维度（缺省 `none` = 不分组）。 */
+  group?: BusinessObjectGroupDimension;
+  onGroupChange?: (group: BusinessObjectGroupDimension) => void;
   onViewChange: (view: "list" | "card") => void;
   onDomainChange: (domain: string) => void;
   onStatusChange: (status: string) => void;
@@ -92,6 +100,11 @@ interface StatusSelectProps {
 interface ViewSwitchProps {
   view: "list" | "card";
   onViewChange: (view: "list" | "card") => void;
+}
+
+interface GroupSelectProps {
+  group: BusinessObjectGroupDimension;
+  onGroupChange: (group: BusinessObjectGroupDimension) => void;
 }
 
 interface TotalNodeProps {
@@ -183,6 +196,41 @@ function StatusSelect({
   );
 }
 
+/** 分组维度选择：不分组 / 对象类型 / 责任部门 / 责任人。 */
+function GroupSelect({ group, onGroupChange }: GroupSelectProps): JSX.Element {
+  const { t, locale } = useTranslation();
+  const options = useMemo(
+    () =>
+      BUSINESS_OBJECT_GROUP_DIMENSIONS.map((dimension) => ({
+        value: dimension,
+        label:
+          dimension === "none"
+            ? renderUiText(t, locale, BO_UI_TEXT.groupNone)
+            : dimension === "type"
+              ? renderUiText(t, locale, BO_UI_TEXT.groupType)
+              : dimension === "department"
+                ? renderUiText(t, locale, BO_UI_TEXT.groupDepartment)
+                : renderUiText(t, locale, BO_UI_TEXT.groupUser),
+      })),
+    [t, locale],
+  );
+  const label = renderUiText(t, locale, BO_UI_TEXT.groupLabel);
+  return (
+    <div className={styles.groupSlot} data-testid="bizobj-group-select">
+      <Tooltip title={label}>
+        <Select
+          value={group}
+          options={options}
+          aria-label={label}
+          onChange={(value) =>
+            onGroupChange(value as BusinessObjectGroupDimension)
+          }
+        />
+      </Tooltip>
+    </div>
+  );
+}
+
 function ViewSwitch({ view, onViewChange }: ViewSwitchProps): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -215,6 +263,8 @@ function NarrowToolbar(props: NarrowToolbarProps): JSX.Element {
     searchInput,
     total,
     showTotal,
+    group = "none",
+    onGroupChange = () => undefined,
     onViewChange,
     onDomainChange,
     onStatusChange,
@@ -252,6 +302,7 @@ function NarrowToolbar(props: NarrowToolbarProps): JSX.Element {
             onDomainChange={onDomainChange}
           />
           <StatusSelect status={status} onStatusChange={onStatusChange} />
+          <GroupSelect group={group} onGroupChange={onGroupChange} />
           <ViewSwitch view={view} onViewChange={onViewChange} />
         </div>
       </Drawer>
@@ -270,6 +321,8 @@ export default function BusinessObjectToolbar(
     searchInput,
     total,
     showTotal,
+    group = "none",
+    onGroupChange = () => undefined,
     onViewChange,
     onDomainChange,
     onStatusChange,
@@ -287,6 +340,8 @@ export default function BusinessObjectToolbar(
         searchInput={searchInput}
         total={total}
         showTotal={showTotal}
+        group={group}
+        onGroupChange={onGroupChange}
         onViewChange={onViewChange}
         onDomainChange={onDomainChange}
         onStatusChange={onStatusChange}
@@ -307,6 +362,7 @@ export default function BusinessObjectToolbar(
       </div>
       <div className={styles.rightGroup}>
         <StatusSelect status={status} onStatusChange={onStatusChange} />
+        <GroupSelect group={group} onGroupChange={onGroupChange} />
         <ViewSwitch view={view} onViewChange={onViewChange} />
         <TotalNode total={total} showTotal={showTotal} />
       </div>

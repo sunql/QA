@@ -5,6 +5,7 @@ import {
   Empty,
   Form,
   message,
+  Pagination,
   Space,
   Spin,
   Table,
@@ -41,8 +42,17 @@ import { BusinessObjectHelpContent } from "./business-object/BusinessObjectIntro
 import HelpDrawer from "../components/common/HelpDrawer";
 import BusinessObjectToolbar from "./business-object/BusinessObjectToolbar";
 import BusinessObjectToolbarActions from "./business-object/BusinessObjectToolbarActions";
+import BusinessObjectGroupSections, {
+  type BusinessObjectGroup,
+} from "./business-object/BusinessObjectGroupSections";
 import { buildBusinessObjectColumns } from "./business-object/businessObjectColumns";
 import { resolveBusinessObjectFieldScope } from "./business-object/businessObjectFieldVisibility";
+import {
+  groupBusinessObjects,
+  resolveBusinessObjectGroupDimension,
+  type BusinessObjectGroupDimension,
+} from "./business-object/businessObjectGrouping";
+import { BO_UI_TEXT, renderUiText } from "./business-object/businessObjectUiText";
 import {
   resolveBusinessObjectView,
   saveBusinessObjectViewPreference,
@@ -58,7 +68,7 @@ import PerspectiveSwitcher from "./data-perspective/PerspectiveSwitcher";
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function BusinessObjectPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { perspective } = useDataPerspective();
   const isBusinessPerspective = perspective === "business";
   const defaultView: "list" | "card" = isBusinessPerspective ? "card" : "list";
@@ -80,6 +90,8 @@ export default function BusinessObjectPage() {
   const referenceLoadFailed = classesLoadFailed || domainsLoadFailed;
   const [detailDenied, setDetailDenied] = useState(false);
   const [detailChecked, setDetailChecked] = useState(false);
+  // C01：详情页头与列表/卡片共用同一份业务对象契约（状态 / 责任部门 / 责任人）
+  const [detailObject, setDetailObject] = useState<BusinessObject | null>(null);
   const { code: detailCode } = useParams();
   // D02：身份（用户 / 登录态）变化 ⇒ 旧数据立即作废并重新拉取；
   // 迟到的旧响应由 loadSeqRef 丢弃，避免覆盖当前用户视图（X02/C06）。
@@ -115,6 +127,8 @@ export default function BusinessObjectPage() {
   const domain = searchParams.get("domain") ?? "";
   const q = searchParams.get("q") ?? "";
   const status = searchParams.get("status") ?? "all";
+  const rawGroup = searchParams.get("group");
+  const group = resolveBusinessObjectGroupDimension(rawGroup);
   const rawView = searchParams.get("view");
   const view: "list" | "card" = resolveBusinessObjectView(
     rawView,
@@ -132,6 +146,7 @@ export default function BusinessObjectPage() {
           value === "" ||
           value === "all" ||
           (key === "view" && value === defaultView) ||
+          (key === "group" && value === "none") ||
           (key === "page" && value === "1");
         if (isDefault) next.delete(key);
         else next.set(key, value);
@@ -146,6 +161,13 @@ export default function BusinessObjectPage() {
     for (const domain of domains) map.set(domain.code, domain.name);
     return map;
   }, [domains]);
+
+  // C01：头表类索引（用于「按对象类型」分组与类型图标；只读）
+  const classById = useMemo(() => {
+    const map = new Map<number, OntologyClass>();
+    for (const cls of classes) map.set(cls.id, cls);
+    return map;
+  }, [classes]);
 
   // 头表类占用表（迁移 0133 规则②：一个本体类只能挂一个业务对象）
   // ⇒ 已被**别的**对象占用的类在下拉里标注并禁用，避免用户盲选后吃 409。
@@ -248,14 +270,18 @@ export default function BusinessObjectPage() {
     if (!detailCode) {
       setDetailDenied(false);
       setDetailChecked(false);
+      setDetailObject(null);
       return;
     }
     let cancelled = false;
     setDetailDenied(false);
     setDetailChecked(false);
+    setDetailObject(null);
     getBusinessObject(detailCode)
-      .then(() => {
-        if (!cancelled) setDetailChecked(true);
+      .then((data) => {
+        if (cancelled) return;
+        setDetailObject(data);
+        setDetailChecked(true);
       })
       .catch(() => {
         if (cancelled) return;
@@ -390,6 +416,7 @@ export default function BusinessObjectPage() {
     return (
       <ObjectWorkbenchPage
         code={detailCode}
+        summary={detailObject}
         onBack={() => navigate(-1)}
         onNavigate={(nextCode) =>
           navigate(`/business-objects/${encodeURIComponent(nextCode)}`)
@@ -496,6 +523,40 @@ export default function BusinessObjectPage() {
     }
   };
 
+  // C01：分组（先按当前页行分组；分组维度来自 URL `group`，与分页组合）
+  const activeGroup: Exclude<BusinessObjectGroupDimension, "none"> | null =
+    group === "none" ? null : group;
+  const groupedRows = activeGroup
+    ? groupBusinessObjects(pagedRows, activeGroup, classById)
+    : null;
+  const groupLabel = (grouped: BusinessObjectGroup): string => {
+    if (grouped.missing) return renderUiText(t, locale, BO_UI_TEXT.groupUnassigned);
+    if (grouped.dimension === "type" && grouped.value) {
+      const key = `enums.objectType.${grouped.value}`;
+      const label = t(key);
+      return label && label !== key ? label : grouped.value;
+    }
+    return grouped.value ?? renderUiText(t, locale, BO_UI_TEXT.groupUnassigned);
+  };
+  const showCardPagination = filteredRows.length > pageSize;
+  const cardPagination = (
+    <Pagination
+      style={{ marginTop: 16, textAlign: "right" }}
+      current={safePage}
+      pageSize={pageSize}
+      total={filteredRows.length}
+      showSizeChanger={Boolean(templatePagination.showSizeChanger)}
+      pageSizeOptions={(templatePagination.pageSizeOptions ?? []).map(String)}
+      showQuickJumper={Boolean(templatePagination.showQuickJumper)}
+      showTotal={(total) => t("common.totalItems", { total })}
+      onChange={(nextPage, nextPageSize) => {
+        templatePagination.onChange?.(nextPage, nextPageSize);
+        setParam({ page: String(nextPage) });
+      }}
+      data-testid="ont01-card-pagination"
+    />
+  );
+
   const columns = buildBusinessObjectColumns({
     t,
     nameByCode: domainNameByCode,
@@ -505,6 +566,7 @@ export default function BusinessObjectPage() {
     onEdit,
     onDelete: (code) => void onDelete(code),
     detailSearch,
+    locale,
   });
 
   return (
@@ -553,6 +615,8 @@ export default function BusinessObjectPage() {
             searchInput={searchInput}
             total={filteredRows.length}
             showTotal={!loadError && !loading}
+            group={group}
+            onGroupChange={(next) => setParam({ group: next, page: "1" })}
             onViewChange={(next) => {
               // 个人偏好（按身份 + 视角隔离）；URL 显式 view 仍优先
               saveBusinessObjectViewPreference(authUserId, perspective, next);
@@ -613,16 +677,50 @@ export default function BusinessObjectPage() {
       ) : null}
       {!loading && !loadError && filteredRows.length === 0 ? (
         <Empty description={t("businessObject.filters.empty")} />
+      ) : groupedRows ? (
+        <>
+          <BusinessObjectGroupSections groups={groupedRows} labelFor={groupLabel}>
+            {(grouped) =>
+              view === "card" ? (
+                <BusinessObjectCardGrid
+                  rows={grouped.rows}
+                  nameByCode={domainNameByCode}
+                  canMaintain={canMaintainObjects}
+                  onEdit={onEdit}
+                  onDelete={(code) => void onDelete(code)}
+                  onOpenDetail={(row) => openDetail(row.code)}
+                  detailSearch={detailSearch}
+                  fieldScope={fieldScope}
+                  classById={classById}
+                />
+              ) : (
+                <Table
+                  loading={loading}
+                  dataSource={grouped.rows}
+                  pagination={false}
+                  rowKey="code"
+                  columns={columns}
+                />
+              )
+            }
+          </BusinessObjectGroupSections>
+          {showCardPagination ? cardPagination : null}
+        </>
       ) : view === "card" ? (
-        <BusinessObjectCardGrid
-          rows={pagedRows}
-          nameByCode={domainNameByCode}
-          canMaintain={canMaintainObjects}
-          onEdit={onEdit}
-          onDelete={(code) => void onDelete(code)}
-          onOpenDetail={(row) => openDetail(row.code)}
-          detailSearch={detailSearch}
-        />
+        <>
+          <BusinessObjectCardGrid
+            rows={pagedRows}
+            nameByCode={domainNameByCode}
+            canMaintain={canMaintainObjects}
+            onEdit={onEdit}
+            onDelete={(code) => void onDelete(code)}
+            onOpenDetail={(row) => openDetail(row.code)}
+            detailSearch={detailSearch}
+            fieldScope={fieldScope}
+            classById={classById}
+          />
+          {showCardPagination ? cardPagination : null}
+        </>
       ) : (
         <Table
           loading={loading}

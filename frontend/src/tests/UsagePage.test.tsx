@@ -249,6 +249,10 @@ describe("UsagePage", () => {
     // 页面现在有**两个**「刷新」按钮（页面级 + 运营指标面板级）⇒ 取第一个
     // （DOM 顺序：页面级按钮在面板之前）。
     const refreshBtn = screen.getAllByRole("button", { name: /刷新/ })[0];
+    // antd Button 在 loading 期间会吞掉 onClick（`innerLoading` 直接 return）：
+    // 首屏两路请求（会话列表 + 全局汇总）只要还有一路没落定，click 就白点了
+    // ⇒ 先等按钮退出 loading 再点（确定性，CI 慢机下不再 flake）。
+    await waitFor(() => expect(refreshBtn).not.toHaveClass("ant-btn-loading"));
     refreshBtn.click();
     await waitFor(() => expect(api.listSessions).toHaveBeenCalledTimes(2));
   });

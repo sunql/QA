@@ -37,6 +37,13 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
   const [wizardOpen, setWizardOpen] = useState(false);
   const navigate = useNavigate();
   // D02：身份变化 ⇒ 清空旧列表并重拉；cancel 标志丢弃迟到旧响应。
+  // 写面闸门（与 BusinessObjectPage 的 canMaintainObjects **同口径**：角色含 admin）。
+  // 服务端建模接口（POST /ontology/classes|properties、POST /business-objects）本就是
+  // admin-only ⇒ 只读身份看到的入口必然 403 ⇒ 不给必然失败的入口。
+  // ⚠️ 隐藏按钮**不是**闸门 —— 服务端仍会 403（前端只是不给必然失败的入口）。
+  const canMaintainObjects = (useAuthStore((state) => state.user?.roles) ?? []).includes(
+    "admin",
+  );
   const authToken = useAuthStore((state) => state.token);
   const authUserId = useAuthStore((state) => state.user?.id ?? null);
   const authUsername = useAuthStore((state) => state.user?.username ?? null);
@@ -123,11 +130,13 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
         {/* 从零开始的入口：建模向导自己会建类 + 属性 + 业务对象。
             此前向导只在「已有对象的工作台页」里可开 ⇒ 没有对象就打不开向导 ⇒
             「新建 → 拿到工作台数据」这条路走不通（2026-12-15 本地反馈）。 */}
-        <Tooltip title={t("objectWorkbench.actionHint.listNewModeling")}>
-          <Button type="primary" onClick={() => setWizardOpen(true)}>
-            {t("objectWorkbench.list.newModeling")}
-          </Button>
-        </Tooltip>
+        {canMaintainObjects ? (
+          <Tooltip title={t("objectWorkbench.actionHint.listNewModeling")}>
+            <Button type="primary" onClick={() => setWizardOpen(true)}>
+              {t("objectWorkbench.list.newModeling")}
+            </Button>
+          </Tooltip>
+        ) : null}
         <Input
           allowClear
           style={{ width: 260 }}
@@ -210,6 +219,7 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
         </div>
       )}
 
+      {canMaintainObjects ? (
       <ObjectModelingWizard
         open={wizardOpen}
         onClose={() => setWizardOpen(false)}
@@ -223,6 +233,7 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
           );
         }}
       />
+      ) : null}
     </div>
   );
 }

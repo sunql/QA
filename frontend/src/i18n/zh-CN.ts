@@ -3765,7 +3765,7 @@ export const zhCN = {
   }
 },
   businessObject: {
-  title: "业务对象",
+  title: "业务对象管理",
   newMenu: "新建",
   newButton: "新建业务对象",
   view: {

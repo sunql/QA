@@ -20,8 +20,30 @@ function renderPage() {
   );
 }
 
+/** admin 身份（建模入口按 admin 闸门收口 ⇒ 需要 admin 才可见）。 */
+const ADMIN_USER = {
+  id: 1,
+  username: "admin-a",
+  displayName: "A",
+  email: null,
+  enabled: true,
+  mustChangePassword: false,
+  roles: ["admin"],
+  organizations: [],
+  tenantId: "default",
+  lastLoginAt: null,
+};
+
+/** 只读身份（角色不含 admin）。 */
+const READONLY_USER = { ...ADMIN_USER, id: 9, username: "readonly-a", roles: ["user"] };
+
 describe("对象工作台落地页", () => {
   beforeEach(() => {
+    useAuthStore.setState({
+      token: "tok-admin",
+      user: ADMIN_USER,
+      mustChangePassword: false,
+    });
     api.listBusinessObjects.mockReset();
     api.listBusinessObjects.mockResolvedValue([
       {
@@ -95,6 +117,19 @@ describe("对象工作台落地页", () => {
     await user.click(entry);
     // 建模向导（自己会建类 + 属性 + 对象）：出现向导弹窗即可
     await waitFor(() => expect(document.querySelector(".ant-modal")).toBeTruthy());
+  });
+
+  it("只读身份看不到「新建对象并建模」入口（写面按 admin 闸门收口）", async () => {
+    useAuthStore.setState({
+      token: "tok-readonly",
+      user: READONLY_USER,
+      mustChangePassword: false,
+    });
+    renderPage();
+    await waitFor(() => expect(screen.getByText("到货单")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /新建对象并建模/ })).toBeNull();
+    // 向导本体也不挂载（防御：只读身份无法打开建模向导）
+    expect(document.querySelector(".ant-modal")).toBeNull();
   });
 
   it("UI-02：帮助默认收起；用途收进帮助，副作用边界仍可见；开关不重置搜索、不重复请求", async () => {

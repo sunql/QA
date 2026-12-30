@@ -408,7 +408,7 @@ npx vitest run --reporter=dot
 
 ## 7. 逐项差异说明（改前 → 改后）
 
-### 7.1 已闭合（19 项：DEV-01…DEV-20 中除 DEV-17 外的全部；DEV-17 = 用户决定不修，见 §7.2）
+### 7.1 已闭合（19 项：DEV-01…DEV-20 中除「英文态保留中文」那条外的全部）
 
 | 偏差 | 根因 | 闭合它的改动 | 改后实测 |
 |---|---|---|---|
@@ -489,7 +489,7 @@ npx vitest run --reporter=dot
 | **UI-V14（七中心模板分批推广）** | 依赖本批 G1 结论；**DEV-02 / DEV-15 / DEV-10 已闭合**（#381 / #400）⇒ 推广不再带「通栏灰缝 / #0F172A 标题色 / 页标题文案不一致」三处偏差。⚠️ 推广前请注意 **C01 卡片契约已变**（责任两行、业务视角无对象码/域码、按类型图标、分组下拉）⇒ 其它六中心的卡片若沿用旧契约会与 V31 样板不一致 |
 | **NAV-R08（复检）** | 复检对象：`docs/nav/ui/shots/v13-after/**`（20 核心 + 2 追加 + 3 `_full`）+ `docs/nav/ui/run-v13-after.json`（`schema=nav-ui-run/v1`, `phase=after`, `sha=b8979ad2`）+ 本文件 §5 判定表（**68** 行 = §5.1–§5.8 的 61 行 + §5.9 的 C01 七项） + §5.10 作用域隔离复核表。复检口径建议沿用 §5.0 偏差闭合总览的 20 条编号（DEV-01…DEV-20 + 附项）+ C01-a…C01-g |
 | **视觉收口责任包（UI-V01 作用域）** | **BLK-01 / BLK-02 已闭合（#381 `cd3eb943`）**；后续同类改动请注意本包发现的两条坑：① `centers.module.css` 与 `layout.module.css` **各有 `.topBar`**（CSS Modules 作用域独立，改一处不等于两处都改）；② 判定「样板作用域是否生效」只能看**作用域专属**变量（`--topbar-divider-color` / `--nav-panel-title-color` / `--card-name-color` …），`--header-height` / `--page-title-font-size` / `--nav-text-active` 是**全局 token**，任何路由上都有值 |
-| **控制器（A 线 / i18n 独占）** | **当前无待办** —— 用户已决定英文态保留中文（§9 1–4 条作废）；只有 DEV-10（页标题文案）待裁定，如需改则复用 `businessObject.title` |
+| **控制器（A 线 / i18n 独占）** | **当前无待办** —— 用户已决定英文态保留中文（§9 1–4 条作废）；DEV-10（页标题文案）亦已按用户裁定改毕（§7.1）⇒ 本包对 A 线**零待办** |
 | **菜单种子责任线** | 无当前待办；但请留档：叶标签 `label_key` 是**中文字面量而非 i18n key** ⇒ 将来若要本地化，**只补前端字典不足以闭合**，须先改种子（§9 根因留档） |
 | **B 线（UI-B03）** | 已闭合：`published_release_id` → `semantic_release.status` 的映射与责任装配均**实测**生效（`publishStatus=PUBLISHED`、`responsibleUserName` 已下发）；无回灌需求 |
 | **后端（运维）** | 新增 `business_object.code` 需**重启后端**才进 `businessObjectRegistry`（否则列表整体 500）——本包已按此处置并复测 |

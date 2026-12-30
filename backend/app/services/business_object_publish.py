@@ -49,11 +49,12 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.enums import SemanticReleaseStatus
-from app.domain.models import BusinessObject
+from app.domain.models import BusinessObject, BusinessObjectReleasePublication
 from app.domain.semantic_release_models import SemanticRelease
 
 logger = logging.getLogger(__name__)
@@ -127,6 +128,18 @@ async def writePublishPointers(
     """把「该发布覆盖的业务对象」的发布指针指向该发布（**批量**，无 N+1）。
 
     返回被写入指针的对象行数（对象已从注册表删除 ⇒ 不计入）。
+
+    ## 两套指针同时写（0235 起）
+
+    1. **单指针列** ``published_release_id``（0234）：**保持原样**继续写
+       ⇒ 0234 的迁移契约与既有回归不受影响。
+    2. **关系表** ``business_object_release_publication``（0235）：按
+       (对象, 发布) 逐行 ``INSERT … ON CONFLICT DO NOTHING``
+       ⇒ **任意多个作用域**都能如实记录「谁覆盖了该对象」。
+
+    为什么需要第 2 套：单指针「后写者赢」装不下「全局 + 多个域同时覆盖同一对象」
+    （5433 实测三作用域交叠）⇒ 后激活的域发布归档后，对象派生 ``ARCHIVED``，
+    **尽管其它作用域仍有 ACTIVE 发布覆盖它**（D-B01-01）。
     """
     codes = manifestBusinessObjectCodes(release.manifest_json)
     if not codes:
@@ -138,53 +151,127 @@ async def writePublishPointers(
         .execution_options(synchronize_session=False)
     )
     written = int(result.rowcount or 0)
+
+    # 0235：关系表按 (对象, 发布) 落行。对象已从注册表删除 ⇒ FK RESTRICT 会拦，
+    # 故先筛出仍存在的对象（与单指针的 rowcount 口径一致：不计入已删对象）。
+    existingCodes = (
+        (
+            await session.execute(
+                select(BusinessObject.code).where(BusinessObject.code.in_(codes))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if existingCodes:
+        await session.execute(
+            pg_insert(BusinessObjectReleasePublication)
+            .values(
+                [
+                    {"bo_code": code, "release_id": release.id}
+                    for code in existingCodes
+                ]
+            )
+            .on_conflict_do_nothing(index_elements=["bo_code", "release_id"])
+        )
+
     logger.info(
-        "语义发布 %s 已写入 %s 个业务对象的发布指针",
+        "语义发布 %s 已写入 %s 个业务对象的发布指针（关系表 %s 行）",
         release.id,
         written,
+        len(existingCodes),
     )
     return written
+
+
+def _pickCoverage(candidates: Sequence[tuple[int, str, str, str | None]]) -> PublishInfo:
+    """从「一个对象被哪些发布覆盖」里挑出对外发布信息。
+
+    ``candidates`` 每项 = ``(releaseId, version, status, domainCode)``。
+
+    判定顺序（**读侧不读 manifest**，只看关系表 + 发布自身的既有状态）：
+
+    1. **任一 ACTIVE ⇒ ``PUBLISHED`**（D-B01-01 的核心：其它作用域仍生效时
+       不得因某一个作用域归档而误报「已归档」）。多条 ACTIVE 时取
+       **域优先于全局**、再按 releaseId 大者（新）⇒ 展示版本号稳定可复现。
+    2. 否则取**域优先于全局**、再按 releaseId 大者派生既有映射
+       （``ARCHIVED`` / ``PENDING`` / ``DRAFT``）。
+    3. 未知状态字面量 ⇒ ``status=None``（**未知保持未知**，不回落成「已发布」）。
+    """
+    if not candidates:
+        return PublishInfo()
+
+    def sortKey(item: tuple[int, str, str, str | None]) -> tuple[int, int, int]:
+        releaseId, _version, status, domainCode = item
+        isActive = 1 if status == SemanticReleaseStatus.ACTIVE.value else 0
+        isDomain = 1 if domainCode is not None else 0
+        return (isActive, isDomain, releaseId)
+
+    releaseId, version, status, _domainCode = max(candidates, key=sortKey)
+    return PublishInfo(
+        status=derivePublishStatus(status),
+        releaseId=releaseId,
+        releaseVersion=version,
+    )
 
 
 async def resolvePublishInfos(
     session: AsyncSession, rows: Sequence[BusinessObject]
 ) -> dict[str, PublishInfo]:
-    """批量解析业务对象的发布信息（**至多 1 条 SQL**，与对象数无关）。"""
-    releaseIds = {
-        row.published_release_id
-        for row in rows
-        if row.published_release_id is not None
-    }
-    if not releaseIds:
+    """批量解析业务对象的发布信息（**至多 1 条 SQL**，与对象数无关）。
+
+    0235 起读**关系表**（多作用域覆盖）；关系表为空时**回退单指针列**
+    （0234 存量行：迁移前已发布的对象关系表里没有行 ⇒ 仍按单指针派生，
+    不会因为「关系表空」而把已知状态退化成未知）。
+    """
+    if not rows:
         return {}
-    releaseRows = (
-        await session.execute(
-            select(
-                SemanticRelease.id,
-                SemanticRelease.version,
-                SemanticRelease.status,
-            ).where(SemanticRelease.id.in_(releaseIds))
+    codes = [row.code for row in rows]
+
+    # **单条 SQL**（保 ≤1 次的批查契约）：关系表覆盖 ∪ 关系表无覆盖行的对象的
+    # 0234 存量单指针。用 UNION ALL 而不是「先查关系表再查单指针」⇒ 否则存量行
+    # 存在时退化成 2 条 SQL，破坏既有批查契约与 SQL 计数断言。
+    coverageSelect = (
+        select(
+            BusinessObjectReleasePublication.bo_code.label("bo_code"),
+            SemanticRelease.id.label("release_id"),
+            SemanticRelease.version.label("version"),
+            SemanticRelease.status.label("status"),
+            SemanticRelease.domain_code.label("domain_code"),
         )
-    ).all()
-    byId = {
-        releaseId: (version, status)
-        for releaseId, version, status in releaseRows
-    }
+        .join(
+            SemanticRelease,
+            SemanticRelease.id == BusinessObjectReleasePublication.release_id,
+        )
+        .where(BusinessObjectReleasePublication.bo_code.in_(codes))
+    )
+    legacySelect = (
+        select(
+            BusinessObject.code.label("bo_code"),
+            SemanticRelease.id.label("release_id"),
+            SemanticRelease.version.label("version"),
+            SemanticRelease.status.label("status"),
+            SemanticRelease.domain_code.label("domain_code"),
+        )
+        .join(SemanticRelease, SemanticRelease.id == BusinessObject.published_release_id)
+        .where(BusinessObject.code.in_(codes))
+        .where(
+            ~exists(
+                select(BusinessObjectReleasePublication.bo_code).where(
+                    BusinessObjectReleasePublication.bo_code == BusinessObject.code
+                )
+            )
+        )
+    )
+    coverageRows = (await session.execute(coverageSelect.union_all(legacySelect))).all()
+
+    candidatesByCode: dict[str, list[tuple[int, str, str, str | None]]] = {}
+    for boCode, releaseId, version, status, domainCode in coverageRows:
+        candidatesByCode.setdefault(boCode, []).append(
+            (releaseId, version, status, domainCode)
+        )
+
     result: dict[str, PublishInfo] = {}
     for row in rows:
-        releaseId = row.published_release_id
-        if releaseId is None:
-            result[row.code] = PublishInfo()
-            continue
-        found = byId.get(releaseId)
-        if found is None:
-            # 指针指向的发布行不见了（FK RESTRICT 下不应发生）⇒ 未知，不猜。
-            result[row.code] = PublishInfo(releaseId=releaseId)
-            continue
-        version, status = found
-        result[row.code] = PublishInfo(
-            status=derivePublishStatus(status),
-            releaseId=releaseId,
-            releaseVersion=version,
-        )
+        result[row.code] = _pickCoverage(candidatesByCode.get(row.code, ()))
     return result

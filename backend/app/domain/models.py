@@ -708,6 +708,78 @@ class BusinessObject(Base, TimestampMixin):
         return f"<BusinessObject code={self.code} name={self.name}>"
 
 
+class BusinessObjectReleasePublication(Base):
+    """业务对象 ↔ **语义发布** 覆盖关系（0235 · B01-F1 修 D-B01-01）。
+
+    ## 为什么要有这张表
+
+    0234 的 ``business_object.published_release_id`` 是**单指针**：一个对象只能记
+    「一个」发布。但 ``semantic_release`` 的作用域是**全局或某个域**，且
+    ``_lockActivesInScope`` 只归档**同作用域**的 ACTIVE ⇒ **全局与各域可以同时有
+    ACTIVE 发布覆盖同一个对象**（5433 实测：三作用域交叠）。
+
+    单指针「后写者赢」⇒ 后激活的域发布覆盖全局指针；它归档后对象派生
+    ``ARCHIVED``，**尽管其它作用域仍有 ACTIVE 发布覆盖它** ⇒ 卡片误显示「已归档」。
+
+    已登记设计里的 B2（加一列 ``published_domain_release_id``）**装不下两个域**：
+    ASSET 与 PROCUREMENT 会互相覆盖那一列 ⇒ 全局归档后，仍 ACTIVE 的那个域
+    不在任何指针里 ⇒ 仍然误报。本表按 (对象, 发布) 逐行记录 ⇒ 任意多个作用域
+    都如实。
+
+    ## 口径
+
+    - **写路径**：``SemanticReleaseService.activate`` 成功时，把该发布 manifest
+      覆盖到的对象逐个 ``INSERT … ON CONFLICT DO NOTHING``（重复激活幂等）。
+    - **读路径**：**存在 ACTIVE 覆盖 ⇒ ``PUBLISHED``**；否则按既有映射派生
+      （见 ``business_object_publish.resolvePublishInfos``）⇒ **仍 ≤ 1 条 SQL**。
+    - **不回填**：存量行恒空 = **未知**（不是「未发布」也不是「已发布」）。
+      **禁止**按 ``manifest_json`` 成员关系回填（既会漏也会留）。
+    - **FK RESTRICT**（两侧）⇒ 已被引用的发布行/对象行不能被删。
+    """
+
+    __tablename__ = "business_object_release_publication"
+
+    bo_code: Mapped[str] = mapped_column(
+        String(20),
+        ForeignKey(
+            "business_object.code",
+            ondelete="RESTRICT",
+            name="fk_bo_release_publication_bo",
+        ),
+        primary_key=True,
+    )
+    release_id: Mapped[int] = mapped_column(
+        BigIntFk,
+        ForeignKey(
+            "semantic_release.id",
+            ondelete="RESTRICT",
+            name="fk_bo_release_publication_release",
+        ),
+        primary_key=True,
+    )
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=sa.func.now(),
+    )
+
+    __table_args__ = (
+        Index("ix_bo_release_publication_release", "release_id"),
+        # ⚠️ 与迁移 0235 的 comment **逐字一致**（不一致 ⇒ alembic check 报红）。
+        {
+            "comment": (
+                "业务对象被哪些语义发布覆盖（每作用域一行；空=从未发布/未知）"
+            )
+        },
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<BusinessObjectReleasePublication bo={self.bo_code} "
+            f"release={self.release_id}>"
+        )
+
+
 class DataDomain(Base, TimestampMixin):
     """企业数据域基础数据（feat-data-domain-layer 方案 1）。
 

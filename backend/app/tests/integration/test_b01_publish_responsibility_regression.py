@@ -50,7 +50,7 @@ _BUSINESS_OBJECT_PATH = "/api/v1/business-objects"
 _SEMANTIC_RELEASES_PATH = "/api/v1/semantic/releases"
 _ADMIN_HEADERS = {"X-User-Id": "test-admin", "X-User-Roles": "admin"}
 _PREV_REVISION = "0233"
-_HEAD_REVISION = "0234"
+_HEAD_REVISION = "0235"
 _FK_NAME = "fk_business_object_published_release"
 _INDEX_NAME = "ix_business_object_published_release"
 
@@ -322,11 +322,14 @@ class TestB01Migration:
     async def test_head_is_0234_with_restrict_fk_and_index(
         self, client: AsyncClient, dbSession: AsyncSession
     ) -> None:
-        """候选 head = 0234；列可空 / 无 server_default；FK RESTRICT + 索引。"""
+        """候选 head = 0235（0235 在 0234 之上加多作用域覆盖表）；
+
+        0234 的列仍须可空 / 无 server_default / FK RESTRICT + 索引（0235 不改 0234）。
+        """
         head = (
             await dbSession.execute(text("SELECT version_num FROM alembic_version"))
         ).scalar_one()
-        assert head == _HEAD_REVISION, f"候选 head 应为 0234，实际 {head}"
+        assert head == _HEAD_REVISION, f"候选 head 应为 0235，实际 {head}"
 
         col = (
             await dbSession.execute(
@@ -621,12 +624,11 @@ class TestB01PublishStatusMatrix:
     async def test_domain_and_global_overlap_keeps_last_writer(
         self, client: AsyncClient, dbSession: AsyncSession
     ) -> None:
-        """**域 / 全局交叠**：全局发布与域发布互不归档 ⇒ 单指针「后写者赢」。
+        """**域 / 全局交叠**（0235 修复后）：归档域发布**不得**误报全局失效。
 
-        ⚠️ 这是本包确认到的**错误投影**（详见 design.md §4）：
-        单指针列装不下「一个对象被两个作用域的发布同时覆盖」⇒
-        指针被后激活者覆盖 ⇒ 先激活者被归档后，对象显示 ARCHIVED，
-        即使**另一个作用域**仍有 ACTIVE 发布覆盖它。
+        ⚠️ 修复前（单指针 0234）：域发布归档后对象显示 ARCHIVED，
+        **尽管全局发布仍 ACTIVE 且覆盖它** ⇒ 错误投影（D-B01-01）。
+        0235 起按 (对象, 发布) 记覆盖关系 ⇒ 读侧「任一 ACTIVE ⇒ PUBLISHED」。
         """
         await _seedObjects(dbSession, {_OBJ_A})
 
@@ -660,17 +662,28 @@ class TestB01PublishStatusMatrix:
         row = (await _rows(client))[_OBJ_A]
         assert row["publishStatus"] == "PUBLISHED"
 
-        # 把后写者（域发布）归档 ⇒ 指针指向的发布变 ARCHIVED ⇒ 派生 ARCHIVED，
-        # **尽管全局发布仍 ACTIVE 且覆盖该对象** ⇒ 错误投影（已登记）。
+        # 归档后写者（域发布）⇒ **全局发布仍 ACTIVE 且覆盖该对象**
+        # ⇒ 0235 起必须仍是 PUBLISHED（修复前误报 ARCHIVED）。
         resp = await client.post(
             f"{_SEMANTIC_RELEASES_PATH}/{domainId}/archive", headers=_ADMIN_HEADERS
         )
         assert resp.status_code == 200, resp.text
         row = (await _rows(client))[_OBJ_A]
-        assert row["publishStatus"] == "ARCHIVED", (
-            "实测：域发布归档后对象显示「已归档」，而全局发布仍 ACTIVE 覆盖它"
+        assert row["publishStatus"] == "PUBLISHED", (
+            "域发布归档后全局发布仍 ACTIVE 覆盖该对象 ⇒ 必须是「已发布」"
+            "（修复前单指针误报 ARCHIVED）"
         )
         assert byId[globalId][0] == "ACTIVE"
+
+        # 再归档全局发布 ⇒ 两个作用域都无 ACTIVE ⇒ 才派生「已归档」。
+        resp = await client.post(
+            f"{_SEMANTIC_RELEASES_PATH}/{globalId}/archive", headers=_ADMIN_HEADERS
+        )
+        assert resp.status_code == 200, resp.text
+        row = (await _rows(client))[_OBJ_A]
+        assert row["publishStatus"] == "ARCHIVED", (
+            "全局与域都已归档 ⇒ 无任何 ACTIVE 覆盖 ⇒ 应派生「已归档」"
+        )
 
     async def test_legacy_row_is_not_inferred_from_manifest(
         self, client: AsyncClient, dbSession: AsyncSession

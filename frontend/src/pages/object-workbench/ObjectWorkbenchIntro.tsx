@@ -11,6 +11,12 @@
 import type { ReactNode } from "react";
 import { Alert, Button, Space, Tag, Tooltip, Typography } from "antd";
 import type { ObjectWorkbench, WorkbenchClass } from "../../types/objectWorkbench";
+import type { BusinessObject } from "../../types/businessObject";
+import {
+  businessObjectStatusColor,
+  formatBusinessObjectStatus,
+  readBusinessObjectCardMeta,
+} from "../business-object/businessObjectCardMeta";
 import { enumLabel, type Translate } from "./objectWorkbenchLabels";
 import { IdentifierTag } from "./objectWorkbenchUi";
 
@@ -50,6 +56,8 @@ export function WorkbenchBoundaryNotice({ t }: WorkbenchIntroProps): JSX.Element
 
 export interface WorkbenchIdentityProps {
   workbench: ObjectWorkbench;
+  /** C01：与列表/卡片同一份契约（状态 / 责任部门 / 责任人）；缺省不展示。 */
+  summary?: BusinessObject | null;
   t: Translate;
   onBack?: () => void;
   onOpenWizard: () => void;
@@ -60,6 +68,7 @@ export interface WorkbenchIdentityProps {
 /** 页头身份区：对象名 + 契约标识符（保留原键 + 中文解释）。 */
 export function WorkbenchIdentity({
   workbench,
+  summary = null,
   t,
   onBack,
   onOpenWizard,
@@ -68,6 +77,15 @@ export function WorkbenchIdentity({
   const headerClass: WorkbenchClass | undefined = workbench.classes.find(
     (item) => item.role === "HEADER",
   );
+  const summaryMeta = summary ? readBusinessObjectCardMeta(summary) : null;
+  const summaryStatusLabel = summaryMeta
+    ? formatBusinessObjectStatus(summaryMeta.status, t)
+    : "";
+  const summaryStatusTitle =
+    summaryMeta && summaryMeta.releaseVersion
+      ? `${t("nav05.objectCard.status")}：${summaryStatusLabel} · ${summaryMeta.releaseVersion}`
+      : `${t("nav05.objectCard.status")}：${summaryStatusLabel}`;
+  const pendingLabel = t("nav05.objectCard.pending");
   return (
     <div
       style={{
@@ -121,6 +139,26 @@ export function WorkbenchIdentity({
             <Tooltip title={t("objectWorkbench.listIntro.cardGraph")}>
               <Tag>{workbench.graphLabel}</Tag>
             </Tooltip>
+          ) : null}
+          {summaryMeta ? (
+            <>
+              <Tooltip title={summaryStatusTitle}>
+                <Tag
+                  color={businessObjectStatusColor(summaryMeta.status)}
+                  data-testid="workbench-publish-status"
+                >
+                  {t("nav05.objectCard.status")}：{summaryStatusLabel}
+                </Tag>
+              </Tooltip>
+              <Tag data-testid="workbench-responsible-department">
+                {t("nav05.objectCard.responsibleDepartment")}：
+                {summaryMeta.department ?? pendingLabel}
+              </Tag>
+              <Tag data-testid="workbench-responsible-user">
+                {t("nav05.objectCard.responsibility")}：
+                {summaryMeta.user ?? pendingLabel}
+              </Tag>
+            </>
           ) : null}
         </Space>
       </Space>

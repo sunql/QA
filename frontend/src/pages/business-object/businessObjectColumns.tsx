@@ -9,6 +9,10 @@
  * ⚠️ **DEV-20 · 业务 / 技术字段分离**：上面的「保留契约标识」是**技术视角**的口径。
  *    业务视角下**对象代码 / 域码属技术字段**（UI-V08 §3.2：放详情技术区），
  *    ⇒ 由 `fieldScope` 决定是否展示；技术视角**不收窄**（字段照旧全在）。
+ *
+ * ⚠️ **C01 · 两视图一致**：列表新增「状态 / 责任部门 / 责任人」列，与卡片共用
+ *    `businessObjectCardMeta.ts` 的同一套映射（责任各自独立、缺项「待维护」；
+ *    发布状态按 B01 映射，未知保持未知）。图标签（本体类名）是有用业务标识 ⇒ 保留。
  */
 
 import { QuestionCircleOutlined } from "@ant-design/icons";
@@ -21,9 +25,19 @@ import {
   type Translate,
 } from "./businessObjectLabels";
 import {
+  businessObjectStatusColor,
+  formatBusinessObjectStatus,
+  readBusinessObjectCardMeta,
+} from "./businessObjectCardMeta";
+import {
   isTechnicalFieldVisible,
   type BusinessObjectFieldScope,
 } from "./businessObjectFieldVisibility";
+import {
+  BO_UI_TEXT,
+  renderUiText,
+  type UiLocale,
+} from "./businessObjectUiText";
 
 const { Text } = Typography;
 
@@ -104,6 +118,12 @@ function renderDomain(
   );
 }
 
+/** 缺失值渲染（「待维护」用辅助色区分，不伪造值）。 */
+function renderMissingAware(value: string | null, pendingLabel: string): JSX.Element {
+  if (!value) return <Text type="secondary">{pendingLabel}</Text>;
+  return <span>{value}</span>;
+}
+
 /** 构表列。
  *
  * @param options.t 翻译函数。
@@ -114,6 +134,7 @@ function renderDomain(
  * @param options.onEdit 编辑。
  * @param options.onDelete 删除。
  * @param options.detailSearch 详情链接查询后缀（保持视角上下文，旧链接为空）。
+ * @param options.locale 当前语言（新增列提示缺键时按语言兜底）。
  */
 export function buildBusinessObjectColumns(options: {
   t: Translate;
@@ -124,6 +145,7 @@ export function buildBusinessObjectColumns(options: {
   onEdit: (row: BusinessObject) => void;
   onDelete: (code: string) => void;
   detailSearch?: string;
+  locale?: UiLocale | string;
 }): ColumnsType<BusinessObject> {
   const {
     t,
@@ -134,8 +156,10 @@ export function buildBusinessObjectColumns(options: {
     onEdit,
     onDelete,
     detailSearch = "",
+    locale,
   } = options;
   const showTechnical = isTechnicalFieldVisible(fieldScope);
+  const pendingLabel = t("nav05.objectCard.pending");
 
   /** 技术列：对象代码（仅技术视角）。 */
   const codeColumn: ColumnsType<BusinessObject>[number] = {
@@ -145,6 +169,7 @@ export function buildBusinessObjectColumns(options: {
     ),
     dataIndex: "code",
     key: "code",
+    width: 100,
     render: (value: string) => (
       <Space direction="vertical" size={0}>
         {renderObjectLink({
@@ -168,6 +193,9 @@ export function buildBusinessObjectColumns(options: {
       ),
       dataIndex: "name",
       key: "name",
+      width: 140,
+      // 长名称省略（完整值由 title 提供），避免表格行被长文本撑高。
+      ellipsis: true,
       // 业务视角：没有「对象代码」列 ⇒ 名称承担详情入口（技术视角仍由代码列承担）。
       render: (value: string, row: BusinessObject) =>
         showTechnical ? (
@@ -188,6 +216,7 @@ export function buildBusinessObjectColumns(options: {
       ),
       dataIndex: "primaryDomainId",
       key: "primaryDomainId",
+      width: 90,
       render: (value: string) =>
         value
           ? renderDomain(value, nameByCode, t, showTechnical)
@@ -200,6 +229,7 @@ export function buildBusinessObjectColumns(options: {
       ),
       dataIndex: "attachedDomainIds",
       key: "attachedDomainIds",
+      width: 90,
       render: (values: string[]) =>
         values?.length ? (
           <Space direction="vertical" size={0}>
@@ -215,11 +245,67 @@ export function buildBusinessObjectColumns(options: {
     },
     {
       title: columnTitle(
+        t("nav05.objectCard.status"),
+        renderUiText(t, locale, BO_UI_TEXT.colHintStatus),
+      ),
+      key: "status",
+      width: 84,
+      render: (_, row) => {
+        const meta = readBusinessObjectCardMeta(row);
+        const label = formatBusinessObjectStatus(meta.status, t);
+        const title = meta.releaseVersion
+          ? `${t("nav05.objectCard.status")}：${label} · ${meta.releaseVersion}`
+          : `${t("nav05.objectCard.status")}：${label}`;
+        return (
+          <Tag
+            color={businessObjectStatusColor(meta.status)}
+            title={title}
+            data-testid={`ont01-list-status-${row.code}`}
+          >
+            {label}
+          </Tag>
+        );
+      },
+    },
+    {
+      title: columnTitle(
+        renderUiText(t, locale, BO_UI_TEXT.columnsResponsibility),
+        renderUiText(t, locale, BO_UI_TEXT.colHintResponsibility),
+      ),
+      key: "responsibility",
+      width: 200,
+      render: (_, row) => {
+        const meta = readBusinessObjectCardMeta(row);
+        return (
+          <Space
+            direction="vertical"
+            size={0}
+            data-testid={`ont01-list-responsibility-${row.code}`}
+          >
+            <span data-testid={`ont01-list-department-${row.code}`}>
+              <Text type="secondary">
+                {t("nav05.objectCard.responsibleDepartment")}：
+              </Text>
+              {renderMissingAware(meta.department, pendingLabel)}
+            </span>
+            <span data-testid={`ont01-list-user-${row.code}`}>
+              <Text type="secondary">
+                {t("nav05.objectCard.responsibility")}：
+              </Text>
+              {renderMissingAware(meta.user, pendingLabel)}
+            </span>
+          </Space>
+        );
+      },
+    },
+    {
+      title: columnTitle(
         t("businessObject.columns.graphLabel"),
         t("businessObject.colHint.graphLabel"),
       ),
       dataIndex: "graphLabel",
       key: "graphLabel",
+      width: 110,
       render: (value: string | null) => {
         const explained = explainGraphLabel(value, t);
         if (!explained.raw) return t("common.emDash");
@@ -240,10 +326,12 @@ export function buildBusinessObjectColumns(options: {
       ),
       dataIndex: "description",
       key: "description",
+      ellipsis: true,
     },
     {
       title: columnTitle(t("common.actions"), t("businessObject.colHint.actions")),
       key: "actions",
+      width: 110,
       render: (_, row) =>
         canMaintain ? (
           <Space>

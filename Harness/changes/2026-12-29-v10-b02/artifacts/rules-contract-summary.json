@@ -1,0 +1,130 @@
+{
+  "tool": "B02 verify_rules_contract",
+  "r13File": "Harness/changes/2026-12-27-v152-r13/approved-rules.json",
+  "r13Passed": false,
+  "r13IssueCodes": [
+    "EMPTY_RULES"
+  ],
+  "cases": [
+    {
+      "case": "r13-real-file",
+      "file": "Harness/changes/2026-12-27-v152-r13/approved-rules.json",
+      "as_of": "2026-12-29T00:00:00+00:00",
+      "rules_count": 0,
+      "active_count": 0,
+      "issue_codes": "EMPTY_RULES",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "valid-active",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/valid-active.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 1,
+      "issue_codes": "",
+      "passed": true,
+      "trace": "RULE-001@1|from=2026-12-01|to=2027-01-01|approvedBy=TEST-ONLY-SYNTHETIC|source=test-fixture/v152-rule01/1.0"
+    },
+    {
+      "case": "expired",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/expired.json",
+      "as_of": "2027-02-01T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "EXPIRED",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "not-yet-effective",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/not-yet-effective.json",
+      "as_of": "2026-11-30T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "NOT_YET_EFFECTIVE",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "conflict-overlap",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/conflict-overlap.json",
+      "as_of": "2026-12-20T00:00:00+00:00",
+      "rules_count": 2,
+      "active_count": 0,
+      "issue_codes": "CONFLICT",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "conflict-duplicate-version",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/conflict-duplicate-version.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 2,
+      "active_count": 0,
+      "issue_codes": "CONFLICT",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "revoked-top-level",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/revoked-top-level.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "REVOKED",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "revoked-entry-level",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/revoked-entry-level.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "REVOKED",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "invalid-revocation-non-utc",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/invalid-revocation-non-utc.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "INVALID_REVOCATION|REVOKED",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "missing-six-fields",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/missing-six-fields.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "MISSING_FIELDS",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "invalid-utc-window",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/invalid-utc-window.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 1,
+      "active_count": 0,
+      "issue_codes": "INVALID_UTC_WINDOW",
+      "passed": false,
+      "trace": ""
+    },
+    {
+      "case": "plain-string-draft-list",
+      "file": "Harness/changes/2026-12-29-v10-b02/artifacts/rules-cases/plain-string-draft-list.json",
+      "as_of": "2026-12-14T00:00:00+00:00",
+      "rules_count": 0,
+      "active_count": 0,
+      "issue_codes": "INVALID_SHAPE",
+      "passed": false,
+      "trace": ""
+    }
+  ]
+}

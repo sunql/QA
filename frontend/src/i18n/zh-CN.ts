@@ -3765,7 +3765,7 @@ export const zhCN = {
   }
 },
   businessObject: {
-  title: "业务对象",
+  title: "业务对象管理",
   newMenu: "新建",
   newButton: "新建业务对象",
   view: {
@@ -3787,7 +3787,8 @@ export const zhCN = {
     attachedDomains: "附加数据域",
     graphLabel: "图标签",
     description: "描述",
-    updatedTime: "更新时间"
+    updatedTime: "更新时间",
+    responsibility: "责任归属"
   },
   modal: {
     createTitle: "新建业务对象",
@@ -3886,7 +3887,18 @@ export const zhCN = {
       "本体类的名字，也是这个对象在图谱里的标签。由所选本体类自动派生，不能手工修改。",
     description:
       "这个对象代表什么业务概念、有哪些注意事项。给人看的说明，不参与任何计算。",
-    actions: "修改或删除这个业务对象。只有管理员可用。"
+    actions: "修改或删除这个业务对象。只有管理员可用。",
+    status: "发布状态来自权威发布指针：已发布 / 已归档 / 草稿 / 待维护（未知）。",
+    responsibility:
+      "责任部门与责任人各自独立展示（来自头表类维护元数据）；缺哪项哪项显示「待维护」，部门不会被当作责任人。"
+  },
+  group: {
+    label: "分组",
+    none: "不分组",
+    type: "按对象类型",
+    department: "按责任部门",
+    user: "按责任人",
+    unassigned: "未维护"
   },
   filters: {
     allDomains: "全部域",

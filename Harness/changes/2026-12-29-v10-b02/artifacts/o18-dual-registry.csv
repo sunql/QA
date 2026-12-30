@@ -1,0 +1,7 @@
+step,pid_a,pid_b,worker_a_rules,worker_b_rules,audit_count
+create,75952,75953,"[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 100, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]","[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 100, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]",1
+update,75952,75953,"[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 200, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]","[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 200, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]",2
+conflict_rollback,75952,75953,"[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 200, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]","[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 200, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]",
+disable,75952,75953,[],[],3
+reenable_rollback,75952,75953,"[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 200, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]","[{""id"": 6, ""code"": ""B02_HOT_RULE"", ""priority"": 200, ""feature"": ""b02_hot_score"", ""thresholds"": [[""HIGH"", ""lt"", ""50.000000"", ""score""]]}]",4
+delete_rollback,75952,75953,[],[],5

@@ -173,6 +173,113 @@ def test_buildDocumentEvidence_keepsValidAtUnknown() -> None:
     assert evidence.valid_at is None
 
 
+def _hitWith(docId: str, **overrides: object) -> dict:
+    """普通命中 + 定位/版本字段（v2 检索形态）。"""
+    hit = _hit(docId)
+    hit.update(overrides)
+    return hit
+
+
+def test_buildDocumentEvidenceBackfillsPageAnchorAndVersion() -> None:
+    """C03：命中带页/版本 ⇒ 引用页级锚点 + sourceRef 版本维度回填。"""
+    hit = _hitWith(
+        "DOC-9",
+        chunk_id="chunk-77",
+        page_number=3,
+        version_id=12,
+        parse_run_id=34,
+        block_ids="b-1, b-2",
+    )
+    evidence = buildDocumentEvidence(hit, _catalog("DOC-9"))
+    assert evidence.ref == "DOC-9#p3", "页级锚点口径与题库 citation_locator 一致"
+    ref = evidence.source_ref
+    assert ref is not None
+    assert (ref.document_id, ref.page, ref.chunk_id) == ("DOC-9", 3, "chunk-77")
+    assert (ref.version_id, ref.parse_run_id) == (12, 34)
+    assert ref.block_ids == ("b-1", "b-2")
+
+
+def test_buildDocumentEvidenceSentinelsStayUnknown() -> None:
+    """v1 检索（无版本维度 / 页码哨兵 -1）⇒ 文档级锚点，不猜页不猜版本。"""
+    hit = _hitWith(
+        "DOC-2", page_number=-1, version_id=0, parse_run_id=0, block_ids=""
+    )
+    evidence = buildDocumentEvidence(hit, _catalog("DOC-2"))
+    assert evidence.ref == "DOC-2"
+    ref = evidence.source_ref
+    assert ref is not None
+    assert ref.page is None and ref.version_id is None
+    assert ref.parse_run_id is None and ref.block_ids == ()
+
+
+def test_filterDropsEmptyTextHits() -> None:
+    """空文本（解析失败 / 空文档）⇒ 不产出证据/引用（明确剔除）。"""
+    catalogById = {"DOC-1": _catalog("DOC-1")}
+    hits = [
+        _hit("DOC-1"),
+        {**_hit("DOC-1"), "chunk_text": "   "},
+        {**_hit("DOC-1"), "chunk_text": ""},
+    ]
+    kept = filterDocumentHits(
+        hits,
+        catalogById,
+        relationsByDoc={},
+        documentTypes=None,
+        entityKeys=None,
+        effectiveAt=None,
+    )
+    assert len(kept) == 1 and kept[0]["chunk_text"] == "条款内容 DOC-1"
+    # 缺 chunk_text 键的极简替身不误杀（生产命中恒带该键）
+    minimal = filterDocumentHits(
+        [{"document_id": "DOC-1"}],
+        catalogById,
+        relationsByDoc={},
+        documentTypes=None,
+        entityKeys=None,
+        effectiveAt=None,
+    )
+    assert len(minimal) == 1
+
+
+def test_buildDocumentEvidenceEmptyTextHasNoSnippet() -> None:
+    """空文本证据不伪造正文（snippet=None）。"""
+    hit = {**_hit("DOC-1"), "chunk_text": "  "}
+    evidence = buildDocumentEvidence(hit, _catalog("DOC-1"))
+    assert evidence.snippet is None
+
+
+def test_evidenceSourceRefVersionFieldsSerializeCamelCase() -> None:
+    """C03 版本字段加性可选 + camelCase 线格式（缺省 None/空不破旧调用方）。"""
+    from app.domain.knowledge_schemas import (
+        KnowledgeEvidenceRead,
+        KnowledgeEvidenceSourceRef,
+    )
+
+    evidence = KnowledgeEvidenceRead(
+        channel="RAG",
+        kind="DOCUMENT",
+        ref="DOC-1#p3",
+        title="文档",
+        source_ref=KnowledgeEvidenceSourceRef(
+            document_id="DOC-1",
+            page=3,
+            chunk_id="chunk-1",
+            version_id=7,
+            parse_run_id=9,
+            block_ids=("b-1", "b-2"),
+        ),
+    )
+    payload = evidence.model_dump(mode="json", by_alias=True)
+    sourceRef = payload["sourceRef"]
+    assert sourceRef["versionId"] == 7 and sourceRef["parseRunId"] == 9
+    assert sourceRef["blockIds"] == ["b-1", "b-2"]
+    assert sourceRef["page"] == 3 and sourceRef["chunkId"] == "chunk-1"
+    minimal = KnowledgeEvidenceRead(
+        channel="GRAPH", kind="CLASS", ref="X", title="X"
+    ).model_dump(mode="json", by_alias=True)
+    assert minimal["sourceRef"] is None
+
+
 # ── 3. 双接线守卫 ─────────────────────────────────────────────────────────
 
 

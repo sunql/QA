@@ -139,7 +139,7 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
 
   it("说明默认收起；点击「使用帮助」展开原文：这页干什么 / 四步工作流 / 副作用边界", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("业务对象")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("业务对象管理")).toBeInTheDocument());
     // UI-02：长篇说明改为标题右侧「使用帮助」，默认关闭不占首屏
     expect(screen.queryByText("这页是干什么的？")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /使用帮助/ }));
@@ -157,7 +157,8 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
     await waitFor(() => expect(screen.getByText("供应商")).toBeInTheDocument());
     const headers = document.querySelectorAll("thead th");
     // ⚠️ 钉死列数：只断言「> 0」的话，掉列也会全绿。
-    expect(headers.length).toBe(7);
+    // C01：技术视角列表 = 代码 + 名称 + 主域 + 附域 + 状态 + 责任归属 + 图标签 + 描述 + 操作 = 9 列
+    expect(headers.length).toBe(9);
     for (const header of headers) {
       expect(
         header.querySelector(".anticon-question-circle"),
@@ -190,7 +191,7 @@ describe("业务对象页 · 界面可用性（《界面可用性与可理解性
 
   it("动作按钮悬停给出「做了什么 + 有无不可逆后果」的一句话说明", async () => {
     render(<BusinessObjectPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("业务对象")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("业务对象管理")).toBeInTheDocument());
     // UI-V07：动作收进「新建」下拉 ⇒ 说明挂在下拉条目上
     const menu = await openNewMenu();
     const item = within(menu).getByRole("menuitem", { name: /新建业务对象/ });

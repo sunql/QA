@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "v152-r13/1.0",
+  "rules": [
+    {
+      "ruleCode": "RULE-001",
+      "formalVersion": "1",
+      "effectiveFromUtc": "2026-12-01",
+      "effectiveToUtc": "2027-01-01",
+      "approvedBy": "TEST-ONLY-SYNTHETIC",
+      "source": "test-fixture/v152-rule01/1.0",
+      "_syntheticFixture": "B02 contract test only; NOT a business approval",
+      "revokedAtUtc": "2026-12-10T00:00:00Z",
+      "revokedBy": "procurement-owner"
+    }
+  ],
+  "pending": []
+}

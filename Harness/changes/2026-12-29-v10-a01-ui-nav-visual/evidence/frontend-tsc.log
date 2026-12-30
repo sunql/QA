@@ -1,0 +1,3 @@
+# tsc -b (frontend)
+command: cd frontend && npx tsc -b
+exit_code: 0

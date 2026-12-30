@@ -1,0 +1,170 @@
+{
+  "tool": "D01 provision_identities",
+  "baseUrl": "http://127.0.0.1:18001",
+  "notes": [
+    "admin 口令已是 D01_ADMIN_PASSWORD（must_change_password 已清）"
+  ],
+  "identities": [
+    {
+      "alias": "admin_a",
+      "username": "d01_admin_a",
+      "userId": 2,
+      "roleCode": "admin",
+      "roleId": 1,
+      "orgCode": "d01_org_admin",
+      "orgId": 1,
+      "orgMenuCodes": [
+        "item.adminAudit",
+        "item.adminMenus",
+        "item.adminOrganizations",
+        "item.adminRoles",
+        "item.adminSystemConfig",
+        "item.adminTools",
+        "item.adminUsers",
+        "item.embeddings",
+        "item.home",
+        "item.models",
+        "item.profile",
+        "item.status"
+      ],
+      "created": false,
+      "status": "PASS",
+      "scope": "验收发起方：环境/样本准备、隔离业务动作执行",
+      "revokePlan": "PUT /api/v1/users/{id}/roles {\"roleIds\":[]}（保留最后一个 admin 的守卫会拦截）",
+      "rollbackPlan": "重新 PUT 回 admin 角色 id + 复核 GET /api/v1/auth/me",
+      "note": "与 admin_b 组成发起/复核双岗；平台无第二档超管，技术同权，流程分离"
+    },
+    {
+      "alias": "admin_b",
+      "username": "d01_admin_b",
+      "userId": 3,
+      "roleCode": "admin",
+      "roleId": 1,
+      "orgCode": "d01_org_admin",
+      "orgId": 1,
+      "orgMenuCodes": [
+        "item.adminAudit",
+        "item.adminMenus",
+        "item.adminOrganizations",
+        "item.adminRoles",
+        "item.adminSystemConfig",
+        "item.adminTools",
+        "item.adminUsers",
+        "item.embeddings",
+        "item.home",
+        "item.models",
+        "item.profile",
+        "item.status"
+      ],
+      "created": false,
+      "status": "PASS",
+      "scope": "验收复核方：签认、驳回、发布冻结判断（不得与甲同会话）",
+      "revokePlan": "同上（唯一 admin 守卫只拦『最后一个 admin』，故需先恢复甲或乙之一）",
+      "rollbackPlan": "重新 PUT 回 admin 角色 id + 复核 GET /api/v1/auth/me",
+      "note": "责任分离：与 admin_a 不同凭证、不同会话、不同用户名"
+    },
+    {
+      "alias": "buyer_proc",
+      "username": "d01_buyer_proc",
+      "userId": 4,
+      "roleCode": "d01_buyer_proc",
+      "roleId": 2,
+      "orgCode": "d01_org_proc",
+      "orgId": 2,
+      "orgMenuCodes": [
+        "item.businessObjects",
+        "item.chat",
+        "item.datasource",
+        "item.home",
+        "item.objectWorkbench",
+        "item.ontology",
+        "item.procurementAgents",
+        "item.procurementChase",
+        "item.procurementCopilot",
+        "item.procurementPendingDelivery",
+        "item.profile"
+      ],
+      "created": false,
+      "status": "PASS",
+      "scope": "采购数据域可见；数据表授权按采购域受限",
+      "revokePlan": "PUT /api/v1/users/{id}/roles {\"roleIds\":[]} → 撤掉采购角色码",
+      "rollbackPlan": "重新 PUT 回 d01_buyer_proc 角色 id",
+      "note": ""
+    },
+    {
+      "alias": "legal_proc",
+      "username": "d01_legal_proc",
+      "userId": 5,
+      "roleCode": "d01_legal_proc",
+      "roleId": 3,
+      "orgCode": "d01_org_legal",
+      "orgId": 3,
+      "orgMenuCodes": [
+        "item.businessObjects",
+        "item.chat",
+        "item.contractClauses",
+        "item.documents",
+        "item.home",
+        "item.objectWorkbench",
+        "item.profile",
+        "item.wikiChat"
+      ],
+      "created": false,
+      "status": "PASS",
+      "scope": "法务数据域可见；与采购角色码分叉，授权不互串",
+      "revokePlan": "PUT /api/v1/users/{id}/roles {\"roleIds\":[]} → 撤掉法务角色码",
+      "rollbackPlan": "重新 PUT 回 d01_legal_proc 角色 id",
+      "note": ""
+    },
+    {
+      "alias": "user_plain",
+      "username": "d01_user_plain",
+      "userId": 6,
+      "roleCode": "d01_user_plain",
+      "roleId": 4,
+      "orgCode": "d01_org_plain",
+      "orgId": 4,
+      "orgMenuCodes": [
+        "item.chat",
+        "item.home",
+        "item.profile"
+      ],
+      "created": false,
+      "status": "PASS",
+      "scope": "最小权限基线：仅个人中心级菜单；无任何数据表授权",
+      "revokePlan": "PUT /api/v1/users/{id}/roles {\"roleIds\":[]}（最小权限身份，用于越权反例）",
+      "rollbackPlan": "重新 PUT 回 d01_user_plain 角色 id",
+      "note": ""
+    },
+    {
+      "alias": "reviewer_b",
+      "username": "d01_reviewer_b",
+      "userId": 7,
+      "roleCode": "d01_reviewer",
+      "roleId": 5,
+      "orgCode": "d01_org_review",
+      "orgId": 5,
+      "orgMenuCodes": [
+        "item.adminAudit",
+        "item.businessObjects",
+        "item.chat",
+        "item.home",
+        "item.objectWorkbench",
+        "item.profile"
+      ],
+      "created": false,
+      "status": "PASS",
+      "scope": "技术意义上的「只复核不执行」对照位：非 admin 角色码，无全局旁路",
+      "revokePlan": "PUT /api/v1/users/{id}/roles {\"roleIds\":[]}",
+      "rollbackPlan": "重新 PUT 回 d01_reviewer 角色 id",
+      "note": "用于验证「撤权后立即失效」与「普通角色不得代用 admin」"
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "pass": 6,
+    "blocked": 0,
+    "error": 0
+  },
+  "secretPolicy": "口令只经环境变量 D01_PW_* 注入；本文件与输出不含任何口令/token"
+}

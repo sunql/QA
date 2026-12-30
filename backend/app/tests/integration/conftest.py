@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import getSettings
 from app.domain.models import DataSource, KpiCatalog
+from app.infrastructure import business_db_pool
 from app.infrastructure import database as dbModule
 from app.infrastructure.llm.embedding_provider_factory import resetEmbeddingClientCache
 from app.infrastructure.security import crypto
@@ -34,6 +36,8 @@ from app.tests._neo4j_support import (
 )
 from app.tests.milvus_isolation import dropOntologyCollectionsForTest
 from app.utils.qa_perf_ops import timedOperation
+
+logger = logging.getLogger(__name__)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -69,6 +73,18 @@ async def client() -> AsyncIterator[AsyncClient]:
     getSettings.cache_clear()
     crypto.resetFernet()
     resetEmbeddingClientCache()  # embedding provider 缓存跨测试清理（seed 数据会被 TRUNCATE）
+    # 业务数据源适配器缓存跨测试清理（**同一 id 会复用**）：
+    # business_db_pool._adapters 是**进程级**注册表、键只有 datasourceId；集成夹具每用例
+    # TRUNCATE ... RESTART IDENTITY CASCADE ⇒ data_source 自增序列复位 ⇒ 后一个用例新建的
+    # 数据源会**复用同一个 id** ⇒ get_adapter(同 id) 直接取到前一个用例留下的适配器
+    # （可能指向别的主机，例如 Oracle 占位 DSN）⇒ 真实查询时去连错误主机 / 触发
+    # conftest 的「测试不得发起真实 Oracle 连接」守卫（2026-12-29 CI run 52565514842：
+    # integration shard 1 因此 11 例净新增失败）。
+    # 逐个文件补 releaseAdapterForRecycledId（#352 的做法）只治已知的几个文件 ⇒
+    # 任何新增/换序的文件都会再次踩到 ⇒ 这里在夹具层**每用例清空**（根治）。
+    # 只**摘掉缓存条目**、不 dispose 引擎：引擎绑定在各自的事件循环上（pytest-asyncio
+    # 每用例新循环）⇒ 跨循环 dispose 会挂起（实测 5 分钟超时）⇒ 引擎交给 GC / 各自夹具 teardown。
+    business_db_pool.clear_adapter_cache()
     async for ac in _pg_support.pgApiClient():
         yield ac
 

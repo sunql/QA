@@ -37,8 +37,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -159,6 +161,7 @@ class OntologyModelingReviewService:
         candidate.status = CANDIDATE_STATUS_ACCEPTED
         candidate.draft_ref = draftRef
         candidate.decided_by = actor
+        candidate.decided_time = datetime.now(UTC)
         candidate.decision_note = note or outcome.note
         session.add(
             ModelingCandidateEvent(
@@ -196,6 +199,7 @@ class OntologyModelingReviewService:
         candidate.payload = merged
         candidate.status = CANDIDATE_STATUS_MODIFIED
         candidate.decided_by = actor
+        candidate.decided_time = datetime.now(UTC)
         candidate.decision_note = note
         draftKey = f"{DRAFT_KEY_PREFIX}-{candidate.id}"
         outcome = await self._buildDraft(
@@ -241,6 +245,7 @@ class OntologyModelingReviewService:
         candidate.status = CANDIDATE_STATUS_MERGED
         candidate.merged_into = target
         candidate.decided_by = actor
+        candidate.decided_time = datetime.now(UTC)
         candidate.decision_note = note
         session.add(
             ModelingCandidateEvent(
@@ -272,6 +277,7 @@ class OntologyModelingReviewService:
         self._assertAcceptable(candidate)
         candidate.status = CANDIDATE_STATUS_REJECTED
         candidate.decided_by = actor
+        candidate.decided_time = datetime.now(UTC)
         candidate.decision_note = note
         session.add(
             ModelingCandidateEvent(
@@ -329,6 +335,7 @@ class OntologyModelingReviewService:
                 continue
             candidate.status = CANDIDATE_STATUS_VOID
             candidate.decided_by = actor
+            candidate.decided_time = datetime.now(UTC)
             candidate.decision_note = reason
             session.add(
                 ModelingCandidateEvent(

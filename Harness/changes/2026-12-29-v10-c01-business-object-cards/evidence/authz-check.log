@@ -1,0 +1,8 @@
+=== C01 authz real HTTP checks (18011 / qa_metadata_test_c01) ===
+date: 2026-12-29T15:58:20Z
+admin GET /business-objects -> HTTP 200 count=8
+viewer GET /business-objects -> HTTP 200 body=[]
+viewer GET /business-objects/C01BOTH -> HTTP 403 body={"success":false,"error":"无权访问该业务对象","detail":null,"details":null}
+viewer POST /business-objects -> HTTP 403 body={"success":false,"error":"无权维护该业务对象","detail":null,"details":null}
+viewer PUT /business-objects/C01BOTH -> HTTP 403 body={"success":false,"error":"无权维护该业务对象","detail":null,"details":null}
+viewer DELETE /business-objects/C01BOTH -> HTTP 403 body={"success":false,"error":"无权维护该业务对象","detail":null,"details":null}

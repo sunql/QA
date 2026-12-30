@@ -1,0 +1,1 @@
+{"step": "plan_validate", "exit_code": 2, "detail": "PLAN_ROW_COUNT_MISMATCH: 31 ≠ 32; KEY_COUNT_MISMATCH: 31 ≠ 32"}

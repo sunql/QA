@@ -1,0 +1,4 @@
+实际名册：40 题；批准 0 / 候选 40；可答性 {'not_measured': 26, 'measured_answerable': 1, 'measured_value_conflict': 1, 'anchor_not_verifiable': 6, 'truth_placeholder': 6}
+G2：**不可签**（业务批准为空 ⇒ 正式集合阻塞）
+输出：../Harness/changes/2026-12-29-v10-a03-fusion-runner-fix/artifacts/run-after-diagnostic8/approved-roster.csv
+结论：**业务批准为空 ⇒ 正式集合阻塞**（缺件与争议已出）

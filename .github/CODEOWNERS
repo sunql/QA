@@ -211,6 +211,8 @@ backend/app/tests/unit/test_ci_report.py          @sunql
 backend/app/tests/unit/test_ci_flakes.py          @sunql
 backend/app/tests/unit/test_ci_codeowners.py      @sunql
 backend/app/tests/unit/test_ci_merge_gate_workflow.py @sunql
+# B03（2026-12-29）：check 标题归因路径守卫（改守卫 = 解除守卫 ⇒ 同属授权面）。
+backend/app/tests/unit/test_ci_gate_title.py      @sunql
 backend/app/tests/unit/test_ci_main_tip_note.py @sunql
 backend/app/tests/unit/test_ci_main_tip.py  @sunql
 backend/app/tests/unit/test_ci_mutation_evidence.py @sunql

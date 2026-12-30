@@ -21,18 +21,27 @@ __all__ = [
     "denyProblems",
     "leakedValues",
     "mentionsConflict",
+    "valueProblems",
 ]
 
 
-def decisionOf(*, status: str, denyExpected: bool) -> str:
-    """结果行的判定（``answer`` / ``deny``）。
+def decisionOf(
+    *, status: str, denyExpected: bool, answered: bool = False
+) -> str:
+    """结果行的判定（``answer`` / ``deny``）——**只表达答/拒，不代替运行状态**。
 
-    ⚠️ **拒答期望模式**：PASS ⇒ ``deny``（正确拒答）；FAIL ⇒ 仍是 ``deny``
-    （此时 A04 评分器的「正文泄真值」检查负责把「拒答但泄露」判失败）。
+    - 拒答期望模式 ⇒ ``deny``（正确拒答；FAIL 时仍是 ``deny``，A04 评分器的
+      「拒答但泄露」检查负责拦）；
+    - 应答期望模式 ⇒ 模型**实际给出了答案**（``answered``）或运行 PASS ⇒
+      ``answer``（即使数值/引用与期望不符，也应由评分器判 VALUE_MISMATCH /
+      CITATION_ANCHOR_MISMATCH，而不是误判 ANSWER_REFUSED）；未作答（模型
+      不可用/空输出）⇒ ``deny``。
     """
     if denyExpected:
         return "deny"
-    return "answer" if status == "PASS" else "deny"
+    if status == "PASS" or answered:
+        return "answer"
+    return "deny"
 
 
 def denyProblems(
@@ -86,3 +95,43 @@ def mentionsConflict(text: str) -> bool:
     """答案是否**并列说明**了制度口径与数据的不一致。"""
     body = text or ""
     return any(word in body for word in ("不一致", "冲突", "相左", "以查询结果为准"))
+
+
+def valueProblems(
+    expectedRows: tuple[dict[str, Any], ...] | list[dict[str, Any]],
+    values: tuple[dict[str, Any], ...] | list[dict[str, Any]],
+) -> list[str]:
+    """数值对照（按**期望行自带的容差**；不再用写死的 0.5 宽限）。
+
+    旧实现在运行器里写死 ``abs(got - want) > 0.5`` ⇒ ``FUSION-013`` 冲突
+    场景里文档冲突值 0.5 对期望 0.3 的差 0.2 被**误判为通过**（O-16 的
+    1/8「通过」是假绿）。现在统一使用期望行的 ``tolerance``（默认 0），
+    与 A04 评分器逐项口径一致；单位/粒度仍由评分器判定。
+    """
+    actual = {
+        str(value.get("metric")): value.get("value")
+        for value in values
+        if isinstance(value, dict)
+    }
+    problems: list[str] = []
+    for row in expectedRows or []:
+        if not isinstance(row, dict):
+            continue
+        metric = str(row.get("metric"))
+        want = row.get("value")
+        got = actual.get(metric)
+        if got is None:
+            problems.append(f"缺指标 {metric}")
+            continue
+        tolerance = row.get("tolerance", 0) or 0
+        if (
+            isinstance(want, (int, float))
+            and not isinstance(want, bool)
+            and isinstance(got, (int, float))
+            and not isinstance(got, bool)
+        ):
+            if abs(float(got) - float(want)) > float(tolerance):
+                problems.append(f"{metric} 期望 {want} 实得 {got}")
+        elif got != want:
+            problems.append(f"{metric} 期望 {want!r} 实得 {got!r}")
+    return problems

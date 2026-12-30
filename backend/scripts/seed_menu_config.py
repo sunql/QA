@@ -105,7 +105,7 @@ LEGACY_ITEMS: list[dict[str, Any]] = [
     {"parent": "section.bizConfig", "code": "item.kpiGovernance", "label_key": "menu.item.kpiGovernance", "icon_code": "dashboard", "sort_order": 352, "path": "/kpi-governance"},
     {"parent": "section.bizConfig", "code": "item.features", "label_key": "menu.item.features", "icon_code": "cluster", "sort_order": 360, "path": "/features"},
     {"parent": "section.bizConfig", "code": "item.adminFeatureRules", "label_key": "Feature 规则", "icon_code": "tool", "sort_order": 365, "path": "/admin/feature-rules"},
-    {"parent": "section.bizConfig", "code": "item.businessObjects", "label_key": "业务对象", "icon_code": "cluster", "sort_order": 3004, "path": "/business-objects"},
+    {"parent": "section.bizConfig", "code": "item.businessObjects", "label_key": "业务对象管理", "icon_code": "cluster", "sort_order": 3004, "path": "/business-objects"},
     {"parent": "section.bizConfig", "code": "item.objectWorkbench", "label_key": "对象工作台", "icon_code": "appstore", "sort_order": 3006, "path": "/object-workbench"},
     # ---- 本体治理（ontologycon）----
     {"parent": "ontologycon", "code": "item.semanticRelease", "label_key": "menu.item.semanticRelease", "icon_code": "workflow", "sort_order": 378, "path": "/semantic-release"},

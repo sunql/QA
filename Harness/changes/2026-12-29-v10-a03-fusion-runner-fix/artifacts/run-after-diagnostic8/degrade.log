@@ -1,0 +1,3 @@
+退化判定：72/72 通过
+原报告未被覆盖：True（digest 8c81da01eec35362…）
+输出：../Harness/changes/2026-12-29-v10-a03-fusion-runner-fix/artifacts/run-after-diagnostic8/degradation.csv

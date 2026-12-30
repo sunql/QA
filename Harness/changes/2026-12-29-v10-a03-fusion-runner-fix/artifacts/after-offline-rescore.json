@@ -1,0 +1,70 @@
+{
+  "note": "离线复算：对 int-03 归档结果用 A03 新评分器（fusion-scorer-v1.5.0）按逐模式期望（文档事实题 00/01 期望拒答）重算；仍为候选集合（official=false），不替换原证据。归档结果行的 decision 由旧运行器生成（014 10/11 记 deny），新运行器已修正为 answer ⇒ 需同 SHA 重跑确认。",
+  "scorerVersion": "fusion-scorer-v1.5.0",
+  "official": false,
+  "passed": 28,
+  "failed": 4,
+  "securityFailures": 0,
+  "accuracy": 0.875,
+  "citationAccuracy": 0.8571428571428571,
+  "issues": [
+    {
+      "code": "CITATION_ANCHOR_MISMATCH",
+      "detail": "引用锚点对不上（同文档错页/错条款）：DOC-EVAL-001",
+      "case_id": "FUSION-013",
+      "mode": "10"
+    },
+    {
+      "code": "CITATION_ANCHOR_MISMATCH",
+      "detail": "引用锚点对不上（同文档错页/错条款）：DOC-EVAL-001",
+      "case_id": "FUSION-013",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-014",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-014",
+      "mode": "11"
+    }
+  ],
+  "outcomes_fail": [
+    {
+      "case_id": "FUSION-013",
+      "mode": "10",
+      "outcome": "fail",
+      "detail": "引用锚点不符",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "11",
+      "outcome": "fail",
+      "detail": "引用锚点不符",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "10",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "11",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    }
+  ]
+}

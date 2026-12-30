@@ -24,6 +24,7 @@ import {
 } from "../../api/objectWorkbench";
 import { WorkbenchConflictError } from "../../api/objectWorkbench";
 import type { OntologyClass } from "../../types/ontology";
+import type { BusinessObject } from "../../types/businessObject";
 import type {
   WorkbenchConflictDetails,
   WorkbenchField,
@@ -84,15 +85,13 @@ type SectionKey = keyof typeof SECTION_KEYS;
 
 export interface ObjectWorkbenchPageProps {
   code: string;
+  /** C01：同一份业务对象契约（状态 / 责任部门 / 责任人）；缺省不展示。 */
+  summary?: BusinessObject | null;
   onBack?: () => void;
   onNavigate?: (code: string) => void;
 }
 
-export default function ObjectWorkbenchPage({
-  code,
-  onBack,
-  onNavigate,
-}: ObjectWorkbenchPageProps) {
+export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNavigate }: ObjectWorkbenchPageProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const { perspective, availablePerspectives, navigation } = useDataPerspective();
@@ -418,6 +417,7 @@ export default function ObjectWorkbenchPage({
       <WorkbenchBoundaryNotice t={t} />
       <WorkbenchIdentity
         workbench={workbench}
+        summary={summary}
         t={t}
         onBack={onBack}
         onOpenWizard={() => setWizardOpen(true)}

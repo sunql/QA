@@ -214,3 +214,139 @@
 | 运行清单 | `docs/nav/ui/run-q4-c04.json` |
 | 工具 | `.../tools/{q4c04_setup.py,q4c04_run_stack.sh,q4c04_snapshot.py,q4c04_probe.py,q4c04_capture.mjs}` |
 | 日志（脱敏） | `.../logs/{backend-8061-excerpt.log,frontend-5211.log,capture.log}` |
+
+---
+
+# UI-V14 · 七中心模板分批推广 · 第二轮（智能问答与企业知识）
+
+> 状态：**已执行（DONE_WITH_CONCERNS）** ｜ 责任：**Q4-C05**（U2，第二轮）｜ 日期：**2027-01-01**
+> 任务书：`docs/1230/QA_Harness_第四批开发工作包_V1.3/C线/C05_第二轮：智能问答与企业知识.md`
+> 上游：C04（v34 批次 / 侧栏局部导航去重）、C03（v33 `/home`）、C02（批次机制）、C01/UI-01/UI-03（V17）、C07（存量口径）
+> 下游：**C06（U3）→ D04（全站汇总）**｜ **本轮未通过不放行下一轮**：本轮检查点全部通过；concerns 见 §10.7（不阻断放行，如实登记）
+> 候选：基点 `f263f3dd`（= main）+ 本轮代码提交（`feat/q4-c05-chat-knowledge`，SHA 见本轮 `summary.md` §3）
+> 纪律：真实浏览器 + 真实后端 + 真实数据（**禁止 mock**）；不写 5433（只读 SELECT）；不改 `frontend/src/i18n/*.ts`；不改共用 SSOT / CI 文件；不代签、不发布、不合并、不推 main、不开 PR
+
+## 10. 第二轮分表（智能问答与企业知识）
+
+### 10.1 范围（任务书「本批路由及检查点」）
+
+| 类别 | 路由 |
+|---|---|
+| 本轮检查点（13 个页面 + 2 个上下文） | **V01** `/chat`、**V02** `/home`、**V17** `/documents`、**V18** `/admin/wiki-pages`、**V19** `/wiki-chat`、**V20** `/admin/wiki-categories`、**V21** `/admin/wiki-links`、**V22** `/admin/wiki-graph`、**V23** `/admin/document-relations-review`、**V24** `/retrieval-evals`、**V28** `/admin/wiki-import`、**V29** `/contract-clauses`；**V71** 答案与授权引用（`/chat` 上下文）、**V75** 已授权文档预览（`/preview` 上下文） |
+| 隐藏项（只查不可见 + 直达页） | V25 `/admin/wiki-conflicts`、V26 `/admin/wiki-suggestions`、V27 `/admin/wiki-coverage` |
+
+### 10.2 隔离环境（候选 + 0235；共享栈零写入）
+
+| 项 | 值 | 证据 |
+|---|---|---|
+| 前端 | `http://127.0.0.1:5212`（vite dev） | `logs/frontend-5212.log` |
+| 后端 | `http://127.0.0.1:8062`（uvicorn；`GET /api/v1/health` → 200） | `evidence/00-env-snapshot.json` |
+| 元数据库 | `localhost:5434/qa_metadata_test_q4c05`（**本包专用**；由 5433 存量 0235 只读克隆重建） | `evidence/00-env-snapshot.json` → `dedicated` |
+| 迁移 / 表数 | **alembic 0235** / **187 表**（5433 的 6 张历史 `*_20260930` 备份表不复制） | `00-env-snapshot.json` |
+| 端口独占 | 8062 / 5212（避 C04 的 8061/5211 与共享栈 8000/5173） | `lsof` |
+| 共享栈（**未触碰**） | 5433 `qa_metadata`（alembic 0235 / 193 表 / menu 125 / users 23） | `00-env-snapshot.json` → `shared5433ReadOnly`（只读 SELECT） |
+| 开关 | `ENABLE_NAV_CENTERS=true`、`ENABLE_KNOWLEDGE_FACADE=true`、`ENABLE_ANSWER_SAMPLES=true`、`AUTH_MODE=real`、`RATE_LIMIT_ENABLED=false`、`WIKI_VECTOR_SYNC_ENABLED=false`、`DOCS_EMBEDDING_ENABLED=false` 等 | `tools/q4c05_run_stack.sh` |
+
+**存量口径（硬要求）**：专用库复制自 5433 存量 0235（`menu_config` 125 行 / `visible=false` 22 = 20 item + 2 section / 7 中心 / 34 分组 / 71 item）。导航实测：`q4c05_admin` 有效叶去重 **50** + `utilities.item.home` 1 = **51** 可见入口；**20 个隐藏 item 码**不出现在 admin 导航。**C05 相关 7 个叶存量为隐藏**：`item.wikiPages`(V18)、`item.wikiGraph`(V22)、`item.retrievalEval`(V24)、`item.wikiImport`(V28)、`item.wikiConflicts`(V25)、`item.wikiSuggestions`(V26)、`item.wikiCoverage`(V27) ⇒ 按 05 规则「按实际路由补动态页，不开放隐藏菜单，不恢复下线菜单」记为存量口径（见 §10.7 C1）。证据：`01-nav-snapshot.json`、`02-probes.json`。
+
+### 10.3 合成身份与合成会话（口令只经环境变量，**不落盘、不进产物**）
+
+| 身份 | 角色 | 直授 | 用途 |
+|---|---|---|---|
+| `q4c05_admin` | admin | 超管旁路（50 叶 + home） | V01/V02/V17–V29/V71/V75、暗色/英文、隐藏项直达 |
+| `q4c05_know` | user | 7 可见 C05 叶（chat/documents/wikiChat/wikiCategories/wikiLinks/documentRelationReview/contractClauses） | 角色边界：导航 7 叶；admin-only 接口 403 |
+| `q4c05_noauth` | user | 无授权 | 未授权空态「暂无授权菜单」 |
+
+> 合成会话（专用库、脱敏，`tools/q4c05_seed.py`）：`q4c05-chat-001`（chat，含 2 条制度引用 → V01/V71）；
+> `q4c05-docqa-001`（doc_qa，citations 指向 `SAMPLE-EVAL-001` + `versionId=20` + `blockIds` → V75）。
+
+### 10.4 路由变更（本轮代码改动）
+
+| # | 变更 | 文件 | 说明 |
+|---|---|---|---|
+| R-01 | **新增并启用样式批次 `v35-chat-knowledge`** | `frontend/src/theme/navSampleScope.ts` | 登记 15 前缀（`/chat`、`/documents`、`/wiki-chat`、`/admin/wiki-pages`、`/admin/wiki-categories`、`/admin/wiki-links`、`/admin/wiki-graph`、`/admin/document-relations-review`、`/retrieval-evals`、`/admin/wiki-conflicts`、`/admin/wiki-suggestions`、`/admin/wiki-coverage`、`/admin/wiki-import`、`/contract-clauses`、`/preview`）；`/home` 仍归 v33（不重复登记）。**回退 = 从 `NAV_SAMPLE_SCOPE_ENABLED_BATCHES` 移除该 id** |
+| R-02 | **模板对齐（PageHeader，唯一 h1）** | `ChatPage.tsx`、`WikiChatPage.tsx`、`AdminWikiPagesPage.tsx`、`AdminWikiCategoriesPage.tsx`、`WikiLinksPage.tsx`、`AdminWikiGraphPage.tsx`、`DocumentRelationReviewPage.tsx`、`RetrievalEvalPage.tsx`、`AdminWikiImportPage.tsx`、`ContractClauseReviewPage.tsx`、`DocumentPreviewPage.tsx` | 原 `<h2>` / `<strong>` / `Title level=4/5` → 共享 `PageHeader`（唯一 h1，作用域内 20px/600 `#161B22`）；复用既有 i18n 键（**未改 i18n**） |
+| R-03 | **去双留白** | 同上（除 `AdminWikiGraphPage`（canvas 模式外壳 padding 0 保留自身 24）、`ChatPage`/`WikiChatPage`（chat 模式外壳 padding 0 自持 24）） | 页面级 `padding:24` 去掉（外壳 `.workspaceScroll` 已 24 ⇒ 原 48 双留白） |
+| R-04 | **V01 `/chat` 布局** | `ChatPage.tsx`、`components/chat/AiAppModeView.tsx` | 根容器 `height: calc(100vh - 160px)` → `height:100% + padding:24 + boxSizing:border-box`；标题行 `Title level=4` → `PageHeader`（actions=新对话/导出 PDF/术语词典） |
+
+**路由未变（核对）**：`App.tsx` 路由表零改动；旧路径 `/chat`、`/documents`、`/wiki-chat`、`/admin/wiki-*`、`/admin/document-relations-review`、`/retrieval-evals`、`/contract-clauses`、`/preview` 全部保留；菜单持久化数据零改动（未写菜单表）。
+
+**测试**（随代码提交）：`navSampleScope.test.tsx`（v35 登记/启用/命中 15 前缀/前批仍命中/`/home` 仍 v33/相似前缀不误命中；3 处旧断言按新口径更新）。
+
+### 10.5 逐行核对表（真实路由 / 角色 / 开关 / 模板 / 旧收藏 / 重定向）
+
+> 证据：`Harness/changes/2027-01-01-q4-c05-chat-knowledge/evidence/03-capture.json`（57 组实测）、`01-nav-snapshot.json`（导航接口）、`02-probes.json`（API）、`05-chat-layout.json`（聊天布局）；截图 `docs/nav/ui/shots/q4-c05/`（58 张）。真实浏览器 + 真实后端；**未 mock**。
+
+| 行 | 路由 | 角色 / 开关 | 改后实测（v35 批次启用） | 结论 | 图证 |
+|---|---|---|---|---|---|
+| **V01** 智能问答 | `/chat` | admin / know；`item.chat` 可见 | h1「AIChatService」20px/600 `rgb(22,27,34)`、`pageHeaderCount=1`、`h2=[]`；5 档 `scrollWidth==clientWidth`；**输入栏不遮最后一条消息**：5 档 `lastMessage.bottom < inputPanel.y`（692/872/592/560/548 vs 806/986/706/674/662）、`scrolledToBottom=true` | **PASS** | `V01_chat_{1440x900,1920x1080,1280x800,1024x768,390x844}.png`、`V01_chat_390x844_menu.png`、`V01_chat_dark_1440x900.png`、`V01_chat_en_1440x900.png`、`05-chat-layout.json` |
+| **V02** 首页 | `/home` | admin；`item.home` utility（v33 已覆盖） | 问候 h1 20px/600 `rgb(22,27,34)`；7 行指标/卡片；无横滚（1116/1596）；本轮未改（回归） | **PASS** | `V02_home_1440x900.png`、`V02_home_1920x1080.png` |
+| **V17** 文档管理 | `/documents` | admin；`item.documents` 可见 | h1「文档中心」20px/600；20 行目录；4 Tab（文档目录/文档关联/语义检索/知识问答）；**分类/版本/状态/引用**列齐；上传弹窗（提示 Alert）、解析块抽屉（70 行）、知识问答引用卡（版本 + 位置） | **PASS** | `V17_documents_*.png`（1440/1920/1280/1024/390/dark/en）、`V17_documents_upload_modal_1440x900.png`、`V17_documents_parse_drawer_1440x900.png`、`V17_docqa_citations_1440x900.png` |
+| **V18** 知识条目 | `/admin/wiki-pages` | admin；**存量隐藏**（`visible=false`，直达可渲染） | h1「知识条目」20px/600；4 行；无横滚 | **PASS（存量口径）** | `V18_wiki_pages_1440x900.png`、`.._1920x1080.png`、`.._dark/en` |
+| **V19** 知识问答 | `/wiki-chat` | admin；`item.wikiChat` 可见 | h1「Wiki Chat」20px/600；`padding:24`；无横滚 | **PASS** | `V19_wiki_chat_1440x900.png`、`.._1920x1080.png`、`.._dark/en` |
+| **V20** 知识分类管理 | `/admin/wiki-categories` | admin；`item.wikiCategories` 可见 | h1「Wiki 分类管理」20px/600 + 说明 toolbar；分类树；无横滚 | **PASS** | `V20_wiki_categories_1440x900.png`、`.._1920x1080.png` |
+| **V21** 知识链接管理 | `/admin/wiki-links` | admin；`item.wikiLinks` 可见 | h1「Wiki ↔ Ontology 链接管理」20px/600；类/属性/指标；无横滚 | **PASS** | `V21_wiki_links_1440x900.png`、`.._1920x1080.png` |
+| **V22** 知识图谱 | `/admin/wiki-graph` | admin；**存量隐藏**（直达可渲染） | h1「知识图谱」20px/600；隐藏/重算按钮入 actions；图谱空态 + 知识社区/图洞察；无横滚（canvas 模式保留自身 24） | **PASS（存量口径）** | `V22_wiki_graph_1440x900.png`、`.._1920x1080.png` |
+| **V23** 文档关系复核 | `/admin/document-relations-review` | admin；`item.documentRelationReview` 可见 | h1「文档关联待复核」20px/600；10 行；无横滚 | **PASS** | `V23_document_relations_review_1440x900.png`、`.._1920x1080.png` |
+| **V24** 检索评估 | `/retrieval-evals` | admin；**存量隐藏**（直达可渲染） | h1「检索评估」20px/600 + toolbar 对比提示 + actions；35 行；无横滚 | **PASS（存量口径）** | `V24_retrieval_evals_1440x900.png`、`.._1920x1080.png` |
+| **V25** 冲突检测 | `/admin/wiki-conflicts` | 隐藏（存量 `visible=false`） | 导航不可见（不在 admin 50 叶 / 隐藏 20 码）；直达页渲染、**空结果** 0 行「没有符合条件的冲突」 | **PASS（不可见 + 直达）** | `hidden_V25_wiki_conflicts_direct_1440x900.png` |
+| **V26** 结构化建议 | `/admin/wiki-suggestions` | 隐藏 | 导航不可见；直达页渲染、0 行「没有符合条件的建议」 | **PASS** | `hidden_V26_wiki_suggestions_direct_1440x900.png` |
+| **V27** 覆盖度看板 | `/admin/wiki-coverage` | 隐藏 | 导航不可见；直达页渲染（528 格全部缺失，提示 4 条知识未挂业务对象） | **PASS** | `hidden_V27_wiki_coverage_direct_1440x900.png` |
+| **V28** 知识导入 | `/admin/wiki-import` | admin；**存量隐藏**（直达可渲染） | h1「知识导入」20px/600；4 步 Steps + 3 任务行；无横滚 | **PASS（存量口径）** | `V28_wiki_import_1440x900.png`、`.._1920x1080.png` |
+| **V29** 合同条款复核 | `/contract-clauses` | admin；`item.contractClauses` 可见 | h1「合同条款候选复核」20px/600；**空结果** 0 行（筛选/刷新在） | **PASS** | `V29_contract_clauses_1440x900.png`、`.._1920x1080.png`、`.._dark/en` |
+| **V71** 答案与授权引用 | `/chat`（上下文） | admin + 合成会话 `q4c05-chat-001` | 回答卡 +「证据 · 制度条款」2 条：`采购与供应商控制程序.pdf 版本 17`（`1 · 供应商准入` / `2 · 合格供方管理`）+「打开」；显式降级 `REAL_RUN_FIELDS_MISSING`；无客户文本 | **PASS** | `V71_answer_citations_{1440x900,1920x1080,1280x800,1024x768,390x844}.png` |
+| **V75** 已授权文档预览 | `/preview`（上下文） | admin + 合成会话 `q4c05-docqa-001` | 从 `/documents`「知识问答」引用点击 → 弹窗**实际路由 `/preview?documentKey=SAMPLE-EVAL-001&versionId=20#blk-0001`**；h1「文档预览」；iframe 命中 `blk-0001`、高亮 1 处；直开 1440/1920 正常 | **PASS** | `V75_preview_from_test_doc_1440x900.png`、`V75_preview_1440x900.png`、`V75_preview_1920x1080.png`、`03-capture.json` → flows |
+
+**逐项检查点实测**
+
+| 检查点 | 实测 | 结论 |
+|---|---|---|
+| 聊天输入不遮最后一条消息 | `05-chat-layout.json`：5 档 `inputCoversLastMessage=false`、`scrolledToBottom=true` | **PASS** |
+| 流式中止及重试无重复 | `chatStore` `streamGen` 代次锁 + `retryMessage` 原地重试；`v15_chat_01.test` 用例全过（257 + 242 用例集） | **PASS**（既有实现 + 用例） |
+| 引用页码可定位 | 引用卡「第 N 页 · 章节名」+ 版本徽标；V71 证据 `1 · 供应商准入`；V75 `#blk-0001` 命中 | **PASS** |
+| 切换版本及撤权后预览受控 | `/documents/SAMPLE-EVAL-001/preview?html=1&versionId=20` 200；`versionId=21` 404；`/documents/288/preview?html=1` admin 200 / know 403 / noauth 403；`q4c05_know` 读 `q4c05-chat-001` 403 | **PASS** |
+| 文档上传 / 解析状态 | 上传弹窗 + 提示 Alert；解析块抽屉 70 行 | **PASS** |
+| Wiki / 冲突 / 空结果 | V18 4 行；V20 分类树；V21 链接；V22 图谱空态；V25 冲突 0；V26 建议 0；V27 528 格全缺失；V29 0 行 | **PASS** |
+| 角色 / 隐藏项 / 开关 | `q4c05_know` 7 叶；`q4c05_noauth` 0 叶「暂无授权菜单」；admin-only 接口 403；隐藏 20 码不在导航 | **PASS（按存量口径）** |
+| 窄屏菜单 / 英文 / 暗色 | 390 `scrollWidth=390`、`V01_chat_390x844_menu` 菜单展开；英文 h1 英文；暗色作用域不生效（22px `rgb(241,245,249)`） | **PASS** |
+
+### 10.6 冒烟结论
+
+| 判据 | 结论 |
+|---|---|
+| 本轮 13 页面 + 2 上下文（V01/V02/V17–V29/V71/V75） | **PASS**（隐藏项 V25–V27 按不可见 + 直达证据；存量隐藏 V18/V22/V24/V28 直达核验） |
+| 核心检查点（聊天输入不遮最后消息 / 流式中止及重试无重复 / 引用页码可定位 / 切换版本及撤权受控） | **PASS** |
+| 文档上传 / 解析状态 / Wiki / 冲突 / 空结果 | **PASS**（冲突/合同条款/建议为空=真实数据 0 行，未伪造） |
+| 模板（PageHeader 唯一 h1 20px/600 #161B22）、去双留白 | **PASS**（V17/V02 既有达标，只回归） |
+| 开关 / 角色 / 隐藏项 / 旧路径 | **PASS**（按存量口径：可见叶 51 / 隐藏 20 / 7 个 C05 相关隐藏叶保持隐藏） |
+| 窄屏菜单 / 英文 / 暗色 | **PASS** |
+| 是否放行下一轮（U3 / C06） | **放行**（本轮核心无阻断；concerns §10.7 不阻断，责任在下游/D 线） |
+
+### 10.7 待验 / 观察 / concerns（如实登记，不代签）
+
+| # | 事项 | 性质 | 责任 / 复验条件 |
+|---|---|---|---|
+| C1 | **存量隐藏与矩阵口径差**：`item.wikiPages`(V18)/`item.wikiGraph`(V22)/`item.retrievalEval`(V24)/`item.wikiImport`(V28) 在 5433 存量 `visible=false`（03 矩阵标「授权测试角色」而非隐藏）。按 05 规则按存量口径核验：导航不可见 + 直达页渲染；**未恢复/未放开隐藏菜单** | 存量数据口径（非本轮引入，同 C04 V09 先例） | D 线/D09 裁定；复验条件：若放开则导航可见 |
+| C2 | 隐藏页 V25/V26/V27 未做模板对齐（仍 `<h2>` 无 PageHeader）；`/admin/wiki-graph` 保留自身 `padding:24`（canvas 模式外壳 padding 0，非双留白） | 本轮不做 | D04 裁定是否统一 |
+| C3 | `/chat` 页标题 `AIChatService`（`pages.chat`）与侧栏叶标签「SI智脑」文案不同（存量 i18n + 菜单数据） | 存量口径（同 C04 C7 族） | 菜单数据/控制器 i18n 流程 |
+| C4 | antd `Tabs.TabPane`（9 条）/ `Modal destroyOnClose`（2 条）弃用告警（既有） | 既有，未改 | 后续 UI 包统一清理 |
+| C5 | 上轮 UI-06 的 V71/V75 BLOCKED 本轮用**脱敏合成会话**在专用库补取（非 mock、真实链路）；回答卡显式降级 `REAL_RUN_FIELDS_MISSING`（未调用真实 LLM，不伪装完整） | 已补取（隔离库） | 如需真实模型答案证据，另在获准模型/问题环境复拍 |
+| C6 | 隔离库由 5433 只读克隆（`pg_dump --data-only`）后只写本包身份/合成会话；5433 零写入；本地 `.env` 补一换行（gitignore，不入库） | 纪律确认 | — |
+
+### 10.8 回退点（任务书 §5：仅关闭当前批次范围，前批仍可用）
+
+1. **最小回退（样式批次）**：编辑 `frontend/src/theme/navSampleScope.ts`，从 `NAV_SAMPLE_SCOPE_ENABLED_BATCHES` 移除 `"v35-chat-knowledge"` ⇒ 智能问答与企业知识路由立即回到旧壳变量（72/22/无透明分隔线）；`v31`–`v34` 前批不受影响。
+2. **代码回退**：`git revert <feat(q4-c05) 提交 SHA>`（R-01～R-04 + 测试）。
+3. **数据/菜单**：无菜单/库结构改动（未跑迁移/未写菜单表）；隔离库 `qa_metadata_test_q4c05` 可丢弃重建；共享栈 5433 零写入。
+4. **回退后复核**：`cd frontend && npx tsc -b` 0；`npx vitest run src/tests/navSampleScope.test.tsx src/tests/ChatPage.test.tsx src/tests/DocumentPreviewPage.test.tsx src/pages/__tests__/AdminWikiPagesPage.test.tsx src/pages/__tests__/AdminWikiCategoriesPage.test.tsx src/pages/__tests__/WikiLinksPage.test.tsx src/tests/AdminWikiImportPage.test.tsx` 全过。
+
+### 10.9 证据索引（第二轮）
+
+| 类 | 路径 |
+|---|---|
+| 六件套 | `Harness/changes/2027-01-01-q4-c05-chat-knowledge/{baseline,design,tasks,verification,rollback,summary}.md` |
+| 证据 JSON | `.../evidence/00-env-snapshot.json`、`01-nav-snapshot.json`、`02-probes.json`、`03-capture.json`、`04-shot-manifest.csv`、`05-chat-layout.json` |
+| 截图（58 张） | `docs/nav/ui/shots/q4-c05/`（新目录；未改写任何既有截图） |
+| 运行清单 | `docs/nav/ui/run-q4-c05.json` |
+| 工具 | `.../tools/{q4c05_setup.py,q4c05_seed.py,q4c05_snapshot.py,q4c05_probe.py,q4c05_capture.mjs,q4c05_chat_layout.mjs,q4c05_run_stack.sh,q4c05_explore.mjs}` |
+| 日志（脱敏） | `.../logs/{backend-8062-excerpt.log,frontend-5212.log,capture.log}` |

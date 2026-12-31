@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Select, Space, Table, Tag, Typography, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 import {
   listDocumentRelationCandidates,
@@ -193,8 +194,8 @@ export default function DocumentRelationReviewPage() {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t("documentRelationReview.title")}</h2>
+    <div>
+      <PageHeader title={t("documentRelationReview.title")} />
 
       {loadError && (
         <Alert

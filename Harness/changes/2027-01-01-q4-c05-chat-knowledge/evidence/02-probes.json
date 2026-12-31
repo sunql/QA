@@ -1,0 +1,392 @@
+{
+  "capturedAt": "2026-12-31T19:21:22.733674+00:00",
+  "stack": {
+    "frontend": "http://127.0.0.1:5212",
+    "backend": "http://127.0.0.1:8062/api/v1",
+    "db": "5434/qa_metadata_test_q4c05"
+  },
+  "menuStats": {
+    "menuConfigRows": 125,
+    "centers": 7,
+    "groups": 34,
+    "items": 71,
+    "visibleFalse": 22,
+    "hiddenCodes": [
+      "item.changePassword",
+      "item.dataQualityGenerate",
+      "item.dataQualityReport",
+      "item.dataQualityRuleParams",
+      "item.kpiGovernance",
+      "item.opsDashboard",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.reports",
+      "item.researchCompare",
+      "item.researchSession",
+      "item.retrievalEval",
+      "item.supplier360",
+      "item.supplierRisk",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiGraph",
+      "item.wikiImport",
+      "item.wikiPages",
+      "item.wikiSuggestions",
+      "section.analytics",
+      "section.research"
+    ],
+    "c05MenuVisibility": {
+      "item.chat": true,
+      "item.contractClauses": true,
+      "item.documentRelationReview": true,
+      "item.documents": true,
+      "item.home": true,
+      "item.retrievalEval": false,
+      "item.wikiCategories": true,
+      "item.wikiChat": true,
+      "item.wikiConflicts": false,
+      "item.wikiCoverage": false,
+      "item.wikiGraph": false,
+      "item.wikiImport": false,
+      "item.wikiLinks": true,
+      "item.wikiPages": false,
+      "item.wikiSuggestions": false
+    }
+  },
+  "adminVisibleUniqueLeafCodes": 50,
+  "hiddenItemCodesAbsentFromAdminNav": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.reports",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions"
+  ],
+  "c05MenuVisibility": {
+    "item.chat": true,
+    "item.contractClauses": true,
+    "item.documentRelationReview": true,
+    "item.documents": true,
+    "item.home": true,
+    "item.retrievalEval": false,
+    "item.wikiCategories": true,
+    "item.wikiChat": true,
+    "item.wikiConflicts": false,
+    "item.wikiCoverage": false,
+    "item.wikiGraph": false,
+    "item.wikiImport": false,
+    "item.wikiLinks": true,
+    "item.wikiPages": false,
+    "item.wikiSuggestions": false
+  },
+  "probes": {
+    "q4c05_admin": {
+      "GET /documents?limit=5&offset=0": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /documents/1": {
+        "status": 200,
+        "summary": "keys=['id', 'documentId', 'documentName', 'documentType', 'version', 'status']"
+      },
+      "GET /documents/1/preview?html=1": {
+        "status": 200,
+        "summary": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>文档预览</title"
+      },
+      "GET /documents/1/preview/anchor?blockIds=b_1_0000": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /documents/1/versions": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /documents/SAMPLE-EVAL-001/preview?html=1&versionId=20": {
+        "status": 200,
+        "summary": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>文档预览</title"
+      },
+      "GET /documents/SAMPLE-EVAL-001/preview?html=1&versionId=21": {
+        "status": 404,
+        "summary": "文档 SAMPLE-EVAL-001 没有该版本的源文件（版本不存在、不属于该文档或已被清理）"
+      },
+      "GET /documents/288/preview?html=1": {
+        "status": 200,
+        "summary": "%PDF-1.4\n%���� ReportLab Generated PDF document (opensource)\n1 0 obj\n<<\n/F1 2 0 "
+      },
+      "GET /sessions/q4c05-chat-001/messages?limit=20&tail=true": {
+        "status": 200,
+        "summary": "keys=['sessionId', 'messages']"
+      },
+      "GET /wiki/pages?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/categories/tree": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /admin/wiki-links?limit=5&offset=0": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /wiki/graph/view": {
+        "status": 200,
+        "summary": "keys=['nodes', 'edges', 'truncated']"
+      },
+      "GET /wiki/graph/insights": {
+        "status": 200,
+        "summary": "keys=['surprisingConnections', 'knowledgeGaps', 'bridgeNodes', 'scannedAt']"
+      },
+      "GET /document-relations-review?limit=5&offset=0": {
+        "status": 200,
+        "summary": "list(11)"
+      },
+      "GET /retrieval-evals?limit=5": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /wiki/conflicts?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/suggestions?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/coverage/overview": {
+        "status": 200,
+        "summary": "keys=['summary', 'gaps', 'unlinked']"
+      },
+      "GET /wiki/import/models": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /wiki/import/tasks?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /contract-clauses?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /models?activeOnly=true": {
+        "status": 200,
+        "summary": "list(4)"
+      },
+      "GET /answer-samples/capabilities": {
+        "status": 200,
+        "summary": "keys=['enabled', 'datasets']"
+      }
+    },
+    "q4c05_know": {
+      "GET /documents?limit=5&offset=0": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /documents/1": {
+        "status": 200,
+        "summary": "keys=['id', 'documentId', 'documentName', 'documentType', 'version', 'status']"
+      },
+      "GET /documents/1/preview?html=1": {
+        "status": 200,
+        "summary": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>文档预览</title"
+      },
+      "GET /documents/1/preview/anchor?blockIds=b_1_0000": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /documents/1/versions": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /documents/SAMPLE-EVAL-001/preview?html=1&versionId=20": {
+        "status": 200,
+        "summary": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>文档预览</title"
+      },
+      "GET /documents/SAMPLE-EVAL-001/preview?html=1&versionId=21": {
+        "status": 404,
+        "summary": "文档 SAMPLE-EVAL-001 没有该版本的源文件（版本不存在、不属于该文档或已被清理）"
+      },
+      "GET /documents/288/preview?html=1": {
+        "status": 403,
+        "summary": "您无权查看此文档"
+      },
+      "GET /sessions/q4c05-chat-001/messages?limit=20&tail=true": {
+        "status": 403,
+        "summary": "会话不存在或不属于当前用户"
+      },
+      "GET /wiki/pages?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/categories/tree": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /admin/wiki-links?limit=5&offset=0": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /wiki/graph/view": {
+        "status": 200,
+        "summary": "keys=['nodes', 'edges', 'truncated']"
+      },
+      "GET /wiki/graph/insights": {
+        "status": 200,
+        "summary": "keys=['surprisingConnections', 'knowledgeGaps', 'bridgeNodes', 'scannedAt']"
+      },
+      "GET /document-relations-review?limit=5&offset=0": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /retrieval-evals?limit=5": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /wiki/conflicts?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/suggestions?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/coverage/overview": {
+        "status": 200,
+        "summary": "keys=['summary', 'gaps', 'unlinked']"
+      },
+      "GET /wiki/import/models": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /wiki/import/tasks?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /contract-clauses?limit=5&offset=0": {
+        "status": 403,
+        "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+      },
+      "GET /models?activeOnly=true": {
+        "status": 200,
+        "summary": "list(4)"
+      },
+      "GET /answer-samples/capabilities": {
+        "status": 200,
+        "summary": "keys=['enabled', 'datasets']"
+      }
+    },
+    "q4c05_noauth": {
+      "GET /documents?limit=5&offset=0": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /documents/1": {
+        "status": 200,
+        "summary": "keys=['id', 'documentId', 'documentName', 'documentType', 'version', 'status']"
+      },
+      "GET /documents/1/preview?html=1": {
+        "status": 200,
+        "summary": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>文档预览</title"
+      },
+      "GET /documents/1/preview/anchor?blockIds=b_1_0000": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /documents/1/versions": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /documents/SAMPLE-EVAL-001/preview?html=1&versionId=20": {
+        "status": 200,
+        "summary": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>文档预览</title"
+      },
+      "GET /documents/SAMPLE-EVAL-001/preview?html=1&versionId=21": {
+        "status": 404,
+        "summary": "文档 SAMPLE-EVAL-001 没有该版本的源文件（版本不存在、不属于该文档或已被清理）"
+      },
+      "GET /documents/288/preview?html=1": {
+        "status": 403,
+        "summary": "您无权查看此文档"
+      },
+      "GET /sessions/q4c05-chat-001/messages?limit=20&tail=true": {
+        "status": 403,
+        "summary": "会话不存在或不属于当前用户"
+      },
+      "GET /wiki/pages?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/categories/tree": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /admin/wiki-links?limit=5&offset=0": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /wiki/graph/view": {
+        "status": 200,
+        "summary": "keys=['nodes', 'edges', 'truncated']"
+      },
+      "GET /wiki/graph/insights": {
+        "status": 200,
+        "summary": "keys=['surprisingConnections', 'knowledgeGaps', 'bridgeNodes', 'scannedAt']"
+      },
+      "GET /document-relations-review?limit=5&offset=0": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /retrieval-evals?limit=5": {
+        "status": 200,
+        "summary": "list(5)"
+      },
+      "GET /wiki/conflicts?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/suggestions?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /wiki/coverage/overview": {
+        "status": 200,
+        "summary": "keys=['summary', 'gaps', 'unlinked']"
+      },
+      "GET /wiki/import/models": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /wiki/import/tasks?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /contract-clauses?limit=5&offset=0": {
+        "status": 403,
+        "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+      },
+      "GET /models?activeOnly=true": {
+        "status": 200,
+        "summary": "list(4)"
+      },
+      "GET /answer-samples/capabilities": {
+        "status": 200,
+        "summary": "keys=['enabled', 'datasets']"
+      }
+    }
+  }
+}

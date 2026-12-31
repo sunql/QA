@@ -72,6 +72,28 @@ export const NAV_APP_CENTER_PATH_PREFIXES: readonly string[] = [
 ];
 
 /**
+ * Q4-C05（UI-V14 第二轮）：智能问答与企业知识路由前缀。
+ * `/home` 已由 v33-applications-home 覆盖（不重复登记，避免前缀归属二义）。
+ */
+export const NAV_CHAT_KNOWLEDGE_PATH_PREFIXES: readonly string[] = [
+  "/chat",
+  "/documents",
+  "/wiki-chat",
+  "/admin/wiki-pages",
+  "/admin/wiki-categories",
+  "/admin/wiki-links",
+  "/admin/wiki-graph",
+  "/admin/document-relations-review",
+  "/retrieval-evals",
+  "/admin/wiki-conflicts",
+  "/admin/wiki-suggestions",
+  "/admin/wiki-coverage",
+  "/admin/wiki-import",
+  "/contract-clauses",
+  "/preview",
+];
+
+/**
  * 共用样式**批次登记表**：批次 id → 该批次的路由前缀清单（前缀匹配）。
  *
  * ⚠️ 这里只登记「归属关系」，**不决定是否启用** —— 启用与否见下面的启用清单。
@@ -90,13 +112,15 @@ export const NAV_SAMPLE_SCOPE_BATCHES: Readonly<
     ...NAV_DATA_CENTER_PATH_PREFIXES,
     ...NAV_APP_CENTER_PATH_PREFIXES,
   ],
+  /** Q4-C05 · UI-V14 第二轮：智能问答与企业知识。 */
+  "v35-chat-knowledge": [...NAV_CHAT_KNOWLEDGE_PATH_PREFIXES],
 };
 
 /**
  * 共用样式的**启用清单**（单点修改处）。
  *
  * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench` +
- * `v33-applications-home` + `v34-data-center-app-center`）
+ * `v33-applications-home` + `v34-data-center-app-center` + `v35-chat-knowledge`）
  * ⇒ 未迁移页面**零影响**（旧壳回退成立）。
  * 迁移一个批次 = 在 `NAV_SAMPLE_SCOPE_BATCHES` 登记前缀 + 把批次 id 加进本清单。
  */
@@ -105,6 +129,7 @@ export const NAV_SAMPLE_SCOPE_ENABLED_BATCHES: readonly string[] = [
   "v32-object-workbench",
   "v33-applications-home",
   "v34-data-center-app-center",
+  "v35-chat-knowledge",
 ];
 
 /**

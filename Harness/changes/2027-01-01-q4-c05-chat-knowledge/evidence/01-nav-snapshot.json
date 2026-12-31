@@ -1,0 +1,168 @@
+{
+  "q4c05_admin": {
+    "status": 200,
+    "centers": [
+      "center.qa",
+      "center.app",
+      "center.knowledge",
+      "center.data",
+      "center.ops",
+      "center.security",
+      "center.system"
+    ],
+    "centerLeafRows": 53,
+    "uniqueLeafCodes": 50,
+    "leafCodes": [
+      "item.adminAudit",
+      "item.adminFeatureRules",
+      "item.adminMenus",
+      "item.adminOrganizations",
+      "item.adminRoles",
+      "item.adminSystemConfig",
+      "item.adminTools",
+      "item.adminUsers",
+      "item.agentOrchestration",
+      "item.agentRuntime",
+      "item.agentTasks",
+      "item.agents",
+      "item.aiApplications",
+      "item.businessObjects",
+      "item.chat",
+      "item.contractClauses",
+      "item.dataDomains",
+      "item.dataQuality",
+      "item.datasource",
+      "item.dictionaryConfig",
+      "item.discoveryReview",
+      "item.documentRelationReview",
+      "item.documents",
+      "item.embeddings",
+      "item.entityMapping",
+      "item.features",
+      "item.graph",
+      "item.kpiCatalog",
+      "item.lineage",
+      "item.localImport",
+      "item.models",
+      "item.objectWorkbench",
+      "item.ontology",
+      "item.ontologyProperties",
+      "item.procurementAgents",
+      "item.procurementBindings",
+      "item.procurementChase",
+      "item.procurementCopilot",
+      "item.procurementPendingDelivery",
+      "item.profile",
+      "item.semanticRelease",
+      "item.status",
+      "item.usage",
+      "item.vectors",
+      "item.wikiCategories",
+      "item.wikiChat",
+      "item.wikiLinks",
+      "item.workflowApprovals",
+      "item.workflowDefinitions",
+      "item.workflowInstances"
+    ],
+    "c05LeafCodesPresent": [
+      "item.chat",
+      "item.documents",
+      "item.wikiChat",
+      "item.wikiCategories",
+      "item.wikiLinks",
+      "item.documentRelationReview",
+      "item.contractClauses"
+    ],
+    "c05LeafCodesAbsent": [
+      "item.home",
+      "item.wikiPages",
+      "item.wikiGraph",
+      "item.retrievalEval",
+      "item.wikiConflicts",
+      "item.wikiSuggestions",
+      "item.wikiCoverage",
+      "item.wikiImport"
+    ],
+    "utilities": [
+      "item.home"
+    ],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c05_know": {
+    "status": 200,
+    "centers": [
+      "center.qa",
+      "center.knowledge"
+    ],
+    "centerLeafRows": 7,
+    "uniqueLeafCodes": 7,
+    "leafCodes": [
+      "item.chat",
+      "item.contractClauses",
+      "item.documentRelationReview",
+      "item.documents",
+      "item.wikiCategories",
+      "item.wikiChat",
+      "item.wikiLinks"
+    ],
+    "c05LeafCodesPresent": [
+      "item.chat",
+      "item.documents",
+      "item.wikiChat",
+      "item.wikiCategories",
+      "item.wikiLinks",
+      "item.documentRelationReview",
+      "item.contractClauses"
+    ],
+    "c05LeafCodesAbsent": [
+      "item.home",
+      "item.wikiPages",
+      "item.wikiGraph",
+      "item.retrievalEval",
+      "item.wikiConflicts",
+      "item.wikiSuggestions",
+      "item.wikiCoverage",
+      "item.wikiImport"
+    ],
+    "utilities": [
+      "item.home"
+    ],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c05_noauth": {
+    "status": 200,
+    "centers": [],
+    "centerLeafRows": 0,
+    "uniqueLeafCodes": 0,
+    "leafCodes": [],
+    "c05LeafCodesPresent": [],
+    "c05LeafCodesAbsent": [
+      "item.chat",
+      "item.home",
+      "item.documents",
+      "item.wikiPages",
+      "item.wikiChat",
+      "item.wikiCategories",
+      "item.wikiLinks",
+      "item.wikiGraph",
+      "item.documentRelationReview",
+      "item.retrievalEval",
+      "item.wikiConflicts",
+      "item.wikiSuggestions",
+      "item.wikiCoverage",
+      "item.wikiImport",
+      "item.contractClauses"
+    ],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  }
+}

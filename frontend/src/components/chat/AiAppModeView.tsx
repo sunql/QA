@@ -45,8 +45,10 @@ export default function AiAppModeView({
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - 160px)",
+        height: "100%",
         minHeight: 360,
+        boxSizing: "border-box",
+        padding: 24,
       }}
     >
       <div

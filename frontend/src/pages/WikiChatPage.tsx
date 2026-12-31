@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PageHeader from "../components/layout/PageHeader";
 import { useWikiChatStore } from "../stores/wikiChatStore";
 import { WikiChatMessageList } from "../components/wikiChat/WikiChatMessageList";
 import { WikiChatInput } from "../components/wikiChat/WikiChatInput";
@@ -56,8 +57,8 @@ export default function WikiChatPage() {
   }, [models, selectedModelId, setSelectedModelId]);
 
   return (
-    <div style={{ padding: 16 }}>
-      <h2 style={{ marginTop: 0 }}>Wiki Chat</h2>
+    <div style={{ padding: 24 }}>
+      <PageHeader title="Wiki Chat" />
       <div style={{ display: "flex", flexDirection: "row", gap: 16 }}>
         <DocumentQaHistoryPanel
           sessions={sessions}

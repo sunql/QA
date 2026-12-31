@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { App as AntApp, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
@@ -65,6 +66,7 @@ vi.mock("../../api/businessObject", () => ({
 }));
 
 import ObjectWorkbenchPage from "../object-workbench/ObjectWorkbenchPage";
+import { DataPerspectiveProvider } from "../data-perspective/DataPerspectiveContext";
 
 const field = (overrides: Record<string, unknown> = {}) => ({
   id: 1,
@@ -159,12 +161,32 @@ const supplierWorkbench = {
   ],
 };
 
-function renderPage(code = "PO") {
+/**
+ * Q4-C02（任务书 §2.3）：工作台**只有一组**业务/技术页签，且**按视角区分** ——
+ * 业务视角：定义 / 指标 / 知识；技术视角：类 / 映射 / 血缘 / 版本。
+ *
+ * ⇒ 视角取自 `useDataPerspective()`（context，不是 prop）⇒ 技术视角的用例
+ * 必须包 `DataPerspectiveProvider` 并给出可用视角。
+ */
+function renderPage(code = "PO", perspective: "business" | "technical" = "business") {
+  const page = <ObjectWorkbenchPage code={code} />;
   return render(
     <ConfigProvider locale={zhCN}>
       <AntApp>
         <I18nextProvider i18n={i18n}>
-          <ObjectWorkbenchPage code={code} />
+          {perspective === "business" ? (
+            page
+          ) : (
+            <MemoryRouter
+              initialEntries={[`/business-objects/${code}?perspective=technical`]}
+            >
+              <DataPerspectiveProvider
+                perspectives={[perspective, "technical"] as never}
+              >
+                {page}
+              </DataPerspectiveProvider>
+            </MemoryRouter>
+          )}
         </I18nextProvider>
       </AntApp>
     </ConfigProvider>,
@@ -325,7 +347,8 @@ describe("ONT-02 对象工作台", () => {
         reasons: ["对象未绑定主类：不可查询实例", "对象未绑定主类：不可发布"],
       },
     });
-    renderPage("PO");
+    // Q4-C02（任务书 §2.3）：「版本与运行」属**技术视角**分区 ⇒ 按技术视角渲染
+    renderPage("PO", "technical");
     await screen.findByText("待完善（未绑定主类）");
     fireEvent.click(screen.getByRole("button", { name: "版本与运行" }));
     const queryButton = await screen.findByRole("button", { name: "查询实例" });
@@ -344,7 +367,8 @@ describe("ONT-02 对象工作台", () => {
         reasons: ["字段所属类被其他对象共享，缺少版本隔离，只能在原入口维护"],
       },
     });
-    renderPage("PO");
+    // Q4-C02（任务书 §2.3）：「权限治理」属**技术视角**分区 ⇒ 按技术视角渲染
+    renderPage("PO", "technical");
     fireEvent.click(await screen.findByRole("button", { name: "权限治理" }));
     expect(
       await screen.findByText(

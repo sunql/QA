@@ -1,0 +1,10 @@
+___________ test_l4_failed_round_carries_consumed_tokens_into_ledger ___________
+    async def test_l4_failed_round_carries_consumed_tokens_into_ledger(
+E       AssertionError: 失败那一轮的 LLM 用量必须落且仅落一条 l4_agent_loop 台账，实际 0 行
+E       assert 0 == 1
+app/tests/integration/test_l4_failure_path_metering.py:168: AssertionError
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a03/backend/app/tests/integration/test_l4_failure_path_metering.py", line 96, in complete_with_tools
+httpcore.ConnectError: All connection attempts failed
+httpx.ConnectError: All connection attempts failed
+FAILED app/tests/integration/test_l4_failure_path_metering.py::test_l4_failed_round_carries_consumed_tokens_into_ledger
+1 failed, 1 passed, 1 warning in 4.91s

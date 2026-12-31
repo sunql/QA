@@ -1,5 +1,5 @@
 /**
- * NAV 视觉样板作用域（V1.3 · UI-V01 / UI-V05）。
+ * NAV 视觉样板作用域（V1.3 · UI-V01 / UI-V05）＋ **共用样式模板**（Q4-C02）。
  *
  * 为什么要有「作用域」而不是直接改全局 token：
  * - 《视觉验收标准》是**样板页**（数据中心 / 业务对象管理，V1.3 矩阵里的 V31）的判定基准；
@@ -11,6 +11,15 @@
  *
  * 各组件用 `var(--xxx, <改标准前的全局默认值>)` 消费本作用域变量；
  * 本模块是「样板路由判定」与「标准值 → CSS 变量」的唯一事实源。
+ *
+ * ── Q4-C02：样板 → 共用模板（按路由批次启用）────────────────────────
+ * V31 样板签认（G1，2026-12-30）后，样板变量升级为**可按路由批次启用的共用模板**：
+ * - `NAV_SAMPLE_SCOPE_BATCHES` = 批次 id → 路由前缀清单（**批次登记表**）；
+ * - `NAV_SAMPLE_SCOPE_ENABLED_BATCHES` = **启用清单**（单点修改处）——
+ *   默认只启用**已迁批次**（当前 = v31 + v32）⇒ **未迁移页面零影响**（旧壳回退成立）；
+ * - 后续批次（C03 应用目录/首页、C04 数据中心与应用中心）只需在批次登记表里
+ *   登记前缀、并把批次 id 加进启用清单即可，**不必改本模块其它部分**；
+ * - 回退 = 从启用清单里移除批次 id（§5「按路由撤销启用清单」）。
  */
 import type { CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
@@ -20,15 +29,60 @@ import { useThemeStore } from "../stores/themeStore";
 /** 样板路由前缀（业务对象管理，含其对象工作台详情）。 */
 export const NAV_SAMPLE_PATH_PREFIX = "/business-objects";
 
+/** Q4-C02：对象工作台**列表**路由前缀（其详情 `/business-objects/:code` 已被 V31 批次覆盖）。 */
+export const NAV_OBJECT_WORKBENCH_PATH_PREFIX = "/object-workbench";
+
 /**
- * 是否是样板路由。
+ * 共用样式**批次登记表**：批次 id → 该批次的路由前缀清单（前缀匹配）。
+ *
+ * ⚠️ 这里只登记「归属关系」，**不决定是否启用** —— 启用与否见下面的启用清单。
+ */
+export const NAV_SAMPLE_SCOPE_BATCHES: Readonly<
+  Record<string, readonly string[]>
+> = {
+  /** V31 样板：业务对象管理列表 + 其对象工作台详情（`/business-objects/:code`）。 */
+  "v31-business-objects": [NAV_SAMPLE_PATH_PREFIX],
+  /** Q4-C02：对象工作台列表（数据中心「对象工作台」叶）。 */
+  "v32-object-workbench": [NAV_OBJECT_WORKBENCH_PATH_PREFIX],
+};
+
+/**
+ * 共用样式的**启用清单**（单点修改处）。
+ *
+ * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench`）
+ * ⇒ 未迁移页面**零影响**（旧壳回退成立）。
+ * 迁移一个批次 = 在 `NAV_SAMPLE_SCOPE_BATCHES` 登记前缀 + 把批次 id 加进本清单。
+ */
+export const NAV_SAMPLE_SCOPE_ENABLED_BATCHES: readonly string[] = [
+  "v31-business-objects",
+  "v32-object-workbench",
+];
+
+/**
+ * 当前 pathname 命中哪个已启用批次（未命中返回 null）。
+ *
+ * @param pathname 当前路由 pathname（不含 query/hash）。
+ */
+export function resolveNavSampleScopeBatch(
+  pathname: string | null | undefined,
+): string | null {
+  if (!pathname) return null;
+  for (const batchId of NAV_SAMPLE_SCOPE_ENABLED_BATCHES) {
+    for (const prefix of NAV_SAMPLE_SCOPE_BATCHES[batchId] ?? []) {
+      if (pathname === prefix) return batchId;
+      if (pathname.startsWith(`${prefix}/`)) return batchId;
+    }
+  }
+  return null;
+}
+
+/**
+ * 是否是样板路由（= 命中任一**已启用**批次）。
  *
  * @param pathname 当前路由 pathname（不含 query/hash）。
  */
 export function isNavSamplePath(pathname: string | null | undefined): boolean {
-  if (!pathname) return false;
-  if (pathname === NAV_SAMPLE_PATH_PREFIX) return true;
-  return pathname.startsWith(`${NAV_SAMPLE_PATH_PREFIX}/`);
+  return resolveNavSampleScopeBatch(pathname) !== null;
 }
 
 /**

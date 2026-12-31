@@ -1,0 +1,95 @@
+================================================================================================
+1. llm_config：登记模型与单价（是否存在「获准」登记位？）
+================================================================================================
+  llm_config 列 = ['id', 'model_name', 'provider', 'api_endpoint', 'api_key_encrypted', 'cost_per_1k_input', 'cost_per_1k_output', 'max_input_tokens', 'weight', 'cost_threshold', 'is_active', 'created_time', 'updated_time', 'temperature', 'disable_thinking', 'capability_type']
+  ⇒ 无 approver / approval / granted_by 类字段 ⇒ 「获准」只能落在别处
+
+  id= 1 deepseek-chat                        provider=openai_compatible_proxy active=True  cap=chat  in=0.001400 out=0.002800 key=True
+  id= 3 Qwen3.8-27B-4bit                     provider=openai_compatible_proxy active=True  cap=chat  in=0.000000 out=0.000000 key=True
+  id= 8 kimi-k3                              provider=moonshot               active=False cap=chat  in=0.000000 out=0.000000 key=True
+  id= 9 MiniMax-M3                           provider=openai_compatible_proxy active=True  cap=chat  in=0.000000 out=0.000000 key=True
+  id=10 gemma-4-31b-it-8bit                  provider=openai_compatible_proxy active=False cap=chat  in=0.000000 out=0.000000 key=True
+  id=11 DeepSeek-V4-Pro-Qwen3.5-9B-bf16      provider=openai_compatible_proxy active=False cap=chat  in=0.000000 out=0.000000 key=True
+  id=12 Qwen4-35B-A3B-4bit                   provider=openai_compatible_proxy active=True  cap=chat  in=0.000000 out=0.000000 key=True
+
+  受控数据外部模型授权名单（system_config.LLM_CONTROLLED_DATA_ALLOWED_MODELS）：
+    ['Qwen3.8-27B-4bit', 'Qwen4-35B-A3B-4bit', 'deepseek-chat']
+    active 模型 = ['MiniMax-M3', 'Qwen3.8-27B-4bit', 'Qwen4-35B-A3B-4bit', 'deepseek-chat']
+    ⇒ active 但**不在**授权名单 = ['MiniMax-M3']（受控数据请求下会被路由层拒绝，见 model_router_service.py:121-137）
+    active 且单价为 0 = ['MiniMax-M3', 'Qwen3.8-27B-4bit', 'Qwen4-35B-A3B-4bit']（成本恒 0，≠ 免费）
+
+================================================================================================
+2. 台账表与 cost_source 词表
+================================================================================================
+  session_token_usage: 36269 行
+      cost_source=unknown      n= 33493 cost=0.000000 pt=324723 ct=0
+      cost_source=<NULL>       n=  2361 cost=38.530804 pt=30125781 ct=1212751
+      cost_source=measured     n=   405 cost=8.942876 pt=6926992 ct=320256
+      cost_source=estimated    n=    10 cost=0.067544 pt=136990 ct=12444
+  agent_orchestration_usage: 319 行
+      cost_source=ESTIMATED    n=   311 cost=1.52478620 pt=1510029 ct=69303
+      cost_source=UNKNOWN      n=     8 cost=0E-8 pt=0 ct=0
+  wiki_token_usage: 154 行
+      ⚠️ 该表无 cost_source 列 ⇒ 金额无口径标签
+      n=154 cost=0.139566 pt=103781 ct=25601
+
+  ⚠️ 三套口径：session 侧小写 {measured, estimated, unknown}；
+     编排侧大写 {ESTIMATED, UNKNOWN, MEASURED}；
+     wiki_token_usage **无 cost_source 列** ⇒ 跨表汇总时标签不可对齐。
+
+================================================================================================
+3. 零单价模型的用量行（成本恒 0 但带口径标签）
+================================================================================================
+  Qwen3.8-27B-4bit                     cost_source=None       n=  175 pt=   1458594 ct=   91803 cost=0.000000
+  MiniMax-M3                           cost_source=None       n=   94 pt=    847084 ct=  145278 cost=0.000000
+  Qwen3.8-27B-4bit                     cost_source=measured   n=   20 pt=    348670 ct=   16112 cost=0.000000
+  Qwen4-35B-A3B-4bit                   cost_source=measured   n=    9 pt=    120334 ct=   23563 cost=0.000000
+  MiniMax-M3                           cost_source=measured   n=    7 pt=    277798 ct=   41480 cost=0.000000
+  kimi-k3                              cost_source=None       n=    6 pt=     61309 ct=    3860 cost=0.000000
+  Qwen3.8-27B-4bit                     cost_source=estimated  n=    2 pt=     23476 ct=     700 cost=0.000000
+  DeepSeek-V4-Pro-Qwen3.5-9B-bf16      cost_source=None       n=    2 pt=     15618 ct=     694 cost=0.000000
+  Qwen4-35B-A3B-4bit                   cost_source=estimated  n=    1 pt=     68277 ct=   10240 cost=0.000000
+  MiniMax-M3                           cost_source=estimated  n=    1 pt=         0 ct=       0 cost=0.000000
+
+  [编排] deepseek-chat                        n=  287 pt=   1340847 cost=1.52478620
+  [编排] Qwen3.8-27B-4bit                     n=   32 pt=    169182 cost=0E-8
+
+================================================================================================
+4. 可追溯性：model_name ↔ llm_config ↔ execution_id
+================================================================================================
+  4a. model_name 不在 llm_config 的行（查不到单价 ⇒ cost=0）：
+      bge-m3-mlx-8bit            cfg_id=None   src=unknown    n= 33493 cost=0.000000 purposes=ontology_semantic_search,ontology_vector_sync,probe,query_embedding_search,query_embedding_store
+      deepseek-flash             cfg_id=None   src=<NULL>     n=   115 cost=0.000000 purposes=research_hypothesis,research_report
+      deepseek-flash             cfg_id=1      src=measured   n=    11 cost=0.064890 purposes=contract_clause_extract,document_relation_extract
+
+  4b. model_config_id 与 model_name **不一致**的行（成本挂到了别的配置行）：
+      cfg_id=1 台账名=deepseek-flash         配置名=deepseek-chat          src=measured   n=  11 cost=0.064890
+
+  4c. execution_id 覆盖率（按执行号归并对账的前提）：
+      execution_id IS NULL=False  n=89
+      execution_id IS NULL=True  n=36180
+
+================================================================================================
+5. 台账用途分布（哪些调用路径有台账、哪些没有）
+================================================================================================
+  ontology_vector_sync             n= 33175 pt=    319062 cost=0.000000
+  nl2sql                           n=  1110 pt=  31959497 cost=39.979761
+  answer                           n=   654 pt=   1477021 cost=2.566626
+  chart                            n=   311 pt=    209919 cost=0.601359
+  step_plan                        n=   235 pt=     10338 cost=0.029974
+  query_embedding_search           n=   211 pt=      3494 cost=0.000000
+  multistep_global_filter          n=   182 pt=     27259 cost=0.036801
+  research_plan                    n=    83 pt=     14693 cost=0.040545
+  research_hypothesis              n=    78 pt=    150333 cost=0.021382
+  ontology_semantic_search         n=    77 pt=      1574 cost=0.000000
+  research_report                  n=    60 pt=     45199 cost=0.007090
+  l4_agent_loop                    n=    37 pt=   3153102 cost=4.163486
+  query_embedding_store            n=    29 pt=       580 cost=0.000000
+  follow_up_rewrite                n=     7 pt=       920 cost=0.002170
+  contract_clause_extract          n=     6 pt=      3619 cost=0.018628
+  document_relation_extract        n=     5 pt=     30472 cost=0.046262
+  doc_qa_answer                    n=     3 pt=     10713 cost=0.007246
+  fallback_nl2sql                  n=     3 pt=     83170 cost=0.000000
+  probe                            n=     1 pt=        13 cost=0.000000
+  clarify                          n=     1 pt=     11911 cost=0.017221
+  report_summary                   n=     1 pt=      1597 cost=0.002673

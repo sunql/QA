@@ -386,6 +386,12 @@ export default function BusinessObjectPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, loading, detailCode]);
 
+  // 进入详情：列表视图的 code 链接与卡片视图的卡片主体共用同一入口（语义一致）
+  // Q4-C02：视角参数随路径走（切对象 / 向导新建后跳转都不丢视角 ⇒ UI-V10「保留上下文」）。
+  const detailSearch = perspective
+    ? `?perspective=${encodeURIComponent(perspective)}`
+    : "";
+
   if (detailCode) {
     if (detailDenied) {
       return (
@@ -419,7 +425,9 @@ export default function BusinessObjectPage() {
         summary={detailObject}
         onBack={() => navigate(-1)}
         onNavigate={(nextCode) =>
-          navigate(`/business-objects/${encodeURIComponent(nextCode)}`)
+          navigate(
+            `/business-objects/${encodeURIComponent(nextCode)}${detailSearch}`,
+          )
         }
       />
     );
@@ -431,10 +439,16 @@ export default function BusinessObjectPage() {
     setModalOpen(true);
   };
 
+  /**
+   * Q4-C02 取消保护：关闭弹窗时**一并重置输入态**（旧行为只关不重置 ⇒
+   * 取消后再打开会残留上一次填的值）。字段重置由页面负责（表单实例在页面）。
+   */
+  const onCancelModal = () => {
+    form.resetFields();
+    setModalOpen(false);
+  };
+
   // 进入详情：列表视图的 code 链接与卡片视图的卡片主体共用同一入口（语义一致）
-  const detailSearch = perspective
-    ? `?perspective=${encodeURIComponent(perspective)}`
-    : "";
   const openDetail = (code: string) => {
     rememberViewState(code);
     // 返回列表时允许再次恢复滚动 / 焦点
@@ -584,7 +598,10 @@ export default function BusinessObjectPage() {
                 （/object-workbench）的「新建对象并建模」按钮**仍是无条件**的
                 ⇒ 直链该路由的只读身份仍能看见它（服务端写面仍是 admin-only
                 ⇒ 点下去 403 fail-closed）。那是另一页的既有口径，待控制器
-                决定是否另开整改包。 */}
+                决定是否另开整改包。
+                ✅ Q4-C02 更正：上面这条注释**已过时** —— `ObjectWorkbenchListPage`
+                早已按同一闸门收口（`canMaintainObjects`，角色含 admin）；
+                Q4-C02 已把**工作台详情页**的「建模向导」按钮按同口径收口。 */}
             <BusinessObjectToolbarActions
               canMaintain={canMaintainObjects}
               canModel={canModelObjects}
@@ -740,7 +757,8 @@ export default function BusinessObjectPage() {
         occupiedByClassId={occupiedByClassId}
         existingCodes={existingCodes}
         referenceLoadFailed={referenceLoadFailed}
-        onCancel={() => setModalOpen(false)}
+        isDirty={() => form.isFieldsTouched(true)}
+        onCancel={onCancelModal}
         onSubmit={(values) => void onSubmit(values)}
       />
 
@@ -750,7 +768,9 @@ export default function BusinessObjectPage() {
         onClose={() => setWizardOpen(false)}
         onCreated={(created) => {
           setWizardOpen(false);
-          navigate(`/business-objects/${encodeURIComponent(created)}`);
+          navigate(
+            `/business-objects/${encodeURIComponent(created)}${detailSearch}`,
+          );
         }}
       />
     </div>

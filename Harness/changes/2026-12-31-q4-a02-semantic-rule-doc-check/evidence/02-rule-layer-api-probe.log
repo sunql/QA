@@ -1,0 +1,30 @@
+# Q4-A02 证据 02 · 规则层真实 API 链路探针（专用库 5434/qa_metadata_test_q4a02）
+# 命令：./.venv/bin/python $P/tools/q4a02_rule_api_probe.py
+# 日期：2026-12-31
+# 注：连接串口令从本地 gitignored 配置读取，产物中无明文口令。
+
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+{
+  "approved_before_publish": [],
+  "draft_status": "DRAFT",
+  "approve_status": "APPROVED",
+  "created_by": "q4a02_creator",
+  "approved_by": "q4a02_approver",
+  "publish_status": "PUBLISHED",
+  "published_by": "q4a02_approver",
+  "approved_after_publish_count": 1
+}
+{
+  "four_eyes_creator_vs_approver_enforced": true,
+  "approver_vs_publisher_enforced": false,
+  "rule_layer_mechanism_works_end_to_end": true,
+  "production_gap_is_state_not_capability": true
+}
+P0_get_approved_before_publish             GET    200  expected=[]（生产 5433 business_rule_set 0 行 ⇒ 线上同样返空）
+P1_create_draft_by_creator                 POST   201  expected=201 DRAFT
+P2_approve_by_second_admin                 POST   200  expected=200 APPROVED（四眼：审批人 ≠ 创建人）
+P3_publish_by_same_admin_who_approved      POST   200  expected=200 PUBLISHED ⇒ 「审批人 ≠ 发布人」无技术落点（缺口复现）
+P4_get_approved_after_publish              GET    200  expected=1 条 PUBLISHED ⇒ 规则层机制全链路可用
+P5a_create_second_draft_by_creator         POST   201  expected=201 DRAFT
+P5b_self_approve_by_creator                POST   409  expected=409（审批人不得与创建人相同）

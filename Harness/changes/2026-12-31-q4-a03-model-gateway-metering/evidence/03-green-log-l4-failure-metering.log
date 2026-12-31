@@ -1,0 +1,3 @@
+app/tests/integration/test_l4_failure_path_metering.py::test_l4_failed_round_carries_consumed_tokens_into_ledger PASSED [ 50%]
+app/tests/integration/test_l4_failure_path_metering.py::test_l4_failure_without_token_carrier_writes_no_extra_row PASSED [100%]
+========================= 2 passed, 1 warning in 4.40s =========================

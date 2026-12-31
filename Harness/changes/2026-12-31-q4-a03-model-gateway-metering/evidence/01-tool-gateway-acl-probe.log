@@ -1,0 +1,99 @@
+====================================================================================================
+A. 编排绑定 × Agent ACL（复刻 _enforcePolicies）
+====================================================================================================
+  DELIVERY_TRACKING_AGENT                    -> delivery_tracking_query          obj=PURCHASE_ORDER layers=['DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_CONTRACT_SEARCH_AGENT          -> contract_document_search         obj=DOCUMENT       layers=['FEATURE'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_CONTRACT_SEARCH_AGENT          -> policy_compliance_check          obj=DOCUMENT       layers=['FEATURE'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_MATERIAL_SEARCH_AGENT          -> material_search                  obj=MATERIAL       layers=['DIM'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_MATERIAL_SEARCH_AGENT          -> policy_compliance_check          obj=DOCUMENT       layers=['FEATURE'] bind=True tool=True => ✗ 403 PERMISSION_DENIED (层 FEATURE 无可读策略（对象 DOCUMENT 策略未覆盖该层）)
+  PROCUREMENT_PURCHASE_HISTORY_AGENT         -> purchase_history_query           obj=PURCHASE_ORDER layers=['DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_PURCHASE_HISTORY_AGENT         -> quotation_query                  obj=SUPPLIER       layers=['DWD'] bind=True tool=True => ✗ 403 PERMISSION_DENIED (层 DWD 无可读策略（对象 SUPPLIER 策略未覆盖该层）)
+  PROCUREMENT_QUOTATION_ANALYST              -> quotation_query                  obj=SUPPLIER       layers=['DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_QUOTATION_ANALYST              -> quotation_compare                obj=PURCHASE_ORDER layers=['DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> graph_traverse                   obj=SUPPLIER       layers=['DIM', 'DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> material_search                  obj=MATERIAL       layers=['DIM'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> pending_delivery_query           obj=PURCHASE_ORDER layers=['DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> policy_compliance_check          obj=DOCUMENT       layers=['FEATURE'] bind=True tool=True => ✗ 403 PERMISSION_DENIED (层 FEATURE 无可读策略（对象 DOCUMENT 策略未覆盖该层）)
+  PROCUREMENT_SOURCING                       -> purchase_history_query           obj=PURCHASE_ORDER layers=['DWD'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> supplier_360                     obj=SUPPLIER       layers=['DIM', 'FEATURE'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> supplier_risk                    obj=SUPPLIER       layers=['DIM', 'FEATURE'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SOURCING                       -> supplier_search                  obj=SUPPLIER       layers=['DIM'] bind=True tool=True => 放行 (逐层放行)
+  PROCUREMENT_SUPPLIER_SEARCH_AGENT          -> material_search                  obj=MATERIAL       layers=['DIM'] bind=True tool=True => ✗ 403 PERMISSION_DENIED (层 DIM 无可读策略（对象 MATERIAL 策略未覆盖该层）)
+  PROCUREMENT_SUPPLIER_SEARCH_AGENT          -> supplier_360                     obj=SUPPLIER       layers=['DIM', 'FEATURE'] bind=True tool=True => ✗ 403 PERMISSION_DENIED (层 FEATURE 无可读策略（对象 SUPPLIER 策略未覆盖该层）)
+  PROCUREMENT_SUPPLIER_SEARCH_AGENT          -> supplier_search                  obj=SUPPLIER       layers=['DIM'] bind=True tool=True => 放行 (逐层放行)
+  SUPPLIER_RISK_AGENT                        -> supplier_360                     obj=SUPPLIER       layers=['DIM', 'FEATURE'] bind=True tool=True => 放行 (逐层放行)
+  SUPPLIER_RISK_AGENT                        -> graph_traverse                   obj=SUPPLIER       layers=['DIM', 'DWD'] bind=True tool=True => ✗ 403 PERMISSION_DENIED (层 DWD 无可读策略（对象 SUPPLIER 策略未覆盖该层）)
+  SUPPLIER_RISK_AGENT                        -> supplier_risk                    obj=SUPPLIER       layers=['DIM', 'FEATURE'] bind=True tool=True => 放行 (逐层放行)
+
+  ⇒ 因 Agent ACL 走不通的绑定：6 条
+     - PROCUREMENT_MATERIAL_SEARCH_AGENT / policy_compliance_check：层 FEATURE 无可读策略（对象 DOCUMENT 策略未覆盖该层）
+     - PROCUREMENT_PURCHASE_HISTORY_AGENT / quotation_query：层 DWD 无可读策略（对象 SUPPLIER 策略未覆盖该层）
+     - PROCUREMENT_SOURCING / policy_compliance_check：层 FEATURE 无可读策略（对象 DOCUMENT 策略未覆盖该层）
+     - PROCUREMENT_SUPPLIER_SEARCH_AGENT / material_search：层 DIM 无可读策略（对象 MATERIAL 策略未覆盖该层）
+     - PROCUREMENT_SUPPLIER_SEARCH_AGENT / supplier_360：层 FEATURE 无可读策略（对象 SUPPLIER 策略未覆盖该层）
+     - SUPPLIER_RISK_AGENT / graph_traverse：层 DWD 无可读策略（对象 SUPPLIER 策略未覆盖该层）
+
+====================================================================================================
+B. 业务库工具 × L1 表级授权（data_permission_grant，legacy 口径）
+====================================================================================================
+  默认活跃源 id=1；table_acl_enabled=True
+  roles = {36: 'user', 1: 'admin'}
+  users = [1, 36, 37, 38, 39, 434, 435, 773, 847, 907, 910, 923, 929, 932, 942]
+
+  工具 purchase_history_query → 目标表 ['DWD_PURCHASE_ORDER_LINE']
+     user=   1 roles=['admin'] ⇒ 全表授权（通配）
+     user=  36 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user=  37 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user=  38 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user=  39 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user= 434 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user= 435 roles=['admin'] ⇒ 全表授权（通配）
+     user= 773 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user= 847 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user= 907 roles=['admin'] ⇒ 全表授权（通配）
+     user= 910 roles=['admin'] ⇒ 全表授权（通配）
+     user= 923 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user= 929 roles=['admin'] ⇒ 全表授权（通配）
+     user= 932 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_ORDER_LINE']
+     user= 942 roles=['admin'] ⇒ 全表授权（通配）
+
+  工具 quotation_query → 目标表 ['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=   1 roles=['admin'] ⇒ 全表授权（通配）
+     user=  36 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=  37 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=  38 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=  39 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 434 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 435 roles=['admin'] ⇒ 全表授权（通配）
+     user= 773 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 847 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 907 roles=['admin'] ⇒ 全表授权（通配）
+     user= 910 roles=['admin'] ⇒ 全表授权（通配）
+     user= 923 roles=['user'] ⇒ 放行
+     user= 929 roles=['admin'] ⇒ 全表授权（通配）
+     user= 932 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 942 roles=['admin'] ⇒ 全表授权（通配）
+
+  工具 quotation_compare → 目标表 ['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=   1 roles=['admin'] ⇒ 全表授权（通配）
+     user=  36 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=  37 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=  38 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user=  39 roles=['user'] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 434 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 435 roles=['admin'] ⇒ 全表授权（通配）
+     user= 773 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 847 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 907 roles=['admin'] ⇒ 全表授权（通配）
+     user= 910 roles=['admin'] ⇒ 全表授权（通配）
+     user= 923 roles=['user'] ⇒ 放行
+     user= 929 roles=['admin'] ⇒ 全表授权（通配）
+     user= 932 roles=[] ⇒ ✗ 403 TABLE_ACCESS_DENIED：['DWD_PURCHASE_QUOTATION_YEARLY_DTL']
+     user= 942 roles=['admin'] ⇒ 全表授权（通配）
+
+====================================================================================================
+C. L1 授权矩阵摘要（ROLE 36 / USER 923 / admin 通配）
+====================================================================================================
+  ROLE 1: 表数=1 通配=True 含 DWD_PURCHASE_ORDER_LINE=False 含 DWD_PURCHASE_QUOTATION_YEARLY_DTL=False
+  ROLE 36: 表数=36 通配=False 含 DWD_PURCHASE_ORDER_LINE=False 含 DWD_PURCHASE_QUOTATION_YEARLY_DTL=False
+  USER 923: 表数=17 通配=False 含 DWD_PURCHASE_ORDER_LINE=False 含 DWD_PURCHASE_QUOTATION_YEARLY_DTL=True

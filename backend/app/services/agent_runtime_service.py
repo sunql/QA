@@ -52,7 +52,12 @@ from app.domain.error_messages import (
     MSG_AGENT_RUN_DENIED,
     MSG_AGENT_RUN_FORBIDDEN,
 )
-from app.domain.exceptions import ConflictError, PermissionDeniedError, ValidationError
+from app.domain.exceptions import (
+    ConflictError,
+    LlmClientError,
+    PermissionDeniedError,
+    ValidationError,
+)
 from app.domain.models import AgentDefinition
 from app.domain.schemas import AgentRunRead, _normalizeDataLayer
 from app.infrastructure.business_db_pool import _assert_read_only
@@ -604,6 +609,53 @@ def _cost_for_usage(
     ) / Decimal(1000)
 
 
+def _addFailedRoundUsage(
+    state: dict,
+    exc: Exception,
+    *,
+    cost_per_1k_input: float,
+    cost_per_1k_output: float,
+) -> None:
+    """把「失败的那一轮自己已消耗的 token」补进 loop 累计值（in-place）。
+
+    只有 ``LlmClientError`` 携带**可信用量**：provider 已返回响应、但后处理解析
+    失败时，``OpenAiClient`` 把已读取的 usage 挂在 ``LlmClientError.tokens`` 上抛；
+    ``llm_retry_policy.consumedTokens`` 是本仓的用量 SSOT。别的异常即使恰好有
+    ``.tokens`` 属性也不作数——那是巧合，不是计量契约（与
+    ``agent_orchestration_metering._recordFailure`` 的判定同款）。
+
+    异常不带 token（provider 直接失败、响应压根没收到）⇒ **不补**：零 token 不落行，
+    与既有口径一致（不造 0/0 的假行）。
+
+    Args:
+        state: loop 状态（in-place 更新 ``prompt_tokens`` / ``completion_tokens`` /
+            ``total_cost``）。
+        exc: 本轮捕获的异常。
+        cost_per_1k_input: 本次 model config 的输入单价（与成功轮同源）。
+        cost_per_1k_output: 本次 model config 的输出单价（与成功轮同源）。
+    """
+    if not isinstance(exc, LlmClientError):
+        return
+    from app.services.llm_retry_policy import consumedTokens
+
+    promptTokens, completionTokens = consumedTokens(exc)
+    if promptTokens <= 0 and completionTokens <= 0:
+        return
+    state["prompt_tokens"] += int(promptTokens)
+    state["completion_tokens"] += int(completionTokens)
+    # ``state["total_cost"]`` 是 float（成功轮用的是 ``float(_cost_for_usage(...))``）
+    # ⇒ 这里也必须转 float：``float + Decimal`` 会抛 TypeError，而本函数跑在
+    # except 分支里，异常会再次穿出去、把整段计量补记悄悄吃掉。
+    state["total_cost"] = float(state["total_cost"]) + float(
+        _cost_for_usage(
+            int(promptTokens),
+            int(completionTokens),
+            cost_per_1k_input=cost_per_1k_input,
+            cost_per_1k_output=cost_per_1k_output,
+        )
+    )
+
+
 def _lastExecutedSql(state: dict) -> str | None:
     """兜底 final_sql：取 loop 中最后一条**成功执行**的 execute_sql。
 
@@ -1067,7 +1119,7 @@ async def run_agent_loop(
                 session=session,
                 executor=executor,
             )
-        except Exception:
+        except Exception as exc:
             # 终止原因 error：中途失败（限流 / 超时 / 工具派发异常）时，**前面若干轮
             # 的钱已经花了**。这里必须收敛成「带累计 token 的正常返回」，而不是让
             # 异常穿出去——调用方（chat_service._runL4AgentLoop）的 except 在
@@ -1075,6 +1127,20 @@ async def run_agent_loop(
             # 花费既不在台账、也不在监控埋点里（核心约束 #3）。
             # 行为不变：结果 terminated_reason="error" → answer_text 为 None →
             # _maybeRunL4AgentLoop 照旧降级 L2/L3。
+            #
+            # ⚠️ **失败的那一轮自己**已消耗的 token 也要补进来（Q4-A03 修复）：
+            # provider 已返回响应、但 tool_calls 后处理解析失败时，
+            # ``OpenAiClient.complete_with_tools`` 把**已读取**的 usage 挂在
+            # ``LlmClientError.tokens`` 上抛（失败路径用量携带，§15 末尾第 3 项）。
+            # 此前本 except 把异常整个吞掉、既不读该字段也不走
+            # ``llm_retry_policy.consumedTokens`` ⇒ **那一轮真实计费的钱在台账里
+            # 彻底消失**（失败前几轮的累计值还在，失败的这一轮没了）。
+            _addFailedRoundUsage(
+                state,
+                exc,
+                cost_per_1k_input=cost_per_1k_input,
+                cost_per_1k_output=cost_per_1k_output,
+            )
             logger.warning(
                 "agent_loop 迭代失败，按 error 终止（保留已消耗 token 以落台账）",
                 exc_info=True,

@@ -7,7 +7,8 @@
  * 3. **界面真的说人话**：顶部中文说明、列说明、动作说明、字段归属都在页面上。
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { App as AntApp, ConfigProvider } from "antd";
 import zhCNLocale from "antd/locale/zh_CN";
 import { I18nextProvider } from "react-i18next";
@@ -56,7 +57,27 @@ vi.mock("../api/businessObject", () => ({
 }));
 
 import ObjectWorkbenchPage from "../pages/object-workbench/ObjectWorkbenchPage";
+import { DataPerspectiveProvider } from "../pages/data-perspective/DataPerspectiveContext";
 import { ownedFieldLabel } from "../pages/object-workbench/objectWorkbenchUi";
+import { useAuthStore } from "../stores/authStore";
+import type { AuthMeRead } from "../types/auth";
+
+/** 设置当前身份（Q4-C02：建模向导按 admin 闸门收口 ⇒ 测试需分别给两种身份）。 */
+function setIdentity(roles: string[]): void {
+  const user: AuthMeRead = {
+    id: 1,
+    username: "workbench-tester",
+    displayName: "Workbench tester",
+    email: null,
+    enabled: true,
+    mustChangePassword: false,
+    roles,
+    organizations: [],
+    tenantId: "default",
+    lastLoginAt: null,
+  };
+  useAuthStore.setState({ token: "test-token", user });
+}
 
 /** 递归收集字典里的叶子键（用于双语键集对比）。 */
 function collectKeys(value: unknown, prefix = ""): string[] {
@@ -160,6 +181,33 @@ function renderPage() {
   );
 }
 
+/**
+ * Q4-C02：**技术视角**渲染。
+ *
+ * 视角来自 `useDataPerspective()`（context，不是 prop）⇒ 测试必须包
+ * `DataPerspectiveProvider` 并给出可用视角；无 `navigation` 时
+ * `isCodeAuthorized` 短路为「有权」⇒ 三个技术入口都应出现。
+ */
+function renderTechnicalPage() {
+  return render(
+    <ConfigProvider locale={zhCNLocale}>
+      <AntApp>
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter
+            initialEntries={["/business-objects/PO?perspective=technical"]}
+          >
+            <DataPerspectiveProvider
+              perspectives={["business", "technical"] as never}
+            >
+              <ObjectWorkbenchPage code="PO" />
+            </DataPerspectiveProvider>
+          </MemoryRouter>
+        </I18nextProvider>
+      </AntApp>
+    </ConfigProvider>,
+  );
+}
+
 describe("对象工作台 · 枚举中文标签", () => {
   const t = (key: string): string => {
     const result = i18n.t(key, { lng: "zh-CN" }) as string;
@@ -229,6 +277,8 @@ describe("对象工作台 · 界面说明到位", () => {
     vi.clearAllMocks();
     api.getObjectWorkbench.mockResolvedValue(workbenchFixture);
     api.listAttachableKpis.mockResolvedValue([]);
+    // Q4-C02：默认身份 = admin（建模向导入口按 admin 闸门收口，见下方专门用例）。
+    setIdentity(["user", "admin"]);
   });
 
   it("副作用边界默认可见；用途 / 类比 / 三步收进「使用帮助」", async () => {
@@ -270,10 +320,32 @@ describe("对象工作台 · 界面说明到位", () => {
     expect(screen.getByText("WHATEVER_NEW_TYPE")).toBeInTheDocument();
   });
 
-  it("五个分区都能打开（每段正文都有中文说明）", async () => {
+  it("业务视角只这一组页签：定义 / 指标 / 知识（治理与版本属技术视角）", async () => {
     renderPage();
     await screen.findByText("采购订单");
-    for (const name of ["对象定义", "数据与知识", "业务能力", "权限治理", "版本与运行"]) {
+    // Q4-C02（任务书 §2.3）：业务视角看**定义 / 指标 / 知识**三个分区。
+    for (const name of ["对象定义", "数据与知识", "业务能力"]) {
+      fireEventOpenSection(name);
+      await waitFor(() =>
+        expect(screen.getAllByRole("button").length).toBeGreaterThan(0),
+      );
+    }
+    // 权限治理 / 版本与运行**不在业务视角的导航里**（属技术视角）。
+    expect(
+      screen.queryAllByRole("button").filter((b) => b.textContent === "权限治理")
+        .length,
+    ).toBe(0);
+    expect(
+      screen.queryAllByRole("button").filter((b) => b.textContent === "版本与运行")
+        .length,
+    ).toBe(0);
+  });
+
+  it("技术视角看类 / 映射 / 血缘 / 版本，并给出三个技术入口", async () => {
+    renderTechnicalPage();
+    await screen.findByText("采购订单");
+    // 技术视角：定义（管理类）/ 数据与知识（映射）/ 权限治理 / 版本与运行
+    for (const name of ["对象定义", "数据与知识", "权限治理", "版本与运行"]) {
       fireEventOpenSection(name);
       await waitFor(() =>
         expect(screen.getAllByRole("button").length).toBeGreaterThan(0),
@@ -287,6 +359,33 @@ describe("对象工作台 · 界面说明到位", () => {
     // 版本与运行分区给出只读说明
     fireEventOpenSection("版本与运行");
     expect(await screen.findByText("对象版本标识")).toBeInTheDocument();
+    // 类 / 映射 / 血缘 三个技术入口
+    const entries = await screen.findByTestId("workbench-technical-entries");
+    expect(within(entries).getByText("本体管理")).toBeInTheDocument();
+    expect(
+      within(entries).getByText(/查看技术映射/),
+    ).toBeInTheDocument();
+    expect(within(entries).getByText("数据血缘")).toBeInTheDocument();
+  });
+
+  it("Q4-C02：普通账号看不到管理员建模向导（admin 才看得到）", async () => {
+    setIdentity(["user"]);
+    renderPage();
+    await screen.findByText("采购订单");
+    expect(
+      screen.queryByRole("button", { name: "建模向导" }),
+    ).not.toBeInTheDocument();
+    // admin 身份 ⇒ 入口出现并能打开向导
+    // ⚠️ 必须先 cleanup：testing-library 只在**用例之间**自动清理，
+    // 同一用例内第二次 render 会与第一次的 DOM 并存 ⇒ getByRole 命中多个元素。
+    cleanup();
+    setIdentity(["user", "admin"]);
+    renderPage();
+    await screen.findByText("采购订单");
+    fireEvent.click(screen.getByRole("button", { name: "建模向导" }));
+    expect(
+      await screen.findByText("建模向导：六步建出一个新的业务对象"),
+    ).toBeInTheDocument();
   });
 
   it("业务能力分区：关联 / 取消关联业务指标", async () => {

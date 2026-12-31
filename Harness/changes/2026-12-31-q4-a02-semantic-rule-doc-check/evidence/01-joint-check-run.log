@@ -1,0 +1,226 @@
+# Q4-A02 证据 01 · 三层联合校验（只读 5433 + A01 落盘结果 + 题库/金标）
+# 命令：./.venv/bin/python $P/tools/q4a02_joint_check.py
+# 日期：2026-12-31
+# 注：连接串口令从本地 gitignored 配置读取，产物中无明文口令。
+
+{
+  "generated_for": "Q4-A02",
+  "candidate_sha": "7d521874",
+  "database": "localhost:5433/qa_metadata（只读 SELECT）",
+  "a01_mode_results": "Harness/changes/2026-12-31-q4-a01-fusion-measure/artifacts/rescore-after-review-fix/mode-results.csv",
+  "key_count": 32,
+  "roster_count": 40,
+  "key_layer_tally": {
+    "semantic": {
+      "BOUND_DIVERGENT": 20,
+      "UNBOUND": 12
+    },
+    "rule": {
+      "CODE_ONLY_UNAPPROVED": 24,
+      "NONE": 8
+    },
+    "document": {
+      "ANCHOR_VERIFIED_FIXTURE": 24,
+      "ANCHOR_VERIFIED_REACHABLE": 8
+    },
+    "three_layer": {
+      "EVIDENCE_CHAIN_OK_BUT_NOT_APPROVED": 24,
+      "INCOMPLETE": 8
+    },
+    "truth_status": {
+      "none": 24,
+      "reconfirm": 8
+    }
+  },
+  "roster_layer_tally": {
+    "semantic": {
+      "BOUND_DIVERGENT": 5,
+      "UNBOUND": 35
+    },
+    "rule": {
+      "CODE_ONLY_UNAPPROVED": 6,
+      "NONE": 34
+    },
+    "document": {
+      "ANCHOR_UNVERIFIABLE": 6,
+      "ANCHOR_VERIFIED_FIXTURE": 28,
+      "ANCHOR_VERIFIED_REACHABLE": 3,
+      "NOT_APPLICABLE": 3
+    },
+    "three_layer": {
+      "EVIDENCE_CHAIN_OK_BUT_NOT_APPROVED": 6,
+      "INCOMPLETE": 34
+    }
+  },
+  "a01_root_cause_tally": {
+    "none": 28,
+    "runner_judge_divergence": 2,
+    "value_dimension": 2
+  },
+  "a01_status_tally": {
+    "FAIL": 4,
+    "PASS": 28
+  },
+  "a01_tallies": {
+    "rescore_after_review_fix": {
+      "rows": 32,
+      "root_cause": {
+        "none": 28,
+        "runner_judge_divergence": 2,
+        "value_dimension": 2
+      },
+      "status": {
+        "FAIL": 4,
+        "PASS": 28
+      }
+    },
+    "run_diagnostic8_original": {
+      "rows": 184,
+      "root_cause": {
+        "none": 30,
+        "not_evaluated": 152,
+        "value_dimension": 2
+      },
+      "status": {
+        "FAIL": 2,
+        "NOT_RUN": 152,
+        "PASS": 30
+      }
+    }
+  },
+  "a01_reading_note": "结果表 status 列（4 FAIL）**严于**评分器读数（30 pass / 2 fail）：多出的 2 个 FAIL 是 FUSION-014 的 `runner_judge_divergence`（执行态 FAIL 而评分器判 pass ⇒ A01「只降不升」保留执行状态）。⇒ 引用 A01 结论时必须写明是**评分器口径**还是**结果表口径**。",
+  "a01_root_cause_labels_to_include": [
+    "unit_dimension",
+    "runner_judge_divergence"
+  ],
+  "citation_gap_keys": [
+    "V15-ORG-A#00",
+    "V15-ORG-A#01",
+    "V15-SUPPLIER-A#00",
+    "V15-SUPPLIER-A#01",
+    "V15-CROSS-ORG#00",
+    "V15-CROSS-ORG#10",
+    "V15-CROSS-ORG#01",
+    "V15-ANOMALY#00",
+    "V15-ANOMALY#01",
+    "V15-SAME-DAY#00",
+    "V15-SAME-DAY#01",
+    "V15-REVOKED-B#00",
+    "V15-REVOKED-B#10",
+    "V15-REVOKED-B#01"
+  ],
+  "citation_gap_count": 14,
+  "inconsistency_count": 14,
+  "layer_facts": {
+    "counts": {
+      "business_rule_set": 0,
+      "feature_rule": 4,
+      "data_layer_rule": 7,
+      "data_quality_rule": 6,
+      "ontology_metric": 12,
+      "kpi_catalog": 12,
+      "semantic_release": 9,
+      "l3_acl": 0,
+      "users": 15,
+      "roles": 2,
+      "users_restricted_access_true": 0
+    },
+    "approved_rules_json": 0,
+    "semantic_release": [
+      {
+        "id": 1,
+        "domain_code": null,
+        "version": "v-p2-d12",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 2,
+        "domain_code": "ASSET",
+        "version": "v-p6-drill-1",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 18,
+        "domain_code": "PROCUREMENT",
+        "version": "v-m1b-drill-1",
+        "status": "ARCHIVED"
+      },
+      {
+        "id": 16,
+        "domain_code": "PROCUREMENT",
+        "version": "v-m1b-confirm-1",
+        "status": "DRAFT"
+      },
+      {
+        "id": 17,
+        "domain_code": "PROCUREMENT",
+        "version": "v-m1b-confirm-1-2",
+        "status": "ARCHIVED"
+      },
+      {
+        "id": 19,
+        "domain_code": "PROCUREMENT",
+        "version": "v-m2p1-compiled-1",
+        "status": "ARCHIVED"
+      },
+      {
+        "id": 21,
+        "domain_code": "PROCUREMENT",
+        "version": "v-m2p2-defect-rate-1",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 22,
+        "domain_code": "PROCUREMENT",
+        "version": "self-test-2026-11-22-a",
+        "status": "DRAFT"
+      },
+      {
+        "id": 23,
+        "domain_code": null,
+        "version": "2026.11.22-1",
+        "status": "VALIDATED"
+      }
+    ],
+    "ontology_metric_status": {
+      "KPI_PAYMENT_ON_TIME": "DRAFT",
+      "KPI_SUPPLIER_OVERDUE_RATIO": "DRAFT",
+      "KPI_SUPPLIER_OTD": "DRAFT",
+      "KPI_INVOICE_MATCH_RATE": "DRAFT",
+      "KPI_SUPPLIER_MAINTENANCE_RATIO": "DRAFT",
+      "KPI_SUPPLIER_DELAY_DAYS": "DRAFT",
+      "KPI_SUPPLIER_FPY": "DRAFT",
+      "KPI_SUPPLIER_NCR_RATE": "DRAFT",
+      "KPI_PURCHASE_CYCLE_TIME": "DRAFT",
+      "KPI_PURCHASE_PRICE_VARIANCE": "DRAFT",
+      "KPI_COST_SAVING": "PUBLISHED",
+      "KPI_SUPPLIER_DEFECT_RATE": "DRAFT"
+    },
+    "kpi_catalog_status": {
+      "KPI_SUPPLIER_DEFECT_RATE": "PUBLISHED",
+      "KPI_PAYMENT_ON_TIME": "PUBLISHED",
+      "KPI_COST_SAVING": "PUBLISHED",
+      "KPI_SUPPLIER_MAINTENANCE_RATIO": "PUBLISHED",
+      "KPI_INVOICE_MATCH_RATE": "PUBLISHED",
+      "KPI_PURCHASE_CYCLE_TIME": "PUBLISHED",
+      "KPI_PURCHASE_PRICE_VARIANCE": "PUBLISHED",
+      "KPI_SUPPLIER_NCR_RATE": "PUBLISHED",
+      "KPI_SUPPLIER_DELAY_DAYS": "PUBLISHED",
+      "KPI_SUPPLIER_FPY": "PUBLISHED",
+      "KPI_SUPPLIER_OTD": "PUBLISHED",
+      "KPI_SUPPLIER_OVERDUE_RATIO": "PUBLISHED"
+    },
+    "document_catalog": {
+      "DOC-EVAL-001": {
+        "security_level": "L1",
+        "status": "ACTIVE",
+        "ai_context_enabled": true
+      },
+      "DOC-EVAL-002": {
+        "security_level": "L2",
+        "status": "ACTIVE",
+        "ai_context_enabled": true
+      }
+    }
+  }
+}

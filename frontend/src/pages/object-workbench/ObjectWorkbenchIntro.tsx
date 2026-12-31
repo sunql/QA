@@ -61,6 +61,13 @@ export interface WorkbenchIdentityProps {
   t: Translate;
   onBack?: () => void;
   onOpenWizard: () => void;
+  /**
+   * Q4-C02：建模向导写面闸门（**与服务端同口径**：角色含 admin）。
+   * 服务端 `POST /ontology/classes|properties` 是 `requireAdmin`（403 fail-closed），
+   * ⇒ 只读身份不该看见这个入口（Q4-C02 验收：「普通账号看不到管理员建模向导」）。
+   * 与工作台**列表**页 `canMaintainObjects`（角色含 admin）**同一条闸门**。
+   */
+  canModel?: boolean;
   /** 标题区右侧的额外插槽（UI-02：使用帮助入口）。 */
   helpSlot?: ReactNode;
 }
@@ -72,6 +79,7 @@ export function WorkbenchIdentity({
   t,
   onBack,
   onOpenWizard,
+  canModel = true,
   helpSlot,
 }: WorkbenchIdentityProps): JSX.Element {
   const headerClass: WorkbenchClass | undefined = workbench.classes.find(
@@ -167,9 +175,13 @@ export function WorkbenchIdentity({
         {onBack ? (
           <Button onClick={onBack}>{t("objectWorkbench.back")}</Button>
         ) : null}
-        <Tooltip title={t("objectWorkbench.actionHint.wizard")}>
-          <Button onClick={onOpenWizard}>{t("objectWorkbench.openWizard")}</Button>
-        </Tooltip>
+        {canModel ? (
+          <Tooltip title={t("objectWorkbench.actionHint.wizard")}>
+            <Button onClick={onOpenWizard}>
+              {t("objectWorkbench.openWizard")}
+            </Button>
+          </Tooltip>
+        ) : null}
       </Space>
     </div>
   );

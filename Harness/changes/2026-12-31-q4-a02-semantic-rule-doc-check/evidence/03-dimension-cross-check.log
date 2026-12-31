@@ -1,0 +1,193 @@
+# Q4-A02 证据 03 · 量纲联合校验（题库 ⇄ 金标 ⇄ 合同原文 PDF）
+# 命令：./.venv/bin/python $P/tools/q4a02_dimension_cross_check.py
+# 日期：2026-12-31
+
+{
+  "task": "Q4-A02 量纲联合校验（题库 ⇄ 金标 ⇄ 合同原文）",
+  "candidate_sha": "7d521874",
+  "note": "只出证据，不裁定；量纲裁定权在法务 / 合同负责人（Q9 / B1/A01-013-014）。",
+  "cases": [
+    {
+      "case_id": "FUSION-013",
+      "golden_case_id": "c-001",
+      "question": "供应商中远供应链供应的冷轧钢板采购合同，约定逾期交货扣款比例是多少？",
+      "metric": "late_delivery_deduction_rate",
+      "evidence_refs": [
+        "DOC-EVAL-001#p1"
+      ],
+      "notes": "复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）",
+      "review_status": "candidate",
+      "reviewer_ref": null,
+      "layer_truth": {
+        "expected_value": 0.3,
+        "expected_unit": "比例",
+        "expected_breakdown": {
+          "per_day": 0.003
+        },
+        "expected_as_percent": 30.0,
+        "expected_as_ratio": 0.3,
+        "notes": "复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）"
+      },
+      "layer_golden": {
+        "document_id": "DOC-EVAL-001",
+        "penalty_rate": "0.3%",
+        "locator_anchors": [
+          "0.3%"
+        ],
+        "security_level": "L1"
+      },
+      "layer_original": {
+        "corpus_file": "backend/scripts/eval/corpus/contract_001.pdf",
+        "pages": 1,
+        "anchor_found_in_corpus": true,
+        "anchor_window": "四条交付期限卖方应按下列批次交付：批次品名数量（吨）交付日期1冷轧钢板402025-04-022冷轧钢板202025-05-023冷轧钢板202025-06-01第五条质量标准冷轧钢板应符合国家标准GB/T700的规定，验收以买方质检部门出具的检验报告为准。第六条违约责任6.1卖方逾期交货的，每逾期一日，按合同总金额的0.3%向买方支付逾期交货扣款（违约金），6.2上款扣款自约定交付日次日起算，累计不超过合同总金额的20%；逾期超过30日的，买方有权解除合同并要求赔偿损失。第七条其他本合同一式两份，双方各执一份，自双方盖章之日起生效。未尽事宜由双方协商解决。",
+        "anchor_percent_in_text": 0.3,
+        "document_daily_penalty_percent": 0.3,
+        "cap_percent_in_text": 20.0,
+        "anchor_is_daily_penalty_clause": true,
+        "all_percent_tokens": [
+          0.3,
+          10.0,
+          20.0,
+          30.0,
+          60.0
+        ]
+      },
+      "joint_reading": {
+        "scale_factor_expected_over_original": 100.0,
+        "cap_conflict": true,
+        "note": "scale_factor=100 ⇒ 题库期望值与原文差 100 倍（真值侧缺陷）；scale_factor=1 ⇒ 刻度不同但语义相同（判据层问题，已由 A01 归一化修掉）"
+      }
+    },
+    {
+      "case_id": "FUSION-014",
+      "golden_case_id": "c-002",
+      "question": "冷轧钢板采购合同约定的预付款比例是多少？",
+      "metric": "prepayment_rate",
+      "evidence_refs": [
+        "DOC-EVAL-001#p1"
+      ],
+      "notes": "复用 A5 金标 locator「30%作为预付款」",
+      "review_status": "candidate",
+      "reviewer_ref": null,
+      "layer_truth": {
+        "expected_value": 0.3,
+        "expected_unit": "比例",
+        "expected_breakdown": null,
+        "expected_as_percent": 30.0,
+        "expected_as_ratio": 0.3,
+        "notes": "复用 A5 金标 locator「30%作为预付款」"
+      },
+      "layer_golden": {
+        "document_id": "DOC-EVAL-001",
+        "penalty_rate": "0.3%",
+        "locator_anchors": [
+          "30%作为预付款"
+        ],
+        "security_level": "L1"
+      },
+      "layer_original": {
+        "corpus_file": "backend/scripts/eval/corpus/contract_001.pdf",
+        "pages": 1,
+        "anchor_found_in_corpus": true,
+        "anchor_window": "：启明制造股份有限公司（以下简称“买方”）；卖方：中远供应链有限公司（以下简称“卖方”）。签订日期：2025-03-03；签订地点：上海市。第二条合同标的与金额卖方向买方供应冷轧钢板，数量80吨，单价2300元/吨，合同总金额为人民币184,000元（含税）。第三条付款方式买方在合同签订后10个工作日内支付合同总金额的30%作为预付款；货到验收合格后30个工作日内支付60%；余款10%作为质保金，于质保期满后30日内无息支付。第四条交付期限卖方应按下列批次交付：批次品名数量（吨）交付日期1冷轧钢板402025-04-022冷轧钢板202025-05-023冷轧钢板202025-06-01第五条质量标准冷轧钢板应符合国家标准GB/T700的规定，验收",
+        "anchor_percent_in_text": 30.0,
+        "document_daily_penalty_percent": 0.3,
+        "cap_percent_in_text": 20.0,
+        "anchor_is_daily_penalty_clause": false,
+        "all_percent_tokens": [
+          0.3,
+          10.0,
+          20.0,
+          30.0,
+          60.0
+        ]
+      },
+      "joint_reading": {
+        "scale_factor_expected_over_original": 1.0,
+        "cap_conflict": null,
+        "note": "scale_factor=100 ⇒ 题库期望值与原文差 100 倍（真值侧缺陷）；scale_factor=1 ⇒ 刻度不同但语义相同（判据层问题，已由 A01 归一化修掉）"
+      }
+    }
+  ],
+  "corpus_distribution": {
+    "per_contract": {
+      "contract_001.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_002.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_003.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_004.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_005.pdf": {
+        "penalty_percent": 0.5,
+        "cap_percent": 20.0
+      },
+      "contract_006.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_007.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_008.pdf": {
+        "penalty_percent": 0.5,
+        "cap_percent": 20.0
+      },
+      "contract_009.pdf": {
+        "penalty_percent": 0.5,
+        "cap_percent": 20.0
+      },
+      "contract_010.pdf": {
+        "penalty_percent": 0.5,
+        "cap_percent": 20.0
+      },
+      "contract_011.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_012.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_013.pdf": {
+        "penalty_percent": 0.3,
+        "cap_percent": 20.0
+      },
+      "contract_014.pdf": {
+        "penalty_percent": 1.0,
+        "cap_percent": 20.0
+      }
+    },
+    "distinct_penalty_percents": [
+      0.3,
+      0.5,
+      1.0
+    ],
+    "is_single_constant": false
+  },
+  "conclusions": [
+    {
+      "id": "D-01",
+      "statement": "FUSION-013：题库期望 0.3@比例（=30%）与合同原文 6.1「按合同总金额的 0.3%」（=0.003%）差 100 倍（实测 scale_factor=100）；题库同一行的 notes（0.3%/天）与 breakdown.per_day（0.003）都指向 0.003 ⇒ **真值侧缺陷**，非模型问题。",
+      "who_can_resolve": "法务 / 合同负责人（Q9）+ A04 / QA 评测"
+    },
+    {
+      "id": "D-02",
+      "statement": "FUSION-014：题库 0.3@比例 与原文第三条「30% 作为预付款」**语义相同**（实测 scale_factor=1）⇒ 属判据层问题（A01 已用归一化修掉），真值侧仍属「复用待确认」（reconfirm），不是已裁定。",
+      "who_can_resolve": "法务 / 合同负责人（Q9）"
+    },
+    {
+      "id": "D-03",
+      "statement": "013 与 014 两条期望行都记 value=0.3 且共用同一 unit 声明 ⇒ **同一 storage_unit 无法同时成立**（013 需按 0.003 读、014 需按 0.3 读）⇒ 题库必须按题号区分存储刻度。",
+      "wh

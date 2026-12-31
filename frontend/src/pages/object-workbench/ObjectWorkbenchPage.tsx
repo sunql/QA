@@ -66,6 +66,7 @@ import {
 import { useDataPerspective } from "../data-perspective/DataPerspectiveContext";
 import PerspectiveSwitcher from "../data-perspective/PerspectiveSwitcher";
 import BusinessQuickEntries from "../data-perspective/BusinessQuickEntries";
+import { useAuthStore } from "../../stores/authStore";
 import {
   appendPerspective,
   isCodeAuthorized,
@@ -79,8 +80,58 @@ const SECTION_KEYS = {
   version: "objectWorkbench.sections.version",
 } as const;
 
-const SECTIONS = Object.keys(SECTION_KEYS) as (keyof typeof SECTION_KEYS)[];
 type SectionKey = keyof typeof SECTION_KEYS;
+
+/**
+ * Q4-C02（任务书 §2.3）：工作台**只有一组**业务/技术页签 ⇒ 这一组页签的内容
+ * **按视角区分**（03 表对数据中心的检查重点就是「业务与技术字段分离」）：
+ *
+ * - **业务视角**：定义（对象定义）/ 指标（业务能力）/ 知识（数据与知识 + 实例与知识）
+ * - **技术视角**：类（对象定义分区里的「管理类」）/ 映射（数据与知识 + 语义映射入口）/
+ *   血缘（数据血缘入口）/ 版本（版本与运行）+ 权限治理 + 发布治理 + 规则动作
+ *
+ * ⚠️ 「类 / 映射 / 血缘」在数据中心的**权威页面**是本体管理 / 编码映射 / 数据血缘
+ * （`item.ontology#technical` / `item.entityMapping#technical` / `item.lineage#technical`），
+ * 工作台只给**跳转入口**（见 `TECHNICAL_ENTRY_LINKS`）⇒ 不复制那三处的数据。
+ */
+const SECTIONS_BY_PERSPECTIVE: Readonly<
+  Record<"business" | "technical", readonly SectionKey[]>
+> = {
+  business: ["definition", "data", "capability"],
+  technical: ["definition", "data", "governance", "version"],
+};
+
+/** 视角 → 扩展页签（服务端探测可用才出现；此处再按视角收敛）。 */
+const EXTRA_SECTIONS_BY_PERSPECTIVE: Readonly<
+  Record<"business" | "technical", readonly string[]>
+> = {
+  business: ["objectKnowledge"],
+  technical: ["releaseGovernance", "ontologyActions"],
+};
+
+/**
+ * 技术视角的「类 / 映射 / 血缘」跳转入口（复用**既有** i18n 键，不改 i18n 文件）。
+ * - 类   → `nav05.groups.techOntology`（本体管理）
+ * - 映射 → `nav05.workbench.technicalMapping`（本体 Join 页签）
+ * - 血缘 → `nav05.groups.techLineage`（数据血缘）
+ */
+const TECHNICAL_ENTRY_LINKS = [
+  {
+    labelKey: "nav05.groups.techOntology",
+    href: "/ontology",
+    navCode: "item.ontology",
+  },
+  {
+    labelKey: "nav05.workbench.technicalMapping",
+    href: "/ontology?tab=join",
+    navCode: "item.ontology",
+  },
+  {
+    labelKey: "nav05.groups.techLineage",
+    href: "/lineage",
+    navCode: "item.lineage",
+  },
+] as const;
 
 
 export interface ObjectWorkbenchPageProps {
@@ -96,6 +147,17 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
   const { message } = App.useApp();
   const { perspective, availablePerspectives, navigation } = useDataPerspective();
   const businessPerspective = perspective === "business";
+  // Q4-C02：视角缺省按**业务**（数据中心的默认落地视角，见 dataPerspective 回落口径）。
+  const activePerspective: "business" | "technical" =
+    perspective === "technical" ? "technical" : "business";
+  /**
+   * Q4-C02：建模向导写面闸门 —— 与工作台**列表**页 `canMaintainObjects`
+   * （角色含 admin）**同一条闸门**；服务端 `POST /ontology/classes|properties`
+   * 是 `requireAdmin`（403 fail-closed）⇒ 只读身份不该看见这个入口。
+   */
+  const canModelObjects = (
+    useAuthStore((state) => state.user?.roles) ?? []
+  ).includes("admin");
   const { workbench, loading, error, reload } = useObjectWorkbench(code);
   const [section, setSection] = useState<SectionKey | string>("definition");
   const [drawerDirty, setDrawerDirty] = useState(false);
@@ -152,6 +214,32 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
       alive = false;
     };
   }, [code]);
+
+  // ── Q4-C02：按视角收敛「这一组页签」的内容 ─────────────────────────
+  /** 当前视角可见的固定分区（业务：定义/指标/知识；技术：类/映射/治理/版本）。 */
+  const visibleSections = useMemo(
+    () => SECTIONS_BY_PERSPECTIVE[activePerspective],
+    [activePerspective],
+  );
+  /** 当前视角可见的扩展页签（服务端探测可用 **且** 属于本视角）。 */
+  const visibleExtraKeys = useMemo(
+    () =>
+      enabledExtraKeys.filter((key) =>
+        EXTRA_SECTIONS_BY_PERSPECTIVE[activePerspective].includes(key),
+      ),
+    [activePerspective, enabledExtraKeys],
+  );
+  /** 当前选中的分区是否仍可见（视角切换后可能失效 ⇒ 回落首个可见分区）。 */
+  const isSectionVisible = useMemo(
+    () =>
+      (visibleSections as readonly string[]).includes(section) ||
+      visibleExtraKeys.includes(section),
+    [section, visibleExtraKeys, visibleSections],
+  );
+  useEffect(() => {
+    if (isSectionVisible) return;
+    setSection(visibleSections[0] ?? "definition");
+  }, [isSectionVisible, visibleSections]);
 
   const scopeClassIds = useMemo(
     () => (workbench?.classes ?? []).map((item) => item.id),
@@ -421,6 +509,7 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
         t={t}
         onBack={onBack}
         onOpenWizard={() => setWizardOpen(true)}
+        canModel={canModelObjects}
         helpSlot={
           <HelpDrawer
             title={t("ui02.help.title", { page: t("objectWorkbench.title") })}
@@ -459,6 +548,31 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
         ) : null}
       </div>
 
+      {/* Q4-C02：技术视角的「类 / 映射 / 血缘」入口（权威页面在本体管理 / 编码映射 /
+          数据血缘；工作台只给跳转，不复制那三处的数据）。逐条按**该视角是否有权**显示。 */}
+      {activePerspective === "technical" ? (
+        <Space
+          wrap
+          size={16}
+          style={{ marginTop: 12 }}
+          data-testid="workbench-technical-entries"
+        >
+          {TECHNICAL_ENTRY_LINKS.filter(
+            (entry) =>
+              !navigation ||
+              isCodeAuthorized(navigation, "technical", entry.navCode),
+          ).map((entry) => (
+            <Link
+              key={entry.href}
+              to={appendPerspective(entry.href, "technical")}
+              data-testid={`workbench-technical-entry-${entry.navCode}`}
+            >
+              {t(entry.labelKey)}
+            </Link>
+          ))}
+        </Space>
+      ) : null}
+
       {businessPerspective ? (
         <Alert
           type="info"
@@ -487,9 +601,9 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
       <div style={{ display: "flex", gap: 16, marginTop: 16, alignItems: "flex-start" }}>
         <ObjectWorkbenchNav
           t={t}
-          sections={SECTIONS}
+          sections={visibleSections}
           section={section}
-          enabledExtraKeys={enabledExtraKeys}
+          enabledExtraKeys={visibleExtraKeys}
           sectionTitle={sectionTitle}
           onSelectSection={setSection}
           sameDomainSiblings={sameDomainSiblings}
@@ -566,14 +680,17 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
         }}
       />
 
-      <ObjectModelingWizard
-        open={wizardOpen}
-        onClose={() => setWizardOpen(false)}
-        onCreated={(created) => {
-          setWizardOpen(false);
-          onNavigate?.(created);
-        }}
-      />
+      {/* Q4-C02：向导本体也按同一条闸门挂载（只读身份根本进不去）。 */}
+      {canModelObjects ? (
+        <ObjectModelingWizard
+          open={wizardOpen}
+          onClose={() => setWizardOpen(false)}
+          onCreated={(created) => {
+            setWizardOpen(false);
+            onNavigate?.(created);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

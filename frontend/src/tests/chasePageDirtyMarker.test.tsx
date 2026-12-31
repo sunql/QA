@@ -122,4 +122,12 @@ describe("催货单详情：欠交量异常行红色标识", () => {
     // 正常行没有该标识（只有一个）
     expect(screen.getAllByTestId("chase-line-dirty")).toHaveLength(1);
   });
+
+  it("Q4-C04：列头「操作」走既有 key（不泄漏 raw key common.action）", async () => {
+    renderPage();
+    await screen.findByText("详情");
+    expect(screen.getByText("操作")).toBeTruthy();
+    expect(screen.queryByText("common.action")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "催货管理" })).toBeTruthy();
+  });
 });

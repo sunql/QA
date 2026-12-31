@@ -153,7 +153,9 @@ def test_a0401_a_org_answer_excludes_d5() -> None:
 def test_a0402_precheck_reports_zero_business_approval() -> None:
     report = precheckCases(buildCases())
     assert report.approvedCount == 0
-    assert report.candidateCount == 40
+    # 2027-01-01 书面驳回 12 题（D-11 015~020 剔分母 + D-17 11 道占位题）⇒ candidate 40 → 28
+    assert report.candidateCount == 28
+    assert report.rejectedCount == 12
     assert report.structurallyOk, "40 题结构本身应有效"
     assert report.hasApproved is False
 
@@ -164,8 +166,14 @@ def test_a0402_precheck_never_signs_on_behalf_of_business() -> None:
     snapshot = copy.deepcopy(cases)
     precheckCases(cases)
     assert cases == snapshot
-    assert all(case["review_status"] == "candidate" for case in cases)
-    assert all(not case["reviewer_ref"] for case in cases)
+    # 2027-01-01 书面驳回 12 题（D-11/D-17）⇒ 其余 28 题仍 candidate 且 reviewer_ref 为空（未代签）
+    assert sum(1 for c in cases if c["review_status"] == "candidate") == 28
+    assert sum(1 for c in cases if c["review_status"] == "rejected") == 12
+    assert all(
+        not case["reviewer_ref"]
+        for case in cases
+        if case["review_status"] == "candidate"
+    )
 
 
 def test_a0402_approved_requires_reviewer_evidence() -> None:

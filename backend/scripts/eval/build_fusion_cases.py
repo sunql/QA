@@ -43,6 +43,16 @@ _IDENTITY_BUYER_B = "role=purchaser;org=B"
 _SNAPSHOT = "snapshot=PROC-2026-12-14"
 
 
+#: 2027-01-01 书面驳回（孙启琳，签核人）：D-11（015~020 剔出正式评分分母）+ D-17（11 道占位题）
+_REJECTED_CASE_IDS: frozenset[str] = frozenset(
+    {
+        "FUSION-015", "FUSION-016", "FUSION-017", "FUSION-018", "FUSION-019", "FUSION-020",
+        "FUSION-021", "FUSION-025", "FUSION-029", "FUSION-030", "FUSION-031", "FUSION-033",
+    }
+)
+_REJECTED_REF = "孙启琳 2027-01-01 书面驳回（D-11/D-17）"
+
+
 def _case(
     caseId: str,
     domain: str,
@@ -59,6 +69,9 @@ def _case(
     snapshot: str = _SNAPSHOT,
 ) -> dict[str, Any]:
     """构造一条题目（字段顺序固定，便于 diff）。"""
+    if caseId in _REJECTED_CASE_IDS:
+        reviewStatus = "rejected"
+        reviewerRef = _REJECTED_REF
     case: dict[str, Any] = {
         "contract": CASE_CONTRACT_VERSION,
         "case_id": caseId,
@@ -227,11 +240,13 @@ def buildCases() -> list[dict[str, Any]]:
             "供应商中远供应链供应的冷轧钢板采购合同，约定逾期交货扣款比例是多少？",
             identity=_IDENTITY_LEGAL,
             expectedRows=[
-                _row("late_delivery_deduction_rate", 0.3, "比例", "合同条款",
+                # 2027-01-01 裁定 D-03：以合同原文为准 —— 原文「合同总金额的 0.3%」⇒ 比例 0.003
+                _row("late_delivery_deduction_rate", 0.003, "比例", "合同条款",
                      breakdown={"per_day": 0.003}),
             ],
             evidenceRefs=["DOC-EVAL-001#p1"],
-            notes="复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）",
+            notes="复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）"
+                  " [2027-01-01 裁定 D-03：以合同原文为准 0.3%＝比例 0.003]",
         ),
         _case(
             "FUSION-014", "采购条款",

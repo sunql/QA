@@ -136,7 +136,8 @@ CONTRACT_CLAUSES: tuple[ClauseFact, ...] = (
         goldenCaseId="c-001",
         metric="late_delivery_deduction_rate",
         label="逾期交货扣款比例",
-        value=0.3,
+        # 2027-01-01 裁定 D-03：以合同原文为准 —— 原文「合同总金额的 0.3%」⇒ 比例 0.003
+        value=0.003,
         unit="比例",
         granularity="合同条款",
         page=1,

@@ -23,7 +23,7 @@ CI selective vs R20 四组矩阵 **裁为无冲突**（runner 剥离 ambient env
 | 7 | 发布语义授权 | **2/2**（发布负责人 + 业务负责人 孙启琳 2026-12-30） | **PASS** | `decision-publish-semantics.md` |
 | 8 | CI selective vs R20 四组 | **裁为无冲突**（runner 剥离 ambient `QA_TEST_PG_RESET`，按组 env 显式设） | **PASS** | `decision-ci-selective-vs-r20.md` |
 | 9 | C01 契约复核 | 未做 | **NOT_RUN** | 缺口 #20 |
-| 10 | 5433 是否已应用 0235 | **未知**（未连库） | **NOT_RUN** | 缺口 #19 |
+| 10 | 5433 是否已应用 0235 | **已应用并复核**（2026-12-31：备份 → 5434 副本彩排 → 5433 应用；`alembic_version=0235`、表 192→193、BO 10→10、SR 9→9、关系表 0 行未回填、FK 均 RESTRICT；往返 downgrade/upgrade 可逆） | **PASS** | 本节下方「5433 应用记录」 |
 
 ## 3. 验证摘要（本地 + CI）
 
@@ -33,6 +33,27 @@ CI selective vs R20 四组矩阵 **裁为无冲突**（runner 剥离 ambient env
 | D-B01-01 三文件 | **48 passed** | `qa_metadata_test_mig0235` | 默认 full |
 | `test_b03_pg_reset.py` | **25 passed** | `qa_metadata_test` | selective |
 | 四文件合并 | **73 passed** | `qa_metadata_test` | selective |
+
+### 3.1 5433 应用记录（缺口 #19 闭合 · 2026-12-31）
+
+用户授权后执行，全程「备份 → 彩排 → 应用 → 复核」四段式。
+
+| 阶段 | 动作 | 结果 |
+|---|---|---|
+| Phase 0 预检（只读） | 查 `alembic_version` / 表数 / 行数 | `0234`；192 表；`business_object` 10；`semantic_release` 9；0235 表**不存在** ✓ |
+| Phase 1 回滚锚点 | `pg_dump -Fc` → `backups/pg/qa_metadata_pre0235_2026-12-31_0849.dump` | 19.8MB；`pg_restore --list` 可读（2057 条目）；`backups/` 已 gitignore |
+| Phase 2 彩排（5434 副本） | dump 恢复到 `qa_metadata_test_rehearse0235` → upgrade → downgrade → 再 upgrade | 往返全干净：`0234/192 表 ⇄ 0235/193 表`，`business_object` 恒 10，`semantic_release` 恒 9，关系表恒 0 行 |
+| Phase 3 应用（5433） | `alembic upgrade head` | `Running upgrade 0234 -> 0235` |
+| Phase 4 复核 | 版本 / 表数 / 行数 / FK / 存量指针 | `alembic_version=0235`；193 表（只多 1）；BO 10→10、SR 9→9；关系表 **0 行**（按设计不回填）；`published_release_id` 非空 = 0；两个 FK 均 **RESTRICT**；`/api/v1/health` **HTTP 200** |
+
+**回退办法**：先 `alembic downgrade 0234`（可逆，已实测；0235 表为空，摘表零数据影响），
+再换回旧镜像。**顺序不可颠倒** —— 旧镜像的 alembic head 是 0234，DB 在 0235 时
+`alembic upgrade head` 会报 `Can't locate revision '0235'` ⇒ 容器起不来。
+
+⚠️ **未随本记录闭合的事项**：现役后端镜像（`qa-system-backend` / `qa-backend:offline`，nav-1229）
+的 alembic head 仍是 0234 ⇒ **backend 容器在换镜像前一旦重启即 restart 循环**。
+解除办法 = 部署含 0235 的新镜像（三个消费者 `qa-backend` + `qa-agent-orchestration-worker` +
+`qa-document-worker` 必须一起 recreate）。此项属「本地发版」范畴，与本迁移授权相互独立。
 
 ## 4. 未修复但已上报的根因（不在最小修复范围）
 
@@ -48,7 +69,7 @@ CI selective vs R20 四组矩阵 **裁为无冲突**（runner 剥离 ambient env
 | #17 | 发布语义书面决定（**2/2 已签**） | ✅ 已闭合 |
 | #8 | CI selective vs R20 四组矩阵 —— **裁为无冲突**（四组设计不变） | ✅ 已闭合 |
 | #18 | 本六件套（**本目录**） | ✅ 已闭合 |
-| #19 | 5433 `alembic_version` 只读核对 | 环境方 |
+| #19 | 5433 `alembic_version` 核对 —— **已应用 0235 并复核**（含彩排与回滚锚点） | ✅ 已闭合 |
 | #20 | C01 `publishStatus` 契约复核 | C01 / C02 |
 | #21 | 0235 与 0233 round-trip 同库跨用例干扰 | B01-F1 / C02 / B03 |
 | #22 | 回归数口径统一（**已统一 48/25**） | ✅ 已闭合 |

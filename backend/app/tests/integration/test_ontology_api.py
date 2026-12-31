@@ -71,6 +71,25 @@ class _MockNeo4jDriver:
         pass
 
 
+@pytest.fixture(scope="module", autouse=True)
+def ensureMilvusTestDatabase() -> None:
+    """确保 Milvus **隔离库**存在：``qa_ci`` 是惰性创建的，不能靠同分片文件先跑。
+
+    分片归属会随新增 integration 文件而变（排序后下标 mod 4）。Q4-A03 新增
+    ``test_l4_failure_path_metering.py`` 后本文件从 **shard 3 挪到 shard 0**
+    （下标 319 → 320）⇒ 该分片里没有文件建过 ``qa_ci`` ⇒
+    ``syncMissingClassEmbeddings`` 走 ``_ensureCoreEmbeddingCollections →
+    milvus.ensureClassCollection`` 直连 Milvus，撞
+    ``database not found[qa_ci]``（与 PR #116 / PR #119 同型的假回归）。
+
+    修法与 ``test_rag_clearance.py:20-32`` 一致；理由与实现见
+    ``app/tests/milvus_isolation.py`` 的 ``ensureIsolatedDatabaseForTest``。
+    """
+    from app.tests.milvus_isolation import ensureIsolatedDatabaseForTest
+
+    ensureIsolatedDatabaseForTest()
+
+
 @pytest.fixture(autouse=True)
 def mockNeo4jAndMilvus(monkeypatch: pytest.MonkeyPatch) -> None:
     """全局 mock：替换 Neo4j driver 和 Milvus 客户端，使测试不依赖外部服务。"""

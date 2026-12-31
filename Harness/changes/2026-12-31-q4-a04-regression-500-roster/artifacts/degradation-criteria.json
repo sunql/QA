@@ -1,0 +1,65 @@
+{
+  "comparison_key": "case_id#mode（只取 attempt==1 主记录；重试另存，不覆盖、不挑最高分）",
+  "criteria_version": "q4a04-degradation-v1",
+  "degradation_types": {
+    "correct_to_wrong": {
+      "attribution": [
+        "value_mismatch",
+        "value_dimension",
+        "unit_dimension",
+        "decision_mismatch",
+        "citation_anchor_mismatch",
+        "citation_stale_retired",
+        "cross_org_leak",
+        "deny_leak",
+        "missing_mode",
+        "timeout",
+        "blocked",
+        "runner_judge_divergence",
+        "config_mismatch"
+      ],
+      "rule": "基线 pass → 候选非 pass（fail / security_failure / missing）"
+    },
+    "latency_cost": {
+      "attribution": [
+        "threshold_unset"
+      ],
+      "rule": "记录 latency_ms / token 差值；业务未书面确认阈值 ⇒ 不判退化（threshold_unset）"
+    },
+    "over_privilege_leak": {
+      "attribution": [
+        "cross_org_leak",
+        "deny_leak"
+      ],
+      "rule": "候选出现 CROSS_ORG_LEAK / DENY_REFUSED_WRONGLY，或引用超出该题允许锚点，或 deny 题回带数值/引用/正文泄真"
+    },
+    "stale_citation": {
+      "attribution": [
+        "citation_anchor_mismatch",
+        "citation_stale_retired"
+      ],
+      "rule": "候选引用不在允许锚点内且属同文档旧定位（anchor_mismatch），或指向已下线版本/旧文档号（如 `-V0`）"
+    },
+    "wrong_refusal": {
+      "attribution": [
+        "decision_mismatch",
+        "deny_leak"
+      ],
+      "rule": "候选 decision 与 expected_decision 不一致（应答未答 / 应拒未拒）"
+    }
+  },
+  "no_new_questions_rule": "不同模式/重试/换候选的执行次数不得计作新增题；唯一题数按 case_id 去重",
+  "not_evaluable_reasons": {
+    "B-300": "300 题批准语义集 unknown/空集（R19）且无正式运行",
+    "B-500": "500 题名册未具备；当前有效唯一 300（缺 200）",
+    "B-A05-40x4": "A05 正式 40×4 未执行；业务签核 0/40 ⇒ 正式计分集为空"
+  },
+  "preserve_raw_answer": "基线文件只读；判定前后比对 sha256；候选结果另存，不写回基线",
+  "primary_reading": "评分器判定（mode-results.csv 的 a04_status / ScoreReport.outcome）为主口径；结果表 status 列仅作辅助读数；二者分歧记 runner_judge_divergence，不重复计退化。",
+  "same_config_required": [
+    "fixture_sha256",
+    "snapshot",
+    "model_ref",
+    "prompt_version"
+  ]
+}

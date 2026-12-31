@@ -1,0 +1,66 @@
+{
+  "out_dir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a04/Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts",
+  "rows": 300,
+  "counts": {
+    "cases_40": 40,
+    "roster_300": 300,
+    "roster_rows_with_cases": 40,
+    "cases_not_in_roster": [],
+    "roster_candidates_only": 260,
+    "union_unique_case_ids": 300,
+    "plans_rows": 160,
+    "plans_unique_case_ids": 40,
+    "plans_unique_case_mode_keys": 160,
+    "plans_modes_per_question": 4.0,
+    "effective_unique_question_count": 300,
+    "approved_count": 0,
+    "fusion_structured_total": 40,
+    "fusion_with_evidence_refs": 37,
+    "fusion_deny_no_evidence_by_contract": 3,
+    "candidates_with_evidence_refs": 0
+  },
+  "categories": {
+    "已批": 0,
+    "待批": 0,
+    "冲突": 38,
+    "过期": 0,
+    "缺依据": 262
+  },
+  "dedupe": {
+    "total_rows": 300,
+    "unique_case_ids": 300,
+    "duplicate_case_ids": [],
+    "unique_semantic_keys": 300,
+    "duplicate_semantic_keys": [],
+    "complete_five_dimension_keys": 40,
+    "duplicate_five_dimension_keys": [],
+    "missing_five_dimension_keys": 260
+  },
+  "gaps": {
+    "to_500": 200,
+    "fusion_gap_to_100": 60,
+    "fusion_gap_to_100_with_evidence_refs": 63,
+    "stratum_gaps_proposed": {
+      "采购": 36,
+      "生产": 100,
+      "规则冲突": 12,
+      "历史引用": 27,
+      "越权拒答": 25
+    },
+    "fusion_gaps_proposed": {
+      "采购": 20,
+      "生产": 20,
+      "规则冲突": 10,
+      "历史引用": 6,
+      "越权拒答": 4
+    }
+  },
+  "g5_blockers": [
+    "有效唯一题 300 < 500（缺 200）⇒ 阻断 G5",
+    "融合题结构完整 40 < 100（缺 60；有证据引用者 37）⇒ 阻断 G5",
+    "40 题业务签核 0/40（review_status 全 candidate、reviewer_ref 全空）⇒ 正式计分集为空",
+    "260 候选题 0 道有期望真值/证据引用/身份/快照 ⇒ 不可计入有效名册",
+    "生产分层 0 题（现有 300 题全为采购/冲突/权限/追问域）",
+    "12 项口径争议 0/12 裁定；11 道占位题 0/11 给真值或驳回"
+  ]
+}

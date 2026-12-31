@@ -1,0 +1,187 @@
+{
+  "candidate_sha": "430080a773c2ac21b1ff8854958c957dfb823460",
+  "categories": {
+    "flag_tally": {
+      "冲突": 38,
+      "缺依据": 297
+    },
+    "primary_tally": {
+      "冲突": 38,
+      "已批": 0,
+      "待批": 0,
+      "缺依据": 262,
+      "过期": 0
+    },
+    "rules": {
+      "冲突": "存在直接/连带影响本题的未裁定口径争议（direct/linked）或真值冲突；仅 mentioned 不单列",
+      "已批": "review_status=approved 且 reviewer_ref 非空（并须凭据有效）",
+      "待批": "结构齐备且无上述阻断、仅缺业务签核与模型绑定",
+      "缺依据": "缺期望真值/证据引用/锚点不可核/占位/真值待确认/结构字段缺失",
+      "过期": "签核凭据过期或样本指纹变更使原签核失效（当前无已签核题 ⇒ 0；快照龄期待业务定阈值）"
+    }
+  },
+  "counts": {
+    "approved_count": 0,
+    "candidates_with_evidence_refs": 0,
+    "cases_40": 40,
+    "cases_not_in_roster": [],
+    "effective_unique_question_count": 300,
+    "fusion_deny_no_evidence_by_contract": 3,
+    "fusion_structured_total": 40,
+    "fusion_with_evidence_refs": 37,
+    "plans_modes_per_question": 4.0,
+    "plans_rows": 160,
+    "plans_unique_case_ids": 40,
+    "plans_unique_case_mode_keys": 160,
+    "roster_300": 300,
+    "roster_candidates_only": 260,
+    "roster_rows_with_cases": 40,
+    "union_unique_case_ids": 300
+  },
+  "dedupe": {
+    "complete_five_dimension_keys": 40,
+    "duplicate_case_ids": [],
+    "duplicate_five_dimension_keys": [],
+    "duplicate_semantic_keys": [],
+    "missing_five_dimension_keys": 260,
+    "total_rows": 300,
+    "unique_case_ids": 300,
+    "unique_semantic_keys": 300
+  },
+  "executability": {
+    "env_account_only": 0,
+    "formal_executable": 0,
+    "global_env_account_blockers": [
+      "获准模型端点与凭据登记（D03-MODEL）",
+      "评测身份口径书面指定（B03-CAND-VIS）",
+      "五类业务签核角色平台身份（B03-ROLE）",
+      "015~020 需 ≥L2 授权身份（B03-L2，仅涉 6 题，且同缺条款锚点素材）"
+    ],
+    "note": "分层互斥主因；40 题结构有效均可候选预跑（prerun=yes），但正式计分 0（formal=no）",
+    "prerun_executable": 40,
+    "primary_tally": {
+      "缺业务批准": 34,
+      "缺真实素材": 266
+    },
+    "rules": {
+      "只差环境/账号": "仅缺环境或账号即可释放的题（当前 0：环境/账号缺口为全局项，不单独释放任何题）",
+      "现在就能跑": "可作候选预跑（official=false，非正式成绩）的结构化题 40；正式可执行 0",
+      "缺业务批准": "结构化且证据链可核，但 0/40 已批准（含未裁定争议/占位/真值待确认）",
+      "缺真实素材": "260 候选题干（无期望真值/证据/身份/快照/正式题号）+ 6 题锚点不可核（FUSION-015~020）"
+    }
+  },
+  "five_hundred_roster": {
+    "existing_max_roster": "backend/scripts/eval/fixtures/fusion/roster.jsonl（300 行）",
+    "path": "",
+    "rows": 0,
+    "status": "NOT_PRESENT（仓库内无 500 题名册文件；不编造缺的 200 题）"
+  },
+  "g5_blockers": [
+    "有效唯一题 300 < 500（缺 200）⇒ 阻断 G5",
+    "融合题结构完整 40 < 100（缺 60；有证据引用者 37）⇒ 阻断 G5",
+    "40 题业务签核 0/40（review_status 全 candidate、reviewer_ref 全空）⇒ 正式计分集为空",
+    "260 候选题 0 道有期望真值/证据引用/身份/快照 ⇒ 不可计入有效名册",
+    "生产分层 0 题（现有 300 题全为采购/冲突/权限/追问域）",
+    "12 项口径争议 0/12 裁定；11 道占位题 0/11 给真值或驳回"
+  ],
+  "gaps": {
+    "fusion_gap_to_100": 60,
+    "fusion_gap_to_100_with_evidence_refs": 63,
+    "fusion_gaps_proposed": {
+      "历史引用": 6,
+      "生产": 20,
+      "规则冲突": 10,
+      "越权拒答": 4,
+      "采购": 20
+    },
+    "stratum_gaps_proposed": {
+      "历史引用": 27,
+      "生产": 100,
+      "规则冲突": 12,
+      "越权拒答": 25,
+      "采购": 36
+    },
+    "to_500": 200
+  },
+  "generated_at": "2026-12-31",
+  "generated_for": "Q4-A04",
+  "inputs": {
+    "a02_roster_matrix_sha256": "543d8361c4684b4a391f913713fb97f394d9e2a93040ea54aa51c135e351440c",
+    "cases_jsonl_sha256": "0e4dcf1cee53797367b03aaf429fbd0b45a0000100807e5e27b41da80845a649",
+    "pending_signatures_sha256": "a3e27daf67341d4b2e433fe0351983a1d8e7ed1c5eca9cef97507a5e204d336d",
+    "plans_jsonl_sha256": "f49d308d5f9e2c76b4b3b33c1f9ae67648faaebaeb5a5fc5278f25ac0ccdfce8",
+    "roster_jsonl_sha256": "287282b80175bf5a96e21ea4916425c1573b27d13c49799030b5ed0ebb4ae593"
+  },
+  "strata": {
+    "mapping": {
+      "数据冲突": "规则冲突",
+      "数据异常": "规则冲突",
+      "权限撤权": "越权拒答",
+      "追问继承": "历史引用",
+      "采购数据": "采购",
+      "采购条款": "采购"
+    },
+    "mapping_note": "数据异常→规则冲突为 A04 建议映射（待业务确认）；生产分层无现成题",
+    "proposal_status": "PROPOSED_PENDING_BUSINESS_APPROVAL（非已批准口径）",
+    "proposed_fusion_target": {
+      "历史引用": 10,
+      "生产": 20,
+      "规则冲突": 20,
+      "越权拒答": 10,
+      "采购": 40
+    },
+    "proposed_stratum_target": {
+      "历史引用": 65,
+      "生产": 100,
+      "规则冲突": 90,
+      "越权拒答": 65,
+      "采购": 180
+    },
+    "tally": {
+      "历史引用": {
+        "candidate_stems": 34,
+        "candidate_with_evidence": 0,
+        "existing_total": 38,
+        "structured_gold": 4,
+        "structured_with_criteria": 4,
+        "structured_with_evidence_or_deny": 4
+      },
+      "生产": {
+        "candidate_stems": 0,
+        "candidate_with_evidence": 0,
+        "existing_total": 0,
+        "structured_gold": 0,
+        "structured_with_criteria": 0,
+        "structured_with_evidence_or_deny": 0
+      },
+      "规则冲突": {
+        "candidate_stems": 68,
+        "candidate_with_evidence": 0,
+        "existing_total": 78,
+        "structured_gold": 10,
+        "structured_with_criteria": 10,
+        "structured_with_evidence_or_deny": 10
+      },
+      "越权拒答": {
+        "candidate_stems": 34,
+        "candidate_with_evidence": 0,
+        "existing_total": 40,
+        "structured_gold": 6,
+        "structured_with_criteria": 6,
+        "structured_with_evidence_or_deny": 6
+      },
+      "采购": {
+        "candidate_stems": 124,
+        "candidate_with_evidence": 0,
+        "existing_total": 144,
+        "structured_gold": 20,
+        "structured_with_criteria": 20,
+        "structured_with_evidence_or_deny": 20
+      }
+    }
+  },
+  "three_layer_readiness_tally": {
+    "EVIDENCE_CHAIN_OK_BUT_NOT_APPROVED": 6,
+    "INCOMPLETE": 294
+  }
+}

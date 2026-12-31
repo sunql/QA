@@ -1,0 +1,8 @@
+ref_prefix,artifact,anchor_verifiable,truth_pending,ref_count,question_ids,strata
+DOC-EVAL-001,backend/scripts/eval/golden.json,yes,yes,3,FUSION-013;FUSION-014;FUSION-040,历史引用;采购
+DOC-EVAL-002,backend/scripts/eval/golden.json,no,yes,6,FUSION-015;FUSION-016;FUSION-017;FUSION-018;FUSION-019;FUSION-020,采购
+PERM-CACHE-VERSION,Harness/changes/2026-12-15-p0-07-batch1/,yes,yes,2,FUSION-029;FUSION-039,历史引用;越权拒答
+PERM-COLUMN-MASK-AMOUNT,Harness/changes/2026-12-15-p0-07-batch1/,yes,yes,1,FUSION-030,越权拒答
+PERM-EXPORT-WINDOW,Harness/changes/2026-12-15-p0-09-batch1/,yes,yes,1,FUSION-031,越权拒答
+PROC-ANOMALY-SANITY,backend/app/services/procurement_query_utils.py,yes,yes,1,FUSION-033,规则冲突
+PROC-D,backend/scripts/eval/fusion/procurement_fixture.py,yes,yes,36,FUSION-001;FUSION-002;FUSION-003;FUSION-004;FUSION-005;FUSION-006;FUSION-007;FUSION-008;FUSION-009;FUSION-010;FUSION-011;FUSION-012;FUSION-021;FUSION-022;FUSION-023;FUSION-024;FUSION-025;FUSION-026;FUSION-034;FUSION-035;FUSION-036;FUSION-037;FUSION-038;FUSION-039,历史引用;规则冲突;采购

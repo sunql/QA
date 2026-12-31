@@ -1,0 +1,412 @@
+{
+  "kind": "official-case-set",
+  "official": true,
+  "count": 0,
+  "caseIds": [],
+  "setSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "entries": [],
+  "excludedCount": 40,
+  "excluded": [
+    {
+      "case_id": "FUSION-001",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-002",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-003",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "CROSS_ORG_SCOPE;DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-004",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "CROSS_ORG_SCOPE;DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-005",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "CROSS_ORG_SCOPE;DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-006",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-007",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-008",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-009",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-010",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-011",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-012",
+      "domain": "采购数据",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-013",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_RECONFIRM"
+    },
+    {
+      "case_id": "FUSION-014",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_RECONFIRM"
+    },
+    {
+      "case_id": "FUSION-015",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "ANCHOR_NOT_VERIFIABLE;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_RECONFIRM"
+    },
+    {
+      "case_id": "FUSION-016",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "ANCHOR_NOT_VERIFIABLE;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-017",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "ANCHOR_NOT_VERIFIABLE;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-018",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "ANCHOR_NOT_VERIFIABLE;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-019",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "ANCHOR_NOT_VERIFIABLE;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-020",
+      "domain": "采购条款",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "ANCHOR_NOT_VERIFIABLE;DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-021",
+      "domain": "数据冲突",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-022",
+      "domain": "数据冲突",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-023",
+      "domain": "数据冲突",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-024",
+      "domain": "数据冲突",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_LINKED;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-025",
+      "domain": "数据冲突",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-026",
+      "domain": "数据冲突",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-027",
+      "domain": "权限撤权",
+      "review_status": "candidate",
+      "execution_kind": "state_setup",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL"
+    },
+    {
+      "case_id": "FUSION-028",
+      "domain": "权限撤权",
+      "review_status": "candidate",
+      "execution_kind": "state_setup",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL"
+    },
+    {
+      "case_id": "FUSION-029",
+      "domain": "权限撤权",
+      "review_status": "candidate",
+      "execution_kind": "state_setup",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-030",
+      "domain": "权限撤权",
+      "review_status": "candidate",
+      "execution_kind": "state_setup",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-031",
+      "domain": "权限撤权",
+      "review_status": "candidate",
+      "execution_kind": "state_setup",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-032",
+      "domain": "权限撤权",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL"
+    },
+    {
+      "case_id": "FUSION-033",
+      "domain": "数据异常",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING;TRUTH_PLACEHOLDER"
+    },
+    {
+      "case_id": "FUSION-034",
+      "domain": "数据异常",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-035",
+      "domain": "数据异常",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-036",
+      "domain": "数据异常",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-037",
+      "domain": "追问继承",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-038",
+      "domain": "追问继承",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-039",
+      "domain": "追问继承",
+      "review_status": "candidate",
+      "execution_kind": "state_setup",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_MENTIONED;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    },
+    {
+      "case_id": "FUSION-040",
+      "domain": "追问继承",
+      "review_status": "candidate",
+      "execution_kind": "read_only",
+      "model_ref": "",
+      "eligible": false,
+      "reason": "not_approved",
+      "gap_codes": "DISPUTE_OPEN;MODEL_REF_UNBOUND;NO_BUSINESS_APPROVAL;TRUTH_PENDING"
+    }
+  ],
+  "note": "正式计分集：仅含业务已签核、凭据有效、样本指纹一致、模型版本属本批次且无未决缺件的题。空集 ⇒ 正式评分阻塞。"
+}

@@ -1,0 +1,7 @@
+signer_role,existing_40,existing_260,total_pending,approved,status,qa_accounting
+采购业务负责人,18,72,90,0,BLOCKED（平台无可登录业务签核角色，见 D01 B03-ROLE）,QA 评测负责人（落账 300）
+法务 / 合同负责人,8,52,60,0,BLOCKED（平台无可登录业务签核角色，见 D01 B03-ROLE）,QA 评测负责人（落账 300）
+安全 / 权限负责人,6,34,40,0,BLOCKED（平台无可登录业务签核角色，见 D01 B03-ROLE）,QA 评测负责人（落账 300）
+数据 / 口径负责人,4,68,72,0,BLOCKED（平台无可登录业务签核角色，见 D01 B03-ROLE）,QA 评测负责人（落账 300）
+会话 / 追问产品负责人,4,34,38,0,BLOCKED（平台无可登录业务签核角色，见 D01 B03-ROLE）,QA 评测负责人（落账 300）
+合计,40,260,300,0,BLOCKED,QA 评测负责人（落账 300）

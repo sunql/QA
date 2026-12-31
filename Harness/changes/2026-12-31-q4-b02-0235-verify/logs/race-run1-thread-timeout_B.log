@@ -1,0 +1,115 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 20 items
+
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_head_is_0234_with_restrict_fk_and_index PASSED [  5%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_downgrade_to_0233_then_upgrade_is_lossless FAILED [ 10%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_migration_writes_no_rows FAILED [ 15%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_no_pointer_is_unknown +++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+~~~~~~~~~~~~~~~~~~ Stack of AnyIO worker thread (6236958720) ~~~~~~~~~~~~~~~~~~~
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1032, in _bootstrap
+    self._bootstrap_inner()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1022, in run
+    item = self.queue.get()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/queue.py", line 171, in get
+    self.not_empty.wait()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 355, in wait
+    waiter.acquire()
+~~~~~~~~~~~~~~~~~~~~~~~ Stack of asyncio_0 (6220132352) ~~~~~~~~~~~~~~~~~~~~~~~~
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1032, in _bootstrap
+    self._bootstrap_inner()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+~~~~~~~~~~~~~~~~~~~~~~~ Stack of MainThread (8550521856) ~~~~~~~~~~~~~~~~~~~~~~~
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pytest/__main__.py", line 9, in <module>
+    raise SystemExit(_console_main())
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py", line 253, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py", line 229, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/main.py", line 377, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/main.py", line 330, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/main.py", line 384, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/main.py", line 408, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py", line 569, in runtest
+    super().runtest()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/python.py", line 1707, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/_pytest/python.py", line 167, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py", line 905, in inner
+    runner.run(coro, context=context)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 678, in run_until_complete
+    self.run_forever()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 645, in run_forever
+    self._run_once()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 1961, in _run_once
+    event_list = self._selector.select(timeout)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/selectors.py", line 566, in select
+    kev_list = self._selector.control(None, max_ev, timeout)
++++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+B exit=1

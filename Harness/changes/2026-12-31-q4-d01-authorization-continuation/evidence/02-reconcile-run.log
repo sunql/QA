@@ -1,0 +1,24 @@
+# Q4-D01 evidence 02 · 只读对账命令与原始输出（2026-12-31）
+# 环境：共享只读库 qa_metadata@localhost:5433（本包只执行 SELECT）；本包专用库 qa_metadata_test_q4d01@localhost:5434
+# 凭据以环境变量注入，日志已脱敏（口令不出现在本文件）
+
+$ git status --short
+?? Harness/changes/2026-12-31-q4-d01-authorization-continuation/
+$ git rev-parse HEAD
+d9d1ffcdb18101d5ddc3e895636043ad7af8c738
+$ git log -1 --oneline
+d9d1ffcd docs(b01-f1): 闭合缺口 #19 —— 5433 已应用 0235 并复核
+
+$ psql 5434 qa_metadata_test_q4d01: public 表数
+187
+
+$ psql 5433 qa_metadata: alembic head
+0235
+
+$ python tools/q4d01_reconcile.py（只读；输出重定向 artifacts/）
+Q4-D01 对账完成：角色 2 / 用户 15 / 数据授权主体 3；O-14 授权快照 868 项、真值 11 条、表级重叠 0
+exit=0
+
+$ python tools/build_r18_hooks.py
+写出 54 行 → /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d01/Harness/changes/2026-12-31-q4-d01-authorization-continuation/deliverables/r18-hooks-readiness-q4d01.csv
+exit=0

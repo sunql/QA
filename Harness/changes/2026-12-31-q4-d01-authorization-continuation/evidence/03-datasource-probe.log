@@ -1,0 +1,50 @@
+# Q4-D01 evidence 03 · 数据源与端口探针（只读；2026-12-31）
+
+$ 端口可达性（nc -z -G 3）
+127.0.0.1:3306 OPEN
+127.0.0.1:1521 CLOSED/UNREACHABLE
+192.168.205.70:1521 OPEN
+10.10.101.55:3306 OPEN
+10.179.1.81:1522 CLOSED/UNREACHABLE
+127.0.0.1:19530 OPEN
+127.0.0.1:9000 OPEN
+127.0.0.1:5433 OPEN
+127.0.0.1:5434 OPEN
+
+$ data_source 目录（5433 只读；不含任何口令字段）
+ id |        name         |    type    |         host         | port |    database_name    | username | is_active | is_default | oracle_version |         created_time
+----+---------------------+------------+----------------------+------+---------------------+----------+-----------+------------+----------------+-------------------------------
+  1 | THBI Oracle         | oracle     | 192.168.205.70       | 1521 | X3V71ORA            | THBI     | t         | t          | 19c            | 2026-09-09 04:49:37.255986+00
+  2 | localmysql          | mysql      | host.docker.internal | 3306 | srm                 | root     | f         | f          |                | 2026-09-15 01:30:15.744637+00
+  3 | smoke               | postgresql | h                    | 5432 | d                   | u        | f         | f          |                | 2026-09-15 08:49:33.525418+00
+  4 | recall-probe        | postgresql | localhost            | 5432 | qa_metadata         | qa_user  | f         | f          |                | 2026-09-17 04:33:13.515685+00
+  5 | phase13_realdata_pg | postgresql | localhost            | 5433 | qa_business         | qa_user  | t         | f          |                | 2026-09-19 03:45:21.657673+00
+  9 | asset-demo-mysql    | mysql      | host.docker.internal | 3306 | asset_demo          | root     | t         | f          | 8.0.46         | 2026-11-15 17:58:44.691451+00
+ 10 | SRM-TH-01           | mysql      | 10.10.101.55         | 3306 | srm_company_taihong | mdm_sync | t         | f          | 8.0.34         | 2026-11-16 04:31:31.545857+00
+ 11 | LQ- Supply          | oracle     | 10.179.1.81          | 1522 | ORCLPDB             | lc019999 | t         | f          | 12c+           | 2026-11-25 07:39:48.498779+00
+(8 rows)
+
+$ PG 参照库 qa_business（5433，只读 SELECT）
+ porder | porderq | bpsupplier
+--------+---------+------------
+     19 |      14 |          5
+(1 row)
+
+ table_schema | table_name
+--------------+------------
+ business     | BPSUPPLIER
+ business     | PORDER
+ business     | PORDERQ
+(3 rows)
+
+$ 建模运行与候选（5433 只读）
+ id |                            scope_key                             |  status   | created_by |  prompt_version   | model_version |         created_time
+----+------------------------------------------------------------------+-----------+------------+-------------------+---------------+-------------------------------
+  1 | 3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e | SUCCEEDED | admin      | ont08-modeling-v2 | deepseek-chat | 2026-12-26 15:13:05.618172+00
+(1 row)
+
+modeling_candidate=16
+business_rule_set=0
+ai_application_grant=0
+l3_acl=0
+agent_schedule rows=0 with_user=0

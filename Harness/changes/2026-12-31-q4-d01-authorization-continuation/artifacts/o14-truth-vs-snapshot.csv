@@ -1,0 +1,10 @@
+granularity,basis,granularity,hitTables,inAuthorizedSnapshot,inRunScope,sameTableAsTruth,truthColumnToken,truthEntry,truthTable,verdict
+table,真值 note 明示的采购三表；与建模运行 scope（20 表 DW 域）比对,table,,NO,NO,,,,T_PO,
+table,真值 note 明示的采购三表；与建模运行 scope（20 表 DW 域）比对,table,,NO,NO,,,,T_PO_ITEM,
+table,真值 note 明示的采购三表；与建模运行 scope（20 表 DW 域）比对,table,,NO,NO,,,,T_SUPPLIER,
+column,覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）,column,DWD_ARRIVAL_NOTICE_LINE|DWD_ARRIVAL_ORDER_DTL,YES,,NO,PO_NO,property:PurchaseOrder.orderNo,T_PO,NOT_COVERED_NAME_COLLISION
+column,覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）,column,ADS_COST_REDUCE_MONTHLY|DWD_AP_INVOICE_DTL|DWD_ARRIVAL_NOTICE|DWD_ARRIVAL_NOTICE_LINE|DWD_ARRIVAL_ORDER_DTL|DWD_COST_REDUCE_DTL|DWD_COST_REDUCE_INV_DTL|DWD_COST_REDUCE_RCV_DTL|DWD_CUSTOMER|DWD_GOODS_RECEIPT,YES,,NO,SUPPLIER_CODE,property:PurchaseOrder.supplierCode,T_PO,NOT_COVERED_NAME_COLLISION
+column,覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）,column,,NO,,NO,ORDER_DATE,property:PurchaseOrder.orderDate,T_PO,NOT_PRESENT
+column,覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）,column,ADS_COST_REDUCE_MONTHLY|DWD_ARRIVAL_ORDER_DTL|DWD_COST_REDUCE_DTL|DWD_COST_REDUCE_INV_DTL|DWD_COST_REDUCE_RCV_DTL,YES,,NO,ITEM_CODE,property:PurchaseOrderItem.itemCode,T_PO_ITEM,NOT_COVERED_NAME_COLLISION
+column,覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）,column,,NO,,NO,QUANTITY,property:PurchaseOrderItem.quantity,T_PO_ITEM,NOT_PRESENT
+column,覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）,column,ADS_COST_REDUCE_MONTHLY|DWD_AP_INVOICE_DTL|DWD_ARRIVAL_NOTICE|DWD_ARRIVAL_NOTICE_LINE|DWD_ARRIVAL_ORDER_DTL|DWD_COST_REDUCE_DTL|DWD_COST_REDUCE_INV_DTL|DWD_COST_REDUCE_RCV_DTL|DWD_CUSTOMER|DWD_GOODS_RECEIPT,YES,,NO,SUPPLIER_CODE,property:Supplier.supplierCode,T_SUPPLIER,NOT_COVERED_NAME_COLLISION

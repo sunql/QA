@@ -1,0 +1,500 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 45.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 20 items
+
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_head_is_0234_with_restrict_fk_and_index ERROR [  5%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_downgrade_to_0233_then_upgrade_is_lossless +++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+~~~~~~~~~~~~~~~~~~ Stack of AnyIO worker thread (6215921664) ~~~~~~~~~~~~~~~~~~~
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1032, in _bootstrap
+    self._bootstrap_inner()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1022, in run
+    item = self.queue.get()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/queue.py", line 171, in get
+    self.not_empty.wait()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 355, in wait
+    waiter.acquire()
+~~~~~~~~~~~~~~~~~~~~~~~ Stack of asyncio_0 (6199095296) ~~~~~~~~~~~~~~~~~~~~~~~~
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1032, in _bootstrap
+    self._bootstrap_inner()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
++++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+FAILED                                                                   [ 10%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_migration_writes_no_rows FAILED [ 15%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_no_pointer_is_unknown PASSED [ 20%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_active_release_derives_published FAILED [ 25%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_archived_release_derives_archived FAILED [ 30%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_validated_pointer_derives_pending PASSED [ 35%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_draft_pointer_derives_draft PASSED [ 40%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_rollback_copy_repoints_to_the_copy PASSED [ 45%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_object_dropped_from_next_release_keeps_old_pointer PASSED [ 50%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_domain_and_global_overlap_keeps_last_writer PASSED [ 55%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_legacy_row_is_not_inferred_from_manifest PASSED [ 60%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_department_only_does_not_fake_a_responsible_user PASSED [ 65%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_user_only_leaves_department_null PASSED [ 70%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_unresolvable_department_keeps_code_and_null_name PASSED [ 75%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_unresolvable_user_keeps_username_and_null_name PASSED [ 80%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_acl_owner_is_not_exposed_as_responsibility PASSED [ 85%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_missing_header_class_is_all_null PASSED [ 90%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01BatchReads::test_publish_pointer_batch_read_is_at_most_one_query PASSED [ 95%]
+app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PermissionNegatives::test_invisible_object_leaks_nothing PASSED [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at setup of TestB01Migration.test_head_is_0234_with_restrict_fk_and_index _
+app/tests/integration/test_b01_publish_responsibility_regression.py:159: in client
+    async for apiClient in _pg_support.pgApiClient():
+app/tests/_pg_support.py:189: in pgApiClient
+    engine = await _newEngine()
+             ^^^^^^^^^^^^^^^^^^
+app/tests/_pg_support.py:130: in _newEngine
+    _ensureSchema(url)
+app/tests/_pg_support.py:118: in _ensureSchema
+    raise RuntimeError(f"Alembic upgrade head 失败: {result.stderr[-2000:]}")
+E   RuntimeError: Alembic upgrade head 失败: alect.do_execute(
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+E       cursor.execute(statement, parameters)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 585, in execute
+E       self._adapt_connection.await_(
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+E       return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+E              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+E       value = await result
+E               ^^^^^^^^^^^^
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 563, in _prepare_and_execute
+E       self._handle_exception(error)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 513, in _handle_exception
+E       self._adapt_connection._handle_exception(error)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
+E       raise translated_error from error
+E   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.DuplicateColumnError'>: column "published_release_id" of relation "business_object" already exists
+E   [SQL: ALTER TABLE business_object ADD COLUMN published_release_id BIGINT]
+E   (Background on this error at: https://sqlalche.me/e/20/f405)
+=================================== FAILURES ===================================
+_______ TestB01Migration.test_downgrade_to_0233_then_upgrade_is_lossless _______
+../../../backend/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:569: in runtest
+    super().runtest()
+../../../backend/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:905: in inner
+    runner.run(coro, context=context)
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:678: in run_until_complete
+    self.run_forever()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:645: in run_forever
+    self._run_once()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:1961: in _run_once
+    event_list = self._selector.select(timeout)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/selectors.py:566: in select
+    kev_list = self._selector.control(None, max_ev, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: Timeout (>45.0s) from pytest-timeout.
+________________ TestB01Migration.test_migration_writes_no_rows ________________
+app/tests/integration/test_b01_publish_responsibility_regression.py:440: in test_migration_writes_no_rows
+    await _alembicSafe(dbSession, url, "downgrade", _PREV_REVISION)
+app/tests/integration/test_b01_publish_responsibility_regression.py:311: in _alembicSafe
+    return _alembic(url, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+app/tests/integration/test_document_index_run.py:100: in _alembic
+    raise RuntimeError(
+E   RuntimeError: alembic downgrade 0233 失败（rc=1）：69, in _exec_single_context
+E       self.dialect.do_execute(
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+E       cursor.execute(statement, parameters)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 585, in execute
+E       self._adapt_connection.await_(
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+E       return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+E              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+E       value = await result
+E               ^^^^^^^^^^^^
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 563, in _prepare_and_execute
+E       self._handle_exception(error)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 513, in _handle_exception
+E       self._adapt_connection._handle_exception(error)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
+E       raise translated_error from error
+E   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.UndefinedObjectError'>: index "ix_bo_release_publication_release" does not exist
+E   [SQL: 
+E   DROP INDEX ix_bo_release_publication_release]
+E   (Background on this error at: https://sqlalche.me/e/20/f405)
+
+During handling of the above exception, another exception occurred:
+app/tests/integration/test_b01_publish_responsibility_regression.py:443: in test_migration_writes_no_rows
+    await _alembicSafe(dbSession, url, "upgrade", "head")
+app/tests/integration/test_b01_publish_responsibility_regression.py:311: in _alembicSafe
+    return _alembic(url, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+app/tests/integration/test_document_index_run.py:100: in _alembic
+    raise RuntimeError(
+E   RuntimeError: alembic upgrade head 失败（rc=1）：alect.do_execute(
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+E       cursor.execute(statement, parameters)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 585, in execute
+E       self._adapt_connection.await_(
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+E       return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+E              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+E       value = await result
+E               ^^^^^^^^^^^^
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 563, in _prepare_and_execute
+E       self._handle_exception(error)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 513, in _handle_exception
+E       self._adapt_connection._handle_exception(error)
+E     File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
+E       raise translated_error from error
+E   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.DuplicateColumnError'>: column "published_release_id" of relation "business_object" already exists
+E   [SQL: ALTER TABLE business_object ADD COLUMN published_release_id BIGINT]
+E   (Background on this error at: https://sqlalche.me/e/20/f405)
+_______ TestB01PublishStatusMatrix.test_active_release_derives_published _______
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:526: in _prepare_and_execute
+    prepared_stmt, attributes = await adapt_connection._prepare(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:773: in _prepare
+    prepared_stmt = await self._connection.prepare(
+../../../backend/.venv/lib/python3.12/site-packages/asyncpg/connection.py:638: in prepare
+    return await self._prepare(
+../../../backend/.venv/lib/python3.12/site-packages/asyncpg/connection.py:657: in _prepare
+    stmt = await self._get_statement(
+../../../backend/.venv/lib/python3.12/site-packages/asyncpg/connection.py:443: in _get_statement
+    statement = await self._protocol.prepare(
+asyncpg/protocol/protocol.pyx:165: in prepare
+    ???
+E   asyncpg.exceptions.UndefinedColumnError: column "published_release_id" of relation "business_object" does not exist
+
+The above exception was the direct cause of the following exception:
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: in _handle_exception
+    raise translated_error from error
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.ProgrammingError: <class 'asyncpg.exceptions.UndefinedColumnError'>: column "published_release_id" of relation "business_object" does not exist
+
+The above exception was the direct cause of the following exception:
+app/tests/integration/test_b01_publish_responsibility_regression.py:480: in test_active_release_derives_published
+    await _seedObjects(dbSession, {_OBJ_A})
+app/tests/integration/test_b01_publish_responsibility_regression.py:228: in _seedObjects
+    await _newObject(dbSession, code=code, headerClassId=headerId)
+app/tests/integration/test_b01_publish_responsibility_regression.py:205: in _newObject
+    await dbSession.commit()
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:999: in commit
+    await greenlet_spawn(self.sync_session.commit)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:203: in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2035: in commit
+    trans.commit(_to_root=True)
+<string>:2: in commit
+    ???
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1316: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1290: in _prepare_impl
+    self.session.flush()
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:465: in execute
+    rec.execute(self)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:94: in save_obj
+    _emit_insert_statements(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:1049: in _emit_insert_statements
+    result = connection.execute(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: in _handle_exception
+    raise translated_error from error
+E   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.UndefinedColumnError'>: column "published_release_id" of relation "business_object" does not exist
+E   [SQL: INSERT INTO business_object (code, name, header_class_id, primary_domain_id, graph_label, description, created_by, published_release_id, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::BIGINT, $9::TIMESTAMP WITH TIME ZONE, $10::TIMESTAMP WITH TIME ZONE)]
+E   [parameters: ('B01OBJ01', '对象B01OBJ01', 6, 'PROCUREMENT', None, None, None, None, datetime.datetime(2026, 12, 31, 1, 26, 16, 244875, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 1, 26, 16, 244877, tzinfo=datetime.timezone.utc))]
+E   (Background on this error at: https://sqlalche.me/e/20/f405)
+______ TestB01PublishStatusMatrix.test_archived_release_derives_archived _______
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:550: in _prepare_and_execute
+    self._rows = deque(await prepared_stmt.fetch(*parameters))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:177: in fetch
+    data = await self.__bind_execute(args, 0, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:268: in __bind_execute
+    data, status, _ = await self.__do_execute(
+../../../backend/.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:257: in __do_execute
+    return await executor(protocol)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+asyncpg/protocol/protocol.pyx:205: in bind_execute
+    ???
+E   asyncpg.exceptions.DeadlockDetectedError: deadlock detected
+E   DETAIL:  Process 67766 waits for RowExclusiveLock on relation 496206552 of database 496334294; blocked by process 67767.
+E   Process 67767 waits for AccessExclusiveLock on relation 496208193 of database 496334294; blocked by process 67766.
+E   HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: in _handle_exception
+    raise translated_error from error
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.Error: <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+E   DETAIL:  Process 67766 waits for RowExclusiveLock on relation 496206552 of database 496334294; blocked by process 67767.
+E   Process 67767 waits for AccessExclusiveLock on relation 496208193 of database 496334294; blocked by process 67766.
+E   HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+app/tests/integration/test_b01_publish_responsibility_regression.py:506: in test_archived_release_derives_archived
+    resp = await client.post(
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../../backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:88: in __call__
+    await self.app(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../../backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/routing.py:670: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1780: in handle
+    await self.original_router.handle(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:2789: in handle
+    await included_router._handle_selected(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1800: in _handle_selected
+    await original_route.handle(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1279: in handle
+    await app(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../../backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../../backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+../../../backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/api/v1/semantic_releases.py:246: in archiveSemanticRelease
+    operation = await semanticReleaseService.archive(
+app/services/semantic_release_service.py:637: in archive
+    await session.commit()
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:999: in commit
+    await greenlet_spawn(self.sync_session.commit)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:203: in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2035: in commit
+    trans.commit(_to_root=True)
+<string>:2: in commit
+    ???
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1316: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1290: in _prepare_impl
+    self.session.flush()
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:465: in execute
+    rec.execute(self)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:94: in save_obj
+    _emit_insert_statements(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+../../../backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: in _handle_exception
+    raise translated_error from error
+E   sqlalchemy.exc.DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+E   DETAIL:  Process 67766 waits for RowExclusiveLock on relation 496206552 of database 496334294; blocked by process 67767.
+E   Process 67767 waits for AccessExclusiveLock on relation 496208193 of database 496334294; blocked by process 67766.
+E   HINT:  See server log for query details.
+E   [SQL: INSERT INTO audit_log (entity_type, entity_id, entity_id_str, action, actor, actor_departments, before_json, after_json, created_at, outbox_id) VALUES ($1::VARCHAR, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::JSONB, $8::JSONB, $9::TIMESTAMP WITH TIME ZONE, $10::BIGINT) RETURNING audit_log.id]
+E   [parameters: ('semantic_release', 1, None, 'UPDATE', 'test-admin', None, '{"status": "ACTIVE", "version": "2026.12.29-b01-arch", "domainCode": null}', '{"status": "ARCHIVED", "version": "2026.12.29-b01-arch", "domainCode": null}', datetime.datetime(2026, 12, 31, 1, 26, 17, 686790, tzinfo=datetime.timezone.utc), None)]
+E   (Background on this error at: https://sqlalche.me/e/20/dbapi)
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+____ TestB01BatchReads.test_publish_pointer_batch_read_is_at_most_one_query ____
+----------------------------- Captured stdout call -----------------------------
+
+[B01 发布指针批读] 读 semantic_release 的 SELECT 次数：6 对象=1 / 24 对象=1
+=========================== short test summary info ============================
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_no_pointer_is_unknown
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_validated_pointer_derives_pending
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_draft_pointer_derives_draft
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_rollback_copy_repoints_to_the_copy
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_object_dropped_from_next_release_keeps_old_pointer
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_domain_and_global_overlap_keeps_last_writer
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_legacy_row_is_not_inferred_from_manifest
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_department_only_does_not_fake_a_responsible_user
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_user_only_leaves_department_null
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_unresolvable_department_keeps_code_and_null_name
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_unresolvable_user_keeps_username_and_null_name
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_acl_owner_is_not_exposed_as_responsibility
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01ResponsibilityMatrix::test_missing_header_class_is_all_null
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01BatchReads::test_publish_pointer_batch_read_is_at_most_one_query
+PASSED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PermissionNegatives::test_invisible_object_leaks_nothing
+ERROR app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_head_is_0234_with_restrict_fk_and_index
+FAILED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_downgrade_to_0233_then_upgrade_is_lossless
+FAILED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01Migration::test_migration_writes_no_rows
+FAILED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_active_release_derives_published
+FAILED app/tests/integration/test_b01_publish_responsibility_regression.py::TestB01PublishStatusMatrix::test_archived_release_derives_archived
+========= 4 failed, 15 passed, 1 warning, 1 error in 68.48s (0:01:08) ==========
+B exit=1

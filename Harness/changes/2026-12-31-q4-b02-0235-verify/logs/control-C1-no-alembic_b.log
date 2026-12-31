@@ -1,0 +1,145 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+
+app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_activation_writes_the_publish_pointer FAILED [ 11%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_detail_endpoint_carries_the_same_publish_info FAILED [ 22%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_archived_release_derives_archived_not_published FAILED [ 33%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_pointer_absent_is_unknown ERROR [ 44%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_draft_release_pointer_derives_draft PASSED [ 55%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_database_rejects_unknown_release_status PASSED [ 66%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_publish_info_does_not_affect_responsibility FAILED [ 77%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishScope::test_invisible_object_does_not_leak_publish_info ERROR [ 88%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishBatch::test_query_count_is_constant_across_object_counts ERROR [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at setup of TestPublishStatusDerivation.test_pointer_absent_is_unknown _
+E   asyncpg.exceptions.DeadlockDetectedError: deadlock detected
+    DETAIL:  Process 67871 waits for RowExclusiveLock on relation 496207936 of database 496334294; blocked by process 67872.
+    Process 67872 waits for AccessExclusiveLock on relation 496206904 of database 496334294; blocked by process 67871.
+    HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.Error: <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+    DETAIL:  Process 67871 waits for RowExclusiveLock on relation 496207936 of database 496334294; blocked by process 67872.
+    Process 67872 waits for AccessExclusiveLock on relation 496206904 of database 496334294; blocked by process 67871.
+    HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+    DETAIL:  Process 67871 waits for RowExclusiveLock on relation 496207936 of database 496334294; blocked by process 67872.
+    Process 67872 waits for AccessExclusiveLock on relation 496206904 of database 496334294; blocked by process 67871.
+    HINT:  See server log for query details.
+    [SQL: INSERT INTO data_domain (code, name, primary_org_id, description, enabled, created_by, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::VARCHAR, $5::BOOLEAN, $6::VARCHAR, $7::TIMESTAMP WITH TIME ZONE, $8::TIMESTAMP WITH TIME ZONE) ON CONFLICT (code) DO NOTHING]
+    [parameters: ('PROCUREMENT', '采购域', None, '采购/供应商/到货等主数据与业务过程', True, 'seed-data-domain', datetime.datetime(2026, 12, 31, 1, 28, 9, 438260, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 1, 28, 9, 438261, tzinfo=datetime.timezone.utc))]
+    (Background on this error at: https://sqlalche.me/e/20/dbapi)
+_ ERROR at setup of TestPublishScope.test_invisible_object_does_not_leak_publish_info _
+E   asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "uq_feature_rule_scope_code"
+    DETAIL:  Key (data_object, data_layer, target_level, code)=(SUPPLIER, FEATURE, RISK, supplier_risk_score_main) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError: <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_feature_rule_scope_code"
+    DETAIL:  Key (data_object, data_layer, target_level, code)=(SUPPLIER, FEATURE, RISK, supplier_risk_score_main) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_feature_rule_scope_code"
+    DETAIL:  Key (data_object, data_layer, target_level, code)=(SUPPLIER, FEATURE, RISK, supplier_risk_score_main) already exists.
+    [SQL: INSERT INTO feature_rule (code, data_object, data_layer, target_level, feature_name, enabled, priority, policy_description, version, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::BOOLEAN, $7::INTEGER, $8::VARCHAR, $9::INTEGER, $10::TIMESTAMP WITH TIME ZONE) RETURNING feature_rule.id, feature_rule.created_time]
+    [parameters: ('supplier_risk_score_main', 'SUPPLIER', 'FEATURE', 'RISK', 'SUPPLIER_RISK_SCORE', True, 100, '供应商综合风险评分（0-1，越大越安全；0.60以下=高风险，0.60-0.80=中风险，0.80-1.01=低风险）。上游风控模型产出，作为整体风险等级的主判据；当该规则命中时直接采用其严重度，其他规则仅作兜底参考。', 1, None)]
+    (Background on this error at: https://sqlalche.me/e/20/gkpj)
+_ ERROR at setup of TestPublishBatch.test_query_count_is_constant_across_object_counts _
+E   asyncpg.exceptions.DeadlockDetectedError: deadlock detected
+    DETAIL:  Process 67885 waits for AccessExclusiveLock on relation 496206811 of database 496334294; blocked by process 67882.
+    Process 67882 waits for AccessShareLock on relation 496206792 of database 496334294; blocked by process 67885.
+    HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.Error: <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+    DETAIL:  Process 67885 waits for AccessExclusiveLock on relation 496206811 of database 496334294; blocked by process 67882.
+    Process 67882 waits for AccessShareLock on relation 496206792 of database 496334294; blocked by process 67885.
+    HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+    DETAIL:  Process 67885 waits for AccessExclusiveLock on relation 496206811 of database 496334294; blocked by process 67882.
+    Process 67882 waits for AccessShareLock on relation 496206792 of database 496334294; blocked by process 67885.
+    HINT:  See server log for query details.
+    [SQL: TRUNCATE TABLE public."agent_access_policy", public."agent_definition", public."agent_orchestration_binding", public."agent_orchestration_profile", public."agent_orchestration_run", public."agent_orchestration_step", public."agent_orchestration_usage", public."agent_run_log", public."agent_schedule", public."agent_tool_config", public."ai_application", public."ai_application_dataset_row", public."ai_application_eval_report", public."ai_application_grant", public."ai_application_gray_hit", public."ai_application_run", public."ai_application_session", public."ai_application_version", public."ai_knowledge_snapshot", public."analysis_hypothesis", public."answer_feedback", public."approval_task", public."audit_log", public."audit_outbox", public."business_command", public."business_object", public."business_object_domain", public."business_object_kpi", public."business_object_release_publication", public."business_rule_set", public."business_rule_trial_run", public."claim_evidence", public."class_domain_mapping", public."contract_clause_candidate", public."copilot_scenario", public."coverage_cell", public."data_domain", public."data_layer_rule", public."data_lineage", public."data_permission_asset_claim", public."data_permission_asset_grant", public."data_permission_grant", public."data_quality_rule", public."data_quality_score", public."data_quality_violation_sample", public."data_source", public."discovery_candidate", public."discovery_evaluation", public."discovery_finding", public."discovery_profile", public."discovery_proposal", public."discovery_review", public."discovery_run", public."discovery_source", public."document_block", public."document_catalog", public."document_entity_relation", public."document_entity_relation_candidate", public."document_image_object", public."document_index_run", public."document_parse_run", public."document_processing_job", public."document_upload_intent", public."document_version", public."embedding_provider", public."entity_mapping", public."evaluation_report", public."evaluation_report_schedule", public."evaluation_report_share", public."evidence", public."feature_definition", public."feature_definition_history", public."feature_rule", public."feature_rule_threshold", public."feature_value", public."gov_quality_issue", public."gov_quality_issue_event", public."gov_quality_scan_batch", public."graphic_evidence", public."graphic_relation", public."id_mapping", public."in_app_message", public."inspection_item", public."knowledge_claim", public."knowledge_community", public."knowledge_community_member", public."knowledge_conflict", public."knowledge_draft_change", public."knowledge_relation", public."kpi_catalog", public."kpi_catalog_history", public."l3_acl", public."learning_feedback", public."llm_config", public."mcp_call_log", public."menu_config", public."metadata_snapshot", public."modeling_candidate", public."modeling_candidate_event", public."modeling_run", public."multi_step_run", public."multi_step_step", public."nl2sql_wiki_trace", public."ont05_capability", public."ont05_grant", public."ont05_intent", public."ont05_object_binding", public."ont05_preview", public."ont05_run", public."ont05_run_event", public."ont05_sandbox_audit", public."ont05_sandbox_object", public."ont05_simulation_result", public."ontology_class", public."ontology_join", public."ontology_metric", public."ontology_metric_source", public."ontology_property", public."ontology_relation", public."ops_feedback_case", public."ops_feedback_event", public."organizations", public."pdf_export_seq", public."permission_grant", public."permission_policy_version", public."process_step", public."process_workflow", public."procurement_chase_decision", public."procurement_chase_draft", public."procurement_chase_line", public."procurement_copilot_conversation", public."procurement_copilot_turn", public."procurement_object_reconciliation_journal", public."procurement_property_binding", public."procurement_rfq_decision", public."procurement_rfq_draft", public."procurement_source_binding", public."release_projection_state", public."report_instance", public."research_checkpoint", public."research_event_outbox", public."research_finding", public."research_report", public."research_run_state", public."research_session", public."research_step_result", public."research_task", public."research_turn", public."retrieval_eval_run", public."roles", public."schema_cache", public."semantic_release", public."semantic_release_check", public."service_health_alert_episode", public."service_health_probe_sample", public."session_message", public."session_ownership", public."session_ownership_backfill_batch", public."session_ownership_backfill_item", public."session_query_state", public."session_token_usage", public."structure_suggestion", public."system_config", public."system_dictionary", public."system_dictionary_item", public."term_dictionary", public."user_menu_favorite", public."user_organizations", public."user_roles", public."user_sessions", public."users", public."wiki_category", public."wiki_compile_item", public."wiki_compile_task", public."wiki_graph_insight", public."wiki_import_task", public."wiki_ontology_link", public."wiki_page", public."wiki_rule_executable", public."wiki_token_usage", public."workbook_issue", public."workbook_template", public."workflow_definition", public."workflow_instance", public."workflow_outbox", public."workflow_step" RESTART IDENTITY CASCADE]
+    (Background on this error at: https://sqlalche.me/e/20/dbapi)
+=================================== FAILURES ===================================
+E   asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubClass, 1) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError: <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubClass, 1) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubClass, 1) already exists.
+    [SQL: INSERT INTO ontology_class (class_name, class_alias, description, source_table, object_type, object_owner, responsible_department, responsible_user, parent_class_id, created_by, version, valid_from, valid_to, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BIGINT, $10::VARCHAR, $11::INTEGER, $12::TIMESTAMP WITH TIME ZONE, $13::TIMESTAMP WITH TIME ZONE, $14::TIMESTAMP WITH TIME ZONE, $15::TIMESTAMP WITH TIME ZONE) RETURNING ontology_class.id]
+    [parameters: ('B03PubClass', None, None, None, None, None, None, None, None, 'test-b03-pub', 1, datetime.datetime(2026, 12, 31, 1, 27, 9, 659235, tzinfo=datetime.timezone.utc), None, datetime.datetime(2026, 12, 31, 1, 27, 9, 659238, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 1, 27, 9, 659239, tzinfo=datetime.timezone.utc))]
+    (Background on this error at: https://sqlalche.me/e/20/gkpj)
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+E   AssertionError: {"success":false,"error":"业务对象「B03PUBDETAIL」不存在","detail":null,"details":null}
+    assert 404 == 200
+     +  where 404 = <Response [404 Not Found]>.status_code
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend/app/tests/integration/test_business_object_publish_api.py:111: AssertionError: {"success":false,"error":"业务对象「B03PUBDETAIL」不存在","detail":null,"details":null}
+E   asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubArchived, 1) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError: <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubArchived, 1) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubArchived, 1) already exists.
+    [SQL: INSERT INTO ontology_class (class_name, class_alias, description, source_table, object_type, object_owner, responsible_department, responsible_user, parent_class_id, created_by, version, valid_from, valid_to, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BIGINT, $10::VARCHAR, $11::INTEGER, $12::TIMESTAMP WITH TIME ZONE, $13::TIMESTAMP WITH TIME ZONE, $14::TIMESTAMP WITH TIME ZONE, $15::TIMESTAMP WITH TIME ZONE) RETURNING ontology_class.id]
+    [parameters: ('B03PubArchived', None, None, None, None, None, None, None, None, 'test-b03-pub', 1, datetime.datetime(2026, 12, 31, 1, 28, 8, 934051, tzinfo=datetime.timezone.utc), None, datetime.datetime(2026, 12, 31, 1, 28, 8, 934056, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 1, 28, 8, 934056, tzinfo=datetime.timezone.utc))]
+    (Background on this error at: https://sqlalche.me/e/20/gkpj)
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+E   asyncpg.exceptions.DeadlockDetectedError: deadlock detected
+    DETAIL:  Process 67879 waits for AccessShareLock on relation 496206792 of database 496334294; blocked by process 67882.
+    Process 67882 waits for AccessExclusiveLock on relation 496206811 of database 496334294; blocked by process 67879.
+    HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.Error: <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+    DETAIL:  Process 67879 waits for AccessShareLock on relation 496206792 of database 496334294; blocked by process 67882.
+    Process 67882 waits for AccessExclusiveLock on relation 496206811 of database 496334294; blocked by process 67879.
+    HINT:  See server log for query details.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+    DETAIL:  Process 67879 waits for AccessShareLock on relation 496206792 of database 496334294; blocked by process 67882.
+    Process 67882 waits for AccessExclusiveLock on relation 496206811 of database 496334294; blocked by process 67879.
+    HINT:  See server log for query details.
+    [SQL: SELECT agent_tool_config.name, agent_tool_config.enabled 
+    FROM agent_tool_config]
+    (Background on this error at: https://sqlalche.me/e/20/dbapi)
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: sqlalchemy.exc.DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_pointer_absent_is_unknown
+ERROR app/tests/integration/test_business_object_publish_api.py::TestPublishScope::test_invisible_object_does_not_leak_publish_info
+ERROR app/tests/integration/test_business_object_publish_api.py::TestPublishBatch::test_query_count_is_constant_across_object_counts
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_activation_writes_the_publish_pointer
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_detail_endpoint_carries_the_same_publish_info
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_archived_release_derives_archived_not_published
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_publish_info_does_not_affect_responsibility
+========= 4 failed, 2 passed, 1 warning, 3 errors in 69.94s (0:01:09) ==========
+C1b exit=1

@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 45.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 4 items
+
+app/tests/integration/test_business_object_published_release_migration.py::test_0234_adds_pointer_column_with_restrict_fk_and_index PASSED [ 25%]
+app/tests/integration/test_business_object_published_release_migration.py::test_0234_downgrade_removes_column_fk_and_index PASSED [ 50%]
+app/tests/integration/test_business_object_published_release_migration.py::test_0234_round_trip_keeps_business_object_rows FAILED [ 75%]
+app/tests/integration/test_business_object_published_release_migration.py::test_fk_restrict_blocks_deleting_a_referenced_release PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_0234_round_trip_keeps_business_object_rows ________________
+app/tests/integration/test_business_object_published_release_migration.py:164: in test_0234_round_trip_keeps_business_object_rows
+    assert count == 1, "round-trip 丢了业务对象行"
+E   AssertionError: round-trip 丢了业务对象行
+E   assert 0 == 1
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED app/tests/integration/test_business_object_published_release_migration.py::test_0234_adds_pointer_column_with_restrict_fk_and_index
+PASSED app/tests/integration/test_business_object_published_release_migration.py::test_0234_downgrade_removes_column_fk_and_index
+PASSED app/tests/integration/test_business_object_published_release_migration.py::test_fk_restrict_blocks_deleting_a_referenced_release
+FAILED app/tests/integration/test_business_object_published_release_migration.py::test_0234_round_trip_keeps_business_object_rows
+=================== 1 failed, 3 passed, 1 warning in 53.04s ====================
+A exit=1

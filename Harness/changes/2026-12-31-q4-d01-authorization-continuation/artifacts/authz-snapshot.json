@@ -1,0 +1,522 @@
+{
+  "roles": [
+    {
+      "id": 1,
+      "code": "admin",
+      "name": "系统管理员"
+    },
+    {
+      "id": 36,
+      "code": "user",
+      "name": "普通用户"
+    }
+  ],
+  "roleCount": 2,
+  "roleCodes": [
+    "admin",
+    "user"
+  ],
+  "userCount": 15,
+  "enabledUserCount": 15,
+  "restrictedAccessUsers": [],
+  "mustChangePasswordUsers": [
+    "test_onboard"
+  ],
+  "userRoleRows": 11,
+  "userOrgRows": 12,
+  "usersWithoutRole": [
+    "nouser",
+    "smoke_p4",
+    "test_onboard",
+    "wf_submitter"
+  ],
+  "l3AclRows": 0,
+  "agentSchedule": {
+    "n": 0,
+    "with_user": 0
+  },
+  "dataGrantSubjects": [
+    {
+      "subjectType": "ROLE",
+      "subjectId": 1,
+      "subjectLabel": "admin",
+      "grantedTableCount": 0,
+      "grantedAllTables": true,
+      "grantedTables": [],
+      "runScopeTablesGranted": 0,
+      "runScopeTablesNotGranted": []
+    },
+    {
+      "subjectType": "ROLE",
+      "subjectId": 36,
+      "subjectLabel": "user",
+      "grantedTableCount": 36,
+      "grantedAllTables": false,
+      "grantedTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_ITEM_FACILITY",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_COST_REDUCE_INVOICE_MONTHLY",
+        "DWS_COST_REDUCE_MONTH",
+        "DWS_COST_REDUCE_MONTHLY",
+        "DWS_COST_REDUCE_YEARLY_PROD",
+        "DWS_ITEM_PRICE_MONTHLY",
+        "DWS_LOW_VALUE_PURCHASE",
+        "DWS_NET_RECEIPT_MONTHLY",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD",
+        "DWS_PRICE_MONTHLY"
+      ],
+      "runScopeTablesGranted": 14,
+      "runScopeTablesNotGranted": [
+        "DIM_DATE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_CARRIER",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_COST_REDUCE_RCV_DTL",
+        "DWD_CUSTOMER"
+      ]
+    },
+    {
+      "subjectType": "USER",
+      "subjectId": 923,
+      "subjectLabel": "CG004",
+      "grantedTableCount": 17,
+      "grantedAllTables": false,
+      "grantedTables": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD"
+      ],
+      "runScopeTablesGranted": 6,
+      "runScopeTablesNotGranted": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_DATE",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_CARRIER",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_COST_REDUCE_RCV_DTL",
+        "DWD_CUSTOMER",
+        "DWD_GOODS_RECEIPT"
+      ]
+    }
+  ],
+  "candidateTableVisibility": [
+    {
+      "candidateRefTable": "ADS_COST_REDUCE_MONTHLY",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user"
+    },
+    {
+      "candidateRefTable": "DIM_DATE",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin"
+    },
+    {
+      "candidateRefTable": "DIM_FACILITY",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user|USER:CG004"
+    },
+    {
+      "candidateRefTable": "DIM_IMATERIAL",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user|USER:CG004"
+    },
+    {
+      "candidateRefTable": "DIM_SUPPLIER",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user|USER:CG004"
+    },
+    {
+      "candidateRefTable": "DWD_ARRIVAL_NOTICE",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user"
+    },
+    {
+      "candidateRefTable": "DWD_ARRIVAL_NOTICE_LINE",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin"
+    },
+    {
+      "candidateRefTable": "DWD_COST_REDUCE_DTL",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user|USER:CG004"
+    },
+    {
+      "candidateRefTable": "DWD_COST_REDUCE_INV_DTL",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin"
+    },
+    {
+      "candidateRefTable": "DWD_GOODS_RECEIPT",
+      "inModelingRunScope": "YES",
+      "grantedSubjects": "ROLE:admin|ROLE:user"
+    }
+  ],
+  "menuGrantSubjects": [
+    {
+      "subject_type": "ORGANIZATION",
+      "subject_id": 1,
+      "grants": 28
+    },
+    {
+      "subject_type": "ORGANIZATION",
+      "subject_id": 2,
+      "grants": 12
+    },
+    {
+      "subject_type": "ORGANIZATION",
+      "subject_id": 3,
+      "grants": 12
+    },
+    {
+      "subject_type": "ORGANIZATION",
+      "subject_id": 4,
+      "grants": 8
+    },
+    {
+      "subject_type": "ORGANIZATION",
+      "subject_id": 5,
+      "grants": 15
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 434,
+      "grants": 1
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 435,
+      "grants": 1
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 773,
+      "grants": 1
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 885,
+      "grants": 1
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 923,
+      "grants": 9
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 929,
+      "grants": 1
+    },
+    {
+      "subject_type": "USER",
+      "subject_id": 932,
+      "grants": 7
+    }
+  ],
+  "applications": [
+    {
+      "id": 1,
+      "app_key": "001",
+      "name": "孙启琳APP-TEST",
+      "organization_scope": "ad",
+      "owner": "admin",
+      "status": "ACTIVE",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 3,
+      "created_by": "admin"
+    },
+    {
+      "id": 2,
+      "app_key": "002",
+      "name": "TEST002",
+      "organization_scope": null,
+      "owner": null,
+      "status": "ACTIVE",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 1,
+      "created_by": "admin"
+    },
+    {
+      "id": 3,
+      "app_key": "003",
+      "name": "TEST003",
+      "organization_scope": null,
+      "owner": null,
+      "status": "ACTIVE",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 1,
+      "created_by": "admin"
+    },
+    {
+      "id": 4,
+      "app_key": "004",
+      "name": "TEST004",
+      "organization_scope": null,
+      "owner": null,
+      "status": "RETIRED",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 2,
+      "created_by": "admin"
+    },
+    {
+      "id": 5,
+      "app_key": "005",
+      "name": "TEST005",
+      "organization_scope": null,
+      "owner": null,
+      "status": "DISABLED",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 4,
+      "created_by": "admin"
+    },
+    {
+      "id": 6,
+      "app_key": "006",
+      "name": "TEST006",
+      "organization_scope": null,
+      "owner": null,
+      "status": "ACTIVE",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 1,
+      "created_by": "admin"
+    },
+    {
+      "id": 7,
+      "app_key": "007",
+      "name": "TEST007",
+      "organization_scope": "ad",
+      "owner": "sunql",
+      "status": "RETIRED",
+      "active_version_id": null,
+      "gray_version_id": null,
+      "revision": 5,
+      "created_by": "admin"
+    }
+  ],
+  "applicationGrantRows": 0,
+  "requiredAppKeysPresent": [],
+  "businessRuleSets": [],
+  "semanticReleases": [
+    {
+      "id": 1,
+      "domain_code": null,
+      "version": "v-p2-d12",
+      "status": "ACTIVE",
+      "created_by": "semantic-publish-dev",
+      "activated_time": "2026-11-14 16:50:37.206559+00:00",
+      "note": "P2 D12 影子比对用基线快照"
+    },
+    {
+      "id": 2,
+      "domain_code": "ASSET",
+      "version": "v-p6-drill-1",
+      "status": "ACTIVE",
+      "created_by": "admin",
+      "activated_time": "2026-11-15 17:56:42.453322+00:00",
+      "note": "P6 dry-run D59"
+    },
+    {
+      "id": 16,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m1b-confirm-1",
+      "status": "DRAFT",
+      "created_by": "m1-b-confirm",
+      "activated_time": null,
+      "note": "M1-b 绑定确认批：9 头类源/属性绑定确认 + 域首发布（Harness/changes/2026-11-20-m1b-binding-confirm）"
+    },
+    {
+      "id": 17,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m1b-confirm-1-2",
+      "status": "ARCHIVED",
+      "created_by": "m1-b-confirm",
+      "activated_time": "2026-11-20 07:49:44.207197+00:00",
+      "note": "M1-b 绑定确认批：9 头类源/属性绑定确认 + 域首发布（Harness/changes/2026-11-20-m1b-binding-confirm）"
+    },
+    {
+      "id": 18,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m1b-drill-1",
+      "status": "ARCHIVED",
+      "created_by": "m1-b-confirm",
+      "activated_time": "2026-11-20 07:49:55.587018+00:00",
+      "note": "M1-a 结构闸第 4 条：回滚演练（副本式 D-11）"
+    },
+    {
+      "id": 19,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m2p1-compiled-1",
+      "status": "ARCHIVED",
+      "created_by": "m2p1-flip",
+      "activated_time": "2026-11-20 09:44:39.789215+00:00",
+      "note": "M2′-1：8 条 KPI 指标 execution_source ESCAPE_HATCH→COMPILED（编译前置门全过；Harness/changes/2026-11-20-m2p1-compiled-flip）"
+    },
+    {
+      "id": 21,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m2p2-defect-rate-1",
+      "status": "ACTIVE",
+      "created_by": "m2p2-backfill",
+      "activated_time": "2026-11-20 09:50:57.866147+00:00",
+      "note": "M2′-2：KPI_SUPPLIER_DEFECT_RATE 技术形态回填（A9 答案背书）NONE→COMPILED；其余 3 条按 G1 裁决 skip-blocked（Harness/changes/2026-11-20-m2p2-none-metrics）"
+    },
+    {
+      "id": 22,
+      "domain_code": "PROCUREMENT",
+      "version": "self-test-2026-11-22-a",
+      "status": "DRAFT",
+      "created_by": "doc-tester",
+      "activated_time": null,
+      "note": "使用说明自测"
+    },
+    {
+      "id": 23,
+      "domain_code": null,
+      "version": "2026.11.22-1",
+      "status": "VALIDATED",
+      "created_by": "admin",
+      "activated_time": null,
+      "note": null
+    }
+  ],
+  "llmConfig": {
+    "rows": 7,
+    "active": 4,
+    "models": [
+      "deepseek-chat/openai_compatible_proxy/active",
+      "Qwen3.8-27B-4bit/openai_compatible_proxy/active",
+      "kimi-k3/moonshot/inactive",
+      "MiniMax-M3/openai_compatible_proxy/active",
+      "gemma-4-31b-it-8bit/openai_compatible_proxy/inactive",
+      "DeepSeek-V4-Pro-Qwen3.5-9B-bf16/openai_compatible_proxy/inactive",
+      "Qwen4-35B-A3B-4bit/openai_compatible_proxy/active"
+    ],
+    "note": "只登记模型名与启停，不读取任何凭据字段"
+  },
+  "evalDocuments": [
+    {
+      "document_id": "DOC-EVAL-001",
+      "document_name": "中远供应链采购合同",
+      "status": "ACTIVE",
+      "security_level": "L1",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-002",
+      "document_name": "博远机械采购合同",
+      "status": "ACTIVE",
+      "security_level": "L2",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-003",
+      "document_name": "华信实业采购合同",
+      "status": "ACTIVE",
+      "security_level": "L3",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-004",
+      "document_name": "博远机械采购合同",
+      "status": "ACTIVE",
+      "security_level": "L1",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-005",
+      "document_name": "博远机械采购合同",
+      "status": "ACTIVE",
+      "security_level": "L2",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-006",
+      "document_name": "中远供应链采购合同",
+      "status": "ACTIVE",
+      "security_level": "L3",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-007",
+      "document_name": "中远供应链采购合同",
+      "status": "ACTIVE",
+      "security_level": "L1",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-008",
+      "document_name": "华信实业采购合同",
+      "status": "ACTIVE",
+      "security_level": "L2",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    },
+    {
+      "document_id": "DOC-EVAL-009",
+      "document_name": "博远机械采购合同",
+      "status": "ACTIVE",
+      "security_level": "L3",
+      "ai_context_enabled": true,
+      "version": "v1.0"
+    }
+  ],
+  "candidateEventCount": 16
+}

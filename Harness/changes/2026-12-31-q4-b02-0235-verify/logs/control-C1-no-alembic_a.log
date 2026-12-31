@@ -1,0 +1,83 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, timeout-2.4.0, asyncio-1.4.0, anyio-4.14.2, langsmith-0.12.4, respx-0.23.1
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+
+app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_activation_writes_the_publish_pointer +++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+~~~~~~~~~~~~~~~~~~ Stack of AnyIO worker thread (6153318400) ~~~~~~~~~~~~~~~~~~~
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1032, in _bootstrap
+    self._bootstrap_inner()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1022, in run
+    item = self.queue.get()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/queue.py", line 171, in get
+    self.not_empty.wait()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 355, in wait
+    waiter.acquire()
+~~~~~~~~~~~~~~~~~~~~~~~ Stack of asyncio_0 (6136492032) ~~~~~~~~~~~~~~~~~~~~~~~~
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1032, in _bootstrap
+    self._bootstrap_inner()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
++++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++
+FAILED                                                                   [ 11%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_detail_endpoint_carries_the_same_publish_info FAILED [ 22%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_archived_release_derives_archived_not_published FAILED [ 33%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_pointer_absent_is_unknown FAILED [ 44%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_draft_release_pointer_derives_draft FAILED [ 55%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_database_rejects_unknown_release_status PASSED [ 66%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_publish_info_does_not_affect_responsibility PASSED [ 77%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishScope::test_invisible_object_does_not_leak_publish_info PASSED [ 88%]
+app/tests/integration/test_business_object_publish_api.py::TestPublishBatch::test_query_count_is_constant_across_object_counts PASSED [100%]
+
+=================================== FAILURES ===================================
+E   Failed: Timeout (>60.0s) from pytest-timeout.
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/selectors.py:566: Failed: Timeout (>60.0s) from pytest-timeout.
+E   asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubDetail, 1) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError: <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubDetail, 1) already exists.
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+    DETAIL:  Key (class_name, version)=(B03PubDetail, 1) already exists.
+    [SQL: INSERT INTO ontology_class (class_name, class_alias, description, source_table, object_type, object_owner, responsible_department, responsible_user, parent_class_id, created_by, version, valid_from, valid_to, created_time, updated_time) VALUES ($1::VARCHAR, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BIGINT, $10::VARCHAR, $11::INTEGER, $12::TIMESTAMP WITH TIME ZONE, $13::TIMESTAMP WITH TIME ZONE, $14::TIMESTAMP WITH TIME ZONE, $15::TIMESTAMP WITH TIME ZONE) RETURNING ontology_class.id]
+    [parameters: ('B03PubDetail', None, None, None, None, None, None, None, None, 'test-b03-pub', 1, datetime.datetime(2026, 12, 31, 1, 28, 7, 915385, tzinfo=datetime.timezone.utc), None, datetime.datetime(2026, 12, 31, 1, 28, 7, 915387, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 1, 28, 7, 915388, tzinfo=datetime.timezone.utc))]
+    (Background on this error at: https://sqlalche.me/e/20/gkpj)
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "uq_ontology_class_name_version"
+E   KeyError: 'B03PUBARCH'
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend/app/tests/integration/test_business_object_publish_api.py:135: KeyError: 'B03PUBARCH'
+E   AssertionError: {"detail":[{"type":"value_error","loc":["code"],"msg":"Value error, Invalid business object code: 'B03PUBWEIRD'","input":"B03PUBWEIRD","ctx":{"error":"Invalid business object code: 'B03PUBWEIRD'"},"url":"https://errors.pydantic.dev/2.13/v/value_error"}]}
+    assert 422 == 200
+     +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend/app/tests/integration/test_business_object_publish_api.py:55: AssertionError: {"detail":[{"type":"value_error","loc":["code"],"msg":"Value error, Invalid business object code: 'B03PUBWEIRD'","input":"B03PUBWEIRD","ctx":{"error":"Invalid business object code: 'B03PUBWEIRD'"},"url":"https://errors.pydantic.dev/2.13/v/value_error"}]}
+E   KeyError: 'B03PUBWEIRD'
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b02/backend/app/tests/integration/test_business_object_publish_api.py:184: KeyError: 'B03PUBWEIRD'
+=============================== warnings summary ===============================
+../../../backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6
+  /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    from pkg_resources import DistributionNotFound, get_distribution
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_activation_writes_the_publish_pointer
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_detail_endpoint_carries_the_same_publish_info
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishPointerWritePath::test_archived_release_derives_archived_not_published
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_pointer_absent_is_unknown
+FAILED app/tests/integration/test_business_object_publish_api.py::TestPublishStatusDerivation::test_draft_release_pointer_derives_draft
+============== 5 failed, 4 passed, 1 warning in 72.47s (0:01:12) ===============
+C1a exit=1

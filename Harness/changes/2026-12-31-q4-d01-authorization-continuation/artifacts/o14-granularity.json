@@ -1,0 +1,148 @@
+{
+  "available": true,
+  "truthVersion": "proc-truth-v1",
+  "truthEntryCount": 11,
+  "truthByType": {
+    "OBJECT": 3,
+    "PROPERTY": 6,
+    "TERM": 2
+  },
+  "run": {
+    "runId": 1,
+    "scopeKey": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+    "createdBy": "admin",
+    "promptVersion": "ont08-modeling-v2",
+    "modelVersion": "deepseek-chat",
+    "createdTime": "2026-12-26 15:13:05.618172+00:00",
+    "runTableCount": 20
+  },
+  "snapshot": {
+    "snapshotId": 7,
+    "sourceId": 1,
+    "schemaHash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+    "capturedAt": "2026-12-25 05:42:58.839392+00:00",
+    "authorizedTableCount": 20,
+    "authorizedColumnCount": 848,
+    "authorizedForeignKeyCount": 0,
+    "authorizedItems": 868
+  },
+  "tableGranularity": [
+    {
+      "truthTable": "T_PO",
+      "inAuthorizedSnapshot": "NO",
+      "inRunScope": "NO",
+      "basis": "真值 note 明示的采购三表；与建模运行 scope（20 表 DW 域）比对"
+    },
+    {
+      "truthTable": "T_PO_ITEM",
+      "inAuthorizedSnapshot": "NO",
+      "inRunScope": "NO",
+      "basis": "真值 note 明示的采购三表；与建模运行 scope（20 表 DW 域）比对"
+    },
+    {
+      "truthTable": "T_SUPPLIER",
+      "inAuthorizedSnapshot": "NO",
+      "inRunScope": "NO",
+      "basis": "真值 note 明示的采购三表；与建模运行 scope（20 表 DW 域）比对"
+    }
+  ],
+  "columnGranularity": [
+    {
+      "truthEntry": "property:PurchaseOrder.orderNo",
+      "truthTable": "T_PO",
+      "truthColumnToken": "PO_NO",
+      "inAuthorizedSnapshot": "YES",
+      "sameTableAsTruth": "NO",
+      "hitTables": "DWD_ARRIVAL_NOTICE_LINE|DWD_ARRIVAL_ORDER_DTL",
+      "verdict": "NOT_COVERED_NAME_COLLISION",
+      "basis": "覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）"
+    },
+    {
+      "truthEntry": "property:PurchaseOrder.supplierCode",
+      "truthTable": "T_PO",
+      "truthColumnToken": "SUPPLIER_CODE",
+      "inAuthorizedSnapshot": "YES",
+      "sameTableAsTruth": "NO",
+      "hitTables": "ADS_COST_REDUCE_MONTHLY|DWD_AP_INVOICE_DTL|DWD_ARRIVAL_NOTICE|DWD_ARRIVAL_NOTICE_LINE|DWD_ARRIVAL_ORDER_DTL|DWD_COST_REDUCE_DTL|DWD_COST_REDUCE_INV_DTL|DWD_COST_REDUCE_RCV_DTL|DWD_CUSTOMER|DWD_GOODS_RECEIPT",
+      "verdict": "NOT_COVERED_NAME_COLLISION",
+      "basis": "覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）"
+    },
+    {
+      "truthEntry": "property:PurchaseOrder.orderDate",
+      "truthTable": "T_PO",
+      "truthColumnToken": "ORDER_DATE",
+      "inAuthorizedSnapshot": "NO",
+      "sameTableAsTruth": "NO",
+      "hitTables": "",
+      "verdict": "NOT_PRESENT",
+      "basis": "覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）"
+    },
+    {
+      "truthEntry": "property:PurchaseOrderItem.itemCode",
+      "truthTable": "T_PO_ITEM",
+      "truthColumnToken": "ITEM_CODE",
+      "inAuthorizedSnapshot": "YES",
+      "sameTableAsTruth": "NO",
+      "hitTables": "ADS_COST_REDUCE_MONTHLY|DWD_ARRIVAL_ORDER_DTL|DWD_COST_REDUCE_DTL|DWD_COST_REDUCE_INV_DTL|DWD_COST_REDUCE_RCV_DTL",
+      "verdict": "NOT_COVERED_NAME_COLLISION",
+      "basis": "覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）"
+    },
+    {
+      "truthEntry": "property:PurchaseOrderItem.quantity",
+      "truthTable": "T_PO_ITEM",
+      "truthColumnToken": "QUANTITY",
+      "inAuthorizedSnapshot": "NO",
+      "sameTableAsTruth": "NO",
+      "hitTables": "",
+      "verdict": "NOT_PRESENT",
+      "basis": "覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）"
+    },
+    {
+      "truthEntry": "property:Supplier.supplierCode",
+      "truthTable": "T_SUPPLIER",
+      "truthColumnToken": "SUPPLIER_CODE",
+      "inAuthorizedSnapshot": "YES",
+      "sameTableAsTruth": "NO",
+      "hitTables": "ADS_COST_REDUCE_MONTHLY|DWD_AP_INVOICE_DTL|DWD_ARRIVAL_NOTICE|DWD_ARRIVAL_NOTICE_LINE|DWD_ARRIVAL_ORDER_DTL|DWD_COST_REDUCE_DTL|DWD_COST_REDUCE_INV_DTL|DWD_COST_REDUCE_RCV_DTL|DWD_CUSTOMER|DWD_GOODS_RECEIPT",
+      "verdict": "NOT_COVERED_NAME_COLLISION",
+      "basis": "覆盖需**同表同列**；仅列名相同而表不同 ⇒ 名称碰撞，排除（不同数据域）"
+    }
+  ],
+  "foreignKeyGranularity": {
+    "truthRelationEntries": 0,
+    "snapshotForeignKeys": 0,
+    "verdict": "两侧均为 0 ⇒ 外键不是本次缺口（可核对）"
+  },
+  "roleGranularity": {
+    "truthRoleDimension": "无（真值条目不含角色/权限绑定）",
+    "snapshotRoleDimension": "无（metadata_snapshot 不含角色维度）",
+    "verdict": "不可核对（两侧都无该维度）"
+  },
+  "versionGranularity": {
+    "truthVersion": "proc-truth-v1",
+    "snapshotSchemaHash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+    "snapshotCapturedAt": "2026-12-25 05:42:58.839392+00:00",
+    "runPromptVersion": "ont08-modeling-v2",
+    "runModelVersion": "deepseek-chat",
+    "verdict": "各自可核（版本可追溯），但两套版本不在同一版本轴 ⇒ 不可跨版相减"
+  },
+  "dataDomainGranularity": {
+    "truthDomain": [
+      "采购三表夹具域（R17/ONT-08 固定语料）"
+    ],
+    "runDomain": [
+      "DW/ADS/DIM（共享元库 source_id=1 快照）"
+    ],
+    "overlapTableCount": 0,
+    "verdict": "真值域与授权快照域**表级零重叠** ⇒ 两者不可相减"
+  },
+  "candidateCoverageSameGranularity": {
+    "candidateCount": 16,
+    "candidateRefTableCount": 10,
+    "authorizedTablesCovered": 10,
+    "authorizedTablesNotCovered": 10,
+    "authorizedColumnsCovered": 9,
+    "authorizedColumnsNotCovered": 839,
+    "note": "候选 vs 授权快照为**同粒度同域**比较，可作覆盖率读数"
+  }
+}

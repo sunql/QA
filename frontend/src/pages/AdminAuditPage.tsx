@@ -284,6 +284,8 @@ export default function AdminAuditPage(): JSX.Element {
       title: t("audit.columns.entityId"),
       dataIndex: "entityId",
       width: 90,
+      render: (v: number | null) =>
+        v === null || v === undefined ? t("common.dash") : v,
     },
     {
       title: t("audit.columns.action"),

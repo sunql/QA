@@ -1,0 +1,251 @@
+{
+  "capturedAt": "2026-12-31T11:04:43.474444+00:00",
+  "base": "http://127.0.0.1:8041/api/v1",
+  "steps": [
+    {
+      "step": "login:q4c01_admin",
+      "method": "POST",
+      "path": "/auth/login",
+      "requestBody": {
+        "username": "q4c01_admin",
+        "password": "<redacted>"
+      },
+      "status": 200,
+      "response": {
+        "tokenType": "Bearer",
+        "accessToken": "<redacted:JWT>",
+        "expiresIn": 86400,
+        "mustChangePassword": false,
+        "user": {
+          "id": 1007,
+          "username": "q4c01_admin",
+          "displayName": "Q4-C01 q4c01_admin",
+          "email": null,
+          "roles": [
+            "admin"
+          ],
+          "organizations": [],
+          "restrictedAccess": false
+        }
+      }
+    },
+    {
+      "step": "nav:q4c01_admin",
+      "method": "GET",
+      "path": "/menu-config/navigation",
+      "status": 200,
+      "response": {
+        "centers": [
+          "center.qa",
+          "center.app",
+          "center.knowledge",
+          "center.data",
+          "center.ops",
+          "center.security",
+          "center.system"
+        ],
+        "sortOrders": [
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70
+        ],
+        "leafEntries": 53,
+        "distinctLeaves": 50,
+        "utilities": [
+          "item.home"
+        ],
+        "warnings": 13
+      }
+    },
+    {
+      "step": "list:q4c01_admin",
+      "method": "GET",
+      "path": "/business-objects",
+      "status": 200,
+      "response": {
+        "count": 13,
+        "b02": {
+          "B02OBJ01": {
+            "publishStatus": "PUBLISHED",
+            "publishedReleaseId": 30,
+            "publishedReleaseVersion": "q4c01-global-restored"
+          },
+          "B02OBJ02": {
+            "publishStatus": "PUBLISHED",
+            "publishedReleaseId": 30,
+            "publishedReleaseVersion": "q4c01-global-restored"
+          },
+          "B02OBJ03": {
+            "publishStatus": null,
+            "publishedReleaseId": null,
+            "publishedReleaseVersion": null
+          }
+        }
+      }
+    },
+    {
+      "step": "login:q4c01_user",
+      "method": "POST",
+      "path": "/auth/login",
+      "requestBody": {
+        "username": "q4c01_user",
+        "password": "<redacted>"
+      },
+      "status": 200,
+      "response": {
+        "tokenType": "Bearer",
+        "accessToken": "<redacted:JWT>",
+        "expiresIn": 86400,
+        "mustChangePassword": false,
+        "user": {
+          "id": 1008,
+          "username": "q4c01_user",
+          "displayName": "Q4-C01 q4c01_user",
+          "email": null,
+          "roles": [
+            "user"
+          ],
+          "organizations": [],
+          "restrictedAccess": false
+        }
+      }
+    },
+    {
+      "step": "nav:q4c01_user",
+      "method": "GET",
+      "path": "/menu-config/navigation",
+      "status": 200,
+      "response": {
+        "centers": [
+          "center.data"
+        ],
+        "sortOrders": [
+          40
+        ],
+        "leafEntries": 13,
+        "distinctLeaves": 10,
+        "utilities": [
+          "item.home"
+        ],
+        "warnings": 13
+      }
+    },
+    {
+      "step": "list:q4c01_user",
+      "method": "GET",
+      "path": "/business-objects",
+      "status": 200,
+      "response": {
+        "count": 11,
+        "b02": {
+          "B02OBJ01": {
+            "publishStatus": "PUBLISHED",
+            "publishedReleaseId": 30,
+            "publishedReleaseVersion": "q4c01-global-restored"
+          },
+          "B02OBJ02": {
+            "publishStatus": "PUBLISHED",
+            "publishedReleaseId": 30,
+            "publishedReleaseVersion": "q4c01-global-restored"
+          },
+          "B02OBJ03": {
+            "publishStatus": null,
+            "publishedReleaseId": null,
+            "publishedReleaseVersion": null
+          }
+        }
+      }
+    },
+    {
+      "step": "login:q4c01_noauth",
+      "method": "POST",
+      "path": "/auth/login",
+      "requestBody": {
+        "username": "q4c01_noauth",
+        "password": "<redacted>"
+      },
+      "status": 200,
+      "response": {
+        "tokenType": "Bearer",
+        "accessToken": "<redacted:JWT>",
+        "expiresIn": 86400,
+        "mustChangePassword": false,
+        "user": {
+          "id": 1009,
+          "username": "q4c01_noauth",
+          "displayName": "Q4-C01 q4c01_noauth",
+          "email": null,
+          "roles": [
+            "user"
+          ],
+          "organizations": [],
+          "restrictedAccess": false
+        }
+      }
+    },
+    {
+      "step": "nav:q4c01_noauth",
+      "method": "GET",
+      "path": "/menu-config/navigation",
+      "status": 200,
+      "response": {
+        "centers": [],
+        "sortOrders": [],
+        "leafEntries": 0,
+        "distinctLeaves": 0,
+        "utilities": [],
+        "warnings": 13
+      }
+    },
+    {
+      "step": "list:q4c01_noauth",
+      "method": "GET",
+      "path": "/business-objects",
+      "status": 200,
+      "response": {
+        "count": 0,
+        "b02": {}
+      }
+    },
+    {
+      "step": "detail:B02OBJ01:q4c01_admin",
+      "method": "GET",
+      "path": "/business-objects/B02OBJ01",
+      "status": 200,
+      "response": {
+        "code": "B02OBJ01",
+        "publishStatus": "PUBLISHED",
+        "publishedReleaseVersion": "q4c01-global-restored",
+        "error": null
+      }
+    },
+    {
+      "step": "detail:B02OBJ01:q4c01_user",
+      "method": "GET",
+      "path": "/business-objects/B02OBJ01",
+      "status": 200,
+      "response": {
+        "code": "B02OBJ01",
+        "publishStatus": "PUBLISHED",
+        "publishedReleaseVersion": "q4c01-global-restored",
+        "error": null
+      }
+    },
+    {
+      "step": "detail:B02OBJ01:q4c01_noauth",
+      "method": "GET",
+      "path": "/business-objects/B02OBJ01",
+      "status": 403,
+      "response": {
+        "code": null,
+        "publishStatus": null,
+        "publishedReleaseVersion": null,
+        "error": "无权访问该业务对象"
+      }
+    }
+  ]
+}

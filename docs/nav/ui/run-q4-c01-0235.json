@@ -1,0 +1,344 @@
+{
+  "schema": "nav-ui-run/v1",
+  "phase": "q4-c01",
+  "sha": "430080a7",
+  "candidate": "430080a773c2ac21b1ff8854958c957dfb823460",
+  "baseUrl": "http://127.0.0.1:5191",
+  "backendUrl": "http://127.0.0.1:8041",
+  "database": "qa_metadata_test_q4c01",
+  "alembic": "0235",
+  "capturedAt": "2026-12-31T11:05:51.071312+00:00",
+  "navApiStatus": 200,
+  "authorizedCenters": [
+    "center.qa",
+    "center.app",
+    "center.knowledge",
+    "center.data",
+    "center.ops",
+    "center.security",
+    "center.system"
+  ],
+  "authorizedLeafCount": 51,
+  "rows": {
+    "Q4C01-01": {
+      "id": "Q4C01-01",
+      "status": "captured",
+      "description": "admin 搜索 B02 卡片（已发布/已发布/待维护）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_b02_cards_1440x900.png"
+      ],
+      "md5": "bc1f5a7278e0e9bb8d009ee1d3a059dd",
+      "bytes": 133592
+    },
+    "Q4C01-02": {
+      "id": "Q4C01-02",
+      "status": "captured",
+      "description": "admin 搜索 B02 列表",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_b02_list_1440x900.png"
+      ],
+      "md5": "413b5228f25990991176d63d3883c7d2",
+      "bytes": 146072
+    },
+    "Q4C01-03": {
+      "id": "Q4C01-03",
+      "status": "captured",
+      "description": "admin 详情返回保留 q=B02",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_back_1440x900.png"
+      ],
+      "md5": "f0bfd9eb93bfc88df981f553688b971b",
+      "bytes": 139163
+    },
+    "Q4C01-04": {
+      "id": "Q4C01-04",
+      "status": "captured",
+      "description": "admin B02OBJ01 详情（已发布 + 责任）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_detail_b02obj01_1440x900.png"
+      ],
+      "md5": "6bf147a1afcd509d202237220057a396",
+      "bytes": 224879
+    },
+    "Q4C01-05": {
+      "id": "Q4C01-05",
+      "status": "captured",
+      "description": "admin B02OBJ03 详情（待维护/未知）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_detail_b02obj03_1440x900.png"
+      ],
+      "md5": "a49b0a9cbdb59dcf26c2496b6846e01d",
+      "bytes": 223895
+    },
+    "Q4C01-06": {
+      "id": "Q4C01-06",
+      "status": "captured",
+      "description": "admin 英文分组（Unassigned）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_en_group_1440x900.png"
+      ],
+      "md5": "1f3288b37cd9ca3f56752072a3108b4d",
+      "bytes": 160968
+    },
+    "Q4C01-07": {
+      "id": "Q4C01-07",
+      "status": "captured",
+      "description": "admin 英文列表（九嵌套键）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_en_list_1440x900.png"
+      ],
+      "md5": "9082353b59aebedbbc5732c2ca8b2933",
+      "bytes": 210327
+    },
+    "Q4C01-08": {
+      "id": "Q4C01-08",
+      "status": "captured",
+      "description": "admin 域过滤 QUALITY",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_filter_quality_1440x900.png"
+      ],
+      "md5": "d71ac1bcf0e52a2acad816eb74b803f5",
+      "bytes": 128626
+    },
+    "Q4C01-09": {
+      "id": "Q4C01-09",
+      "status": "captured",
+      "description": "admin 按责任部门分组（含未维护组）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_group_department_1440x900.png"
+      ],
+      "md5": "1c28273230cbdbfbf05f08bdf62377bb",
+      "bytes": 156273
+    },
+    "Q4C01-10": {
+      "id": "Q4C01-10",
+      "status": "captured",
+      "description": "admin 使用帮助抽屉展开（UI-V06）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_help_1440x900.png"
+      ],
+      "md5": "f6b61f8c928b2ef464914e5664f9cee0",
+      "bytes": 288688
+    },
+    "Q4C01-11": {
+      "id": "Q4C01-11",
+      "status": "captured",
+      "description": "admin 列表视图（责任归属列 / 发布状态列）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_list_1440x900.png"
+      ],
+      "md5": "e4334f8aea44676c62bf53e56478f806",
+      "bytes": 236507
+    },
+    "Q4C01-12": {
+      "id": "Q4C01-12",
+      "status": "captured",
+      "description": "admin 390 菜单展开（七中心 chips）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844.png"
+      ],
+      "md5": "7db07009061eac4e87c6c3024e4ec085",
+      "bytes": 37832
+    },
+    "Q4C01-13": {
+      "id": "Q4C01-13",
+      "status": "captured",
+      "description": "admin 390 菜单展开全页",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844_full.png"
+      ],
+      "md5": "7db07009061eac4e87c6c3024e4ec085",
+      "bytes": 37832
+    },
+    "Q4C01-14": {
+      "id": "Q4C01-14",
+      "status": "captured",
+      "description": "admin 列表分页第 2 页（10/页）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_pagination_page2_1440x900.png"
+      ],
+      "md5": "c321aae3118298f0d94d9825cf4e8d30",
+      "bytes": 144114
+    },
+    "Q4C01-15": {
+      "id": "Q4C01-15",
+      "status": "captured",
+      "description": "admin 刷新后同一状态",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_refresh_1440x900.png"
+      ],
+      "md5": "bc1f5a7278e0e9bb8d009ee1d3a059dd",
+      "bytes": 133592
+    },
+    "Q4C01-16": {
+      "id": "Q4C01-16",
+      "status": "captured",
+      "description": "admin /business-objects 1440 外壳（UI-V02/V03/V04/V06）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_shell_1440x900.png"
+      ],
+      "md5": "5635dc216fef9c38446b210a6b5db589",
+      "bytes": 214408
+    },
+    "Q4C01-17": {
+      "id": "Q4C01-17",
+      "status": "captured",
+      "description": "admin /business-objects 1920 外壳",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_shell_1920x1080.png"
+      ],
+      "md5": "c466bf46b870bfac9178442796a1399c",
+      "bytes": 281764
+    },
+    "Q4C01-18": {
+      "id": "Q4C01-18",
+      "status": "captured",
+      "description": "admin 技术视角（唯一视角切换）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_technical_1440x900.png"
+      ],
+      "md5": "d67acdececc7444787569bda078ac376",
+      "bytes": 71020
+    },
+    "Q4C01-19": {
+      "id": "Q4C01-19",
+      "status": "captured",
+      "description": "admin /object-workbench 列表（C02 v32 批次）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_admin_workbench_1440x900.png"
+      ],
+      "md5": "2fe022ad3a571a21c3cf14ebea4bf846",
+      "bytes": 167924
+    },
+    "Q4C01-20": {
+      "id": "Q4C01-20",
+      "status": "captured",
+      "description": "B02 回滚后（副本 ACTIVE）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_b02_after_rollback_1440x900.png"
+      ],
+      "md5": "bc1f5a7278e0e9bb8d009ee1d3a059dd",
+      "bytes": 133592
+    },
+    "Q4C01-21": {
+      "id": "Q4C01-21",
+      "status": "captured",
+      "description": "归档 QUALITY 后仍已发布",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_b02_tier1_archive_1440x900.png"
+      ],
+      "md5": "bc1f5a7278e0e9bb8d009ee1d3a059dd",
+      "bytes": 133592
+    },
+    "Q4C01-22": {
+      "id": "Q4C01-22",
+      "status": "captured",
+      "description": "归档 PROCUREMENT 后仍已发布",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_b02_tier2_archive_1440x900.png"
+      ],
+      "md5": "bc1f5a7278e0e9bb8d009ee1d3a059dd",
+      "bytes": 133592
+    },
+    "Q4C01-23": {
+      "id": "Q4C01-23",
+      "status": "captured",
+      "description": "归档全局后已归档",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_b02_tier3_archive_1440x900.png"
+      ],
+      "md5": "96e0483eaeef3e1dd45a32e8e226bf74",
+      "bytes": 133070
+    },
+    "Q4C01-24": {
+      "id": "Q4C01-24",
+      "status": "captured",
+      "description": "q4c01_noauth 空授权（暂无授权菜单）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_noauth_shell_1440x900.png"
+      ],
+      "md5": "597a58c97110d5cf86436acd94b40310",
+      "bytes": 16212
+    },
+    "Q4C01-25": {
+      "id": "Q4C01-25",
+      "status": "captured",
+      "description": "后端断开失败态（重试按钮）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_retry_failure_1440x900.png"
+      ],
+      "md5": "817b21e41adc875145488ef9aaad1fd8",
+      "bytes": 27057
+    },
+    "Q4C01-26": {
+      "id": "Q4C01-26",
+      "status": "captured",
+      "description": "重试后恢复",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_retry_recovered_1440x900.png"
+      ],
+      "md5": "9105755bef8c5fdbd4a2fcee659ecca7",
+      "bytes": 213271
+    },
+    "Q4C01-27": {
+      "id": "Q4C01-27",
+      "status": "captured",
+      "description": "q4c01_user B02OBJ01 详情只读",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_user_detail_b02obj01_1440x900.png"
+      ],
+      "md5": "def0dcbd3403e792f886a6bca3ceeffa",
+      "bytes": 211388
+    },
+    "Q4C01-28": {
+      "id": "Q4C01-28",
+      "status": "captured",
+      "description": "撤权后详情 403 拒绝页",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_user_revoked_403_1440x900.png"
+      ],
+      "md5": "f41a0fd5c00e74a1de31bbc290e74ac0",
+      "bytes": 57524
+    },
+    "Q4C01-29": {
+      "id": "Q4C01-29",
+      "status": "captured",
+      "description": "撤权后列表可见 0",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_user_revoked_list_1440x900.png"
+      ],
+      "md5": "438f492dc11a2e536d4676e1c601a0ad",
+      "bytes": 93881
+    },
+    "Q4C01-30": {
+      "id": "Q4C01-30",
+      "status": "captured",
+      "description": "清空菜单直授后空壳",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_user_revoked_menu_1440x900.png"
+      ],
+      "md5": "85d86a2d09f2496085097b6710b3a401",
+      "bytes": 15968
+    },
+    "Q4C01-31": {
+      "id": "Q4C01-31",
+      "status": "captured",
+      "description": "q4c01_user 只读外壳（仅数据中心）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_user_shell_1440x900.png"
+      ],
+      "md5": "4721227d7505cf5133b4ec365753507a",
+      "bytes": 200391
+    },
+    "Q4C01-32": {
+      "id": "Q4C01-32",
+      "status": "captured",
+      "description": "q4c01_user /object-workbench（无建模入口）",
+      "screenshots": [
+        "shots/q4-c01-0235/q4c01_user_workbench_1440x900.png"
+      ],
+      "md5": "68b18ca78e721c2af9f3fbb3c0c60d9d",
+      "bytes": 146303
+    }
+  }
+}

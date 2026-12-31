@@ -1,0 +1,658 @@
+{
+  "findings": {
+    "lifecycle": {
+      "steps": [
+        {
+          "step": "initial-published",
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 27,
+              "publishedReleaseVersion": "q4c01-qual-v1"
+            },
+            "B02OBJ02": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 28,
+              "publishedReleaseVersion": "q4c01-global-v2"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已发布",
+              "B02OBJ02": "已发布",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        },
+        {
+          "step": "after-rollback",
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 27,
+              "publishedReleaseVersion": "q4c01-qual-v1"
+            },
+            "B02OBJ02": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已发布",
+              "B02OBJ02": "已发布",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          },
+          "scriptExit": 0,
+          "scriptTail": [
+            "        \"publishedReleaseId\": 29,",
+            "        \"publishedReleaseVersion\": \"q4c01-global-rollback\"",
+            "      },",
+            "      \"B02OBJ03\": {",
+            "        \"publishStatus\": null,",
+            "        \"publishedReleaseId\": null,",
+            "        \"publishedReleaseVersion\": null",
+            "      }",
+            "    }",
+            "  }",
+            "}",
+            ""
+          ]
+        },
+        {
+          "step": "after-archive-q4c01-qual-v1",
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 26,
+              "publishedReleaseVersion": "q4c01-proc-v1"
+            },
+            "B02OBJ02": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已发布",
+              "B02OBJ02": "已发布",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        },
+        {
+          "step": "after-archive-q4c01-proc-v1",
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ02": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已发布",
+              "B02OBJ02": "已发布",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        },
+        {
+          "step": "after-archive-q4c01-global-rollback",
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "ARCHIVED",
+              "publishedReleaseId": 27,
+              "publishedReleaseVersion": "q4c01-qual-v1"
+            },
+            "B02OBJ02": {
+              "publishStatus": "ARCHIVED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已归档",
+              "B02OBJ02": "已归档",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        }
+      ],
+      "archiveSteps": [
+        {
+          "archived": "q4c01-qual-v1",
+          "id": 27,
+          "httpStatus": 200,
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 26,
+              "publishedReleaseVersion": "q4c01-proc-v1"
+            },
+            "B02OBJ02": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已发布",
+              "B02OBJ02": "已发布",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        },
+        {
+          "archived": "q4c01-proc-v1",
+          "id": 26,
+          "httpStatus": 200,
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ02": {
+              "publishStatus": "PUBLISHED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已发布",
+              "B02OBJ02": "已发布",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        },
+        {
+          "archived": "q4c01-global-rollback",
+          "id": 29,
+          "httpStatus": 200,
+          "api": {
+            "B02OBJ01": {
+              "publishStatus": "ARCHIVED",
+              "publishedReleaseId": 27,
+              "publishedReleaseVersion": "q4c01-qual-v1"
+            },
+            "B02OBJ02": {
+              "publishStatus": "ARCHIVED",
+              "publishedReleaseId": 29,
+              "publishedReleaseVersion": "q4c01-global-rollback"
+            },
+            "B02OBJ03": {
+              "publishStatus": null,
+              "publishedReleaseId": null,
+              "publishedReleaseVersion": null
+            }
+          },
+          "ui": {
+            "url": "/business-objects?q=B02",
+            "total": "共 3 个",
+            "cards": [
+              "B02OBJ01",
+              "B02OBJ02",
+              "B02OBJ03"
+            ],
+            "cardStatus": {
+              "B02OBJ01": "已归档",
+              "B02OBJ02": "已归档",
+              "B02OBJ03": "待维护"
+            },
+            "cardDept": {
+              "B02OBJ01": "责任部门：采购部门",
+              "B02OBJ02": "责任部门：待维护",
+              "B02OBJ03": "责任部门：采购部门"
+            },
+            "cardUser": {
+              "B02OBJ01": "责任人：采购CG004",
+              "B02OBJ02": "责任人：待维护",
+              "B02OBJ03": "责任人：待维护"
+            },
+            "headers": [],
+            "headerHints": [],
+            "listStatus": {},
+            "listResp": {},
+            "groups": [],
+            "tableRowCount": 0,
+            "tableRows": [],
+            "tooltipTitles": [],
+            "pager": {
+              "total": null,
+              "items": [],
+              "active": null
+            },
+            "writeEntry": {
+              "newMenu": true,
+              "modelingButton": false,
+              "editButtons": 3
+            },
+            "readonlyAlert": false,
+            "pageTitle": "业务对象管理",
+            "pageHeaderPresent": true,
+            "helpTriggerPresent": true,
+            "toolbarPresent": true,
+            "searchPresent": true,
+            "domainSelectPresent": true,
+            "statusSelectPresent": true,
+            "groupSelectPresent": true,
+            "groupSelectAriaLabel": "分组"
+          }
+        }
+      ],
+      "restored": {
+        "B02OBJ01": {
+          "publishStatus": "PUBLISHED",
+          "publishedReleaseId": 30,
+          "publishedReleaseVersion": "q4c01-global-restored"
+        },
+        "B02OBJ02": {
+          "publishStatus": "PUBLISHED",
+          "publishedReleaseId": 30,
+          "publishedReleaseVersion": "q4c01-global-restored"
+        },
+        "B02OBJ03": {
+          "publishStatus": null,
+          "publishedReleaseId": null,
+          "publishedReleaseVersion": null
+        }
+      }
+    }
+  },
+  "measurements": {
+    "shots": {
+      "shell1440": "shots/q4-c01-0235/q4c01_admin_shell_1440x900.png",
+      "shell1920": "shots/q4-c01-0235/q4c01_admin_shell_1920x1080.png",
+      "help": "shots/q4-c01-0235/q4c01_admin_help_1440x900.png",
+      "list": "shots/q4-c01-0235/q4c01_admin_list_1440x900.png",
+      "group": "shots/q4-c01-0235/q4c01_admin_group_department_1440x900.png",
+      "b02Cards": "shots/q4-c01-0235/q4c01_admin_b02_cards_1440x900.png",
+      "refresh": "shots/q4-c01-0235/q4c01_admin_refresh_1440x900.png",
+      "detail01": "shots/q4-c01-0235/q4c01_admin_detail_b02obj01_1440x900.png",
+      "back": "shots/q4-c01-0235/q4c01_admin_back_1440x900.png",
+      "detail03": "shots/q4-c01-0235/q4c01_admin_detail_b02obj03_1440x900.png",
+      "b02List": "shots/q4-c01-0235/q4c01_admin_b02_list_1440x900.png",
+      "filter": "shots/q4-c01-0235/q4c01_admin_filter_quality_1440x900.png",
+      "pagination": "shots/q4-c01-0235/q4c01_admin_pagination_page2_1440x900.png",
+      "workbenchList": "shots/q4-c01-0235/q4c01_admin_workbench_1440x900.png",
+      "technical": "shots/q4-c01-0235/q4c01_admin_technical_1440x900.png",
+      "mobile": "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844.png",
+      "mobileFull": "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844_full.png",
+      "enList": "shots/q4-c01-0235/q4c01_admin_en_list_1440x900.png",
+      "enGroup": "shots/q4-c01-0235/q4c01_admin_en_group_1440x900.png",
+      "userShell": "shots/q4-c01-0235/q4c01_user_shell_1440x900.png",
+      "userDetail": "shots/q4-c01-0235/q4c01_user_detail_b02obj01_1440x900.png",
+      "userWorkbench": "shots/q4-c01-0235/q4c01_user_workbench_1440x900.png",
+      "noauth": "shots/q4-c01-0235/q4c01_noauth_shell_1440x900.png",
+      "revoked": "shots/q4-c01-0235/q4c01_user_revoked_403_1440x900.png",
+      "revokedList": "shots/q4-c01-0235/q4c01_user_revoked_list_1440x900.png",
+      "revokedMenu": "shots/q4-c01-0235/q4c01_user_revoked_menu_1440x900.png",
+      "afterRollback": "shots/q4-c01-0235/q4c01_b02_after_rollback_1440x900.png",
+      "archive0": "shots/q4-c01-0235/q4c01_b02_tier1_archive_1440x900.png",
+      "archive1": "shots/q4-c01-0235/q4c01_b02_tier2_archive_1440x900.png",
+      "archive2": "shots/q4-c01-0235/q4c01_b02_tier3_archive_1440x900.png"
+    }
+  }
+}

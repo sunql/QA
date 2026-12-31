@@ -1,0 +1,23 @@
+旧场景号,旧场景,旧图文件(b8979ad2),视口,新候选是否重拍,新证据(430080a7 / 0235),说明/需重拍项
+S01,V31 业务对象管理 1440x900,V31_business_1440x900_after_b8979ad2.png,1440x900,是,q4c01_admin_shell_1440x900.png,C02 未改 V31 变量；新增 0235 发布状态读数（B02 对象）
+S02,V31 业务对象管理 1920x1080,V31_business_1920x1080_after_b8979ad2.png,1920x1080,是,q4c01_admin_shell_1920x1080.png,同上
+S03,V31 业务对象管理 1280x800,V31_business_1280x800_after_b8979ad2.png,1280x800,否,—,未重拍；旧图仅历史基线（b8979ad2）。需在 C04/U1 现场按新候选复拍
+S04,V31 业务对象管理 1024x768,V31_business_1024x768_after_b8979ad2.png + _full.png,1024x768,否,—,未重拍；旧图仅历史基线。需 C04 复拍
+S05,V31 业务对象管理 390x844,V31_business_390x844_after_b8979ad2.png + _full.png,390x844,部分是,q4c01_admin_mobile_menu_390x844.png（菜单展开）,390 展开态已重拍；390 默认态未重拍
+S06,V31 业务对象管理 883x912（原型尺寸）,V31_business_883x912_after_b8979ad2.png + _full.png,883x912,否,—,未重拍；需 C04 复拍
+S07,帮助展开,V31_help_1440x900_after_b8979ad2.png,1440x900,是,q4c01_admin_help_1440x900.png,重拍；帮助抽屉文案一致
+S08,技术视角,V31_technical_1440x900_after_b8979ad2.png,1440x900,是,q4c01_admin_technical_1440x900.png,重拍；含唯一视角按钮实测
+S09,列表视图,V31_list_1440x900_after_b8979ad2.png,1440x900,是,q4c01_admin_list_1440x900.png,重拍；新增发布状态列与责任归属列实测
+S10,搜索后,V31_search_1440x900_after_b8979ad2.png,1440x900,是,q4c01_admin_b02_cards_1440x900.png（搜索 B02）,重拍；搜索 B02 真实过滤 + 发布状态
+S11,长名,V31_longname_1440x900_after_b8979ad2.png,1440x900,否,—,V13D01LONG 种子不在本包专用库；未重拍（历史基线）
+S12,多域,V31_multidomain_1440x900_after_b8979ad2.png,1440x900,否,—,V13D01MULTI 种子不在本包专用库；未重拍（历史基线）
+S13,真实发布与责任,V31_published_1440x900_after_b8979ad2.png,1440x900,是（强化）,q4c01_admin_b02_cards_1440x900.png / q4c01_admin_b02_list_1440x900.png / q4c01_admin_detail_b02obj01_1440x900.png,旧图基于 0234 单指针；本包在 0235 + 多作用域真实发布下重拍（B02OBJ01/02 已发布、B02OBJ03 待维护）
+S14,C01 分组视图,V31_group_1440x900_after_b8979ad2.png,1440x900,是,q4c01_admin_group_department_1440x900.png,重拍；按责任部门分组 + 未维护组
+S15,只读,V31_readonly_1440x900_after_b8979ad2.png,1440x900,是,q4c01_user_shell_1440x900.png / q4c01_user_detail_b02obj01_1440x900.png,重拍；普通用户只读（无新建/编辑入口）
+S16,只读身份·对象工作台建模入口,V31_readonly_workbench_1440x900_after_b8979ad2.png,1440x900,是,q4c01_user_workbench_1440x900.png,重拍；C02 v32 批次样式生效 + 无建模入口
+S17,空态,V31_empty_1440x900_after_b8979ad2.png,1440x900,否,—,未重拍（历史基线）
+S18,失败重试（失败态）,V31_retry_1440x900_after_b8979ad2.png,1440x900,是,q4c01_retry_failure_1440x900.png,重拍；真实 SIGTERM 断开后端 ⇒ 菜单加载失败 + 重试按钮
+S19,失败重试（恢复）,V31_retry_recovered_1440x900_after_b8979ad2.png,1440x900,是,q4c01_retry_recovered_1440x900.png,重拍；重启后真实点击重试恢复 13 个对象
+S20,暗色,V31_dark_1440x900_after_b8979ad2.png,1440x900,否,—,未重拍（历史基线）
+S21,英文,V31_en_1440x900_after_b8979ad2.png,1440x900,是（强化）,q4c01_admin_en_list_1440x900.png / q4c01_admin_en_group_1440x900.png,重拍；九嵌套键中英文运行回归（Responsibility/Group/Unassigned 等）
+S22,移动端菜单展开,V31_menu_390x844_after_b8979ad2.png,390x844,是,q4c01_admin_mobile_menu_390x844.png,重拍；390 抽屉式导航展开

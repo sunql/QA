@@ -1,0 +1,3132 @@
+{
+  "schema": "nav-ui-run/v1",
+  "task": "Q4-C05",
+  "phase": "after",
+  "candidate": "2841de64 (base f263f3dd)",
+  "branch": "feat/q4-c05-chat-knowledge",
+  "capturedAt": "2026-12-31T19:26:02.701Z",
+  "baseUrl": "http://127.0.0.1:5212",
+  "apiBase": "http://127.0.0.1:8062/api/v1",
+  "db": "5434/qa_metadata_test_q4c05",
+  "alembic": "0235",
+  "identities": [
+    "q4c05_admin",
+    "q4c05_know",
+    "q4c05_noauth"
+  ],
+  "navSummary": {
+    "q4c05_admin": {
+      "centers": [
+        "center.qa",
+        "center.app",
+        "center.knowledge",
+        "center.data",
+        "center.ops",
+        "center.security",
+        "center.system"
+      ],
+      "uniqueLeafCodes": 50,
+      "utilities": [
+        "item.home"
+      ],
+      "warningsCount": 13,
+      "c05LeafCodesPresent": [
+        "item.chat",
+        "item.documents",
+        "item.wikiChat",
+        "item.wikiCategories",
+        "item.wikiLinks",
+        "item.documentRelationReview",
+        "item.contractClauses"
+      ],
+      "c05LeafCodesAbsent": [
+        "item.home",
+        "item.wikiPages",
+        "item.wikiGraph",
+        "item.retrievalEval",
+        "item.wikiConflicts",
+        "item.wikiSuggestions",
+        "item.wikiCoverage",
+        "item.wikiImport"
+      ]
+    },
+    "q4c05_know": {
+      "centers": [
+        "center.qa",
+        "center.knowledge"
+      ],
+      "uniqueLeafCodes": 7,
+      "utilities": [
+        "item.home"
+      ],
+      "warningsCount": 13,
+      "c05LeafCodesPresent": [
+        "item.chat",
+        "item.documents",
+        "item.wikiChat",
+        "item.wikiCategories",
+        "item.wikiLinks",
+        "item.documentRelationReview",
+        "item.contractClauses"
+      ],
+      "c05LeafCodesAbsent": [
+        "item.home",
+        "item.wikiPages",
+        "item.wikiGraph",
+        "item.retrievalEval",
+        "item.wikiConflicts",
+        "item.wikiSuggestions",
+        "item.wikiCoverage",
+        "item.wikiImport"
+      ]
+    },
+    "q4c05_noauth": {
+      "centers": [],
+      "uniqueLeafCodes": 0,
+      "utilities": [],
+      "warningsCount": 13,
+      "c05LeafCodesPresent": [],
+      "c05LeafCodesAbsent": [
+        "item.chat",
+        "item.home",
+        "item.documents",
+        "item.wikiPages",
+        "item.wikiChat",
+        "item.wikiCategories",
+        "item.wikiLinks",
+        "item.wikiGraph",
+        "item.documentRelationReview",
+        "item.retrievalEval",
+        "item.wikiConflicts",
+        "item.wikiSuggestions",
+        "item.wikiCoverage",
+        "item.wikiImport",
+        "item.contractClauses"
+      ]
+    }
+  },
+  "menuStats": {
+    "menuConfigRows": 125,
+    "centers": 7,
+    "groups": 34,
+    "items": 71,
+    "visibleFalse": 22,
+    "hiddenCodes": [
+      "item.changePassword",
+      "item.dataQualityGenerate",
+      "item.dataQualityReport",
+      "item.dataQualityRuleParams",
+      "item.kpiGovernance",
+      "item.opsDashboard",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.reports",
+      "item.researchCompare",
+      "item.researchSession",
+      "item.retrievalEval",
+      "item.supplier360",
+      "item.supplierRisk",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiGraph",
+      "item.wikiImport",
+      "item.wikiPages",
+      "item.wikiSuggestions",
+      "section.analytics",
+      "section.research"
+    ],
+    "c05MenuVisibility": {
+      "item.chat": true,
+      "item.contractClauses": true,
+      "item.documentRelationReview": true,
+      "item.documents": true,
+      "item.home": true,
+      "item.retrievalEval": false,
+      "item.wikiCategories": true,
+      "item.wikiChat": true,
+      "item.wikiConflicts": false,
+      "item.wikiCoverage": false,
+      "item.wikiGraph": false,
+      "item.wikiImport": false,
+      "item.wikiLinks": true,
+      "item.wikiPages": false,
+      "item.wikiSuggestions": false
+    }
+  },
+  "adminVisibleUniqueLeafCodes": 50,
+  "hiddenItemCodesAbsentFromAdminNav": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.reports",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions"
+  ],
+  "c05MenuVisibility": {
+    "item.chat": true,
+    "item.contractClauses": true,
+    "item.documentRelationReview": true,
+    "item.documents": true,
+    "item.home": true,
+    "item.retrievalEval": false,
+    "item.wikiCategories": true,
+    "item.wikiChat": true,
+    "item.wikiConflicts": false,
+    "item.wikiCoverage": false,
+    "item.wikiGraph": false,
+    "item.wikiImport": false,
+    "item.wikiLinks": true,
+    "item.wikiPages": false,
+    "item.wikiSuggestions": false
+  },
+  "scopeIsolation": {
+    "batch": "v35-chat-knowledge",
+    "prefixCount": 0,
+    "note": "作用域内 h1 20px/600 rgb(22,27,34)、topbar 64；暗色不生效（22px rgb(241,245,249)）；未纳入路由（/datasource /admin/audit /admin/menus）不命中（测试断言）"
+  },
+  "shots": [
+    "docs/nav/ui/shots/q4-c05/V01_chat_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_1280x800.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_1024x768.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_390x844.png",
+    "docs/nav/ui/shots/q4-c05/V02_home_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V02_home_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_1280x800.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_1024x768.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_390x844.png",
+    "docs/nav/ui/shots/q4-c05/V18_wiki_pages_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V18_wiki_pages_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V19_wiki_chat_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V19_wiki_chat_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V20_wiki_categories_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V20_wiki_categories_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V21_wiki_links_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V21_wiki_links_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V22_wiki_graph_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V22_wiki_graph_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V23_document_relations_review_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V23_document_relations_review_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V24_retrieval_evals_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V24_retrieval_evals_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V28_wiki_import_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V28_wiki_import_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V29_contract_clauses_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V29_contract_clauses_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V75_preview_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V75_preview_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V71_answer_citations_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V71_answer_citations_1920x1080.png",
+    "docs/nav/ui/shots/q4-c05/V71_answer_citations_1280x800.png",
+    "docs/nav/ui/shots/q4-c05/V71_answer_citations_1024x768.png",
+    "docs/nav/ui/shots/q4-c05/V71_answer_citations_390x844.png",
+    "docs/nav/ui/shots/q4-c05/V17_docqa_citations_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V75_preview_from_test_doc_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_upload_modal_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_parse_drawer_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_dark_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_dark_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V18_wiki_pages_dark_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V19_wiki_chat_dark_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V29_contract_clauses_dark_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_en_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V17_documents_en_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V18_wiki_pages_en_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V19_wiki_chat_en_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V29_contract_clauses_en_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/V01_chat_390x844_menu.png",
+    "docs/nav/ui/shots/q4-c05/hidden_V25_wiki_conflicts_direct_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/hidden_V26_wiki_suggestions_direct_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/hidden_V27_wiki_coverage_direct_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/role_know_chat_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/role_know_wiki_links_403_1440x900.png",
+    "docs/nav/ui/shots/q4-c05/role_noauth_chat_1440x900.png"
+  ],
+  "shotCount": 58,
+  "measurements": {
+    "V01_chat_1440x900": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 4 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天"
+    },
+    "V01_chat_1920x1080": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 4 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天"
+    },
+    "V01_chat_1280x800": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 4 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天"
+    },
+    "V01_chat_1024x768": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 4 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天前 4 条消息 FE-5顶丝M8×1×"
+    },
+    "V01_chat_390x844": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI Q 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 4 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天前 4 条消息 FE-5顶丝M8×1×15 都有哪些供应商 2 天前 2 条消息 这几家供应商，最近几个月的供货情况做一下分析 3 天前 6 条消息 "
+    },
+    "V02_home_1440x900": {
+      "url": "/home",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 7,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 首页 早上好，Q4-C05 q4c05_admin 智能问答 admin 今天是 2027-01-01 75 文档总数 0 待我审批 2 质量问题 234 本体资产 5 数据源 常用功能 首页 SI智脑 文档中心 流程待办 暂无待办 近期提问 SAMPLE-EVAL-001：作业指导书 OP20 的适用车型与零件名称是什么？ 问答 今天 采购与供应商控制程序里，供应商准入的审批环节有哪些"
+    },
+    "V02_home_1920x1080": {
+      "url": "/home",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 7,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 首页 早上好，Q4-C05 q4c05_admin 智能问答 admin 今天是 2027-01-01 75 文档总数 0 待我审批 2 质量问题 234 本体资产 5 数据源 常用功能 首页 SI智脑 文档中心 流程待办 暂无待办 近期提问 SAMPLE-EVAL-001：作业指导书 OP20 的适用车型与零件名称是什么？ 问答 今天 采购与供应商控制程序里，供应商准入的审批环节有哪些"
+    },
+    "V17_documents_1440x900": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用"
+    },
+    "V17_documents_1920x1080": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用"
+    },
+    "V17_documents_1280x800": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用"
+    },
+    "V17_documents_1024x768": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 DOC-451856B52ABD Dupl"
+    },
+    "V17_documents_390x844": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI Q 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 DOC-451856B52ABD Duplicate of Duplicate of 西格迈集团数据治理总体规划及一期实施方案-6.pptx 其他 L1（"
+    },
+    "V18_wiki_pages_1440x900": {
+      "url": "/admin/wiki-pages",
+      "title": "企业通用AI底座",
+      "h1Text": "知识条目",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 4,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识条目 刷 新 新建条目 批量删除 语义 关键词 按知识维度过滤 按状态过滤 条目号 标题 知识维度 状态 结构阶段 版本 创建时间 PAGE-UNTITLED-617CEEAB 采购订单 业务对象 草稿 ① 文档 v1.0 2026/11/21 21:48:52 PAGE-ICS35-240-0F75D91A ICS35.240 政策制度 已审 ① 文档 v1.0 2026/9/29 17"
+    },
+    "V18_wiki_pages_1920x1080": {
+      "url": "/admin/wiki-pages",
+      "title": "企业通用AI底座",
+      "h1Text": "知识条目",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 4,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识条目 刷 新 新建条目 批量删除 语义 关键词 按知识维度过滤 按状态过滤 条目号 标题 知识维度 状态 结构阶段 版本 创建时间 PAGE-UNTITLED-617CEEAB 采购订单 业务对象 草稿 ① 文档 v1.0 2026/11/21 21:48:52 PAGE-ICS35-240-0F75D91A ICS35.240 政策制度 已审 ① 文档 v1.0 2026/9/29 17"
+    },
+    "V19_wiki_chat_1440x900": {
+      "url": "/wiki-chat",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki Chat",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiChat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 Wiki Chat ☆ 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识问答 / Wiki Chat Wiki Chat 新对话 半罩壳大总成 采购订单口径是什么 采购订单口径是什么 供应商准入流程是怎样的 厂家合作有什么门槛？ 供应商准入流程是怎样的？ 供应商准入流程是怎样的 厂家合作有什么门槛？ 试试这样问： 厂家合作有什么门槛？ 供应商准入流程是怎样的？ 采购域有哪些主数据规则？ 质量异"
+    },
+    "V19_wiki_chat_1920x1080": {
+      "url": "/wiki-chat",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki Chat",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiChat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 Wiki Chat ☆ 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识问答 / Wiki Chat Wiki Chat 新对话 半罩壳大总成 采购订单口径是什么 采购订单口径是什么 供应商准入流程是怎样的 厂家合作有什么门槛？ 供应商准入流程是怎样的？ 供应商准入流程是怎样的 厂家合作有什么门槛？ 试试这样问： 厂家合作有什么门槛？ 供应商准入流程是怎样的？ 采购域有哪些主数据规则？ 质量异"
+    },
+    "V20_wiki_categories_1440x900": {
+      "url": "/admin/wiki-categories",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki 分类管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiCategories"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 Wiki 分类管理 ☆ 知识治理 特殊文档导入 企业知识中心 / 知识分类 / Wiki 分类管理 Wiki 分类管理 管理 Wiki 页面的分类目录（树形结构）。新建分类后可挂 wiki_page 作为概览页。 新建分类 刷 新 采购域 采购需求 采购需求单 采购订单 采购订单表 采购订单明细表 采购收货 采购结算 请先选择左侧 Wiki 页面"
+    },
+    "V20_wiki_categories_1920x1080": {
+      "url": "/admin/wiki-categories",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki 分类管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiCategories"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 Wiki 分类管理 ☆ 知识治理 特殊文档导入 企业知识中心 / 知识分类 / Wiki 分类管理 Wiki 分类管理 管理 Wiki 页面的分类目录（树形结构）。新建分类后可挂 wiki_page 作为概览页。 新建分类 刷 新 采购域 采购需求 采购需求单 采购订单 采购订单表 采购订单明细表 采购收货 采购结算 请先选择左侧 Wiki 页面"
+    },
+    "V21_wiki_links_1440x900": {
+      "url": "/admin/wiki-links",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki ↔ Ontology 链接管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [
+        "类",
+        "属性",
+        "指标"
+      ],
+      "activeTab": "类",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiLinks",
+        "item.documentRelationReview"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 Wiki 链接管理 ☆ 文档关联复核 ☆ 特殊文档导入 企业知识中心 / 知识治理 / Wiki 链接管理 Wiki ↔ Ontology 链接管理 请选择 Wiki 页面 采购域（0） 采购需求（0） 采购需求单（0） 采购订单（1） 采购订单表（0） 采购订单明细表（0） 采购订单 采购收货（2） 交货合格率 到货及时率 采购结算（0） 未分类（1） 类 属性 指标 + 添加绑"
+    },
+    "V21_wiki_links_1920x1080": {
+      "url": "/admin/wiki-links",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki ↔ Ontology 链接管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [
+        "类",
+        "属性",
+        "指标"
+      ],
+      "activeTab": "类",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiLinks",
+        "item.documentRelationReview"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 Wiki 链接管理 ☆ 文档关联复核 ☆ 特殊文档导入 企业知识中心 / 知识治理 / Wiki 链接管理 Wiki ↔ Ontology 链接管理 请选择 Wiki 页面 采购域（0） 采购需求（0） 采购需求单（0） 采购订单（1） 采购订单表（0） 采购订单明细表（0） 采购订单 采购收货（2） 交货合格率 到货及时率 采购结算（0） 未分类（1） 类 属性 指标 + 添加绑"
+    },
+    "V22_wiki_graph_1440x900": {
+      "url": "/admin/wiki-graph",
+      "title": "企业通用AI底座",
+      "h1Text": "知识图谱",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [
+        "意外连接 (0)",
+        "知识缺口 (5)",
+        "桥接节点 (0)"
+      ],
+      "activeTab": "意外连接 (0)",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识图谱 显示孤立条目 重算社区 暂无知识关系 —— 先在知识条目页确认一些关系候选 知识社区 尚未检测出社区，点击「重算社区」 图洞察 重算洞察 意外连接 (0) 知识缺口 (5) 桥接节点 (0) 无意外连接"
+    },
+    "V22_wiki_graph_1920x1080": {
+      "url": "/admin/wiki-graph",
+      "title": "企业通用AI底座",
+      "h1Text": "知识图谱",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [
+        "意外连接 (0)",
+        "知识缺口 (5)",
+        "桥接节点 (0)"
+      ],
+      "activeTab": "意外连接 (0)",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识图谱 显示孤立条目 重算社区 暂无知识关系 —— 先在知识条目页确认一些关系候选 知识社区 尚未检测出社区，点击「重算社区」 图洞察 重算洞察 意外连接 (0) 知识缺口 (5) 桥接节点 (0) 无意外连接"
+    },
+    "V23_document_relations_review_1440x900": {
+      "url": "/admin/document-relations-review",
+      "title": "企业通用AI底座",
+      "h1Text": "文档关联待复核",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 10,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiLinks",
+        "item.documentRelationReview"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 Wiki 链接管理 ☆ 文档关联复核 ☆ 特殊文档导入 企业知识中心 / 知识治理 / 文档关联复核 文档关联待复核 PENDING 刷 新 文档 对象类型 对象 关系类型 置信度 理由 状态 操作 文档 对象类型 对象 关系类型 置信度 理由 状态 操作 DOC-451856B52ABD ONTOLOGY_CLASS DWD_GOODS_RECEI"
+    },
+    "V23_document_relations_review_1920x1080": {
+      "url": "/admin/document-relations-review",
+      "title": "企业通用AI底座",
+      "h1Text": "文档关联待复核",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 10,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiLinks",
+        "item.documentRelationReview"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 Wiki 链接管理 ☆ 文档关联复核 ☆ 特殊文档导入 企业知识中心 / 知识治理 / 文档关联复核 文档关联待复核 PENDING 刷 新 文档 对象类型 对象 关系类型 置信度 理由 状态 操作 文档 对象类型 对象 关系类型 置信度 理由 状态 操作 DOC-451856B52ABD ONTOLOGY_CLASS DWD_GOODS_RECEI"
+    },
+    "V24_retrieval_evals_1440x900": {
+      "url": "/retrieval-evals",
+      "title": "企业通用AI底座",
+      "h1Text": "检索评估",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 35,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 检索评估 刷新 对比运行 勾选恰好两次运行进行对比 运行时间 golden 版本 Git SHA Hit@3 Hit@5 MRR 页命中率 负例拒绝率 结论 操作 运行时间 golden 版本 Git SHA Hit@3 Hit@5 MRR 页命中率 负例拒绝率 结论 操作 2026-12-10 16:43 1 fda33e68e953 98.77% 98.77"
+    },
+    "V24_retrieval_evals_1920x1080": {
+      "url": "/retrieval-evals",
+      "title": "企业通用AI底座",
+      "h1Text": "检索评估",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 35,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 检索评估 刷新 对比运行 勾选恰好两次运行进行对比 运行时间 golden 版本 Git SHA Hit@3 Hit@5 MRR 页命中率 负例拒绝率 结论 操作 运行时间 golden 版本 Git SHA Hit@3 Hit@5 MRR 页命中率 负例拒绝率 结论 操作 2026-12-10 16:43 1 fda33e68e953 98.77% 98.77"
+    },
+    "V28_wiki_import_1440x900": {
+      "url": "/admin/wiki-import",
+      "title": "企业通用AI底座",
+      "h1Text": "知识导入",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 3,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识导入 1粘贴原文 2选择模型 3预览草稿 4导入结果 上传文件 支持 PDF / Word(.docx) / PPT(.pptx) / Excel(.xlsx/.xls) / Markdown / 纯文本，解析结果会填入下方文本框，可先核对再切分 原始内容（Markdown，按最浅标题层级切分） 来源类型 MARKDOWN 来源出处 下一步 最近导入任务 ID 状态 总条数 成功 跳过 失败 备注 操作 3"
+    },
+    "V28_wiki_import_1920x1080": {
+      "url": "/admin/wiki-import",
+      "title": "企业通用AI底座",
+      "h1Text": "知识导入",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 3,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识导入 1粘贴原文 2选择模型 3预览草稿 4导入结果 上传文件 支持 PDF / Word(.docx) / PPT(.pptx) / Excel(.xlsx/.xls) / Markdown / 纯文本，解析结果会填入下方文本框，可先核对再切分 原始内容（Markdown，按最浅标题层级切分） 来源类型 MARKDOWN 来源出处 下一步 最近导入任务 ID 状态 总条数 成功 跳过 失败 备注 操作 3"
+    },
+    "V29_contract_clauses_1440x900": {
+      "url": "/contract-clauses",
+      "title": "企业通用AI底座",
+      "h1Text": "合同条款候选复核",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.contractClauses"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 特殊文档导入 合同条款复核 ☆ 企业知识中心 / 特殊文档导入 / 合同条款复核 合同条款候选复核 全部状态 刷 新 条款号 标题 类型 页码 置信度 状态 复核人 原始文档 操作 暂无数据"
+    },
+    "V29_contract_clauses_1920x1080": {
+      "url": "/contract-clauses",
+      "title": "企业通用AI底座",
+      "h1Text": "合同条款候选复核",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.contractClauses"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 特殊文档导入 合同条款复核 ☆ 企业知识中心 / 特殊文档导入 / 合同条款复核 合同条款候选复核 全部状态 刷 新 条款号 标题 类型 页码 置信度 状态 复核人 原始文档 操作 暂无数据"
+    },
+    "V75_preview_1440x900": {
+      "url": "/preview?documentKey=SAMPLE-EVAL-001&versionId=20",
+      "title": "企业通用AI底座",
+      "h1Text": "文档预览",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档预览"
+    },
+    "V75_preview_1920x1080": {
+      "url": "/preview?documentKey=SAMPLE-EVAL-001&versionId=20",
+      "title": "企业通用AI底座",
+      "h1Text": "文档预览",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档预览"
+    },
+    "V71_answer_citations_1440x900": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "回答数据不完整或已降级（显式标记）降级原因：REAL_RUN_FIELDS_MISSING"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 根据《采购与供应商控制程序》[1]，供应商准入审批要求在准入前完成资质核验与现场评审，由采购部门提交准入申请，经质量、技术等相关部门会签后由授权审批人批准；未通过准入审批的供应商不得进入合格供方名录。相关控制活动见第"
+    },
+    "V71_answer_citations_1920x1080": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [
+        "回答数据不完整或已降级（显式标记）降级原因：REAL_RUN_FIELDS_MISSING"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 根据《采购与供应商控制程序》[1]，供应商准入审批要求在准入前完成资质核验与现场评审，由采购部门提交准入申请，经质量、技术等相关部门会签后由授权审批人批准；未通过准入审批的供应商不得进入合格供方名录。相关控制活动见第"
+    },
+    "V71_answer_citations_1280x800": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "alerts": [
+        "回答数据不完整或已降级（显式标记）降级原因：REAL_RUN_FIELDS_MISSING"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 根据《采购与供应商控制程序》[1]，供应商准入审批要求在准入前完成资质核验与现场评审，由采购部门提交准入申请，经质量、技术等相关部门会签后由授权审批人批准；未通过准入审批的供应商不得进入合格供方名录。相关控制活动见第"
+    },
+    "V71_answer_citations_1024x768": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "alerts": [
+        "回答数据不完整或已降级（显式标记）降级原因：REAL_RUN_FIELDS_MISSING"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 根据《采购与供应商控制程序》[1]，供应商准入审批要求在准入前完成资质核验与现场评审，由采购部门提交准入申请，经质量、技术等相关部门会签后由授权审批人批准；未通过准入审批的供应商不得进入合格供方名录。相关控制活动见第 1 页。 回答卡片 回答数据不完整"
+    },
+    "V71_answer_citations_390x844": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [
+        "回答数据不完整或已降级（显式标记）降级原因：REAL_RUN_FIELDS_MISSING"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI Q 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 根据《采购与供应商控制程序》[1]，供应商准入审批要求在准入前完成资质核验与现场评审，由采购部门提交准入申请，经质量、技术等相关部门会签后由授权审批人批准；未通过准入审批的供应商不得进入合格供方名录。相关控制活动见第 1 页。 回答卡片 回答数据不完整或已降级（显式标记） 降级原因：REAL_RUN_FIELDS_MISSING 证据 制度条款 采购与供应商控制"
+    },
+    "V17_docqa_citations_1440x900": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "知识问答",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 新对话 SAMPLE-EVAL-001：作业指导书 OP20 的适用 半罩壳大总成 这份生产操作指导书的工序号0070是什么工序？ 操作指导书 主数据 我： SAMPLE-EVAL-001：作业指导书 OP20 的适用车型与零件名称是什么"
+    },
+    "V17_documents_upload_modal_1440x900": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "逐份串行上传；上传成功即完成归档，解析与索引在后台继续（可关闭弹窗）。重复内容会跳过（不会重复入库）。"
+      ],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用"
+    },
+    "V17_documents_parse_drawer_1440x900": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 70,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用"
+    },
+    "V01_chat_dark_1440x900": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 5 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天"
+    },
+    "V17_documents_dark_1440x900": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "文档中心",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 文档中心 刷新 上传文档 新建文档 文档目录 文档关联 语义检索 知识问答 类型 状态 重置 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用 向量化 处理状态 操作 文档编号 文档名称 类型 安全级别 状态 版本 Owner 生效日期 AI 可用"
+    },
+    "V18_wiki_pages_dark_1440x900": {
+      "url": "/admin/wiki-pages",
+      "title": "企业通用AI底座",
+      "h1Text": "知识条目",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 4,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 知识条目 刷 新 新建条目 批量删除 语义 关键词 按知识维度过滤 按状态过滤 条目号 标题 知识维度 状态 结构阶段 版本 创建时间 PAGE-UNTITLED-617CEEAB 采购订单 业务对象 草稿 ① 文档 v1.0 2026/11/21 21:48:52 PAGE-ICS35-240-0F75D91A ICS35.240 政策制度 已审 ① 文档 v1.0 2026/9/29 17"
+    },
+    "V19_wiki_chat_dark_1440x900": {
+      "url": "/wiki-chat",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki Chat",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiChat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 Wiki Chat ☆ 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识问答 / Wiki Chat Wiki Chat 新对话 半罩壳大总成 采购订单口径是什么 采购订单口径是什么 供应商准入流程是怎样的 厂家合作有什么门槛？ 供应商准入流程是怎样的？ 供应商准入流程是怎样的 厂家合作有什么门槛？ 试试这样问： 厂家合作有什么门槛？ 供应商准入流程是怎样的？ 采购域有哪些主数据规则？ 质量异"
+    },
+    "V29_contract_clauses_dark_1440x900": {
+      "url": "/contract-clauses",
+      "title": "企业通用AI底座",
+      "h1Text": "合同条款候选复核",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.contractClauses"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 知识问答 知识分类 知识治理 特殊文档导入 合同条款复核 ☆ 企业知识中心 / 特殊文档导入 / 合同条款复核 合同条款候选复核 全部状态 刷 新 条款号 标题 类型 页码 置信度 状态 复核人 原始文档 操作 暂无数据"
+    },
+    "V01_chat_en_1440x900": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c05_admin Q&A Apps Knowledge Data Ops Security System Intelligent Q&A Center Default Entry SI智脑 ★ Intelligent Q&A Center / Default Entry / SI智脑 AIChatService New chat Export PDF Term Dictionary Standard response sample (drill) Ask a question to start"
+    },
+    "V17_documents_en_1440x900": {
+      "url": "/documents",
+      "title": "企业通用AI底座",
+      "h1Text": "Document Center",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "cards": 0,
+      "tabs": [
+        "文档目录",
+        "文档关联",
+        "语义检索",
+        "知识问答"
+      ],
+      "activeTab": "文档目录",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.documents"
+      ],
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c05_admin Q&A Apps Knowledge Data Ops Security System Enterprise Knowledge Center Knowledge Assets 文档中心 ★ Knowledge Q&A Knowledge Categories Knowledge Governance Special Document Import Enterprise Knowledge Center / Knowledge Assets / 文档中心 Document C"
+    },
+    "V18_wiki_pages_en_1440x900": {
+      "url": "/admin/wiki-pages",
+      "title": "企业通用AI底座",
+      "h1Text": "Knowledge Pages",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 4,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c05_admin Q&A Apps Knowledge Data Ops Security System Intelligent Q&A Center Default Entry Knowledge Pages Refresh New page Delete selected Semantic Keyword Filter by dimension Filter by status Page ID Title Dimension Status Structure Version Create"
+    },
+    "V19_wiki_chat_en_1440x900": {
+      "url": "/wiki-chat",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki Chat",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiChat"
+      ],
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c05_admin Q&A Apps Knowledge Data Ops Security System Enterprise Knowledge Center Knowledge Assets Knowledge Q&A Wiki Chat ☆ Knowledge Categories Knowledge Governance Special Document Import Enterprise Knowledge Center / Knowledge Q&A / Wiki Chat Wik"
+    },
+    "V29_contract_clauses_en_1440x900": {
+      "url": "/contract-clauses",
+      "title": "企业通用AI底座",
+      "h1Text": "Contract Clause Candidate Review",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.contractClauses"
+      ],
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c05_admin Q&A Apps Knowledge Data Ops Security System Enterprise Knowledge Center Knowledge Assets Knowledge Q&A Knowledge Categories Knowledge Governance Special Document Import 合同条款复核 ☆ Enterprise Knowledge Center / Special Document Import / 合同条款复核"
+    },
+    "V01_390_menu": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": true,
+      "desktopRail": false,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI Q 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 采购与供应商控制程序里，供应商准入的审批环节有哪些要求？ 6 分钟前 2 条消息 FE-5顶丝M8×1×15 近半年有供货的有哪几家 18 小时前 10 条消息 排名第一的供应商今年的供货趋势， 2 天前 4 条消息 FE-5顶丝M8×1×15 都有哪些供应商 2 天前 2 条消息 这几家供应商，最近几个月的供货情况做一下分析 3 天前 6 条消息 "
+    },
+    "hidden_V25_wiki_conflicts_direct_1440x900": {
+      "url": "/admin/wiki-conflicts",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [
+        "冲突检测"
+      ],
+      "pageHeaderCount": 0,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 冲突检测 待处理 按严重度过滤 按冲突类型过滤 刷 新 类型 严重度 涉及条目 说明 发现方式 操作 没有符合条件的冲突"
+    },
+    "hidden_V26_wiki_suggestions_direct_1440x900": {
+      "url": "/admin/wiki-suggestions",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [
+        "结构化建议"
+      ],
+      "pageHeaderCount": 0,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 结构化建议 待处置 刷 新 生成建议 知识条目 建议维度 抽取结构 置信度 状态 操作 没有符合条件的建议"
+    },
+    "hidden_V27_wiki_coverage_direct_1440x900": {
+      "url": "/admin/wiki-coverage",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [
+        "覆盖度看板"
+      ],
+      "pageHeaderCount": 0,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "有 4 条知识没有挂到任何已确认的业务对象这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。"
+      ],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 覆盖度看板 刷 新 刷新覆盖度 矩阵格数 528 完全缺失 528 已覆盖格数 0 未标域格数 528 有 4 条知识没有挂到任何已确认的业务对象 这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。 知识缺口 知识维度 本体类 业务域 覆盖状态 条目数 没有缺口 —— 每个已标域的本体类都有可用知识 业务域标注 标注业务域 wikiCover"
+    },
+    "role_know_chat_1440": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": "AIChatService",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.chat"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_know 智能问答 企业知识 智能问答中心 默认入口 SI智脑 ★ 智能问答中心 / 默认入口 / SI智脑 AIChatService 新对话 导出 PDF 术语词典 标准响应样本（演练） 输入问题开始对话 THBI Oracle 自动路由 自动 发送 历史问答 暂无历史对话"
+    },
+    "role_know_wiki_links_1440": {
+      "url": "/admin/wiki-links",
+      "title": "企业通用AI底座",
+      "h1Text": "Wiki ↔ Ontology 链接管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [
+        "类",
+        "属性",
+        "指标"
+      ],
+      "activeTab": "类",
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryNavLeafCodes": [
+        "item.wikiLinks",
+        "item.documentRelationReview"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_know 智能问答 企业知识 企业知识中心 知识资产 知识问答 知识分类 知识治理 Wiki 链接管理 ☆ 文档关联复核 ☆ 特殊文档导入 企业知识中心 / 知识治理 / Wiki 链接管理 Wiki ↔ Ontology 链接管理 请选择 Wiki 页面 采购域（0） 采购需求（0） 采购需求单（0） 采购订单（1） 采购订单表（0） 采购订单明细表（0） 采购订单 采购收货（2） 交货合格率 到货及时率 采购结算（0） 未分类（1） 类 属性 指标 + 添加绑定 请先选择左侧 Wiki 页面"
+    },
+    "role_noauth_chat_1440": {
+      "url": "/chat",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "cards": 0,
+      "tabs": [],
+      "activeTab": null,
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryNavLeafCodes": [],
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c05_noauth 暂无授权菜单"
+    }
+  },
+  "flows": {
+    "V71_chatLayout_1440x900": {
+      "textarea": {
+        "y": 806,
+        "bottom": 864,
+        "h": 58
+      },
+      "inputPanel": {
+        "y": 806,
+        "bottom": 864,
+        "h": 58
+      },
+      "lastMessage": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageList": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageListScrollTop": 0,
+      "messageListScrollHeight": 0,
+      "messageListClientHeight": 0,
+      "messageCount": 4,
+      "inputCoversLastMessage": false
+    },
+    "V71_chatLayout_1920x1080": {
+      "textarea": {
+        "y": 986,
+        "bottom": 1044,
+        "h": 58
+      },
+      "inputPanel": {
+        "y": 986,
+        "bottom": 1044,
+        "h": 58
+      },
+      "lastMessage": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageList": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageListScrollTop": 0,
+      "messageListScrollHeight": 0,
+      "messageListClientHeight": 0,
+      "messageCount": 4,
+      "inputCoversLastMessage": false
+    },
+    "V71_chatLayout_1280x800": {
+      "textarea": {
+        "y": 706,
+        "bottom": 764,
+        "h": 58
+      },
+      "inputPanel": {
+        "y": 706,
+        "bottom": 764,
+        "h": 58
+      },
+      "lastMessage": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageList": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageListScrollTop": 0,
+      "messageListScrollHeight": 0,
+      "messageListClientHeight": 0,
+      "messageCount": 4,
+      "inputCoversLastMessage": false
+    },
+    "V71_chatLayout_1024x768": {
+      "textarea": {
+        "y": 674,
+        "bottom": 732,
+        "h": 58
+      },
+      "inputPanel": {
+        "y": 674,
+        "bottom": 732,
+        "h": 58
+      },
+      "lastMessage": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageList": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageListScrollTop": 0,
+      "messageListScrollHeight": 0,
+      "messageListClientHeight": 0,
+      "messageCount": 4,
+      "inputCoversLastMessage": false
+    },
+    "V71_chatLayout_390x844": {
+      "textarea": {
+        "y": 662,
+        "bottom": 808,
+        "h": 146
+      },
+      "inputPanel": {
+        "y": 662,
+        "bottom": 808,
+        "h": 146
+      },
+      "lastMessage": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageList": {
+        "y": 0,
+        "bottom": 0,
+        "h": 0
+      },
+      "messageListScrollTop": 0,
+      "messageListScrollHeight": 0,
+      "messageListClientHeight": 0,
+      "messageCount": 4,
+      "inputCoversLastMessage": false
+    },
+    "V75_preview_popup": {
+      "url": "http://127.0.0.1:5212/preview?documentKey=SAMPLE-EVAL-001&versionId=20#blk-0001",
+      "pathname": "/preview"
+    },
+    "V75_preview_dom": {
+      "url": "/preview?documentKey=SAMPLE-EVAL-001&versionId=20#blk-0001",
+      "h1": "文档预览",
+      "iframe": true,
+      "highlightedCount": 1,
+      "hasBlockAnchor": true
+    }
+  },
+  "chatLayout": {
+    "1440x900": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 806,
+          "bottom": 864,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 806,
+          "bottom": 864,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 749,
+          "h": 522
+        },
+        "lastMessage": {
+          "y": 131,
+          "bottom": 692,
+          "h": 560
+        },
+        "listScrollTop": 256,
+        "listScrollHeight": 778,
+        "listClientHeight": 522,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "1920x1080": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 986,
+          "bottom": 1044,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 986,
+          "bottom": 1044,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 929,
+          "h": 702
+        },
+        "lastMessage": {
+          "y": 312,
+          "bottom": 872,
+          "h": 560
+        },
+        "listScrollTop": 52,
+        "listScrollHeight": 754,
+        "listClientHeight": 702,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "1280x800": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 706,
+          "bottom": 764,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 706,
+          "bottom": 764,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 649,
+          "h": 422
+        },
+        "lastMessage": {
+          "y": 31,
+          "bottom": 592,
+          "h": 560
+        },
+        "listScrollTop": 356,
+        "listScrollHeight": 778,
+        "listClientHeight": 422,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "1024x768": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 674,
+          "bottom": 732,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 674,
+          "bottom": 732,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 617,
+          "h": 390
+        },
+        "lastMessage": {
+          "y": -1,
+          "bottom": 560,
+          "h": 560
+        },
+        "listScrollTop": 388,
+        "listScrollHeight": 778,
+        "listClientHeight": 390,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "390x844": {
+      "empty": {
+        "textarea": {
+          "y": 840,
+          "bottom": 986,
+          "h": 146
+        },
+        "inputPanel": {
+          "y": 840,
+          "bottom": 986,
+          "h": 146
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 662,
+          "bottom": 808,
+          "h": 146
+        },
+        "inputPanel": {
+          "y": 662,
+          "bottom": 808,
+          "h": 146
+        },
+        "messageList": {
+          "y": 405,
+          "bottom": 605,
+          "h": 200
+        },
+        "lastMessage": {
+          "y": -1922,
+          "bottom": 548,
+          "h": 2470
+        },
+        "listScrollTop": 5604,
+        "listScrollHeight": 5804,
+        "listClientHeight": 200,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    }
+  },
+  "consoleErrors": [
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    },
+    {
+      "user": "q4c05_admin",
+      "type": "console",
+      "message": "Warning: [antd: Tabs] `Tabs.TabPane` is deprecated. Please use `items` instead."
+    }
+  ]
+}

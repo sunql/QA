@@ -8,12 +8,12 @@
 
 ## 0　签发判定
 
-**K 未签发 —— 缺「e3255fdb 对应的冻结候选镜像 + digest」及「依赖锁指纹与冻结镜像的绑定」。**
+**K 待签发 —— G-K1（冻结候选镜像 + digest）与 G-K2（依赖锁指纹绑定）已于 2027-01-01 由主控补齐（§14）；待发布负责人（孙启琳）签署（本包不代签）。**
 
 | # | 缺项（技术必需项） | 现状 | 责任方 |
 |---|---|---|---|
-| G-K1 | **冻结候选镜像（代码 = e3255fdb）与镜像 digest** | 共享栈运行的是**旧镜像**：后端 `9e55e022a071` 建于 2026-12-31 09:05（树停在 `d9d1ffcd`，**不含** W1 的 A01/A03 后端改动）；前端 `da2a4f9626e0` 建于 2026-12-30 14:09（**早于 #403 与 C02/C03 前端改动**）。仓内/本机**无任何 e3255fdb 对应镜像**，亦无冻结 digest | **发布负责人**（构建并冻结；B08 已登记 `B03_IMAGE_DIGEST` 未取值） |
-| G-K2 | **依赖锁指纹与冻结镜像的绑定登记**（`B03_DEPENDENCY_LOCK_SHA256`） | 两个锁文件指纹已实算（见 §3），但**尚无冻结镜像可绑定**、未登记到候选记录 | **发布负责人** |
+| G-K1 | **冻结候选镜像（代码 = e3255fdb）与镜像 digest** | ✅ **已冻结（2027-01-01，主控构建）**：后端 `qa-system-backend:k-e3255fdb` = `sha256:55ef8d764868efd8f3c5e0c2fcc228ff0cc50f0b4d7fb8a5339f0f68f14b5c10`；前端 `qa-system-frontend:k-e3255fdb` = `sha256:a8080daa39e42a5d88d6d724c31a2f4a34408ba60c4db85bfc2014ec07b08e91`。构建输入 = `.worktrees/k-e3255fdb`（`git worktree add --detach e3255fdb`，工作区 0 改动）；前端带 `--build-arg VITE_API_BASE_URL=http://localhost:5173/api/v1`（与现役一致）。内容自证见 §14 | **发布负责人**（签署；B08 的 `B03_IMAGE_DIGEST` 可取上列 digest） |
+| G-K2 | **依赖锁指纹与冻结镜像的绑定登记**（`B03_DEPENDENCY_LOCK_SHA256`） | ✅ **已绑定（2027-01-01）**：前后端镜像均以 `e3255fdb` 树为构建上下文；镜像内 `uv.lock` sha256 实跑 = `800dac33d90c54280b5c20199e1954a324c4e1fafd9604c586d36a11313a8c42`（= §3 值 ✓）；构建上下文 `package-lock.json` = `3b46d309ca3ee0f0ebe0bdc5c010c7e81c83d0e7bf5bca441e8b8001b9b3ef25`（= §3 值 ✓） | **发布负责人**（签署） |
 
 > ⚠️ **运行中变更（2026-12-31 23:12–23:17 +0800）**：main tip 由 `e3255fdb` 前进到 **`650bd484`**（中间 `199bae59`），两个提交均为 **docs-only**（`Harness/changes/2026-12-31-q4-authz-decisions/` 下 2 个文件，`[skip ci]`），
 > 代码树与 `e3255fdb` **逐字相同**；但 **5433 的身份/授权数据已被写入**（D-01/D-02/D-14：roles 2→7、users 23、user_roles 19、data_permission_grant 60）。
@@ -239,3 +239,32 @@ docker inspect qa-backend --format '{{range .Config.Env}}{{println .}}{{end}}' |
    本包只**记录其存在**，不据此宣称任一缺口已闭合——落库范围仅 D-01/D-02/D-14（见 `650bd484` 记录）。
 5. **未重跑三轮**：因为代码树相同且 run head 未变，本包按「同一 SHA 三次 attempt」口径继续；
    如主控判定 K 必须重锁到 `650bd484`，按任务书 §5 重锁并重跑正式矩阵（本包不代签）。
+
+---
+
+## 14　冻结候选镜像记录（2027-01-01 · 主控构建）
+
+| 项 | 后端 | 前端 |
+|---|---|---|
+| tag | `qa-system-backend:k-e3255fdb` | `qa-system-frontend:k-e3255fdb` |
+| image id / digest | `sha256:55ef8d764868efd8f3c5e0c2fcc228ff0cc50f0b4d7fb8a5339f0f68f14b5c10` | `sha256:a8080daa39e42a5d88d6d724c31a2f4a34408ba60c4db85bfc2014ec07b08e91` |
+| 构建输入 | `.worktrees/k-e3255fdb`（`git worktree add --detach e3255fdb`，工作区 0 改动） | 同左 + `--build-arg VITE_API_BASE_URL=http://localhost:5173/api/v1` |
+| 构建命令 | `docker build -f docker/Dockerfile.backend -t qa-system-backend:k-e3255fdb .` | `docker build -f docker/Dockerfile.frontend --build-arg VITE_API_BASE_URL=http://localhost:5173/api/v1 -t qa-system-frontend:k-e3255fdb .` |
+
+### 内容自证（镜像 ≠ 只信 build 成功）
+
+| 检查 | 结果 |
+|---|---|
+| 镜像内 alembic 最高迁移 | **`0235_business_object_release_publication.py`** ✓ |
+| 镜像内 `agent_runtime_service.py` 的 `_addFailedRoundUsage`（A03 修复） | **2 处** ✓ |
+| 镜像内 `test_ontology_api.py` 的 `ensureMilvusTestDatabase`（`e3255fdb` 夹具修） | **1 处** ✓ |
+| 镜像内 `uv.lock` sha256 | `800dac33d90c5428…` ✓（= §3 依赖锁指纹） |
+| 前端 bundle 文件名 | `index-C_jQloqv.js` / `index-UX2Rcaq0.css`（与旧镜像 `index-CutQ7njP.js` 不同 ⇒ 含新前端代码）✓ |
+| 前端 bundle API 基址 | `http://localhost:5173/api/v1` ✓（与现役一致） |
+| 前端 bundle 含 C03 文案 | `已发布应用`、`暂无授权菜单` ✓ |
+
+### 备注
+
+- 共享栈（5173/8000）**仍在跑旧镜像**（后端 `9e55e022a071` / 前端 `da2a4f9626e0`）—— 本次**只冻结镜像，未切换部署**（是否把共享栈切到 K 候选是另一步，需发布负责人授权）。
+- 镜像名带 `k-e3255fdb` 尾缀；**未改** `qa-system-backend:latest` / `qa-backend:offline` / `qa-system-frontend:latest` 这几个现役引用名。
+- K 的**签发**仍属发布负责人（孙启琳）—— 本记录只补齐 G-K1/G-K2 证据，**不代签**。

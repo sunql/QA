@@ -620,6 +620,7 @@ export default function AdminMenusPage(): JSX.Element {
                                 onChange={(e) => setCenterFilter(String(e.target.value))}
                                 options={centerOptions}
                                 aria-label={t("nav04.menus.centerPreview")}
+                                style={{ display: "flex", flexWrap: "wrap", gap: 8 }}
                             />
                         </div>
                         <div style={{ color: "var(--color-text-secondary)" }}>

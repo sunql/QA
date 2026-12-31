@@ -43,6 +43,7 @@ import { listRoles } from "../api/roles";
 import { listOrganizations } from "../api/organizations";
 import { listMenuRows } from "../api/menuConfig";
 import { MenuGrantModal, buildMenuLabelMap } from "../components/rbac/MenuGrantModal";
+import PageHeader from "../components/layout/PageHeader";
 import type {
     UserRow,
     UserEffectivePermissions,
@@ -52,6 +53,25 @@ import type {
 import type { MenuRow } from "../types/menuConfig";
 
 const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+
+const USER_COLUMN_WIDTHS = {
+    username: 140,
+    displayName: 140,
+    email: 180,
+    enabled: 90,
+    roles: 160,
+    organizations: 180,
+    actions: 320,
+} as const;
+
+const USERS_SCROLL_X =
+    USER_COLUMN_WIDTHS.username +
+    USER_COLUMN_WIDTHS.displayName +
+    USER_COLUMN_WIDTHS.email +
+    USER_COLUMN_WIDTHS.enabled +
+    USER_COLUMN_WIDTHS.roles +
+    USER_COLUMN_WIDTHS.organizations +
+    USER_COLUMN_WIDTHS.actions;
 
 interface GrantSelection {
     user: UserRow;
@@ -236,16 +256,18 @@ export default function AdminUsersPage(): JSX.Element {
     );
 
     const columns: ColumnsType<UserRow> = [
-        { title: t("rbac.user.username"), dataIndex: "username" },
-        { title: t("rbac.user.displayName"), dataIndex: "displayName" },
+        { title: t("rbac.user.username"), dataIndex: "username", width: USER_COLUMN_WIDTHS.username },
+        { title: t("rbac.user.displayName"), dataIndex: "displayName", width: USER_COLUMN_WIDTHS.displayName },
         {
             title: t("rbac.user.email"),
             dataIndex: "email",
+            width: USER_COLUMN_WIDTHS.email,
             render: (v: string | null) => v || "—",
         },
         {
             title: t("rbac.user.enabled"),
             dataIndex: "enabled",
+            width: USER_COLUMN_WIDTHS.enabled,
             render: (v: boolean) =>
                 v ? (
                     <Tag color="green">{t("rbac.common.enabled")}</Tag>
@@ -256,18 +278,21 @@ export default function AdminUsersPage(): JSX.Element {
         {
             title: t("rbac.user.roles"),
             dataIndex: "roleCodes",
+            width: USER_COLUMN_WIDTHS.roles,
             render: (vs: string[]) =>
                 vs.length === 0 ? "—" : vs.map((c) => <Tag key={c}>{c}</Tag>),
         },
         {
             title: t("rbac.user.organizations"),
             dataIndex: "organizationCodes",
+            width: USER_COLUMN_WIDTHS.organizations,
             render: (vs: string[]) =>
                 vs.length === 0 ? "—" : vs.map((c) => <Tag key={c}>{c}</Tag>),
         },
         {
             title: t("rbac.common.actions"),
             key: "actions",
+            width: USER_COLUMN_WIDTHS.actions,
             render: (_, rec) => (
                 <Space>
                     <Button size="small" onClick={() => onEdit(rec)}>
@@ -293,21 +318,27 @@ export default function AdminUsersPage(): JSX.Element {
     ];
 
     return (
-        <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" onClick={onCreate}>
-                    {t("rbac.user.create")}
-                </Button>
-                <Button onClick={() => void fetchUsers()}>
-                    {t("rbac.common.refresh")}
-                </Button>
-            </Space>
+        <div>
+            <PageHeader
+                title={t("menu.item.adminUsers")}
+                actions={
+                    <Space wrap>
+                        <Button type="primary" onClick={onCreate}>
+                            {t("rbac.user.create")}
+                        </Button>
+                        <Button onClick={() => void fetchUsers()}>
+                            {t("rbac.common.refresh")}
+                        </Button>
+                    </Space>
+                }
+            />
             <Table
                 rowKey="id"
                 loading={loading}
                 dataSource={users}
                 columns={columns}
                 pagination={{ pageSize: 20 }}
+                scroll={{ x: USERS_SCROLL_X }}
             />
 
             <Modal

@@ -31,6 +31,7 @@ import type {
   TokenUsageSummary,
 } from "../types/session";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import OpsMetricsPanel from "../components/ops/OpsMetricsPanel";
 
 const { Text } = Typography;
@@ -272,18 +273,21 @@ export default function UsagePage() {
 
   return (
     <div style={{ overflow: "hidden" }}>
-      <Space style={{ marginBottom: 12 }}>
-        <Button
-          icon={<ReloadOutlined />}
-          loading={loading || globalLoading}
-          onClick={() => {
-            void loadSessions();
-            void loadGlobal();
-          }}
-        >
-          {t("common.refresh")}
-        </Button>
-      </Space>
+      <PageHeader
+        title={t("menu.item.usage")}
+        actions={
+          <Button
+            icon={<ReloadOutlined />}
+            loading={loading || globalLoading}
+            onClick={() => {
+              void loadSessions();
+              void loadGlobal();
+            }}
+          >
+            {t("common.refresh")}
+          </Button>
+        }
+      />
 
       {/* 全局用量汇总卡片（4 张） */}
       <Row gutter={12} style={{ marginBottom: 12 }}>

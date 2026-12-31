@@ -26,6 +26,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../stores/authStore";
 import { useTablePagination } from "../utils/useTablePagination";
+import PageHeader from "../components/layout/PageHeader";
 import {
   listDictionaryItems,
   createDictionaryItem,
@@ -225,7 +226,27 @@ export default function DictionaryConfigPage(): JSX.Element {
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <div>
+      <PageHeader
+        title={t("dictionaryConfig.title")}
+        actions={
+          <Space wrap>
+            {isAdmin ? (
+              <Button type="primary" onClick={onCreate}>
+                {t("dictionaryConfig.add")}
+              </Button>
+            ) : null}
+            <Button onClick={() => void fetchList(activeType)}>
+              {t("dictionaryConfig.refresh")}
+            </Button>
+            {!isAdmin ? (
+              <span style={{ color: "rgba(0,0,0,0.45)" }}>
+                {t("dictionaryConfig.adminOnly")}
+              </span>
+            ) : null}
+          </Space>
+        }
+      />
       <Tabs
         activeKey={activeType}
         onChange={setActiveType}
@@ -234,21 +255,6 @@ export default function DictionaryConfigPage(): JSX.Element {
           label: dictType,
         }))}
       />
-      <Space style={{ marginBottom: 16 }}>
-        {isAdmin ? (
-          <Button type="primary" onClick={onCreate}>
-            {t("dictionaryConfig.add")}
-          </Button>
-        ) : null}
-        <Button onClick={() => void fetchList(activeType)}>
-          {t("dictionaryConfig.refresh")}
-        </Button>
-        {!isAdmin ? (
-          <span style={{ color: "rgba(0,0,0,0.45)" }}>
-            {t("dictionaryConfig.adminOnly")}
-          </span>
-        ) : null}
-      </Space>
       <Table
         rowKey="id"
         columns={columns}

@@ -31,6 +31,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import { useTablePagination } from "../utils/useTablePagination";
+import PageHeader from "../components/layout/PageHeader";
 import HelpDrawer from "../components/common/HelpDrawer";
 import {
   createWorkflowDefinition,
@@ -327,53 +328,49 @@ export default function WorkflowDefinitionsPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 8,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>{t("workflowDefinition.title")}</h2>
-        <HelpDrawer
-          title={t("ui02.help.title", {
-            page: t("workflowDefinition.title"),
-          })}
-          triggerAriaLabel={t("ui02.help.triggerLabel", {
-            page: t("workflowDefinition.title"),
-          })}
-          triggerTestId="ui02-workflow-definitions-help-trigger"
-          drawerTestId="ui02-workflow-definitions-help-content"
-        >
-          <div>{t("ui02B.workflowDefinitions.intro")}</div>
-        </HelpDrawer>
-      </div>
+    <div>
+      <PageHeader
+        title={t("workflowDefinition.title")}
+        help={
+          <HelpDrawer
+            title={t("ui02.help.title", {
+              page: t("workflowDefinition.title"),
+            })}
+            triggerAriaLabel={t("ui02.help.triggerLabel", {
+              page: t("workflowDefinition.title"),
+            })}
+            triggerTestId="ui02-workflow-definitions-help-trigger"
+            drawerTestId="ui02-workflow-definitions-help-content"
+          >
+            <div>{t("ui02B.workflowDefinitions.intro")}</div>
+          </HelpDrawer>
+        }
+        toolbar={
+          <Space wrap>
+            <Button type="primary" onClick={openCreate}>
+              {t("workflowDefinition.actions.create")}
+            </Button>
+            <Select
+              allowClear
+              style={{ width: 180 }}
+              placeholder={t("workflowDefinition.filters.status")}
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}
+              options={DEFINITION_STATUSES.map((status) => ({
+                value: status,
+                label: t(`workflowDefinition.status.${status}`),
+              }))}
+            />
+            <Button onClick={() => void load()}>{t("workflow.refresh")}</Button>
+          </Space>
+        }
+      />
       <p data-testid="workflow-definitions-keep-notice" style={{ marginBottom: 16 }}>
         {t("ui02B.workflowDefinitions.keepNotice")}
       </p>
-      <Space style={{ marginBottom: 16 }} wrap>
-        <Button type="primary" onClick={openCreate}>
-          {t("workflowDefinition.actions.create")}
-        </Button>
-        <Select
-          allowClear
-          style={{ width: 180 }}
-          placeholder={t("workflowDefinition.filters.status")}
-          value={statusFilter}
-          onChange={(value) => {
-            setStatusFilter(value);
-            setPage(1);
-          }}
-          options={DEFINITION_STATUSES.map((status) => ({
-            value: status,
-            label: t(`workflowDefinition.status.${status}`),
-          }))}
-        />
-        <Button onClick={() => void load()}>{t("workflow.refresh")}</Button>
-      </Space>
       {loadError && (
         <Alert
           type="error"
@@ -388,6 +385,7 @@ export default function WorkflowDefinitionsPage() {
         pagination={pagination}
         rowKey="id"
         columns={columns}
+        scroll={{ x: "max-content" }}
       />
       <DefinitionEditor
         open={editorOpen}

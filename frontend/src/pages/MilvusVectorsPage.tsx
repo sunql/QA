@@ -21,6 +21,8 @@ import {
   type VectorStats,
 } from "../api/systemViewer";
 import { useTablePagination } from "../utils/useTablePagination";
+import PageHeader from "../components/layout/PageHeader";
+import { useTranslation } from "../i18n";
 
 const { Text } = Typography;
 
@@ -38,6 +40,7 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 export default function MilvusVectorsPage() {
+  const { t } = useTranslation();
   const [stats, setStats] = useState<VectorStats | null>(null);
   const [typeFilter, setTypeFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -124,6 +127,7 @@ export default function MilvusVectorsPage() {
 
   return (
     <div style={{ overflow: "hidden" }}>
+      <PageHeader title={t("menu.item.vectors")} />
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         <Col>
           <Card styles={{ body: { padding: "12px 24px" } }}>

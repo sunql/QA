@@ -11,7 +11,6 @@ import {
   Tag,
   Popconfirm,
   message,
-  Typography,
 } from "antd";
 import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
@@ -29,8 +28,7 @@ import type {
 } from "../types/embeddingProvider";
 import { PROVIDER_TYPE_OPTIONS } from "../types/embeddingProvider";
 import { useTranslation } from "../i18n";
-
-const { Title } = Typography;
+import PageHeader from "../components/layout/PageHeader";
 
 interface FormValues {
   name: string;
@@ -196,25 +194,19 @@ export default function EmbeddingProvidersPage() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 16,
-        }}
-      >
-        <Title level={4} style={{ margin: 0 }}>
-          {t("pages.embeddings")}
-        </Title>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={load}>
-            {t("common.refresh")}
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            {t("forms.embeddingProviders.addButton")}
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title={t("pages.embeddings")}
+        actions={
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={load}>
+              {t("common.refresh")}
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              {t("forms.embeddingProviders.addButton")}
+            </Button>
+          </Space>
+        }
+      />
 
       <Table
         rowKey="id"
@@ -222,6 +214,7 @@ export default function EmbeddingProvidersPage() {
         dataSource={providers}
         columns={columns}
         pagination={{ pageSize: 10 }}
+        scroll={{ x: "max-content" }}
       />
 
       <Modal

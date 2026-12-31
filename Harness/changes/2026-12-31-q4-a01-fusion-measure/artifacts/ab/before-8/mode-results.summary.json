@@ -1,0 +1,26 @@
+{
+  "rows": 32,
+  "questions": 8,
+  "byStatus": {
+    "PASS": 30,
+    "FAIL": 2
+  },
+  "byRootCause": {
+    "none": 30,
+    "value_dimension": 2
+  },
+  "questionsWithFourModes": 8,
+  "fourModeQuestionIds": [
+    "FUSION-013",
+    "FUSION-014",
+    "V15-ANOMALY",
+    "V15-CROSS-ORG",
+    "V15-ORG-A",
+    "V15-REVOKED-B",
+    "V15-SAME-DAY",
+    "V15-SUPPLIER-A"
+  ],
+  "uniqueExecutionIds": 32,
+  "uniqueSessionIds": 32,
+  "note": "「每题四个唯一模式」以 **模式集合齐全 + 执行号互不相同** 判定；未跑的题记 NOT_RUN（**不写 0**）。"
+}

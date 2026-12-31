@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from scripts.eval.fusion.value_compare import valueProblems as valueProblems_
 from scripts.eval.fusion.v15_samples import FusionSample
 
 __all__ = [
@@ -101,37 +102,15 @@ def valueProblems(
     expectedRows: tuple[dict[str, Any], ...] | list[dict[str, Any]],
     values: tuple[dict[str, Any], ...] | list[dict[str, Any]],
 ) -> list[str]:
-    """数值对照（按**期望行自带的容差**；不再用写死的 0.5 宽限）。
+    """数值对照（**唯一事实源 = ``value_compare``**，与 A04 评分器同口径）。
 
     旧实现在运行器里写死 ``abs(got - want) > 0.5`` ⇒ ``FUSION-013`` 冲突
     场景里文档冲突值 0.5 对期望 0.3 的差 0.2 被**误判为通过**（O-16 的
-    1/8「通过」是假绿）。现在统一使用期望行的 ``tolerance``（默认 0），
-    与 A04 评分器逐项口径一致；单位/粒度仍由评分器判定。
+    1/8「通过」是假绿）。现在统一使用期望行的 ``tolerance``（默认 0）。
+
+    ⚠️ **量纲归一化**（Q4-A01）：率值维度（比例 / 百分数）先归一到比例刻度
+    再比 ⇒ 「30 %」与「0.3 比例」判**一致**（语义相同、刻度不同）；
+    「0.3 %」与「0.3 比例」判**不一致**（量纲差 100 倍）。
+    ⚠️ 单位/粒度/拆分/多出指标也由同一模块判定 ⇒ 运行器与评分器**不再各写一份**。
     """
-    actual = {
-        str(value.get("metric")): value.get("value")
-        for value in values
-        if isinstance(value, dict)
-    }
-    problems: list[str] = []
-    for row in expectedRows or []:
-        if not isinstance(row, dict):
-            continue
-        metric = str(row.get("metric"))
-        want = row.get("value")
-        got = actual.get(metric)
-        if got is None:
-            problems.append(f"缺指标 {metric}")
-            continue
-        tolerance = row.get("tolerance", 0) or 0
-        if (
-            isinstance(want, (int, float))
-            and not isinstance(want, bool)
-            and isinstance(got, (int, float))
-            and not isinstance(got, bool)
-        ):
-            if abs(float(got) - float(want)) > float(tolerance):
-                problems.append(f"{metric} 期望 {want} 实得 {got}")
-        elif got != want:
-            problems.append(f"{metric} 期望 {want!r} 实得 {got!r}")
-    return problems
+    return valueProblems_(expectedRows, values)

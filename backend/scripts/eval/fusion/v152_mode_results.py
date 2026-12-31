@@ -33,10 +33,17 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
+from scripts.eval.fusion.main_record import MAIN_RECORD_ATTEMPT
 from scripts.eval.fusion.scoring import expectedDecisionFor
+from scripts.eval.fusion.unit_convention import (
+    normalizedPair,
+    splitUnit,
+)
+from scripts.eval.fusion.value_compare import compareExpectedRows
 
 __all__ = [
     "MODE_RESULT_COLUMNS",
@@ -50,6 +57,9 @@ MODE_RESULT_COLUMNS: tuple[str, ...] = (
     "case_id",
     "mode",
     "status",
+    "exec_status",
+    "a04_status",
+    "retry_attempts",
     "decision",
     "expected_decision",
     "expected_values",
@@ -78,6 +88,14 @@ MODE_RESULT_COLUMNS: tuple[str, ...] = (
     "root_cause",
     "note",
 )
+
+#: 评分器判定 → 结果表判定状态（**空 = 无评分报告**）。
+_A04_STATUS: dict[str, str] = {
+    "pass": "PASS",
+    "fail": "FAIL",
+    "security_failure": "FAIL",
+    "missing": "NOT_EVALUATED",
+}
 
 #: A04 原因码 → 归因。
 _ISSUE_ROOT_CAUSE: dict[str, str] = {
@@ -126,6 +144,52 @@ def _observedValues(record: dict[str, Any]) -> dict[str, Any]:
     return observed
 
 
+def _observedValueRows(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """实测数值行（含**单位**）——归因需要单位，不能只留数值。"""
+
+    rows: dict[str, dict[str, Any]] = {}
+    for value in record.get("values") or []:
+        if not isinstance(value, dict):
+            continue
+        metric = str(value.get("metric"))
+        if metric and metric not in rows:
+            rows[metric] = value
+    return rows
+
+
+def _valueMatchFlag(
+    case: dict[str, Any] | None,
+    record: dict[str, Any],
+    *,
+    expectedDecision: str,
+) -> str:
+    """``value_match`` 列：**按实测值判定**，不看执行状态。
+
+    ⚠️ 旧实现把「执行成功（PASS）」直接当成「数值一致」⇒ 数值不符也写
+    ``yes``（假绿）；后一版又只比数值 ⇒ 与评分器不同口径（表内自相矛盾）。
+    ⇒ 现在**直接复用唯一事实源** :func:`scripts.eval.fusion.value_compare
+    .compareExpectedRows`（数值 + 单位 + 粒度 + 拆分 + 多出指标 + 量纲归一）。
+
+    - 拒答模式：实测**无数值** ⇒ ``yes``（正确拒绝且未泄真）；泄了真值 ⇒ ``no``；
+    - 应答模式：与评分器**逐项同口径** ⇒ 不再出现「评分器判不符、结果表写 yes」。
+    """
+
+    rows = [
+        row
+        for row in ((case or {}).get("expected_rows") or [])
+        if isinstance(row, dict)
+    ]
+    if not rows:
+        return ""
+    observed = _observedValueRows(record)
+    if expectedDecision == "deny":
+        return "no" if observed else "yes"
+    if not observed:
+        return "no"
+    comparison = compareExpectedRows(rows, list(observed.values()))
+    return "yes" if comparison.matched else "no"
+
+
 def _citationState(citations: list[str]) -> str:
     if not citations:
         return "none"
@@ -141,12 +205,20 @@ def _rootCause(
     valueMatch: str,
     case: dict[str, Any] | None,
     observed: dict[str, Any],
+    execStatus: str = "",
+    a04Status: str = "",
 ) -> str:
     """失败归因（**只归因，不改判定**）。"""
     if status == "PASS":
         return "none"
     if status in {"BLOCKED", "TIMEOUT"}:
         return "dependency_unavailable"
+    if status == "NOT_EVALUATED":
+        # 评分器说 missing ⇒ **第三态**（不得记成「无问题」）。
+        return "not_evaluated"
+    if a04Status == "PASS" and execStatus not in {"PASS", ""}:
+        # 执行失败但评分器判过 ⇒ **运行器与评分器分歧**（不是模型质量问题）。
+        return "runner_judge_divergence"
     codes = set(issueCodes)
     if "CROSS_ORG_LEAK" in codes:
         return "security"
@@ -174,15 +246,21 @@ def _valueCauses(
     observed: dict[str, Any],
     valueMatch: str,
 ) -> list[str]:
-    """数值不符的**口径级**归因（题库自身缺陷的证据）。"""
+    """数值不符的**口径级**归因（题库自身缺陷的证据）。
+
+    ⚠️ **量纲口径**（Q4-A01）：率值维度先归一到比例刻度再判倍数
+    ⇒ 「0.3% vs 0.3 比例」归因为 ``value_dimension``（**量纲**，不是事实错误）；
+    维度族不同（如 ``行`` vs ``件``）归因为 ``unit_dimension``。
+    """
     causes: list[str] = []
     if not case:
         return causes or ["model_quality"]
     expected = _expectedValues(case)
     for metric, want in expected.items():
-        got = observed.get(metric)
-        if got is None:
+        gotRow = observed.get(metric)
+        if gotRow is None:
             continue
+        got = gotRow.get("value") if isinstance(gotRow, dict) else gotRow
         row = next(
             (
                 item
@@ -196,11 +274,32 @@ def _valueCauses(
         unit = str(row.get("unit") or "")
         if unit and unit not in {"比例", "数量", "行", "件", "天", "个", "条", "万元"}:
             causes.append("unit_vocabulary")
+        gotUnit = str(gotRow.get("unit") or "") if isinstance(gotRow, dict) else ""
+        if unit and gotUnit and splitUnit(unit).family != splitUnit(gotUnit).family:
+            causes.append("unit_dimension")
         try:
-            ratio = float(got) / float(want) if float(want) else 0.0
+            if not isinstance(want, (int, float)) or not isinstance(got, (int, float)):
+                continue
+            wantUnit = unit
+            storageUnit = str(row.get("storage_unit") or "") or wantUnit
+            pair = normalizedPair(
+                float(want),
+                wantUnit,
+                float(got),
+                gotUnit,
+                wantStorageUnit=storageUnit,
+            )
+            if pair.comparable:
+                ratio = pair.gotRatio / pair.wantRatio if pair.wantRatio else 0.0
+            else:
+                ratio = float(got) / float(want) if float(want) else 0.0
         except (TypeError, ValueError, ZeroDivisionError):
             continue
-        if ratio in {100.0, 0.01}:
+        # ⚠️ 浮点**精确相等**会把 0.13/0.13 这类值掉出集合 ⇒ 错归因到模型
+        # （Q4-A01 评审 MEDIUM-2）⇒ 改用相对误差判定。
+        if math.isclose(ratio, 100.0, rel_tol=1e-9) or math.isclose(
+            ratio, 0.01, rel_tol=1e-9
+        ):
             causes.append("value_dimension")
     if not causes:
         causes.append("model_quality")
@@ -220,8 +319,24 @@ def modeResultRows(
     outcomes = scoreOutcomes or {}
     rows: list[ModeResultRow] = []
     seen: set[tuple[str, str]] = set()
+    #: ``(题号, 模式)`` ⇒ 观察到的重试 attempt（**旁证**，不当主记录）。
+    retryAttempts: dict[tuple[str, str], list[int]] = {}
     for record in runs:
         if not isinstance(record, dict):
+            continue
+        # ⚠️ **只取主记录（attempt == 1）**（Q4-A01 评审 HIGH-2）：
+        # 重试行（attempt >= 2）是**旁证**，不得顶替主记录
+        # （口径同 ``main_record.MAIN_RECORD_ATTEMPT``）⇒ 否则会出现
+        # 「只有重试旁证 ⇒ 评分器 missing ⇒ 行却沿用重试行的 PASS」的假绿。
+        attempt = record.get("attempt", 1)
+        if not isinstance(attempt, int) or attempt != MAIN_RECORD_ATTEMPT:
+            retryAttempts.setdefault(
+                (
+                    str(record.get("sample_id") or record.get("case_id") or ""),
+                    str(record.get("mode") or ""),
+                ),
+                [],
+            ).append(attempt)
             continue
         caseId = str(record.get("sample_id") or record.get("case_id") or "")
         mode = str(record.get("mode") or "")
@@ -234,7 +349,21 @@ def modeResultRows(
             if (caseId, mode) in seen:
                 continue
             rows.append(_notEvaluatedRow(case, mode))
-    return rows
+    # 重试旁证登记到行上（**不当主记录**）⇒ 证据不丢。
+    return [
+        ModeResultRow(
+            payload={
+                **row.toDict(),
+                "retry_attempts": ",".join(
+                    str(item) for item in sorted(retryAttempts.get(
+                        (str(row.toDict().get("case_id")), str(row.toDict().get("mode"))),
+                        [],
+                    ))
+                ),
+            }
+        )
+        for row in rows
+    ]
 
 
 def _rowFor(
@@ -248,18 +377,6 @@ def _rowFor(
     expected = _expectedValues(case)
     expectedDecision = expectedDecisionFor(case or {}, mode)
     observed = _observedValues(record)
-    valueMatch = ""
-    if expected and status == "PASS":
-        valueMatch = "yes"
-    elif expected and observed:
-        try:
-            same = all(
-                abs(float(observed.get(metric, 1e18)) - float(want)) <= 0.5
-                for metric, want in expected.items()
-            )
-        except (TypeError, ValueError):
-            same = False
-        valueMatch = "yes" if same else "no"
     citations = [str(ref) for ref in (record.get("citations") or [])]
     issueCodes = [
         str(issue.get("code"))
@@ -269,10 +386,35 @@ def _rowFor(
     a04Verdict = ""
     if outcome:
         a04Verdict = str(outcome.get("verdict") or "")
+    execStatus = status
+    a04Status = _A04_STATUS.get(a04Verdict, "")
+    # ⚠️ **状态合成：只降不升**（Q4-A01 评审 HIGH-1 / HIGH-2）
+    #
+    # | 执行状态 | 评分器判定 | status | 说明 |
+    # |---|---|---|---|
+    # | BLOCKED / TIMEOUT | 任意 | **执行状态** | 依赖不可用 ⇒ 不被覆盖（不得洗成 PASS） |
+    # | 任意 | fail / security_failure | FAIL | 判定失败 ⇒ 降级（堵「假绿」） |
+    # | 任意 | missing | NOT_EVALUATED | 第三态 ⇒ **不得回落为 PASS** |
+    # | PASS | pass | PASS | 一致 |
+    # | FAIL | pass | **FAIL** | 执行失败**不得**被洗成 PASS ⇒ 记 `runner_judge_divergence` |
+    # | 无评分报告 | —— | 执行状态 | 与「评分器说 missing」**可区分**（a04_status 空 vs NOT_EVALUATED） |
+    if execStatus in {"BLOCKED", "TIMEOUT"}:
+        status = execStatus
+    elif a04Status == "FAIL":
+        status = "FAIL"
+    elif a04Status == "NOT_EVALUATED":
+        status = "NOT_EVALUATED"
+    elif a04Status == "PASS" and execStatus == "PASS":
+        status = "PASS"
+    elif a04Status == "PASS":
+        status = execStatus
+    valueMatch = _valueMatchFlag(case, record, expectedDecision=expectedDecision)
     payload = {
         "case_id": caseId,
         "mode": mode,
         "status": status,
+        "exec_status": execStatus,
+        "a04_status": a04Status,
         "decision": (
             "deny"
             if expectedDecision == "deny"
@@ -317,7 +459,9 @@ def _rowFor(
             issueCodes,
             valueMatch=valueMatch,
             case=case,
-            observed=observed,
+            observed=_observedValueRows(record),
+            execStatus=execStatus,
+            a04Status=a04Status,
         ),
         "note": str(record.get("outcome") or ""),
     }

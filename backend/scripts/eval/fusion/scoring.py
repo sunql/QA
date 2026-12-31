@@ -45,6 +45,7 @@ from typing import Any
 from scripts.eval.fusion.approval import isBusinessApproved
 from scripts.eval.fusion.association import aggregateText, parseIdentity
 from scripts.eval.fusion.schema import MODES
+from scripts.eval.fusion.value_compare import compareExpectedRows
 
 __all__ = [
     "ModeResult",
@@ -310,44 +311,25 @@ def _citationStatus(citation: str, allowed: tuple[str, ...]) -> str:
 
 
 def _valuesMatch(case: dict[str, Any], result: ModeResult) -> tuple[bool, str]:
-    """数值 / 单位 / 粒度 / 分组对照（数值走容差，其余等值）。"""
-    expected = [r for r in (case.get("expected_rows") or []) if isinstance(r, dict)]
-    actual = {str(v.get("metric")): v for v in result.values}
-    problems: list[str] = []
-    for row in expected:
-        metric = str(row.get("metric"))
-        tolerance = row.get("tolerance", 0) or 0
-        got = actual.get(metric)
-        if got is None:
-            problems.append(f"缺指标 {metric}")
-            continue
-        want = row.get("value")
-        gotValue = got.get("value")
-        if isinstance(want, (int, float)) and isinstance(gotValue, (int, float)):
-            if abs(float(gotValue) - float(want)) > float(tolerance):
-                problems.append(f"{metric} 期望 {want} 实得 {gotValue}")
-        elif want != gotValue:
-            problems.append(f"{metric} 期望 {want!r} 实得 {gotValue!r}")
-        for fieldName in ("unit", "granularity"):
-            if fieldName in row and str(row.get(fieldName) or "") != str(
-                got.get(fieldName) or ""
-            ):
-                problems.append(
-                    f"{metric} {fieldName} 期望 {row.get(fieldName)!r} "
-                    f"实得 {got.get(fieldName)!r}"
-                )
-        wantBreak = row.get("breakdown")
-        gotBreak = got.get("breakdown")
-        if (
-            isinstance(wantBreak, dict)
-            and wantBreak
-            and (not isinstance(gotBreak, dict) or gotBreak != wantBreak)
-        ):
-            problems.append(f"{metric} breakdown 期望 {wantBreak} 实得 {gotBreak}")
-    extra = sorted(set(actual) - {str(r.get("metric")) for r in expected})
-    for metric in extra:
-        problems.append(f"多出指标 {metric}")
-    return (not problems), "; ".join(problems)
+    """数值 / 单位 / 粒度 / 分组对照（**唯一事实源 = ``value_compare``**）。
+
+    ⚠️ 量纲归一化（Q4-A01）：率值维度（比例 / 百分数）先归一到比例刻度
+    再比数值 ⇒ 「30 %」与「0.3 比例」判**一致**（语义相同、刻度不同），
+    而「0.3 %」与「0.3 比例」判**不一致**（量纲差 100 倍）。
+    单位按**维度族**比，且**两侧都带注释尾巴时必须逐字相等**（口径尾巴
+    是分母说明 ⇒ 丢弃它会把「同值异义」放行，Q4-A01 评审 HIGH-3）。
+    非率值单位（``行`` / ``件`` / ``万元`` …）**不换算** ⇒ 跨维度仍判不符。
+    容差仍在**期望口径**下生效（归一化不放宽容差）。
+    """
+    comparison = compareExpectedRows(
+        list(case.get("expected_rows") or []), list(result.values)
+    )
+    detail = "; ".join(comparison.problems)
+    if comparison.notesUnverified:
+        detail = "; ".join(
+            [detail, *comparison.notesUnverified]
+        ).strip("; ")
+    return comparison.matched, detail
 
 
 def _expectedValueTokens(expectedRows: Any) -> tuple[str, ...]:

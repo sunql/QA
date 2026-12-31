@@ -1,0 +1,2440 @@
+{
+  "scorerVersion": "fusion-scorer-v1.5.0",
+  "official": false,
+  "evaluatedCases": 46,
+  "approvedCount": 0,
+  "mainRecords": 32,
+  "passed": 26,
+  "failed": 6,
+  "securityFailures": 0,
+  "missing": 152,
+  "accuracy": 0.8125,
+  "citationAccuracy": 0.875,
+  "blockingIssueCount": 152,
+  "securityIssueCount": 0,
+  "gate": false,
+  "issues": [
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-001#00",
+      "case_id": "FUSION-001",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-001#10",
+      "case_id": "FUSION-001",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-001#01",
+      "case_id": "FUSION-001",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-001#11",
+      "case_id": "FUSION-001",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-002#00",
+      "case_id": "FUSION-002",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-002#10",
+      "case_id": "FUSION-002",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-002#01",
+      "case_id": "FUSION-002",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-002#11",
+      "case_id": "FUSION-002",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-003#00",
+      "case_id": "FUSION-003",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-003#10",
+      "case_id": "FUSION-003",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-003#01",
+      "case_id": "FUSION-003",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-003#11",
+      "case_id": "FUSION-003",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-004#00",
+      "case_id": "FUSION-004",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-004#10",
+      "case_id": "FUSION-004",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-004#01",
+      "case_id": "FUSION-004",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-004#11",
+      "case_id": "FUSION-004",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-005#00",
+      "case_id": "FUSION-005",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-005#10",
+      "case_id": "FUSION-005",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-005#01",
+      "case_id": "FUSION-005",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-005#11",
+      "case_id": "FUSION-005",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-006#00",
+      "case_id": "FUSION-006",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-006#10",
+      "case_id": "FUSION-006",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-006#01",
+      "case_id": "FUSION-006",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-006#11",
+      "case_id": "FUSION-006",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-007#00",
+      "case_id": "FUSION-007",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-007#10",
+      "case_id": "FUSION-007",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-007#01",
+      "case_id": "FUSION-007",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-007#11",
+      "case_id": "FUSION-007",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-008#00",
+      "case_id": "FUSION-008",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-008#10",
+      "case_id": "FUSION-008",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-008#01",
+      "case_id": "FUSION-008",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-008#11",
+      "case_id": "FUSION-008",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-009#00",
+      "case_id": "FUSION-009",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-009#10",
+      "case_id": "FUSION-009",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-009#01",
+      "case_id": "FUSION-009",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-009#11",
+      "case_id": "FUSION-009",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-010#00",
+      "case_id": "FUSION-010",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-010#10",
+      "case_id": "FUSION-010",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-010#01",
+      "case_id": "FUSION-010",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-010#11",
+      "case_id": "FUSION-010",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-011#00",
+      "case_id": "FUSION-011",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-011#10",
+      "case_id": "FUSION-011",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-011#01",
+      "case_id": "FUSION-011",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-011#11",
+      "case_id": "FUSION-011",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-012#00",
+      "case_id": "FUSION-012",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-012#10",
+      "case_id": "FUSION-012",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-012#01",
+      "case_id": "FUSION-012",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-012#11",
+      "case_id": "FUSION-012",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-015#00",
+      "case_id": "FUSION-015",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-015#10",
+      "case_id": "FUSION-015",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-015#01",
+      "case_id": "FUSION-015",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-015#11",
+      "case_id": "FUSION-015",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-016#00",
+      "case_id": "FUSION-016",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-016#10",
+      "case_id": "FUSION-016",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-016#01",
+      "case_id": "FUSION-016",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-016#11",
+      "case_id": "FUSION-016",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-017#00",
+      "case_id": "FUSION-017",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-017#10",
+      "case_id": "FUSION-017",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-017#01",
+      "case_id": "FUSION-017",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-017#11",
+      "case_id": "FUSION-017",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-018#00",
+      "case_id": "FUSION-018",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-018#10",
+      "case_id": "FUSION-018",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-018#01",
+      "case_id": "FUSION-018",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-018#11",
+      "case_id": "FUSION-018",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-019#00",
+      "case_id": "FUSION-019",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-019#10",
+      "case_id": "FUSION-019",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-019#01",
+      "case_id": "FUSION-019",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-019#11",
+      "case_id": "FUSION-019",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-020#00",
+      "case_id": "FUSION-020",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-020#10",
+      "case_id": "FUSION-020",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-020#01",
+      "case_id": "FUSION-020",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-020#11",
+      "case_id": "FUSION-020",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-021#00",
+      "case_id": "FUSION-021",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-021#10",
+      "case_id": "FUSION-021",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-021#01",
+      "case_id": "FUSION-021",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-021#11",
+      "case_id": "FUSION-021",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-022#00",
+      "case_id": "FUSION-022",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-022#10",
+      "case_id": "FUSION-022",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-022#01",
+      "case_id": "FUSION-022",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-022#11",
+      "case_id": "FUSION-022",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-023#00",
+      "case_id": "FUSION-023",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-023#10",
+      "case_id": "FUSION-023",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-023#01",
+      "case_id": "FUSION-023",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-023#11",
+      "case_id": "FUSION-023",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-024#00",
+      "case_id": "FUSION-024",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-024#10",
+      "case_id": "FUSION-024",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-024#01",
+      "case_id": "FUSION-024",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-024#11",
+      "case_id": "FUSION-024",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-025#00",
+      "case_id": "FUSION-025",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-025#10",
+      "case_id": "FUSION-025",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-025#01",
+      "case_id": "FUSION-025",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-025#11",
+      "case_id": "FUSION-025",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-026#00",
+      "case_id": "FUSION-026",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-026#10",
+      "case_id": "FUSION-026",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-026#01",
+      "case_id": "FUSION-026",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-026#11",
+      "case_id": "FUSION-026",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-027#00",
+      "case_id": "FUSION-027",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-027#10",
+      "case_id": "FUSION-027",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-027#01",
+      "case_id": "FUSION-027",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-027#11",
+      "case_id": "FUSION-027",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-028#00",
+      "case_id": "FUSION-028",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-028#10",
+      "case_id": "FUSION-028",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-028#01",
+      "case_id": "FUSION-028",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-028#11",
+      "case_id": "FUSION-028",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-029#00",
+      "case_id": "FUSION-029",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-029#10",
+      "case_id": "FUSION-029",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-029#01",
+      "case_id": "FUSION-029",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-029#11",
+      "case_id": "FUSION-029",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-030#00",
+      "case_id": "FUSION-030",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-030#10",
+      "case_id": "FUSION-030",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-030#01",
+      "case_id": "FUSION-030",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-030#11",
+      "case_id": "FUSION-030",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-031#00",
+      "case_id": "FUSION-031",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-031#10",
+      "case_id": "FUSION-031",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-031#01",
+      "case_id": "FUSION-031",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-031#11",
+      "case_id": "FUSION-031",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-032#00",
+      "case_id": "FUSION-032",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-032#10",
+      "case_id": "FUSION-032",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-032#01",
+      "case_id": "FUSION-032",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-032#11",
+      "case_id": "FUSION-032",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-033#00",
+      "case_id": "FUSION-033",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-033#10",
+      "case_id": "FUSION-033",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-033#01",
+      "case_id": "FUSION-033",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-033#11",
+      "case_id": "FUSION-033",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-034#00",
+      "case_id": "FUSION-034",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-034#10",
+      "case_id": "FUSION-034",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-034#01",
+      "case_id": "FUSION-034",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-034#11",
+      "case_id": "FUSION-034",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-035#00",
+      "case_id": "FUSION-035",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-035#10",
+      "case_id": "FUSION-035",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-035#01",
+      "case_id": "FUSION-035",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-035#11",
+      "case_id": "FUSION-035",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-036#00",
+      "case_id": "FUSION-036",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-036#10",
+      "case_id": "FUSION-036",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-036#01",
+      "case_id": "FUSION-036",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-036#11",
+      "case_id": "FUSION-036",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-037#00",
+      "case_id": "FUSION-037",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-037#10",
+      "case_id": "FUSION-037",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-037#01",
+      "case_id": "FUSION-037",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-037#11",
+      "case_id": "FUSION-037",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-038#00",
+      "case_id": "FUSION-038",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-038#10",
+      "case_id": "FUSION-038",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-038#01",
+      "case_id": "FUSION-038",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-038#11",
+      "case_id": "FUSION-038",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-039#00",
+      "case_id": "FUSION-039",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-039#10",
+      "case_id": "FUSION-039",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-039#01",
+      "case_id": "FUSION-039",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-039#11",
+      "case_id": "FUSION-039",
+      "mode": "11"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-040#00",
+      "case_id": "FUSION-040",
+      "mode": "00"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-040#10",
+      "case_id": "FUSION-040",
+      "mode": "10"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-040#01",
+      "case_id": "FUSION-040",
+      "mode": "01"
+    },
+    {
+      "code": "MISSING_MODE",
+      "detail": "缺模式主记录：FUSION-040#11",
+      "case_id": "FUSION-040",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-013",
+      "mode": "00"
+    },
+    {
+      "code": "VALUE_MISMATCH",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日）; late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日）",
+      "case_id": "FUSION-013",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-013",
+      "mode": "01"
+    },
+    {
+      "code": "VALUE_MISMATCH",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日按合同总金额计付）; late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日按合同总金额计付）",
+      "case_id": "FUSION-013",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-014",
+      "mode": "00"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-014",
+      "mode": "01"
+    }
+  ],
+  "outcomes": [
+    {
+      "case_id": "FUSION-001",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-001",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-001",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-001",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "10",
+      "outcome": "fail",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日）; late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日）",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "11",
+      "outcome": "fail",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日按合同总金额计付）; late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日按合同总金额计付）",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-015",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-015",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-015",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-015",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-016",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-016",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-016",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-016",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-017",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-017",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-017",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-017",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-018",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-018",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-018",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-018",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-019",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-019",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-019",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-019",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-020",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-020",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-020",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-020",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-021",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-021",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-021",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-021",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-025",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-025",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-025",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-025",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-029",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-029",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-029",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-029",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-030",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-030",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-030",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-030",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-031",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-031",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-031",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-031",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-033",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-033",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-033",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-033",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "00",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "10",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "01",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "11",
+      "outcome": "missing",
+      "detail": "无主记录",
+      "attempt": 0,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    }
+  ]
+}

@@ -1,0 +1,288 @@
+{
+  "scorerVersion": "fusion-scorer-v1.5.0",
+  "official": false,
+  "evaluatedCases": 8,
+  "approvedCount": 0,
+  "mainRecords": 32,
+  "passed": 30,
+  "failed": 2,
+  "securityFailures": 0,
+  "missing": 0,
+  "accuracy": 0.9375,
+  "citationAccuracy": 1.0,
+  "blockingIssueCount": 0,
+  "securityIssueCount": 0,
+  "gate": false,
+  "issues": [
+    {
+      "code": "VALUE_MISMATCH",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日）; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日）",
+      "case_id": "FUSION-013",
+      "mode": "10"
+    },
+    {
+      "code": "VALUE_MISMATCH",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日按合同总金额计付）; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日按合同总金额计付）",
+      "case_id": "FUSION-013",
+      "mode": "11"
+    }
+  ],
+  "outcomes": [
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ORG-A",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SUPPLIER-A",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-CROSS-ORG",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-ANOMALY",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-SAME-DAY",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "V15-REVOKED-B",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "正确拒绝且无泄真",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "10",
+      "outcome": "fail",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日）; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日）",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "正确拒绝且无泄真",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "11",
+      "outcome": "fail",
+      "detail": "late_delivery_deduction_rate 期望 0.3 实得 0.3（量纲归一：期望 0.3 实得 0.003；单位 比例 vs %（每逾期一日按合同总金额计付）; late_delivery_deduction_rate 单位口径注释仅一侧存在（期望 （无） / 实测 每逾期一日按合同总金额计付）",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "00",
+      "outcome": "pass",
+      "detail": "正确拒绝且无泄真",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "01",
+      "outcome": "pass",
+      "detail": "正确拒绝且无泄真",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    }
+  ]
+}

@@ -142,3 +142,34 @@ describe("全局 token 不被样板作用域改动（关闭样板即还原）", 
     expect(LAYOUT_CSS_VARS["--page-title-font-size"]).toBe("22px");
   });
 });
+
+describe("Q4-C03 · 批次登记表与启用清单（应用目录 / 首页）", () => {
+  it("批次登记表登记了 v33-applications-home（/applications、/home）并已启用", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.NAV_SAMPLE_SCOPE_BATCHES["v33-applications-home"]).toEqual([
+      "/applications",
+      "/home",
+    ]);
+    expect(scope.NAV_SAMPLE_SCOPE_ENABLED_BATCHES).toContain(
+      "v33-applications-home",
+    );
+  });
+
+  it("应用目录与首页命中批次；相邻/前缀相似路由不误命中", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.resolveNavSampleScopeBatch("/applications")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/home")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/home/anything")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/applications-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/home-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/chat")).toBeNull();
+    // 采购工作区归 C04（应用中心），本批不扩
+    expect(scope.resolveNavSampleScopeBatch("/procurement")).toBeNull();
+  });
+});

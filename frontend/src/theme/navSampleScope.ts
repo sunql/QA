@@ -32,6 +32,12 @@ export const NAV_SAMPLE_PATH_PREFIX = "/business-objects";
 /** Q4-C02：对象工作台**列表**路由前缀（其详情 `/business-objects/:code` 已被 V31 批次覆盖）。 */
 export const NAV_OBJECT_WORKBENCH_PATH_PREFIX = "/object-workbench";
 
+/** Q4-C03：应用目录（V69，`/applications`，含 `?appKey=` 等 query）。 */
+export const NAV_APPLICATIONS_PATH_PREFIX = "/applications";
+
+/** Q4-C03：默认首页工作台（`/home`）。 */
+export const NAV_HOME_PATH_PREFIX = "/home";
+
 /**
  * 共用样式**批次登记表**：批次 id → 该批次的路由前缀清单（前缀匹配）。
  *
@@ -44,18 +50,21 @@ export const NAV_SAMPLE_SCOPE_BATCHES: Readonly<
   "v31-business-objects": [NAV_SAMPLE_PATH_PREFIX],
   /** Q4-C02：对象工作台列表（数据中心「对象工作台」叶）。 */
   "v32-object-workbench": [NAV_OBJECT_WORKBENCH_PATH_PREFIX],
+  /** Q4-C03：应用目录 + 默认首页（`/applications`、`/home`）。 */
+  "v33-applications-home": [NAV_APPLICATIONS_PATH_PREFIX, NAV_HOME_PATH_PREFIX],
 };
 
 /**
  * 共用样式的**启用清单**（单点修改处）。
  *
- * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench`）
+ * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench` + `v33-applications-home`）
  * ⇒ 未迁移页面**零影响**（旧壳回退成立）。
  * 迁移一个批次 = 在 `NAV_SAMPLE_SCOPE_BATCHES` 登记前缀 + 把批次 id 加进本清单。
  */
 export const NAV_SAMPLE_SCOPE_ENABLED_BATCHES: readonly string[] = [
   "v31-business-objects",
   "v32-object-workbench",
+  "v33-applications-home",
 ];
 
 /**

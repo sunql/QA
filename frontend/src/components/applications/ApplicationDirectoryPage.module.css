@@ -1,0 +1,108 @@
+/* Q4-C03 · 应用目录布局（UI-V11：目录改自适应网格）。
+ *
+ * 对齐 V31 样板（业务对象卡片网格）：
+ * - 卡片不拉满整行：`repeat(auto-fill, minmax(280px, 1fr))` ⇒ 单卡只占一列，
+ *   剩余列留白（不拉伸卡片宽度）；
+ * - 卡片名/正文/辅助信息走样板作用域 CSS 变量
+ *   （`--card-name-font-size` / `--card-name-color` / `--card-body-font-size` /
+ *   `--card-aux-font-size`），全局默认值保持不变；
+ * - 颜色一律走主题 CSS 变量（亮/暗两套自动生效）。
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.section {
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text, #0f172a);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  min-width: 0;
+  align-items: start;
+}
+
+.grid > * {
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cardIcon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--color-primary, #316bba);
+}
+
+.cardName {
+  min-width: 0;
+  font-weight: 600;
+  font-size: var(--card-name-font-size, 14px);
+  color: var(--card-name-color, inherit);
+}
+
+.cardBody {
+  margin: 0;
+  font-size: var(--card-body-font-size, 14px);
+  color: var(--color-text-secondary, #475569);
+}
+
+.cardAux {
+  font-size: var(--card-aux-font-size, 13px);
+  color: var(--color-text-tertiary, #64748b);
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.helpSteps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.leafTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}

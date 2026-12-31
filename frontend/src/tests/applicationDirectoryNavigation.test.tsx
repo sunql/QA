@@ -361,7 +361,7 @@ describe("NAV-R05 应用目录 navigation 来源（受控导航叶）", () => {
     expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
   });
 
-  it("navigation 无授权空叶（ready）：明确空态，不渲染采购卡片；无旧菜单请求", async () => {
+  it("navigation 无授权空叶（ready）：未授权态（非空目录、非加载失败），不渲染采购卡片；无旧菜单请求", async () => {
     renderDirectory(
       <ApplicationDirectoryPage
         leaves={[]}
@@ -369,10 +369,26 @@ describe("NAV-R05 应用目录 navigation 来源（受控导航叶）", () => {
         leavesStatus="ready"
       />,
     );
+    expect(
+      await screen.findByTestId("application-directory-unauthorized"),
+    ).toHaveTextContent("暂无授权菜单");
+    expect(screen.queryByTestId("application-directory-empty")).toBeNull();
+    expect(screen.queryByTestId("application-directory-procurement-card")).toBeNull();
+    expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
+  });
+
+  it("navigation 有授权叶但非目录条目（ready）：空目录态，与未授权可区分", async () => {
+    renderDirectory(
+      <ApplicationDirectoryPage
+        leaves={[{ code: "item.chat", path: "/chat", placement: "utility" }]}
+        leavesSource="navigation"
+        leavesStatus="ready"
+      />,
+    );
     expect(await screen.findByTestId("application-directory-empty")).toHaveTextContent(
       "暂无可用应用",
     );
-    expect(screen.queryByTestId("application-directory-procurement-card")).toBeNull();
+    expect(screen.queryByTestId("application-directory-unauthorized")).toBeNull();
     expect(menuApi.fetchMenuConfig).not.toHaveBeenCalled();
   });
 });

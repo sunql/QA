@@ -40,9 +40,17 @@
 
 .greetingName {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--page-title-font-size, 24px);
+  font-weight: 600;
   line-height: 1.3;
-  color: var(--color-text, #0f172a);
+  color: var(--page-title-color, var(--color-text, #0f172a));
+}
+
+.greetingActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .greetingMeta {
@@ -110,6 +118,29 @@
 
 .favoriteLink:hover {
   text-decoration: underline;
+}
+
+/* UI-V13：常用功能默认展示 8 项，其余可展开 / 收起 */
+.favoriteToggle {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary, #2563eb);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.favoriteToggle:hover {
+  text-decoration: underline;
+}
+
+.favoriteToggle:focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* 菜单项不可见（无 path）⇒ 纯文本，无假链接 */

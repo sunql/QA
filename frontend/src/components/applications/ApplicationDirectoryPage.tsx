@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Alert, Button, Card, Empty, Space, Spin, Tag, Typography } from "antd";
+import { Alert, Button, Empty, Space, Spin, Tag, Typography } from "antd";
 
 import { useTranslation } from "../../i18n";
 import { useMenuConfig } from "../../hooks/useMenuConfig";
@@ -26,7 +26,9 @@ import { classifyAppError } from "../../utils/aiAppRuntime";
 import { renderIcon } from "../common/menuIcons";
 import HelpDrawer from "../common/HelpDrawer";
 import CardSurface from "../common/CardSurface";
+import PageHeader from "../layout/PageHeader";
 import type { MyAiApplicationItem } from "../../types/aiApplications";
+import styles from "./ApplicationDirectoryPage.module.css";
 import {
   buildApplicationDirectoryModel,
   hasOrchestrationLeaf,
@@ -41,7 +43,7 @@ import {
   type ProcurementWorkspaceLeaf,
 } from "./applicationDirectoryModel";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export interface ApplicationDirectoryPageProps {
   /**
@@ -136,35 +138,44 @@ function aiFlagStateOf(directory: AiAppDirectoryView): FlagState {
 function DirectoryHeader(): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        gap: 12,
-        flexWrap: "wrap",
-      }}
-    >
-      <div>
-        <Title level={3} style={{ marginBottom: 0 }}>
-          {t("applicationDirectory.title")}
-        </Title>
-        <Text type="secondary">{t("applicationDirectory.subtitle")}</Text>
-      </div>
-      <HelpDrawer
-        title={t("ui02.help.title", { page: t("applicationDirectory.title") })}
-        triggerAriaLabel={t("ui02.help.triggerLabel", {
-          page: t("applicationDirectory.title"),
-        })}
-        triggerTestId="ui02-app-directory-help-trigger"
-        drawerTestId="ui02-app-directory-help-content"
-      >
-        <Space direction="vertical" size={4} style={{ width: "100%" }}>
-          <Text strong>{t("applicationDirectory.introTitle")}</Text>
-          <Text>{t("applicationDirectory.introDescription")}</Text>
-        </Space>
-      </HelpDrawer>
-    </div>
+    <PageHeader
+      title={t("applicationDirectory.title")}
+      actions={
+        <HelpDrawer
+          title={t("ui02.help.title", { page: t("applicationDirectory.title") })}
+          triggerAriaLabel={t("ui02.help.triggerLabel", {
+            page: t("applicationDirectory.title"),
+          })}
+          triggerTestId="ui02-app-directory-help-trigger"
+          drawerTestId="ui02-app-directory-help-content"
+        >
+          <Space direction="vertical" size={4} style={{ width: "100%" }}>
+            <Text strong>{t("applicationDirectory.introTitle")}</Text>
+            {/* UI-V11：帮助改为用户操作步骤（复用既有键，不新增文案） */}
+            <ol className={styles.helpSteps}>
+              <li>
+                {t("applicationDirectory.sections.published")}
+                {" → "}
+                {t("applicationDirectory.published.enter")}
+              </li>
+              <li>
+                {t("applicationDirectory.sections.procurement")}
+                {" → "}
+                {t("applicationDirectory.procurement.enter")}
+              </li>
+              <li>
+                {t("applicationDirectory.sections.design")} /{" "}
+                {t("applicationDirectory.sections.agents")} /{" "}
+                {t("applicationDirectory.sections.research")}
+                {" → "}
+                {t("applicationDirectory.entries.enter")}
+              </li>
+            </ol>
+          </Space>
+        </HelpDrawer>
+      }
+      toolbar={<Text type="secondary">{t("applicationDirectory.subtitle")}</Text>}
+    />
   );
 }
 
@@ -177,41 +188,36 @@ function PublishedAppCard({
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Card
-      size="small"
+    <CardSurface
       data-testid={`application-directory-app-${app.appKey}`}
-      title={
-        <Space wrap>
-          <span>{app.appName}</span>
+      className={styles.card}
+      header={
+        <div className={styles.cardHeader}>
+          <span className={styles.cardName}>{app.appName}</span>
           <Tag>
             {t("applicationDirectory.published.version", {
               version: String(app.versionNo),
             })}
           </Tag>
-        </Space>
+        </div>
       }
     >
-      <Space direction="vertical" size={4} style={{ width: "100%" }}>
-        <Text type="secondary">
-          {app.description?.trim()
-            ? app.description
-            : t("applicationDirectory.published.noDescription")}
-        </Text>
-        <Text type="secondary" style={{ fontSize: 12 }}>
-          {t("applicationDirectory.published.appKeyLabel", {
-            appKey: app.appKey,
-          })}
-        </Text>
+      <Text type="secondary" className={styles.cardBody}>
+        {app.description?.trim()
+          ? app.description
+          : t("applicationDirectory.published.noDescription")}
+      </Text>
+      <div className={styles.cardActions}>
         <Button
           type="primary"
-          title={t("applicationDirectory.published.enterHint")}
+          title={t("applicationDirectory.published.enter")}
           data-testid={`application-directory-app-enter-${app.appKey}`}
           onClick={() => onEnter(app.appKey)}
         >
           {t("applicationDirectory.published.enter")}
         </Button>
-      </Space>
-    </Card>
+      </div>
+    </CardSurface>
   );
 }
 
@@ -229,8 +235,8 @@ function PublishedSection({
   if (!hasCards && !isLoading && !hasError) return null;
 
   return (
-    <section data-testid="application-directory-published">
-      <Title level={4}>{t("applicationDirectory.sections.published")}</Title>
+    <section className={styles.section} data-testid="application-directory-published">
+      <h2 className={styles.sectionTitle}>{t("applicationDirectory.sections.published")}</h2>
       {isLoading ? (
         <div data-testid="application-directory-published-loading">
           <Spin size="small" />{" "}
@@ -243,7 +249,7 @@ function PublishedSection({
           showIcon
           data-testid="application-directory-published-error"
           message={t("applicationDirectory.publishedError")}
-          description={directory.error ? `错误详情：${directory.error}` : undefined}
+          description={directory.error ?? undefined}
           action={
             <Button
               size="small"
@@ -256,16 +262,18 @@ function PublishedSection({
         />
       ) : null}
       {hasCards ? (
-        <Space direction="vertical" size="small" style={{ width: "100%" }}>
-          <Text type="secondary">
+        <>
+          <Text type="secondary" className={styles.cardAux}>
             {t("applicationDirectory.published.total", {
               total: String(directory.total),
             })}
           </Text>
-          {directory.items.map((app) => (
-            <PublishedAppCard key={app.appKey} app={app} onEnter={onEnter} />
-          ))}
-        </Space>
+          <div className={styles.grid} data-testid="application-directory-published-grid">
+            {directory.items.map((app) => (
+              <PublishedAppCard key={app.appKey} app={app} onEnter={onEnter} />
+            ))}
+          </div>
+        </>
       ) : null}
     </section>
   );
@@ -278,8 +286,10 @@ function ProcurementLeafTags({
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div>
-      <Text type="secondary">{t("applicationDirectory.procurement.leavesLabel")}：</Text>
+    <div className={styles.leafTags}>
+      <Text type="secondary" className={styles.cardAux}>
+        {t("applicationDirectory.procurement.leavesLabel")}：
+      </Text>
       {leaves.map((leaf) => (
         <Tag
           key={leaf.code}
@@ -303,21 +313,24 @@ function ProcurementCard({
   return (
     <CardSurface
       data-testid="application-directory-procurement-card"
+      className={styles.card}
       header={
-        <Space>
-          {renderIcon("workflow")}
-          <span>{t(card.nameKey)}</span>
-        </Space>
+        <div className={styles.cardHeader}>
+          <span className={styles.cardIcon}>{renderIcon("workflow")}</span>
+          <span className={styles.cardName}>{t(card.nameKey)}</span>
+        </div>
       }
     >
-      <Space direction="vertical" size={8} style={{ width: "100%" }}>
-        <Text>{t(card.descriptionKey)}</Text>
+      <Text className={styles.cardBody}>{t(card.descriptionKey)}</Text>
+      <div className={styles.leafTags}>
         <Tag>
           {t("applicationDirectory.procurement.authorizedCount", {
             count: String(card.leaves.length),
           })}
         </Tag>
-        <ProcurementLeafTags leaves={card.leaves} />
+      </div>
+      <ProcurementLeafTags leaves={card.leaves} />
+      <div className={styles.cardActions}>
         <Button
           type="primary"
           title={t(card.descriptionKey)}
@@ -327,7 +340,7 @@ function ProcurementCard({
         >
           {t("applicationDirectory.procurement.enter")}
         </Button>
-      </Space>
+      </div>
     </CardSurface>
   );
 }
@@ -340,29 +353,30 @@ function EntryCard({
   onEnter: (path: string) => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const label = t(entry.labelKey);
   return (
-    <Card
-      size="small"
+    <CardSurface
       data-testid={`application-directory-entry-${entry.code}`}
-      title={
-        <Space>
-          {renderIcon(entry.iconCode)}
-          <span>{t(entry.labelKey)}</span>
-        </Space>
+      className={styles.card}
+      header={
+        <div className={styles.cardHeader}>
+          <span className={styles.cardIcon}>{renderIcon(entry.iconCode)}</span>
+          <span className={styles.cardName}>{label}</span>
+        </div>
       }
     >
-      <Space direction="vertical" size={4} style={{ width: "100%" }}>
-        <Text type="secondary">{t(entry.descriptionKey)}</Text>
+      {/* UI-V11：移除「开关名 / 沿用原页面」等工程文案 ⇒ 只保留入口名与进入按钮 */}
+      <div className={styles.cardActions}>
         <Button
-          title={t(entry.descriptionKey)}
+          title={label}
           data-testid={`application-directory-entry-open-${entry.code}`}
-          data-hint={t(entry.descriptionKey)}
+          data-hint={label}
           onClick={() => onEnter(entry.path)}
         >
           {t("applicationDirectory.entries.enter")}
         </Button>
-      </Space>
-    </Card>
+      </div>
+    </CardSurface>
   );
 }
 
@@ -379,13 +393,13 @@ function SingleEntrySection({
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section data-testid={testId}>
-      <Title level={4}>{t(titleKey)}</Title>
-      <Space direction="vertical" size="small" style={{ width: "100%" }}>
+    <section className={styles.section} data-testid={testId}>
+      <h2 className={styles.sectionTitle}>{t(titleKey)}</h2>
+      <div className={styles.grid} data-testid={`${testId}-grid`}>
         {entries.map((entry) => (
           <EntryCard key={entry.code} entry={entry} onEnter={onEnter} />
         ))}
-      </Space>
+      </div>
     </section>
   );
 }
@@ -403,8 +417,8 @@ function AgentSection({
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section data-testid="application-directory-agents">
-      <Title level={4}>{t("applicationDirectory.sections.agents")}</Title>
+    <section className={styles.section} data-testid="application-directory-agents">
+      <h2 className={styles.sectionTitle}>{t("applicationDirectory.sections.agents")}</h2>
       {orchestrationError ? (
         <Alert
           type="error"
@@ -423,11 +437,11 @@ function AgentSection({
           }
         />
       ) : null}
-      <Space direction="vertical" size="small" style={{ width: "100%" }}>
+      <div className={styles.grid} data-testid="application-directory-agents-grid">
         {entries.map((entry) => (
           <EntryCard key={entry.code} entry={entry} onEnter={onEnter} />
         ))}
-      </Space>
+      </div>
     </section>
   );
 }
@@ -479,14 +493,17 @@ function DirectoryContent({
     model.designEntry !== null ||
     model.agentEntries.length > 0 ||
     model.researchEntries.length > 0;
+  // UI-V11：区分「未授权」与「目录空」——没有任何有效授权叶 ⇒ 未授权；
+  // 有授权叶但这些叶都不属于应用目录条目 ⇒ 目录空。
+  const hasAuthorizedLeaf = leaves.some(
+    (leaf) =>
+      leaf.visible !== false &&
+      typeof leaf.code === "string" &&
+      leaf.code.length > 0,
+  );
 
   return (
-    <Space
-      direction="vertical"
-      size="middle"
-      style={{ width: "100%" }}
-      data-testid="application-directory-page"
-    >
+    <div className={styles.page} data-testid="application-directory-page">
       <DirectoryHeader />
       {aiEnabled ? (
         <PublishedSection
@@ -495,9 +512,11 @@ function DirectoryContent({
         />
       ) : null}
       {model.procurement ? (
-        <section data-testid="application-directory-procurement">
-          <Title level={4}>{t("applicationDirectory.sections.procurement")}</Title>
-          <ProcurementCard card={model.procurement} onEnter={navigate} />
+        <section className={styles.section} data-testid="application-directory-procurement">
+          <h2 className={styles.sectionTitle}>{t("applicationDirectory.sections.procurement")}</h2>
+          <div className={styles.grid} data-testid="application-directory-procurement-grid">
+            <ProcurementCard card={model.procurement} onEnter={navigate} />
+          </div>
         </section>
       ) : null}
       {model.designEntry ? (
@@ -525,11 +544,17 @@ function DirectoryContent({
         />
       ) : null}
       {!isBusy && !hasError && !hasContent ? (
-        <div data-testid="application-directory-empty">
-          <Empty description={t("applicationDirectory.empty")} />
-        </div>
+        hasAuthorizedLeaf ? (
+          <div data-testid="application-directory-empty">
+            <Empty description={t("applicationDirectory.empty")} />
+          </div>
+        ) : (
+          <div data-testid="application-directory-unauthorized">
+            <Empty description={t("appLayout.menuEmpty")} />
+          </div>
+        )
       ) : null}
-    </Space>
+    </div>
   );
 }
 

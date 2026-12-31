@@ -29,6 +29,7 @@ import type { ColumnsType } from "antd/es/table";
 import { fetchOpsDashboardSummary } from "../api/opsDashboard";
 import { statusOf } from "../api/document";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import OpsMetricsPanel from "../components/ops/OpsMetricsPanel";
 import { OpsOverviewCards } from "../components/ops/OpsOverviewCards";
 import { OpsQueueCard } from "../components/ops/OpsQueueCard";
@@ -360,6 +361,7 @@ export function OpsDashboardPage() {
 
   return (
     <div>
+      <PageHeader title={t("opsDashboard.title")} />
       <OpsToolbar
         windowHours={windowHours}
         onWindowChange={setWindowHours}

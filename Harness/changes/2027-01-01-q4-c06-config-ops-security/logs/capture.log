@@ -1,0 +1,3 @@
+[after] captured shots=90 measurements=87 consoleErrors=70
+[before] captured shots=83 measurements=83 consoleErrors=168
+chart resize: V60 592/412 -> 499/345 -> 487/337 -> 169/110; no overflow

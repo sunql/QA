@@ -94,6 +94,35 @@ export const NAV_CHAT_KNOWLEDGE_PATH_PREFIXES: readonly string[] = [
 ];
 
 /**
+ * Q4-C06（UI-V14 第三轮）：配置运维、安全与系统管理路由前缀。
+ *
+ * `/workflow` 前缀同时覆盖 `/workflow/definitions` 与 `/workflow/approvals`；
+ * `/admin/*` 仅登记本轮 8 条（其余 admin 路由已在 v34/v35 覆盖）。
+ * `/profile`、`/change-password` 为个人设置（`change-password` 存量隐藏，直达核对）。
+ */
+export const NAV_CONFIG_OPS_SECURITY_PATH_PREFIXES: readonly string[] = [
+  "/workflow",
+  "/datasource",
+  "/dictionaries",
+  "/admin/system-config",
+  "/models",
+  "/embeddings",
+  "/admin/tools",
+  "/graph",
+  "/vectors",
+  "/status",
+  "/usage",
+  "/ops-dashboard",
+  "/admin/audit",
+  "/admin/organizations",
+  "/admin/users",
+  "/admin/roles",
+  "/admin/menus",
+  "/profile",
+  "/change-password",
+];
+
+/**
  * 共用样式**批次登记表**：批次 id → 该批次的路由前缀清单（前缀匹配）。
  *
  * ⚠️ 这里只登记「归属关系」，**不决定是否启用** —— 启用与否见下面的启用清单。
@@ -114,13 +143,16 @@ export const NAV_SAMPLE_SCOPE_BATCHES: Readonly<
   ],
   /** Q4-C05 · UI-V14 第二轮：智能问答与企业知识。 */
   "v35-chat-knowledge": [...NAV_CHAT_KNOWLEDGE_PATH_PREFIXES],
+  /** Q4-C06 · UI-V14 第三轮：配置运维、安全与系统管理。 */
+  "v36-config-ops-security": [...NAV_CONFIG_OPS_SECURITY_PATH_PREFIXES],
 };
 
 /**
  * 共用样式的**启用清单**（单点修改处）。
  *
  * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench` +
- * `v33-applications-home` + `v34-data-center-app-center` + `v35-chat-knowledge`）
+ * `v33-applications-home` + `v34-data-center-app-center` + `v35-chat-knowledge` +
+ * `v36-config-ops-security`）
  * ⇒ 未迁移页面**零影响**（旧壳回退成立）。
  * 迁移一个批次 = 在 `NAV_SAMPLE_SCOPE_BATCHES` 登记前缀 + 把批次 id 加进本清单。
  */
@@ -130,6 +162,7 @@ export const NAV_SAMPLE_SCOPE_ENABLED_BATCHES: readonly string[] = [
   "v33-applications-home",
   "v34-data-center-app-center",
   "v35-chat-knowledge",
+  "v36-config-ops-security",
 ];
 
 /**

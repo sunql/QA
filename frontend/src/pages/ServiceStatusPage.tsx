@@ -3,6 +3,7 @@ import { Button, Card, Col, Row, Space, Tag, Typography } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { getServiceStatus } from "../api/serviceStatus";
 import ServiceHealthBoard from "../components/ops/ServiceHealthBoard";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 import type {
   ServiceHealth,
@@ -71,11 +72,14 @@ export default function ServiceStatusPage() {
 
   return (
     <div>
-      <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
-          {t("common.refresh")}
-        </Button>
-      </Space>
+      <PageHeader
+        title={t("appLayout.menu.status")}
+        actions={
+          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
+            {t("common.refresh")}
+          </Button>
+        }
+      />
 
       <Row gutter={[12, 12]}>
         {(response?.services ?? []).map((s) => (

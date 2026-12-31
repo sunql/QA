@@ -34,6 +34,7 @@ import {
     getOrganizationPermissions,
 } from "../api/organizations";
 import HelpDrawer from "../components/common/HelpDrawer";
+import PageHeader from "../components/layout/PageHeader";
 import { OrganizationTree } from "../components/rbac/OrganizationTree";
 import { MenuGrantModal } from "../components/rbac/MenuGrantModal";
 import type {
@@ -253,32 +254,39 @@ export default function AdminOrganizationsPage(): JSX.Element {
     ];
 
     return (
-        <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" onClick={onCreate}>
-                    {t("rbac.organization.create")}
-                </Button>
-                <Button
-                    onClick={() => {
-                        void fetchOrgs();
-                        void fetchTree();
-                    }}
-                >
-                    {t("rbac.common.refresh")}
-                </Button>
-                <HelpDrawer
-                    title={t("ui02.help.title", {
-                        page: t("menu.item.adminOrganizations"),
-                    })}
-                    triggerAriaLabel={t("ui02.help.triggerLabel", {
-                        page: t("menu.item.adminOrganizations"),
-                    })}
-                    triggerTestId="ui02-admin-organizations-help-trigger"
-                    drawerTestId="ui02-admin-organizations-help-content"
-                >
-                    <div>{t("rbac.organization.dragHint")}</div>
-                </HelpDrawer>
-            </Space>
+        <div>
+            <PageHeader
+                title={t("menu.item.adminOrganizations")}
+                actions={
+                    <Space wrap>
+                        <Button type="primary" onClick={onCreate}>
+                            {t("rbac.organization.create")}
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                void fetchOrgs();
+                                void fetchTree();
+                            }}
+                        >
+                            {t("rbac.common.refresh")}
+                        </Button>
+                    </Space>
+                }
+                help={
+                    <HelpDrawer
+                        title={t("ui02.help.title", {
+                            page: t("menu.item.adminOrganizations"),
+                        })}
+                        triggerAriaLabel={t("ui02.help.triggerLabel", {
+                            page: t("menu.item.adminOrganizations"),
+                        })}
+                        triggerTestId="ui02-admin-organizations-help-trigger"
+                        drawerTestId="ui02-admin-organizations-help-content"
+                    >
+                        <div>{t("rbac.organization.dragHint")}</div>
+                    </HelpDrawer>
+                }
+            />
             <Tabs
                 defaultActiveKey="tree"
                 items={[

@@ -3339,7 +3339,9 @@ class AuditLogRead(CamelModel):
     """audit_log 单条记录响应（Phase 4.5 治理 API）。"""
     id: int
     entity_type: str
-    entity_id: int
+    # DB 列 audit_log.entity_id 可空（research_checkpoint 等无整数主键的实体写 NULL）
+    # ⇒ 响应必须允许 null，否则整页分页响应 500（V62 审计安全）。
+    entity_id: int | None = None
     action: str
     actor: str
     actor_departments: str | None = None

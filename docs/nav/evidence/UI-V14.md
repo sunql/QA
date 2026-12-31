@@ -350,3 +350,159 @@
 | 运行清单 | `docs/nav/ui/run-q4-c05.json` |
 | 工具 | `.../tools/{q4c05_setup.py,q4c05_seed.py,q4c05_snapshot.py,q4c05_probe.py,q4c05_capture.mjs,q4c05_chat_layout.mjs,q4c05_run_stack.sh,q4c05_explore.mjs}` |
 | 日志（脱敏） | `.../logs/{backend-8062-excerpt.log,frontend-5212.log,capture.log}` |
+
+# UI-V14 · 七中心模板分批推广 · 第三轮（配置运维、安全与系统管理）
+
+> 状态：**已执行（DONE_WITH_CONCERNS）** ｜ 责任：**Q4-C06**（U3，第三轮）｜ 日期：**2027-01-01**
+> 任务书：`docs/1230/QA_Harness_第四批开发工作包_V1.3/C线/C06_第三轮：配置运维、安全与系统管理.md`
+> 上游：C05（v35 批次）/ C04（v34 批次）/ C03（v33）/ C02（批次机制）/ B09（菜单授权写入与权限）
+> 下游：**D04（全站汇总）**｜ **本轮未通过不放行下一轮**：本轮 22 检查点全部通过；concerns 见 §11.7（不阻断放行，如实登记）
+> 候选：基点 `ca2fcfe2`（= main）+ 本轮提交（`feat/q4-c06-config-ops-security`，SHA 见本轮 `summary.md` §3）
+> 纪律：真实浏览器 + 真实后端 + 真实数据（**禁止 mock**）；不写 5433（只读 SELECT）；不改 `frontend/src/i18n/*.ts`；不改 `App.tsx` 路由表；不改菜单种子；不代签、不发布、不合并、不推 main、不开 PR
+
+## 11. 第三轮分表（配置运维、安全与系统管理）
+
+### 11.1 范围（任务书「本批路由及检查点」）
+
+| 类别 | 路由（22 检查点） |
+|---|---|
+| 配置运维（V48–V61） | **V48** `/workflow/definitions`、**V49** `/workflow`、**V50** `/workflow/approvals`、**V51** `/datasource`、**V52** `/dictionaries`、**V53** `/admin/system-config`、**V54** `/models`、**V55** `/embeddings`、**V56** `/admin/tools`、**V57** `/graph`、**V58** `/vectors`、**V59** `/status`、**V60** `/usage`、**V61** `/ops-dashboard` |
+| 安全与系统管理（V62–V68） | **V62** `/admin/audit`、**V63** `/admin/organizations`、**V64** `/admin/users`、**V65** `/admin/roles`、**V66** `/admin/menus`、**V67** `/profile`、**V68** `/change-password`（隐藏） |
+| 上下文（V72） | **V72** 授权弹窗（`/admin/roles` 上下文） |
+
+### 11.2 隔离环境（候选 + 0235；共享栈零写入）
+
+| 项 | 值 | 证据 |
+|---|---|---|
+| 前端 | `http://127.0.0.1:5213`（vite dev，独占） | `logs/frontend-5213.log` |
+| 后端 | `http://127.0.0.1:8063`（uvicorn；`GET /api/v1/health` → 200） | `evidence/00-env-snapshot.json` |
+| 元数据库 | `localhost:5434/qa_metadata_test_q4c06`（**本包专用**；由 5433 存量 0235 只读克隆） | `evidence/00-env-snapshot.json` → `dedicated` |
+| 迁移 / 表数 | **alembic 0235** / **187 表**（5433 的 6 张 `*_20260930` 历史备份表不复制） | `00-env-snapshot.json` |
+| 端口独占 | 8063 / 5213（避共享 8000/5173、C04 8061/5211、C05 8062/5212） | `lsof` |
+| 共享栈（**未触碰**） | 5433 `qa_metadata`（alembic 0235 / 193 表 / menu 125 / users 23 / roles 7） | `00-env-snapshot.json` → `shared5433ReadOnly`（只读 SELECT） |
+| 开关 | `ENABLE_NAV_CENTERS=true`、`ENABLE_WORKFLOW=true`、`ENABLE_OPS_METRICS=true`、`AUTH_MODE=real`、`RATE_LIMIT_ENABLED=false`、`WIKI_VECTOR_SYNC_ENABLED=false`、`DOCS_EMBEDDING_ENABLED=false` 等 | `tools/q4c06_run_stack.sh` |
+
+**存量口径（硬要求）**：专用库复制自 5433 存量 0235（`menu_config` 125 行 / `visible=false` 22 = 20 item + 2 section / 7 中心 / 34 分组 / 71 item）。导航实测：`q4c06_admin` 有效叶去重 **50** + `utilities.item.home` 1；`q4c06_ops` **19** 叶；`q4c06_noauth` **0** 叶（「暂无授权菜单」）。**C06 相关 21 码中 `item.changePassword`(V68) 与 `item.opsDashboard`(V61) 存量为隐藏**（`visible=false`）⇒ 导航不可见 + 直达页核验（见 §11.7 C1）。证据：`01-nav-snapshot.json`、`02-probes.json`。
+
+### 11.3 合成身份（口令只经环境变量 / 本机临时文件，**不落盘、不进产物**）
+
+| 身份 | 角色 | 直授 | 用途 |
+|---|---|---|---|
+| `q4c06_admin` | admin | 超管旁路（50 叶 + home） | V48–V68/V72、暗色/英文、隐藏项直达、V72 授权弹窗 |
+| `q4c06_ops` | user | C06 21 码直授（授权测试角色） | 角色边界：导航 19 叶；非 admin 调管理 API 403（V62–V67） |
+| `q4c06_noauth` | user | 无授权 | 普通用户：导航 0 叶「暂无授权菜单」；直达管理入口无数据/被拒 |
+| `q4c06_grantdemo`（合成角色） | — | 部分菜单授权（`item.workflowInstances` + `item.models`） | V72 授权弹窗父节点半选演示 |
+
+> 合成角色仅存于隔离库（`tools/q4c06_setup.py`），不进共享 5433。V72 保存反馈实测对它有真实写入（隔离库内，随库丢弃）。
+
+### 11.4 路由变更（本轮代码改动）
+
+| # | 变更 | 文件 | 说明 |
+|---|---|---|---|
+| R-01 | **新增并启用样式批次 `v36-config-ops-security`** | `frontend/src/theme/navSampleScope.ts` | 登记 19 前缀（`/workflow`（覆盖 `/workflow/definitions`、`/workflow/approvals`）、`/datasource`、`/dictionaries`、`/admin/system-config`、`/models`、`/embeddings`、`/admin/tools`、`/graph`、`/vectors`、`/status`、`/usage`、`/ops-dashboard`、`/admin/audit`、`/admin/organizations`、`/admin/users`、`/admin/roles`、`/admin/menus`、`/profile`、`/change-password`）。**回退 = 从 `NAV_SAMPLE_SCOPE_ENABLED_BATCHES` 移除该 id** |
+| R-02 | **模板对齐（PageHeader，唯一 h1）** 17 页 | `WorkflowDefinitionsPage.tsx`、`WorkflowInstancesPage.tsx`、`WorkflowApprovalsPage.tsx`、`DictionaryConfigPage.tsx`、`AdminSystemConfigPage.tsx`、`ModelConfigPage.tsx`、`EmbeddingProvidersPage.tsx`、`AdminToolsPage.tsx`、`Neo4jGraphPage.tsx`、`MilvusVectorsPage.tsx`、`ServiceStatusPage.tsx`、`UsagePage.tsx`、`OpsDashboardPage.tsx`、`AdminOrganizationsPage.tsx`、`AdminUsersPage.tsx`、`ProfilePage.tsx`、`ChangePasswordPage.tsx` | 原 `<h2>` / `Title level=4` / 无标题 / Card 标题 → 共享 `PageHeader`（唯一 h1，作用域内 20px/600 `#161B22`）；**全部复用既有 i18n 键（未改 i18n）** |
+| R-03 | **去双留白** 8 页 | 同上（V48/V49/V50/V52/V53/V56/V63/V64） | 去掉页面级 `padding:24`（外壳 `.workspaceScroll` 已 24） |
+| R-04 | **布局修复** | `AdminUsersPage.tsx`（列宽显式化 + `scroll.x`，修 1440 溢出）；`AdminMenusPage.tsx`（中心预览 `Radio.Group` 换行，修 390 溢出）；`OrganizationTree.tsx` / `MenuTree.tsx`（`maxHeight:60vh; overflow:auto` 树滚动容器） | 详见 §11.4.1 |
+| R-05 | **V62 审计 500 修复** | `backend/app/domain/schemas.py`（`AuditLogRead.entity_id: int \| None = None`）、`frontend/src/types/audit.ts`（`number \| null`）、`AdminAuditPage.tsx`（null 显示 `—`） | 存量 `audit_log` 有 219 行 `entity_id IS NULL` ⇒ 原 `int` 必填导致整响应 500 |
+
+**路由未变（核对）**：`App.tsx` 路由表零改动；旧路径全部保留；菜单持久化数据零改动（未写菜单表）；未知路由 `*` 仍重定向着陆页（实测 `/no-such-q4c06-route` → `/home`）；旧收藏保留（`GET /home/favorites` → 200 `["item.home","item.chat","item.documents"]`）。
+
+#### 11.4.1 核心检查点对应修复（实测）
+
+| 检查点 | 实测 |
+|---|---|
+| 图表缩放 | `06-chart-resize.json`：同一页面实例（不刷新）1440→1280→1024→390，V60 两个 canvas 宽 `592→499→487→169` / `412→345→337→110`，`horizontalOverflow=false`（echarts `autoResize` 默认 true） |
+| 表头分页 / 防溢出 | V62 `scroll.x=930`、V51 `scroll.x=1360`、V64 `scroll.x=1210`（修 1440 溢出）、V66 390 换行（修 390 溢出）；五档视口全部 `scrollWidth==clientWidth` |
+| 权限半选 | `flows.V72_grant_modal_1440`：`checkboxCount=103`、`indeterminate=3`、`checked=2`；树滚动 `overflowY=auto` `maxHeight=450px` `scrollHeight=2884 > clientHeight=450` `canScroll=true`；`containsRealAccount=false`（无真实账号）；保存反馈 toast「授权已保存」且弹窗关闭 |
+| 审计过滤 | V62 筛选（实体类型/动作/日期时间范围/操作人/更多筛选/重置）+ 分页；400/1024/390 无横滚；展开行详情 `preCount=1`（`变更后: { "jti": ... }`）；非 admin `GET /audit*` 403 |
+| 个人资料 / 密码表单 | V67/V68 在 1440/1920/1024/390 均 `overflow=false`；V68 三个 `input[type=password]` |
+| 普通用户不可访问管理入口 | `q4c06_noauth` 导航 0 叶（「暂无授权菜单」）；直达 `/admin/users|audit|menus` 无数据/被拒；`q4c06_ops` 非 admin 调 `/audit`、`/users`、`/roles`、`/organizations`、`/menu-config/*` 一律 **403**，`/ops-dashboard/summary` 403（顶部「需要管理员权限」） |
+| 日志和错误不显示秘密 | API 响应 `secretHits=[]`；`sensitiveFieldScan` 全空（无 `password`/`api_key`/`secret` 字段）；数据源测试连接失败不回显口令（`passwordInResponse=false`，后端日志 0 命中）；87 组页面 `bodyContainsSecret=false`；证据+截图 197 文件全量扫描口令/密文 0 命中 |
+
+**测试**（随代码提交）：`navSampleScope.test.tsx` 新增 v36 段（登记/启用/21 路由命中/前批仍命中/相似前缀不误命中）；4 处旧断言（`/datasource`、`/admin/audit`、`/admin/menus` 仍 `null`）按本轮启用 v36 更新为新口径（改以 `*-other` 断言不误命中），未删弱任何既有断言。
+
+### 11.5 逐行核对表（真实路由 / 角色 / 开关 / 模板 / 旧收藏 / 重定向）
+
+> 证据：`Harness/changes/2027-01-01-q4-c06-config-ops-security/evidence/03-capture.json`（87 组实测）、`01-nav-snapshot.json`、`02-probes.json`、`06-chart-resize.json`、`07-audit-favorites-redirect.json`；截图 `docs/nav/ui/shots/q4-c06/`（改后 90 张 + 改前 82 张）。真实浏览器 + 真实后端；**未 mock**。
+
+| 行 | 路由 | 角色 / 开关 | 改后实测 | 结论 | 图证 |
+|---|---|---|---|---|---|
+| **V48** 流程定义 | `/workflow/definitions` | admin；`ENABLE_WORKFLOW=true`；`item.workflowDefinitions` 可见 | h1「工作流定义」20px/600 `rgb(22,27,34)`、`pageHeaderCount=1`、`h2=[]`；1 行（真实数据）；无横滚；英文标题本地化 | **PASS** | `V48_workflow_definitions_{1440x900,1920x1080}.png`、`_en_1440x900.png` |
+| **V49** 流程实例 | `/workflow` | admin；`item.workflowInstances` 可见 | h1「工作流实例」20px/600；20 行；无横滚 | **PASS** | `V49_workflow_instances_{1440x900,1920x1080}.png` |
+| **V50** 流程审批 | `/workflow/approvals` | admin；`item.workflowApprovals` 可见 | h1「我的待办审批」20px/600；0 行（真实无待办）；无横滚 | **PASS** | `V50_workflow_approvals_{1440x900,1920x1080}.png` |
+| **V51** 数据源管理 | `/datasource` | admin（ops 同见 8 行）；`item.datasource` 可见 | h1「数据源管理」20px/600；8 行；**5 档视口**（1440/1920/1280/1024/390）无横滚；暗色/英文正常；无口令/密钥 | **PASS** | `V51_datasource_*.png`（1440/1920/1280/1024/390 + dark + en + 390_menu） |
+| **V52** 字典管理 | `/dictionaries` | admin；`item.dictionaryConfig` 可见 | h1「字典配置」20px/600；12 行；无横滚 | **PASS** | `V52_dictionaries_{1440x900,1920x1080}.png` |
+| **V53** 系统参数 | `/admin/system-config` | admin；`item.adminSystemConfig` 可见 | h1「系统参数」20px/600；20 行；无横滚；表格 `scroll.x` 本地滚动 | **PASS** | `V53_admin_system_config_{1440x900,1920x1080}.png` |
+| **V54** 模型管理 | `/models` | admin；`item.models` 可见 | h1「模型配置管理」20px/600；7 行；暗色正常；无横滚；`apiEndpoint` 无凭据 | **PASS** | `V54_models_{1440x900,1920x1080}.png`、`_dark_1440x900.png` |
+| **V55** Embedding 服务管理 | `/embeddings` | admin；`item.embeddings` 可见 | h1「Embedding 服务管理」20px/600；3 行；无横滚 | **PASS** | `V55_embeddings_{1440x900,1920x1080}.png` |
+| **V56** 工具管理 | `/admin/tools` | admin；`item.adminTools` 可见 | h1「工具配置管理」20px/600；17 行；无横滚 | **PASS** | `V56_admin_tools_{1440x900,1920x1080}.png` |
+| **V57** Neo4j 图库 | `/graph` | admin；`item.graph` 可见；Neo4j 测试实例空库 | h1「Neo4j 图库」20px/600；0 行（真实空库，未伪造）；无横滚 | **PASS** | `V57_graph_{1440x900,1920x1080}.png` |
+| **V58** Milvus 向量库 | `/vectors` | admin；`item.vectors` 可见 | h1「Milvus 向量库」20px/600；分页 20 行（共 10229）；无横滚 | **PASS** | `V58_vectors_{1440x900,1920x1080}.png` |
+| **V59** 服务状态 | `/status` | admin；`item.status` 可见 | h1「服务状态」20px/600；13 行（PG/Neo4j/Milvus/Embedding 端点脱敏：`qa_user:***@…`）；暗色正常；无横滚 | **PASS** | `V59_status_{1440x900,1920x1080}.png`、`_dark_1440x900.png` |
+| **V60** 用量看板 | `/usage` | admin；`item.usage` 可见 | h1「用量看板」20px/600；30 行；图表随视口缩放（592→169）；暗色正常；无横滚 | **PASS** | `V60_usage_{1440x900,1920x1080}.png`、`V60_usage_chart_*.png`、`_dark`、`06-chart-resize.json` |
+| **V61** 运行看板 | `/ops-dashboard` | admin；**存量隐藏**（`visible=false`，直达可渲染）；`ENABLE_OPS_METRICS=true` | h1「运行看板」20px/600；30 行；导航不可见 + 直达页渲染；非 admin 403「需要管理员权限」 | **PASS（存量口径）** | `V61_ops_dashboard_{1440x900,1920x1080}.png`、`hidden_V61_ops_dashboard_direct_1440x900.png`、`role_ops_ops_dashboard_403_1440x900.png` |
+| **V62** 审计安全 | `/admin/audit` | admin；`item.adminAudit` 可见 | h1「审计日志」20px/600；**20 行（修 500 后真实加载）**；筛选齐全、分页、无横滚（1440/1920/1280/1024/390）；展开行详情完整（`preCount=1`）；非 admin 403 | **PASS** | `V62_admin_audit_*.png`（5 档 + dark + en）、`V62_admin_audit_detail_1440x900.png`、`role_ops_audit_403_1440x900.png` |
+| **V63** 组织管理 | `/admin/organizations` | admin；`item.adminOrganizations` 可见 | h1「组织管理」20px/600；树形视图 + 列表视图 Tab；树 `maxHeight:60vh; overflow:auto`；无横滚 | **PASS** | `V63_admin_organizations_{1440x900,1920x1080}.png` |
+| **V64** 用户管理 | `/admin/users` | admin；`item.adminUsers` 可见 | h1「用户管理」20px/600；20 行；**1440 溢出修复**（1129/1116 → 1116/1116）；暗色/英文正常 | **PASS** | `V64_admin_users_{1440x900,1920x1080}.png`、`_dark`、`_en` |
+| **V65** 角色管理 | `/admin/roles` | admin；`item.adminRoles` 可见 | h1「角色管理」20px/600；8 行（含合成半选角色）；暗色/英文正常；无横滚 | **PASS** | `V65_admin_roles_{1440x900,1920x1080}.png`、`_dark`、`_en` |
+| **V66** 菜单管理 | `/admin/menus` | admin；`item.adminMenus` 可见 | h1「菜单管理」20px/600；树/列表 Tab；**390 溢出修复**（452/390 → 390/390）；1280/1024 无横滚；暗色正常 | **PASS** | `V66_admin_menus_*.png`（5 档 + dark + 390_menu） |
+| **V67** 个人信息 | `/profile` | admin；`item.profile` 可见 | h1「个人信息」20px/600；Card 表单无溢出（1440/1920/1024/390）；英文 `Profile` | **PASS** | `V67_profile_{1440x900,1920x1080}.png`、`V67_profile_form_{1024x768,390x844}.png`、`_en_1440x900.png` |
+| **V68** 修改密码 | `/change-password` | **隐藏**（`visible=false`，验证不可见 + 直达） | 导航无该叶；直达页 h1「修改密码」20px/600；3 个密码框；无溢出（1440/1920/1024/390）；英文 `Change Password` | **PASS（隐藏项 + 直达）** | `V68_change_password_{1440x900,1920x1080}.png`、`hidden_V68_change_password_direct_1440x900.png`、`V68_change_password_form_{1024x768,390x844}.png` |
+| **V72** 授权弹窗 | `/admin/roles`（上下文） | admin；合成角色 `q4c06_grantdemo` 部分授权 | 弹窗标题「菜单授权: Q4-C06 授权半选验证」；`indeterminate=3`、`checked=2`（半选生效）；树可滚动（2884 > 450）；**不暴露真实账号**（`containsRealAccount=false`）；保存 toast「授权已保存」 | **PASS** | `V72_grant_modal_1440x900.png`、`V72_grant_modal_1920x1080.png`、`V72_grant_saved_1440x900.png` |
+
+**逐项检查点实测**
+
+| 检查点 | 实测 | 结论 |
+|---|---|---|
+| 连接信息脱敏 | 响应无 `password`/`api_key`/`secret` 字段；`/system/status` 端点脱敏（`qa_user:***@`）；数据源测试连接失败无口令回显；表单密码/密钥 `input[type=password]` | **PASS** |
+| 长参数和图表不撑破布局 | 长文本列 ellipsis + 表格 `scroll.x`；V60 图表随视口缩放；全部视口 `horizontalOverflow=false` | **PASS** |
+| 筛选与时间清楚 | V62 常用筛选 + 日期时间范围 + 更多筛选 + 重置；时间列 `toLocaleString`；5 档无横滚 | **PASS** |
+| 审计详情完整且无越权 | 展开行渲染 `beforeJson/afterJson`（`preCount=1`）；非 admin `GET /audit*` 403 | **PASS** |
+| 授权半选、禁用、保存反馈清楚，树可滚动 | 半选 `indeterminate=3`；内置角色删除按钮 disabled；保存 toast「授权已保存」；授权树 `canScroll=true` + 组织树/菜单树滚动容器 | **PASS** |
+| 普通用户不可访问管理入口 | 导航 0 叶；直达 `/admin/*` 无数据/被拒；非 admin 管理 API 403 | **PASS** |
+| 日志和错误不显示秘密 | 探针/页面/日志/证据全量扫描 0 命中 | **PASS** |
+| 隐藏/下线项不可见证据 | `changePasswordInNav=false`、`opsDashboardInNav=false`；直达页截图 `hidden_*` | **PASS** |
+| 窄屏 / 英文 / 暗色 | 390 菜单可展开（V51/V62/V66）；英文 h1 本地化；暗色作用域不生效（22px `rgb(241,245,249)`）且页面正常 | **PASS** |
+
+### 11.6 冒烟结论
+
+| 判据 | 结论 |
+|---|---|
+| 本轮 22 检查点（V48–V68 共 21 页 + V72 上下文） | **PASS**（V61/V68 按存量隐藏口径：不可见 + 直达；V57 空库为真实数据） |
+| 核心检查点（图表缩放 / 表头分页 / 权限半选 / 审计过滤 / 表单不溢出） | **PASS** |
+| 连接信息脱敏；普通用户不可访问管理入口；日志/错误不显示秘密 | **PASS**（负面用例全部通过） |
+| 模板（PageHeader 唯一 h1 20px/600 #161B22）、去双留白 | **PASS**（V51/V62/V65/V66 既有达标，只回归） |
+| 开关 / 角色 / 隐藏项 / 旧路径 / 旧收藏 / 重定向 | **PASS**（按存量口径：可见叶 50 + home、ops 19、noauth 0；V61/V68 保持隐藏） |
+| 窄屏菜单 / 英文 / 暗色 | **PASS** |
+| 是否放行下一轮（U4 / D04） | **放行**（本轮核心无阻断；concerns §11.7 不阻断，责任在下游/D 线） |
+
+### 11.7 待验 / 观察 / concerns（如实登记，不代签）
+
+| # | 事项 | 性质 | 责任 / 复验条件 |
+|---|---|---|---|
+| C1 | **存量隐藏与矩阵口径差**：`item.opsDashboard`(V61) 在 5433 存量 `visible=false`（03 矩阵标「授权测试角色」而非隐藏）；`item.changePassword`(V68) 矩阵明确隐藏，存量一致 | 存量数据口径（非本轮引入，同 C04/C05 先例） | D 线/D09 裁定；若放开则导航可见 |
+| C2 | **V62 审计 500 根因在存量数据+必填 schema**：`audit_log.entity_id` 列可空（219 行 NULL，如 `research_checkpoint`），原 `AuditLogRead.entity_id: int` 必填 ⇒ 分页窗口覆盖 NULL 行即整响应 500。本轮已最小修（`int \| None = None` + 前端 `—`） | 已修（最小后端口径变更） | B 线复核；如担心响应契约变更，可改回并用 DB 清洗 NULL 别名（不推荐） |
+| C3 | **开发模式 SQLAlchemy `echo` 会把绑定参数写进日志**（`database.py: echo=not settings.isProduction`）—— 启动 seed 时 `users.password_hash` 的 bcrypt 哈希曾进日志（证据摘录已脱敏）。**生产（APP_ENV=production）echo 关闭**；业务请求口令/密钥不入日志（0 命中） | 既有 dev-only 行为 | 若要 dev 也脱敏：另开小包在 `echo` 下过滤 parameters；本轮不动 |
+| C4 | `q4c06_ops` 有菜单叶（如 `/admin/roles`）但后端 admin-only ⇒ 页面渲染空表/403 提示（既有设计，非本轮引入） | 既有权限模型 | B 线复核；不改权限语义 |
+| C5 | 5 个页面仍是硬编码分页白名单欠账（V63/V64/V56/V54/V55：`pagination={{ pageSize: N }}`，`useTablePagination` 未接） | 既有 | 后续 UI 包统一迁移（本轮不扩大改动面） |
+| C6 | 本地 `backend/.env`（gitignore，不入库）：`NEO4J_URI` 内嵌凭据导致 Neo4j driver 报错（已改 `bolt://localhost:7688` + `NEO4J_USER/PASSWORD`）；`ORACLE_ZJTH_PASSWORD` 与 `TEST_DATABASE_URL` 粘连行（已拆分，同 C05 C7 先例） | 本地环境修复 | — |
+| C7 | 基线改前有 168 条 console error（162 console + 6 pageerror），改后 70（64 + 6）：全部来自 `q4c06_ops`/`q4c06_noauth` 负面用例的 403 + 既有 antd 静态 `message` 警告；**admin 正常页 0 错误** | 负面用例预期 | 已归因，不阻断 |
+| C8 | V57 图库为空（Neo4j 测试实例无节点）为真实数据；V50 待办 0 行、V65 含合成角色 | 隔离库数据口径 | 如需非空图证据，另环境复拍 |
+
+### 11.8 回退点（任务书 §5：仅关闭当前批次范围，前批仍可用）
+
+1. **最小回退（样式批次）**：编辑 `frontend/src/theme/navSampleScope.ts`，从 `NAV_SAMPLE_SCOPE_ENABLED_BATCHES` 移除 `"v36-config-ops-security"` ⇒ 配置运维/安全/系统管理路由立即回到旧壳变量（72/22/默认分隔线）；`v31`–`v35` 前批不受影响。
+2. **代码回退**：`git revert <feat(q4-c06) SHA>`（R-01～R-04 + 测试）；`git revert <fix(q4-c06) SHA>`（R-05 后端空 entity_id + 前端 `—`，可独立回退）。
+3. **数据/菜单**：无菜单/库结构改动（未跑迁移/未写菜单表）；隔离库 `qa_metadata_test_q4c06` 可丢弃重建；共享栈 5433 零写入。
+4. **回退后复核**：`cd frontend && npx tsc -b` 0；`npx vitest run`（32 文件 289 用例）全过（v36 段用例随回退同步移除）。
+
+### 11.9 证据索引（第三轮）
+
+| 类 | 路径 |
+|---|---|
+| 六件套 | `Harness/changes/2027-01-01-q4-c06-config-ops-security/{baseline,design,tasks,verification,rollback,summary}.md` |
+| 证据 JSON | `.../evidence/00-env-snapshot.json`、`01-nav-snapshot.json`、`02-probes.json`、`03-capture.json`、`03-capture-before.json`、`04-shot-manifest.csv`、`04-shot-manifest-before.csv`、`06-chart-resize.json`、`07-audit-favorites-redirect.json` |
+| 截图（改后 90 张 + 改前 82 张） | `docs/nav/ui/shots/q4-c06/`（新目录；未改写任何既有截图；`before_*` 为改前基线） |
+| 运行清单 | `docs/nav/ui/run-q4-c06.json` |
+| 工具 | `.../tools/{q4c06_setup.py,q4c06_run_stack.sh,q4c06_snapshot.py,q4c06_probe.py,q4c06_capture.mjs,q4c06_resize_check.mjs,q4c06_extra_checks.mjs,q4c06_manifest.py}` |
+| 日志（脱敏） | `.../logs/{backend-8063-excerpt.log,frontend-5213.log,capture.log}` |

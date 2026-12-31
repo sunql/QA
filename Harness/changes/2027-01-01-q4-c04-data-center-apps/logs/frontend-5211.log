@@ -1,0 +1,26 @@
+Re-optimizing dependencies because lockfile has changed
+
+  VITE v5.4.21  ready in 136 ms
+
+  ➜  Local:   http://127.0.0.1:5211/
+2:16:02 AM [vite] hmr update /src/components/layout/LegacyShell.tsx, /src/components/layout/CentersShell.tsx
+2:16:05 AM [vite] hmr update /src/components/layout/CenterSecondaryNav.tsx
+2:16:05 AM [vite] hmr update /src/components/layout/CenterSecondaryNav.tsx
+2:16:07 AM [vite] hmr update /src/components/layout/CenterSecondaryNav.tsx
+2:16:10 AM [vite] hmr update /src/navigation/navigationSlots.tsx
+2:16:10 AM [vite] hmr update /src/navigation/ApplicationWorkspaceSlot.tsx
+2:16:29 AM [vite] hmr update /src/pages/AiApplicationsPage.tsx
+2:16:30 AM [vite] hmr update /src/pages/AiApplicationsPage.tsx
+2:16:30 AM [vite] hmr update /src/pages/AiApplicationsPage.tsx
+2:16:31 AM [vite] hmr update /src/pages/AiApplicationsPage.tsx
+2:16:35 AM [vite] hmr update /src/pages/AiApplicationsPage.tsx
+2:16:38 AM [vite] hmr update /src/pages/ProcurementCopilotPage.tsx
+2:16:39 AM [vite] hmr update /src/pages/ProcurementCopilotPage.tsx
+2:16:41 AM [vite] hmr update /src/pages/ProcurementAgentCatalogPage.tsx
+2:16:43 AM [vite] hmr update /src/pages/ProcurementPendingDeliveryPage.tsx
+2:16:44 AM [vite] hmr update /src/pages/ProcurementPendingDeliveryPage.tsx
+2:17:39 AM [vite] hmr update /src/pages/ProcurementPendingDeliveryPage.tsx
+2:17:41 AM [vite] hmr update /src/pages/ProcurementPendingDeliveryPage.tsx
+2:26:38 AM [vite] hmr update /src/pages/ProcurementChasePage.tsx
+2:27:23 AM [vite] hmr update /src/pages/ProcurementChasePage.tsx
+2:27:24 AM [vite] hmr update /src/pages/ProcurementChasePage.tsx

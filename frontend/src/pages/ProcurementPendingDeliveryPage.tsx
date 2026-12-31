@@ -24,6 +24,7 @@ import type { Dayjs } from "dayjs";
 import { useSearchParams } from "react-router-dom";
 import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 import { listPendingDeliverySites } from "../api/procurementCopilot";
 import { THBI_DATASOURCE_ID } from "../api/dataPermission";
@@ -209,7 +210,7 @@ export default function ProcurementPendingDeliveryPage() {
 
   if (!pendingDeliveryAllowed) {
     return (
-      <div style={{ padding: 24 }} data-testid="feature-access-denied">
+      <div data-testid="feature-access-denied">
         <Result
           status="403"
           title={t("procurement.featureAccess.deniedTitle")}
@@ -220,13 +221,13 @@ export default function ProcurementPendingDeliveryPage() {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <Space align="center" style={{ marginBottom: 16 }}>
-        <Text strong style={{ fontSize: 18 }}>
-          {t("pendingDelivery.title")}
-        </Text>
-        <Text type="secondary">{t("pendingDelivery.subtitle")}</Text>
-      </Space>
+    <div>
+      <PageHeader
+        title={t("pendingDelivery.title")}
+        toolbar={
+          <Text type="secondary">{t("pendingDelivery.subtitle")}</Text>
+        }
+      />
 
       <Card size="small" style={{ marginBottom: 16 }}>
         <Space wrap size={12} align="center">

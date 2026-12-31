@@ -1,0 +1,17 @@
+{
+  "capturedAt": "2026-12-31T18:25:32.467Z",
+  "note": "首次自动采集仅等 1.1s，390 下业务对象列表尚未返回（objectCards=0）；按真实加载等待卡片出现后复拍本图并记录本次读数。",
+  "measurement": {
+    "url": "/business-objects",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "cards": 10,
+    "scrollW": 390,
+    "innerW": 390,
+    "topbarH": 64,
+    "rail": false,
+    "secondaryVisible": false
+  }
+}

@@ -311,6 +311,20 @@ describe("P1-08 AI 应用管理页", () => {
     );
   });
 
+  it("Q4-C04：403 时隐藏设计面入口（无新建按钮 / 模态 / 设计器），只显示拒绝与标题", async () => {
+    api.listAiApplications.mockRejectedValueOnce(
+      Object.assign(new Error("forbidden"), { response: { status: 403 } }),
+    );
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-app-auth-denied")).toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId("ai-app-designer-open")).toBeNull();
+    expect(screen.queryByTestId("ai-app-designer")).toBeNull();
+    expect(screen.queryByTestId("ai-app-page-intro")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "AI 应用管理" })).toBeInTheDocument();
+  });
+
   it("shows validation errors with field path and fix entry in detail", async () => {
     renderPage();
     await selectDetail();

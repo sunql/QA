@@ -1,0 +1,3874 @@
+{
+  "capturedAt": "2026-12-31T18:23:41.502Z",
+  "measurements": {
+    "V03_ai_applications_1440x900": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [
+        "item.aiApplications"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.aiApplications"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [
+        "ai-app-card-001",
+        "ai-app-card-002",
+        "ai-app-card-003",
+        "ai-app-card-004",
+        "ai-app-card-005",
+        "ai-app-card-006",
+        "ai-app-card-007"
+      ],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 应用设计器 ☆ Agent 管理 应用中心 / 应用设计 / 应用设计器 AI 应用管理 刷 新 新建应用 使用帮助 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 副作用边界 保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+    },
+    "V03_ai_applications_1920x1080": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [
+        "item.aiApplications"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.aiApplications"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1596,
+        "h": 1016
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [
+        "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [
+        "ai-app-card-001",
+        "ai-app-card-002",
+        "ai-app-card-003",
+        "ai-app-card-004",
+        "ai-app-card-005",
+        "ai-app-card-006",
+        "ai-app-card-007"
+      ],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 应用设计器 ☆ Agent 管理 应用中心 / 应用设计 / 应用设计器 AI 应用管理 刷 新 新建应用 使用帮助 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 副作用边界 保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+    },
+    "V04_procurement_copilot_1440x900": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议"
+    },
+    "V04_procurement_copilot_1920x1080": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1596,
+        "h": 1016
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议"
+    },
+    "V05_procurement_agents_1440x900": {
+      "url": "/procurement/agents",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Agent 场景目录",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementAgents"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 7,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Agent 场景 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Agent 场景目录 采购合同检索 Agent 可运行 active 检索采购合同条款与履约约定（contract_document_search 工具，CO"
+    },
+    "V05_procurement_agents_1920x1080": {
+      "url": "/procurement/agents",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Agent 场景目录",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementAgents"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1596,
+        "h": 1016
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [],
+      "cards": 7,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Agent 场景 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Agent 场景目录 采购合同检索 Agent 可运行 active 检索采购合同条款与履约约定（contract_document_search 工具，CO"
+    },
+    "V06_procurement_pending_delivery_1440x900": {
+      "url": "/procurement/pending-delivery",
+      "title": "企业通用AI底座",
+      "h1Text": "待到货明细",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementPendingDelivery"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [
+        "BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 待到货明细 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 待到货明细 欠交订单行（可按时间、供应商、物料、基地筛选） 时间窗 个月 供应商 搜索供应商名称/编码 物料 搜索物料名称/编码 基地 搜索基地名称/编码 最低逾期天数 查询 重"
+    },
+    "V06_procurement_pending_delivery_1920x1080": {
+      "url": "/procurement/pending-delivery",
+      "title": "企业通用AI底座",
+      "h1Text": "待到货明细",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementPendingDelivery"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1596,
+        "h": 1016
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [],
+      "toasts": [
+        "BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 待到货明细 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 待到货明细 欠交订单行（可按时间、供应商、物料、基地筛选） 时间窗 个月 供应商 搜索供应商名称/编码 物料 搜索物料名称/编码 基地 搜索基地名称/编码 最低逾期天数 查询 重"
+    },
+    "V03_ai_applications_dark_1440x900": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [
+        "item.aiApplications"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.aiApplications"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 72,
+        "w": 1116,
+        "h": 828
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [
+        "ai-app-card-001",
+        "ai-app-card-002",
+        "ai-app-card-003",
+        "ai-app-card-004",
+        "ai-app-card-005",
+        "ai-app-card-006",
+        "ai-app-card-007"
+      ],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 应用设计器 ☆ Agent 管理 应用中心 / 应用设计 / 应用设计器 AI 应用管理 刷 新 新建应用 使用帮助 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 副作用边界 保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+    },
+    "V04_procurement_copilot_dark_1440x900": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 72,
+        "w": 1116,
+        "h": 828
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议"
+    },
+    "V05_procurement_agents_dark_1440x900": {
+      "url": "/procurement/agents",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Agent 场景目录",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementAgents"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 72,
+        "w": 1116,
+        "h": 828
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 7,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Agent 场景 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Agent 场景目录 采购合同检索 Agent 可运行 active 检索采购合同条款与履约约定（contract_document_search 工具，CO"
+    },
+    "V06_procurement_pending_delivery_dark_1440x900": {
+      "url": "/procurement/pending-delivery",
+      "title": "企业通用AI底座",
+      "h1Text": "待到货明细",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementPendingDelivery"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 72,
+        "w": 1116,
+        "h": 828
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [
+        "BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 待到货明细 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 待到货明细 欠交订单行（可按时间、供应商、物料、基地筛选） 时间窗 个月 供应商 搜索供应商名称/编码 物料 搜索物料名称/编码 基地 搜索基地名称/编码 最低逾期天数 查询 重"
+    },
+    "V03_ai_applications_en_1440x900": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI Application Management",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "Application Center",
+      "secondaryNavItems": [
+        "item.aiApplications"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.aiApplications"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "Side-effect boundarySaving a draft and validating only write draft versions - the live ontology does not change at all. Only 'publish' switches the live version"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [
+        "ai-app-card-001",
+        "ai-app-card-002",
+        "ai-app-card-003",
+        "ai-app-card-004",
+        "ai-app-card-005",
+        "ai-app-card-006",
+        "ai-app-card-007"
+      ],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c04_admin Q&A Apps Knowledge Data Ops Security System Application Center App Design 应用设计器 ☆ Agent Management Application Center / App Design / 应用设计器 AI Application Management Refresh New application Help Manage"
+    },
+    "V04_procurement_copilot_en_1440x900": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "Procurement Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "Application Center",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c04_admin Q&A Apps Knowledge Data Ops Security System Application Center App Design Agent Management Application Center / Procurement Workspace / 采购 Copilot Back to Application Directory Procurement Workspace P"
+    },
+    "V05_procurement_agents_en_1440x900": {
+      "url": "/procurement/agents",
+      "title": "企业通用AI底座",
+      "h1Text": "Procurement Agent Scenarios",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "Application Center",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementAgents"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 7,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c04_admin Q&A Apps Knowledge Data Ops Security System Application Center App Design Agent Management Application Center / Procurement Workspace / Agent Scenarios Back to Application Directory Procurement Worksp"
+    },
+    "V06_procurement_pending_delivery_en_1440x900": {
+      "url": "/procurement/pending-delivery",
+      "title": "企业通用AI底座",
+      "h1Text": "Pending delivery lines",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "Application Center",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementPendingDelivery"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [
+        "BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c04_admin Q&A Apps Knowledge Data Ops Security System Application Center App Design Agent Management Application Center / Procurement Workspace / Pending delivery lines Back to Application Directory Procurement"
+    },
+    "V76_designer_1440x900": {
+      "wizardRect": {
+        "x": 348,
+        "y": 1561,
+        "w": 1068,
+        "h": 464
+      },
+      "wizardScrollW": 1066,
+      "wizardClientW": 1066,
+      "stepsScrollW": 1042,
+      "stepsClientW": 1042,
+      "scrollW": 1116,
+      "clientW": 1116,
+      "stepsLabels": [
+        "基本信息",
+        "本体对象",
+        "知识及指标",
+        "模型提示词",
+        "获准工具",
+        "角色",
+        "试运行评测",
+        "发布"
+      ]
+    },
+    "V76_designer_1920x1080": {
+      "wizardRect": {
+        "x": 348,
+        "y": 1539,
+        "w": 1548,
+        "h": 442
+      },
+      "wizardScrollW": 1546,
+      "wizardClientW": 1546,
+      "stepsScrollW": 1522,
+      "stepsClientW": 1522,
+      "scrollW": 1596,
+      "clientW": 1596,
+      "stepsLabels": [
+        "基本信息",
+        "本体对象",
+        "知识及指标",
+        "模型提示词",
+        "获准工具",
+        "角色",
+        "试运行评测",
+        "发布"
+      ]
+    },
+    "V70_procurement_admin_1440": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议"
+    },
+    "V70_procurement_chase_only_1440": {
+      "url": "/procurement/chase",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementChase"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementChase"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [
+        "请求失败 (HTTP 403)"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_chase 应用中心 应用中心 应用中心 / 采购协同 / 催货单 返回应用目录 采购协同工作区 催货管理 刷 新 催货单 状态 供应商 行数 批次 创建人 common.action 暂无数据 请求失败 (HTTP 403)"
+    },
+    "role_po_run_ai_applications": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "无权访问应用管理（需要管理员权限）"
+      ],
+      "toasts": [
+        "需要管理员权限 ×4"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": true,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_run 应用中心 应用中心 AI 应用管理 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 无权访问应用管理（需要管理员权限） 需要管理员权限 ×4"
+    },
+    "po_run_V04_procurement_copilot_1440": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_run 应用中心 应用中心 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议 进入 到货跟踪 按周期/供应商跟踪订单到货达成，含已到/未到物料明细 进入 自由问答（专家模式） 任选场景"
+    },
+    "po_run_V05_procurement_agents_1440": {
+      "url": "/procurement/agents",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Agent 场景目录",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementAgents"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 7,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_run 应用中心 应用中心 应用中心 / 采购协同 / 采购 Agent 场景 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 采购 Agent 场景目录 采购合同检索 Agent 可运行 active 检索采购合同条款与履约约定（contract_document_search 工具，CONTRACT 类型收窄，密级闸 fail-closed）。 contract_document_searc"
+    },
+    "po_run_V06_procurement_pending_delivery_1440": {
+      "url": "/procurement/pending-delivery",
+      "title": "企业通用AI底座",
+      "h1Text": "待到货明细",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementPendingDelivery"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [
+        "BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_run 应用中心 应用中心 应用中心 / 采购协同 / 待到货明细 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 待到货明细 欠交订单行（可按时间、供应商、物料、基地筛选） 时间窗 个月 供应商 搜索供应商名称/编码 物料 搜索物料名称/编码 基地 搜索基地名称/编码 最低逾期天数 查询 重置 欠交记录 共 0 条 按欠交量倒序 订单号 物料 供应商 欠交量 逾期天数 预计到货 暂无数据 口径："
+    },
+    "role_po_design_applications": {
+      "url": "/applications",
+      "title": "企业通用AI底座",
+      "h1Text": "应用目录",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 1,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 2,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_design 应用中心 应用中心 应用设计 应用目录 使用帮助 按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限） 应用设计 应用设计中心 进 入"
+    },
+    "role_po_design_ai_applications": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [
+        "item.aiApplications"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.aiApplications"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "无权访问应用管理（需要管理员权限）"
+      ],
+      "toasts": [
+        "需要管理员权限 ×4"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": true,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_po_design 应用中心 应用中心 应用设计 应用设计器 ☆ 应用中心 / 应用设计 / 应用设计器 AI 应用管理 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 无权访问应用管理（需要管理员权限） 需要管理员权限 ×4"
+    },
+    "role_noauth_procurement": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 0,
+        "y": 64,
+        "w": 1440,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": true,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_noauth 暂无授权菜单"
+    },
+    "role_noauth_ai_applications": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 0,
+        "y": 64,
+        "w": 1440,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [
+        "需要管理员权限 ×2"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": true,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_noauth 暂无授权菜单 需要管理员权限 ×2"
+    },
+    "hidden_V08_rfq_direct": {
+      "url": "/procurement/rfq",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "智能问答中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": true,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。 询价草稿 新建询价草稿 请购单号 状态 报价截止 创建人 暂无数据"
+    },
+    "hidden_V10_knowledge_direct": {
+      "url": "/procurement/knowledge",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "智能问答中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": true,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [
+        "统一查询",
+        "实体解析",
+        "受控邻接",
+        "文档检索"
+      ],
+      "activeTab": "统一查询",
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。 采购知识检索 统一查询 实体解析 受控邻接 文档检索 检 索"
+    },
+    "V09_bindings_stock_visible": {
+      "url": "/procurement/bindings",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementBindings"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购源绑定 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购源绑定（管理台） 新建绑定 ID 本体类 源表 角色 状态 属性绑定数 1 DIM_IMATERIAL THBI.DIM_IMATERIAL BASE 已确认 248 详"
+    },
+    "V31_business_1440x900": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 10,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 10,
+      "objectCardCodes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "Q4C04LONG",
+        "Q4C04MULTI",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 到货单 采购域 待维护 责任"
+    },
+    "V31_business_1920x1080": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1596,
+        "h": 1016
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 10,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 10,
+      "objectCardCodes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "Q4C04LONG",
+        "Q4C04MULTI",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 到货单 采购域 待维护 责任"
+    },
+    "V31_business_1280x800": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 956,
+        "h": 736
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 10,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 10,
+      "objectCardCodes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "Q4C04LONG",
+        "Q4C04MULTI",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 到货单 采购域 待维护 责任"
+    },
+    "V31_business_1024x768": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 88,
+        "y": 64,
+        "w": 936,
+        "h": 704
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 10,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 10,
+      "objectCardCodes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "Q4C04LONG",
+        "Q4C04MULTI",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 到货单 采购域 待维护 责任部门： 待维护 责任人： 待维护 供应商的到货信息, INTER_COM_CODE=1 且 INTER"
+    },
+    "V31_business_883x912": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 883,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 88,
+        "y": 64,
+        "w": 795,
+        "h": 848
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 795,
+      "clientWidth": 795,
+      "docScrollWidth": 883,
+      "innerWidth": 883,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 10,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 10,
+      "objectCardCodes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "Q4C04LONG",
+        "Q4C04MULTI",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 共 10 个 筛 选 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 到货单 采购域 待维护 责任部门： 待维护 责任人： 待维护 供应商的到货信息, INTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候"
+    },
+    "V31_longname_1440": {
+      "url": "/business-objects?q=Q4C04LONG",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 1,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 1,
+      "objectCardCodes": [
+        "Q4C04LONG"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 1 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 华东区域采购订单到货与供应商履"
+    },
+    "V31_multidomain_1440": {
+      "url": "/business-objects?q=Q4C04MULTI",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 1,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 1,
+      "objectCardCodes": [
+        "Q4C04MULTI"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 1 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 多域对象（采购+质量+物流） "
+    },
+    "V31_empty_1440": {
+      "url": "/business-objects?q=ZZ_NO_SUCH_OBJECT_999",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 0 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 没有匹配的业务对象。换一个关键"
+    },
+    "V31_dark_1440": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.businessObjects"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(241, 245, 249)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 72,
+        "w": 1116,
+        "h": 828
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 10,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 10,
+      "objectCardCodes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "Q4C04LONG",
+        "Q4C04MULTI",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。 到货单 采购域 待维护 责任"
+    },
+    "V31_390_default": {
+      "url": "/business-objects",
+      "title": "企业通用AI底座",
+      "h1Text": "业务对象管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 0,
+        "y": 64,
+        "w": 390,
+        "h": 780
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [
+        "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Q 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 筛 选 业务视角只读说明 当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+    },
+    "V36_ontology_canvas_1440": {
+      "url": "/ontology?perspective=technical&tab=canvas",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [
+        "类",
+        "属性",
+        "指标",
+        "关联",
+        "语义关系",
+        "多视图画布",
+        "草稿管理"
+      ],
+      "activeTab": "多视图画布",
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_tech 数据中心 数据中心 数据接入与初始化 本体治理 语义与映射 数据治理 数据血缘 本体管理 显示已删除 批量关系 导入模板 语义搜索 类 属性 指标 关联 语义关系 多视图画布 草稿管理 列表 卡片 层级树 画布 按对象类型 仅看待维护 编码 名称 种类 父类 / 头类 维护状态 ADS_COST_REDUCE_MONTHLY - 本体类 - 待维护 ADS_PO_COMPLETE_RATE_PROD - 本体类 - 待维护 "
+    },
+    "V74_ontology_drafts_1440": {
+      "url": "/ontology?tab=drafts&perspective=technical",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "本体草稿管理与审批发布这页管理由 AI 建模、画布或模板生成的本体草稿：草稿只是候选，不会改动正在使用的本体。流程：草稿（待审批）→ 批准（仍待发布）→ 显式发布（切换权威版本）→ 核对其四项投影状态。边界：批准不会自动生效；已发布不等于投影全部成功；恢复旧版请到「语义发布管理」做副本式恢复。"
+      ],
+      "toasts": [
+        "网络异常，请稍后重试 ×2"
+      ],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [
+        "类",
+        "属性",
+        "指标",
+        "关联",
+        "语义关系",
+        "多视图画布",
+        "草稿管理"
+      ],
+      "activeTab": "草稿管理",
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_tech 数据中心 数据中心 数据接入与初始化 本体治理 语义与映射 数据治理 数据血缘 本体管理 显示已删除 批量关系 导入模板 语义搜索 类 属性 指标 关联 语义关系 多视图画布 草稿管理 本体草稿管理与审批发布 这页管理由 AI 建模、画布或模板生成的本体草稿：草稿只是候选，不会改动正在使用的本体。 流程：草稿（待审批）→ 批准（仍待发布）→ 显式发布（切换权威版本）→ 核对其四项投影状态。 边界：批准不会自动生效；已发布不等"
+    },
+    "V32_kpi_catalog_1440": {
+      "url": "/kpi-catalog",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.kpiCatalog"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.kpiCatalog"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1564,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "指标管理（业务视角）指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 业务指标 ☆ 对象工作台 数据中心 / 指标管理 / 业务指标 刷新 指标管理（业务视角） 指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。 状态 重置 业务指标编码 业务指标名称 业务定义 粒度 单位 绑定数据源 责任部门 技术形态挂靠 版本 状态 KPI_CO"
+    },
+    "V47_lineage_1440": {
+      "url": "/lineage",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [
+        "可视化",
+        "管理"
+      ],
+      "activeTab": "可视化",
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据血缘 / 数据血缘 数据血缘 自动抽取血缘 刷新 可视化 管理 层级筛选: SOURCE_SYSTEM ODS DWD DWS ADS KPI AI 对象筛选: 按对象筛选（如 PORDER） 已选 7/7 层、0 个对象，当前显示 109 条边（共 109 条）"
+    },
+    "V34_object_workbench_1440": {
+      "url": "/object-workbench",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "pageHeaderCount": 0,
+      "secondaryTitle": "数据中心",
+      "secondaryNavItems": [
+        "item.objectWorkbench"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.objectWorkbench"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_data 数据中心 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 对象工作台 ☆ 数据中心 / 对象工作台 / 对象工作台 对象工作台 使用帮助 副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。 共 10 个对象 到货单 对象代码 AR 主数据域 PROCUREMENT DWD_ARRIVAL_ORDER_DTL 进入工作台 收货 对象代码 GR 主数据域 PROCUREMENT D"
+    },
+    "V04_390_default": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 0,
+        "y": 64,
+        "w": 390,
+        "h": 780
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Q 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议 进入 到货跟踪 按周期/供应商跟踪订单到货达成，含已到/未到物料明细 进入 自由问答（专家模式） 任选场景 Agent 自由提问，只读工具取数、结论"
+    },
+    "V04_390_menu": {
+      "url": "/procurement/copilot",
+      "title": "企业通用AI底座",
+      "h1Text": "采购 Copilot",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 1,
+      "wsNavItems": [
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings"
+      ],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [
+        "item.procurementCopilot"
+      ],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 0,
+        "y": 64,
+        "w": 390,
+        "h": 780
+      },
+      "workspaceScrollPad": "0px",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": true,
+      "desktopRail": false,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Q 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量/财务风险并给应对建议 进入 到货跟踪 按周期/供应商跟踪订单到货达成，含已到/未到物料明细 进入 自由问答（专家模式） 任选场景 Agent 自由提问，只读工具取数、结论"
+    },
+    "V03_390_default": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": null,
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 0,
+        "y": 64,
+        "w": 390,
+        "h": 780
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "alerts": [
+        "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [
+        "ai-app-card-001",
+        "ai-app-card-002",
+        "ai-app-card-003",
+        "ai-app-card-004",
+        "ai-app-card-005",
+        "ai-app-card-006",
+        "ai-app-card-007"
+      ],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": false,
+      "secondaryVisible": false,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI Q 应用中心 / 应用设计 / 应用设计器 AI 应用管理 刷 新 新建应用 使用帮助 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 副作用边界 保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。 孙启琳APP-TEST 启用 查看详情 应用稳定键：001 负责人：admin 组织范围：ad 当前版本：未发布 灰度版本：无灰度 最新校验： 未校验 期望修订号 "
+    },
+    "V69_applications_admin_1440": {
+      "url": "/applications",
+      "title": "企业通用AI底座",
+      "h1Text": "应用目录",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "智能问答中心",
+      "secondaryNavItems": [],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [],
+      "toasts": [],
+      "cards": 6,
+      "appCards": [],
+      "procurementCards": 1,
+      "designEntries": 2,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 0,
+      "detailOpen": false,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 应用目录 使用帮助 按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限） 采购协同 采购协同 按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。 已授权子功能 5 项 可用子页： 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 进入采购协同 应用设计 应用设计中"
+    }
+  },
+  "flows": {
+    "v03_designer_close_state": {
+      "url": "/admin/ai-applications",
+      "title": "企业通用AI底座",
+      "h1Text": "AI 应用管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "pageHeaderCount": 1,
+      "secondaryTitle": "应用中心",
+      "secondaryNavItems": [
+        "item.aiApplications"
+      ],
+      "wsSlotCount": 0,
+      "wsSlotItems": [],
+      "wsNavCount": 0,
+      "wsNavItems": [],
+      "activeSecondaryLeaf": [
+        "item.aiApplications"
+      ],
+      "activeWorkspaceLeaf": [],
+      "topbar": {
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "color": "rgb(15, 23, 42)"
+      },
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "workspaceRect": {
+        "x": 324,
+        "y": 64,
+        "w": 1116,
+        "h": 836
+      },
+      "workspaceScrollPad": "24px",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "alerts": [
+        "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+      ],
+      "toasts": [],
+      "cards": 0,
+      "appCards": [
+        "ai-app-card-001",
+        "ai-app-card-002",
+        "ai-app-card-003",
+        "ai-app-card-004",
+        "ai-app-card-005",
+        "ai-app-card-006",
+        "ai-app-card-007"
+      ],
+      "procurementCards": 0,
+      "designEntries": 0,
+      "authDenied": false,
+      "centerEmpty": false,
+      "noAccess": false,
+      "outOfScope": false,
+      "redirectNoAccess": false,
+      "designerOpen": false,
+      "wizardOpen": false,
+      "selectedTags": 1,
+      "detailOpen": true,
+      "objectCards": 0,
+      "objectCardCodes": [],
+      "mobileNav": false,
+      "desktopRail": true,
+      "secondaryVisible": true,
+      "tabs": [],
+      "activeTab": null,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c04_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 应用设计器 ☆ Agent 管理 应用中心 / 应用设计 / 应用设计器 AI 应用管理 刷 新 新建应用 使用帮助 管理应用清单、版本冻结、灰度发布、停用退役与操作审计 副作用边界 保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+    },
+    "V73_detail_url": "http://127.0.0.1:5211/business-objects/Q4C04LONG?perspective=business",
+    "V73_back": {
+      "url": "/business-objects?q=Q4C04LONG",
+      "searchValue": "Q4C04LONG",
+      "cards": 1
+    },
+    "v04_enter_scenario": {
+      "url": "/procurement/copilot",
+      "h1": "采购 Copilot · 待到货 / 逾期未到",
+      "backButtons": [
+        "场景"
+      ],
+      "textareaCount": 1
+    },
+    "v04_back_to_scenarios": {
+      "backButtonText": "场景",
+      "h1After": "采购 Copilot",
+      "url": "http://127.0.0.1:5211/procurement/copilot"
+    },
+    "v06_filter_then_back": {
+      "inputsBefore": 2,
+      "backUrl": "http://127.0.0.1:5211/procurement/pending-delivery",
+      "toasts": 1
+    }
+  },
+  "consoleErrors": [
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    },
+    {
+      "user": "q4c04_po_chase",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_chase",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/chase/drafts status=403 请求失败 (HTTP 403)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_po_design",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c04_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+    },
+    {
+      "user": "q4c04_admin",
+      "type": "console",
+      "message": "Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead."
+    },
+    {
+      "user": "q4c04_data",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "user": "q4c04_data",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "user": "q4c04_tech",
+      "type": "console",
+      "message": "[api] 请求失败 GET /knowledge-drafts status=0 网络异常，请稍后重试"
+    },
+    {
+      "user": "q4c04_tech",
+      "type": "console",
+      "message": "[api] 请求失败 GET /knowledge-drafts status=0 网络异常，请稍后重试"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/summary status=422 BINDING_MISSING_STATUS：订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    },
+    {
+      "user": "q4c04_po_run",
+      "type": "console",
+      "message": "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+    }
+  ]
+}

@@ -169,7 +169,79 @@ describe("Q4-C03 · 批次登记表与启用清单（应用目录 / 首页）", 
     expect(scope.resolveNavSampleScopeBatch("/applications-other")).toBeNull();
     expect(scope.resolveNavSampleScopeBatch("/home-other")).toBeNull();
     expect(scope.resolveNavSampleScopeBatch("/chat")).toBeNull();
-    // 采购工作区归 C04（应用中心），本批不扩
-    expect(scope.resolveNavSampleScopeBatch("/procurement")).toBeNull();
+    // C04（UI-V14 第一轮）已启用数据中心与应用中心批次 ⇒ /procurement 命中 v34
+    expect(scope.resolveNavSampleScopeBatch("/procurement")).toBe(
+      "v34-data-center-app-center",
+    );
+  });
+});
+
+describe("Q4-C04 · 批次 v34-data-center-app-center（UI-V14 第一轮）", () => {
+  it("已登记并启用；数据中心与应用中心路由命中 v34", async () => {
+    const scope = await import("../theme/navSampleScope");
+    const prefixes = scope.NAV_SAMPLE_SCOPE_BATCHES["v34-data-center-app-center"];
+    expect(Array.isArray(prefixes)).toBe(true);
+    expect(scope.NAV_SAMPLE_SCOPE_ENABLED_BATCHES).toContain(
+      "v34-data-center-app-center",
+    );
+    for (const path of [
+      "/admin/ai-applications",
+      "/procurement",
+      "/procurement/copilot",
+      "/procurement/agents",
+      "/procurement/pending-delivery",
+      "/procurement/chase",
+      "/agents",
+      "/agents/run",
+      "/agent-orchestrations",
+      "/agent-tasks",
+      "/research",
+      "/research/compare",
+      "/data-domains",
+      "/kpi-catalog",
+      "/kpi-governance",
+      "/local-import",
+      "/ontology",
+      "/ontology-properties",
+      "/discovery-review",
+      "/semantic-release",
+      "/features",
+      "/entity-mapping",
+      "/admin/feature-rules",
+      "/data-quality",
+      "/data-quality/rule-params",
+      "/lineage",
+    ]) {
+      expect(scope.resolveNavSampleScopeBatch(path)).toBe(
+        "v34-data-center-app-center",
+      );
+    }
+  });
+
+  it("既有批次仍命中（前批可用）；未纳入本轮的路由与相似前缀不误命中", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.resolveNavSampleScopeBatch("/business-objects")).toBe(
+      "v31-business-objects",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/object-workbench")).toBe(
+      "v32-object-workbench",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/applications")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/home")).toBe(
+      "v33-applications-home",
+    );
+    // 未纳入本轮（C05 / C06 轮次）
+    expect(scope.resolveNavSampleScopeBatch("/chat")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/documents")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/datasource")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/admin/audit")).toBeNull();
+    // 相邻前缀不误命中
+    expect(scope.resolveNavSampleScopeBatch("/procurement-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/agents-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/research-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/data-quality-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/ontology-other")).toBeNull();
   });
 });

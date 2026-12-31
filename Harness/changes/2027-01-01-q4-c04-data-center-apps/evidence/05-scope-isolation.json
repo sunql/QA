@@ -1,0 +1,97 @@
+{
+  "capturedAt": "2026-12-31T18:25:29.898Z",
+  "candidates": "2193b1f5 (code) on b8305d86 base",
+  "routes": {
+    "/chat": {
+      "topbarH": 72,
+      "headerVar": "72px",
+      "pageTitleVar": "22px",
+      "dividerVar": "",
+      "inScope": null
+    },
+    "/documents": {
+      "topbarH": 72,
+      "headerVar": "72px",
+      "pageTitleVar": "22px",
+      "dividerVar": "",
+      "inScope": null
+    },
+    "/datasource": {
+      "topbarH": 72,
+      "headerVar": "72px",
+      "pageTitleVar": "22px",
+      "dividerVar": "",
+      "inScope": null
+    },
+    "/admin/audit": {
+      "topbarH": 72,
+      "headerVar": "72px",
+      "pageTitleVar": "22px",
+      "dividerVar": "",
+      "inScope": null
+    },
+    "/admin/menus": {
+      "topbarH": 72,
+      "headerVar": "72px",
+      "pageTitleVar": "22px",
+      "dividerVar": "",
+      "inScope": null
+    },
+    "/business-objects": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/object-workbench": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/applications": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/procurement/copilot": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/admin/ai-applications": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/kpi-catalog": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/lineage": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    },
+    "/ontology": {
+      "topbarH": 64,
+      "headerVar": "64px",
+      "pageTitleVar": "20px",
+      "dividerVar": "transparent",
+      "inScope": null
+    }
+  }
+}

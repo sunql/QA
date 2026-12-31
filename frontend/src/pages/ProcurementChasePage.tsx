@@ -19,6 +19,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 import { THBI_DATASOURCE_ID } from "../api/dataPermission";
 import { useFeatureAccess } from "../hooks/useFeatureAccess";
@@ -242,7 +243,7 @@ export default function ProcurementChasePage() {
 
   if (!chaseAllowed) {
     return (
-      <div style={{ padding: 24 }} data-testid="feature-access-denied">
+      <div data-testid="feature-access-denied">
         <Result
           status="403"
           title={t("procurement.featureAccess.deniedTitle")}
@@ -254,9 +255,12 @@ export default function ProcurementChasePage() {
 
   return (
     <div>
-      <Space style={{ marginBottom: 12 }}>
-        <Button onClick={() => void reload()}>{t("common.refresh")}</Button>
-      </Space>
+      <PageHeader
+        title={t("applicationDirectory.leaf.chase")}
+        actions={
+          <Button onClick={() => void reload()}>{t("common.refresh")}</Button>
+        }
+      />
       <Table<ChaseDraft>
         rowKey="chaseDraftId"
         size="small"
@@ -275,7 +279,7 @@ export default function ProcurementChasePage() {
             render: (_: unknown, record: ChaseDraft) => formatRequestNo(record) },
           { title: t("chase.column.createdBy"), dataIndex: "createdBy", width: 120 },
           {
-            title: t("common.action"),
+            title: t("common.actions"),
             width: 220,
             render: (_, record) => (
               <Space size={4}>

@@ -39,6 +39,39 @@ export const NAV_APPLICATIONS_PATH_PREFIX = "/applications";
 export const NAV_HOME_PATH_PREFIX = "/home";
 
 /**
+ * Q4-C04（UI-V14 第一轮）：数据中心剩余路由前缀（业务对象 / 对象工作台已由
+ * v31 / v32 覆盖，故此处不重复登记）。
+ */
+export const NAV_DATA_CENTER_PATH_PREFIXES: readonly string[] = [
+  "/data-domains",
+  "/kpi-catalog",
+  "/kpi-governance",
+  "/local-import",
+  "/ontology",
+  "/ontology-properties",
+  "/discovery-review",
+  "/semantic-release",
+  "/features",
+  "/entity-mapping",
+  "/admin/feature-rules",
+  "/data-quality",
+  "/lineage",
+];
+
+/**
+ * Q4-C04（UI-V14 第一轮）：应用中心路由前缀（应用目录 / 首页已由 v33 覆盖）。
+ * `/procurement` 前缀同时覆盖采购工作区全部子页（V04–V10、V70）。
+ */
+export const NAV_APP_CENTER_PATH_PREFIXES: readonly string[] = [
+  "/admin/ai-applications",
+  "/procurement",
+  "/agents",
+  "/agent-orchestrations",
+  "/agent-tasks",
+  "/research",
+];
+
+/**
  * 共用样式**批次登记表**：批次 id → 该批次的路由前缀清单（前缀匹配）。
  *
  * ⚠️ 这里只登记「归属关系」，**不决定是否启用** —— 启用与否见下面的启用清单。
@@ -52,12 +85,18 @@ export const NAV_SAMPLE_SCOPE_BATCHES: Readonly<
   "v32-object-workbench": [NAV_OBJECT_WORKBENCH_PATH_PREFIX],
   /** Q4-C03：应用目录 + 默认首页（`/applications`、`/home`）。 */
   "v33-applications-home": [NAV_APPLICATIONS_PATH_PREFIX, NAV_HOME_PATH_PREFIX],
+  /** Q4-C04 · UI-V14 第一轮：数据中心与应用中心（剩余路由）。 */
+  "v34-data-center-app-center": [
+    ...NAV_DATA_CENTER_PATH_PREFIXES,
+    ...NAV_APP_CENTER_PATH_PREFIXES,
+  ],
 };
 
 /**
  * 共用样式的**启用清单**（单点修改处）。
  *
- * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench` + `v33-applications-home`）
+ * 默认只启用**已迁批次**（当前 = `v31-business-objects` + `v32-object-workbench` +
+ * `v33-applications-home` + `v34-data-center-app-center`）
  * ⇒ 未迁移页面**零影响**（旧壳回退成立）。
  * 迁移一个批次 = 在 `NAV_SAMPLE_SCOPE_BATCHES` 登记前缀 + 把批次 id 加进本清单。
  */
@@ -65,6 +104,7 @@ export const NAV_SAMPLE_SCOPE_ENABLED_BATCHES: readonly string[] = [
   "v31-business-objects",
   "v32-object-workbench",
   "v33-applications-home",
+  "v34-data-center-app-center",
 ];
 
 /**

@@ -1,0 +1,200 @@
+2027-01-01 02:28:06,498 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:06,498 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:06,498 INFO sqlalchemy.engine.Engine [cached since 975.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 975.4s ago] ('global',)
+2027-01-01 02:28:06,499 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:07,501 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:07,501 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:07,501 INFO sqlalchemy.engine.Engine [cached since 976.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 976.4s ago] ('global',)
+2027-01-01 02:28:07,502 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:08,504 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:08,504 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:08,504 INFO sqlalchemy.engine.Engine [cached since 977.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 977.4s ago] ('global',)
+2027-01-01 02:28:08,505 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:09,508 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:09,508 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:09,508 INFO sqlalchemy.engine.Engine [cached since 978.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 978.4s ago] ('global',)
+2027-01-01 02:28:09,509 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:10,512 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:10,512 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:10,512 INFO sqlalchemy.engine.Engine [cached since 979.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 979.4s ago] ('global',)
+2027-01-01 02:28:10,514 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:11,519 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:11,519 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:11,519 INFO sqlalchemy.engine.Engine [cached since 980.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 980.4s ago] ('global',)
+2027-01-01 02:28:11,521 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:12,527 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:12,528 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:12,528 INFO sqlalchemy.engine.Engine [cached since 981.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 981.4s ago] ('global',)
+2027-01-01 02:28:12,532 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:13,540 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:13,540 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:13,540 INFO sqlalchemy.engine.Engine [cached since 982.4s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 982.4s ago] ('global',)
+2027-01-01 02:28:13,542 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:14,547 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:14,547 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:14,547 INFO sqlalchemy.engine.Engine [cached since 983.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 983.5s ago] ('global',)
+2027-01-01 02:28:14,548 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:15,552 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:15,552 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:15,552 INFO sqlalchemy.engine.Engine [cached since 984.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 984.5s ago] ('global',)
+2027-01-01 02:28:15,553 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:16,555 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:16,556 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:16,556 INFO sqlalchemy.engine.Engine [cached since 985.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 985.5s ago] ('global',)
+2027-01-01 02:28:16,556 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:17,560 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:17,561 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:17,561 INFO sqlalchemy.engine.Engine [cached since 986.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 986.5s ago] ('global',)
+2027-01-01 02:28:17,562 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:18,565 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:18,566 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:18,566 INFO sqlalchemy.engine.Engine [cached since 987.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 987.5s ago] ('global',)
+2027-01-01 02:28:18,567 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:19,571 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:19,571 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:19,571 INFO sqlalchemy.engine.Engine [cached since 988.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 988.5s ago] ('global',)
+2027-01-01 02:28:19,572 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:20,575 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:20,575 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:20,575 INFO sqlalchemy.engine.Engine [cached since 989.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 989.5s ago] ('global',)
+2027-01-01 02:28:20,576 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:21,578 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:21,578 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:21,578 INFO sqlalchemy.engine.Engine [cached since 990.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 990.5s ago] ('global',)
+2027-01-01 02:28:21,578 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:22,581 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:22,581 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:22,581 INFO sqlalchemy.engine.Engine [cached since 991.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 991.5s ago] ('global',)
+2027-01-01 02:28:22,582 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:23,583 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:23,584 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:23,584 INFO sqlalchemy.engine.Engine [cached since 992.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 992.5s ago] ('global',)
+2027-01-01 02:28:23,585 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:24,588 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:24,589 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:24,589 INFO sqlalchemy.engine.Engine [cached since 993.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 993.5s ago] ('global',)
+2027-01-01 02:28:24,589 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:25,591 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:25,591 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:25,592 INFO sqlalchemy.engine.Engine [cached since 994.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 994.5s ago] ('global',)
+2027-01-01 02:28:25,592 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:26,594 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:26,595 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:26,595 INFO sqlalchemy.engine.Engine [cached since 995.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 995.5s ago] ('global',)
+2027-01-01 02:28:26,595 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:27,599 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:27,599 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:27,599 INFO sqlalchemy.engine.Engine [cached since 996.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 996.5s ago] ('global',)
+2027-01-01 02:28:27,600 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:28,602 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:28,602 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:28,602 INFO sqlalchemy.engine.Engine [cached since 997.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 997.5s ago] ('global',)
+2027-01-01 02:28:28,603 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:29,604 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:29,605 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:29,605 INFO sqlalchemy.engine.Engine [cached since 998.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 998.5s ago] ('global',)
+2027-01-01 02:28:29,606 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 02:28:30,607 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 02:28:30,607 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 02:28:30,607 INFO sqlalchemy.engine.Engine [cached since 999.5s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 999.5s ago] ('global',)
+2027-01-01 02:28:30,608 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK

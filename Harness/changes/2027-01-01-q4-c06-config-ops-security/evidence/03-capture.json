@@ -1,0 +1,4224 @@
+{
+  "mode": "after",
+  "capturedAt": "2026-12-31T20:34:28.572Z",
+  "measurements": {
+    "V48_workflow_definitions_1440x900": {
+      "url": "/workflow/definitions",
+      "title": "企业通用AI底座",
+      "h1Text": "工作流定义",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 1,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 工作流定义 ☆ 工作流实例 ☆ 待办审批 ☆ 基础配置 AI 服务配置 存储资源 运行监控 配置及运维中心 / 流程管理 / 工作流定义 工作流定义 使用帮助 新建定义 按状态过滤 刷 新 只有「已发布」的定义会出现在提交候选集里。 ID 能力 版本 状态 创建人 更新时间 操作 ID 能力 版本 状态 创建人 更新时间 操作 1"
+    },
+    "V48_workflow_definitions_1920x1080": {
+      "url": "/workflow/definitions",
+      "title": "企业通用AI底座",
+      "h1Text": "工作流定义",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 1,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 工作流定义 ☆ 工作流实例 ☆ 待办审批 ☆ 基础配置 AI 服务配置 存储资源 运行监控 配置及运维中心 / 流程管理 / 工作流定义 工作流定义 使用帮助 新建定义 按状态过滤 刷 新 只有「已发布」的定义会出现在提交候选集里。 ID 能力 版本 状态 创建人 更新时间 操作 ID 能力 版本 状态 创建人 更新时间 操作 1"
+    },
+    "V49_workflow_instances_1440x900": {
+      "url": "/workflow",
+      "title": "企业通用AI底座",
+      "h1Text": "工作流实例",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 工作流定义 ☆ 工作流实例 ☆ 待办审批 ☆ 基础配置 AI 服务配置 存储资源 运行监控 配置及运维中心 / 流程管理 / 工作流实例 工作流实例 提交工作流 按状态过滤 刷 新 ID 能力 版本 状态 提交人 创建时间 操作 ID 能力 版本 状态 提交人 创建时间 操作 33 procurement / po_write v"
+    },
+    "V49_workflow_instances_1920x1080": {
+      "url": "/workflow",
+      "title": "企业通用AI底座",
+      "h1Text": "工作流实例",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 工作流定义 ☆ 工作流实例 ☆ 待办审批 ☆ 基础配置 AI 服务配置 存储资源 运行监控 配置及运维中心 / 流程管理 / 工作流实例 工作流实例 提交工作流 按状态过滤 刷 新 ID 能力 版本 状态 提交人 创建时间 操作 ID 能力 版本 状态 提交人 创建时间 操作 33 procurement / po_write v"
+    },
+    "V50_workflow_approvals_1440x900": {
+      "url": "/workflow/approvals",
+      "title": "企业通用AI底座",
+      "h1Text": "我的待办审批",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 工作流定义 ☆ 工作流实例 ☆ 待办审批 ☆ 基础配置 AI 服务配置 存储资源 运行监控 配置及运维中心 / 流程管理 / 待办审批 我的待办审批 刷 新 ID 实例 能力 审批矩阵 审批对象 实例状态 提交人 应审批时间 操作 ID 实例 能力 审批矩阵 审批对象 实例状态 提交人 应审批时间 操作 暂无数据"
+    },
+    "V50_workflow_approvals_1920x1080": {
+      "url": "/workflow/approvals",
+      "title": "企业通用AI底座",
+      "h1Text": "我的待办审批",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 工作流定义 ☆ 工作流实例 ☆ 待办审批 ☆ 基础配置 AI 服务配置 存储资源 运行监控 配置及运维中心 / 流程管理 / 待办审批 我的待办审批 刷 新 ID 实例 能力 审批矩阵 审批对象 实例状态 提交人 应审批时间 操作 ID 实例 能力 审批矩阵 审批对象 实例状态 提交人 应审批时间 操作 暂无数据"
+    },
+    "V51_datasource_1440x900": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可"
+    },
+    "V51_datasource_1920x1080": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可"
+    },
+    "V51_datasource_1280x800": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可"
+    },
+    "V51_datasource_1024x768": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 1 THBI Oracle ORACLE 192.168.205.70 1521 X3"
+    },
+    "V51_datasource_390x844": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 1 THBI Oracle ORACLE 192.168.205.70 1521 X3V71ORA THBI 全员可见 默认 启用 缓存 Schema 智能导入到本体 2 localmysql MY"
+    },
+    "V52_dictionaries_1440x900": {
+      "url": "/dictionaries",
+      "title": "企业通用AI底座",
+      "h1Text": "字典配置",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 12,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "DOCUMENT_TYPE"
+      ],
+      "formInputs": 2,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 字典配置 字典配置 新 增 刷 新 DOCUMENT_TYPE 编码 名称 排序 启用 备注 操作 CONTRACT 合同 10 编 辑 删 除 8D_REPORT 8D 报告 20 编 辑 删 除 AUDIT_"
+    },
+    "V52_dictionaries_1920x1080": {
+      "url": "/dictionaries",
+      "title": "企业通用AI底座",
+      "h1Text": "字典配置",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 12,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "DOCUMENT_TYPE"
+      ],
+      "formInputs": 2,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 字典配置 字典配置 新 增 刷 新 DOCUMENT_TYPE 编码 名称 排序 启用 备注 操作 CONTRACT 合同 10 编 辑 删 除 8D_REPORT 8D 报告 20 编 辑 删 除 AUDIT_"
+    },
+    "V53_admin_system_config_1440x900": {
+      "url": "/admin/system-config",
+      "title": "企业通用AI底座",
+      "h1Text": "系统参数",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 系统参数 系统参数 刷 新 参数名 值 说明 更新时间 操作 参数名 值 说明 更新时间 操作 BRAND_NAME 企业通用AI底座 品牌主名称（中文）：侧边栏展开态、登录页标题、页面标题回落源（超 64 字符"
+    },
+    "V53_admin_system_config_1920x1080": {
+      "url": "/admin/system-config",
+      "title": "企业通用AI底座",
+      "h1Text": "系统参数",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 系统参数 系统参数 刷 新 参数名 值 说明 更新时间 操作 参数名 值 说明 更新时间 操作 BRAND_NAME 企业通用AI底座 品牌主名称（中文）：侧边栏展开态、登录页标题、页面标题回落源（超 64 字符"
+    },
+    "V54_models_1440x900": {
+      "url": "/models",
+      "title": "企业通用AI底座",
+      "h1Text": "模型配置管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 7,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / 模型配置 模型配置管理 刷新 新增模型 ID 模型名称 供应商 能力类型 接入地址 输入成本/1k 输出成本/1k 权重 成本阈值 状态 操作 ID 模型名称 供应商 能力类型 接入地址 "
+    },
+    "V54_models_1920x1080": {
+      "url": "/models",
+      "title": "企业通用AI底座",
+      "h1Text": "模型配置管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 7,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / 模型配置 模型配置管理 刷新 新增模型 ID 模型名称 供应商 能力类型 接入地址 输入成本/1k 输出成本/1k 权重 成本阈值 状态 操作 ID 模型名称 供应商 能力类型 接入地址 "
+    },
+    "V55_embeddings_1440x900": {
+      "url": "/embeddings",
+      "title": "企业通用AI底座",
+      "h1Text": "Embedding 服务管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 3,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / Embedding 服务 Embedding 服务管理 刷新 新增服务 ID 名称 类型 接入地址 模型名 维度 状态 操作 ID 名称 类型 接入地址 模型名 维度 状态 操作 1 oM"
+    },
+    "V55_embeddings_1920x1080": {
+      "url": "/embeddings",
+      "title": "企业通用AI底座",
+      "h1Text": "Embedding 服务管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 3,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / Embedding 服务 Embedding 服务管理 刷新 新增服务 ID 名称 类型 接入地址 模型名 维度 状态 操作 ID 名称 类型 接入地址 模型名 维度 状态 操作 1 oM"
+    },
+    "V56_admin_tools_1440x900": {
+      "url": "/admin/tools",
+      "title": "企业通用AI底座",
+      "h1Text": "工具配置管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 17,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / 工具管理 工具配置管理 新 建 刷 新 工具名 描述 数据对象 数据层 Handler 类型 Handler 引用 启用 更新时间 Actions 工具名 描述 数据对象 数据层 Hand"
+    },
+    "V56_admin_tools_1920x1080": {
+      "url": "/admin/tools",
+      "title": "企业通用AI底座",
+      "h1Text": "工具配置管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 17,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / 工具管理 工具配置管理 新 建 刷 新 工具名 描述 数据对象 数据层 Handler 类型 Handler 引用 启用 更新时间 Actions 工具名 描述 数据对象 数据层 Hand"
+    },
+    "V57_graph_1440x900": {
+      "url": "/graph",
+      "title": "企业通用AI底座",
+      "h1Text": "Neo4j 图库",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 6,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.graph",
+        "item.vectors"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 Neo4j 图库 ☆ Milvus 向量库 ☆ 运行监控 配置及运维中心 / 存储资源 / Neo4j 图库 Neo4j 图库 Class Property Metric 业务图 标识 名称 别名 源表 描述 标识 名称 别名 源表 描述 暂无数据"
+    },
+    "V57_graph_1920x1080": {
+      "url": "/graph",
+      "title": "企业通用AI底座",
+      "h1Text": "Neo4j 图库",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 6,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.graph",
+        "item.vectors"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 Neo4j 图库 ☆ Milvus 向量库 ☆ 运行监控 配置及运维中心 / 存储资源 / Neo4j 图库 Neo4j 图库 Class Property Metric 业务图 标识 名称 别名 源表 描述 标识 名称 别名 源表 描述 暂无数据"
+    },
+    "V58_vectors_1440x900": {
+      "url": "/vectors",
+      "title": "企业通用AI底座",
+      "h1Text": "Milvus 向量库",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.graph",
+        "item.vectors"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 Neo4j 图库 ☆ Milvus 向量库 ☆ 运行监控 配置及运维中心 / 存储资源 / Milvus 向量库 Milvus 向量库 Class 234 Property 9,983 Metric 12 全部 ontology_id type 名称 别名 描述 向量维度 78 class AD"
+    },
+    "V58_vectors_1920x1080": {
+      "url": "/vectors",
+      "title": "企业通用AI底座",
+      "h1Text": "Milvus 向量库",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.graph",
+        "item.vectors"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 Neo4j 图库 ☆ Milvus 向量库 ☆ 运行监控 配置及运维中心 / 存储资源 / Milvus 向量库 Milvus 向量库 Class 234 Property 9,983 Metric 12 全部 ontology_id type 名称 别名 描述 向量维度 78 class AD"
+    },
+    "V59_status_1440x900": {
+      "url": "/status",
+      "title": "企业通用AI底座",
+      "h1Text": "服务状态",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 13,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 服务状态 服务状态 刷新 PostgreSQL 元数据库 正常 延迟 6 ms postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_q4c06 N"
+    },
+    "V59_status_1920x1080": {
+      "url": "/status",
+      "title": "企业通用AI底座",
+      "h1Text": "服务状态",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 13,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 服务状态 服务状态 刷新 PostgreSQL 元数据库 正常 延迟 6 ms postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_q4c06 N"
+    },
+    "V60_usage_1440x900": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 361,
+          "y": 343,
+          "w": 592,
+          "h": 260,
+          "bottom": 603
+        },
+        {
+          "x": 991,
+          "y": 343,
+          "w": 412,
+          "h": 260,
+          "bottom": 603
+        }
+      ],
+      "tabs": [],
+      "formInputs": 12,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token"
+    },
+    "V60_usage_1920x1080": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 361,
+          "y": 343,
+          "w": 872,
+          "h": 260,
+          "bottom": 603
+        },
+        {
+          "x": 1271,
+          "y": 343,
+          "w": 612,
+          "h": 260,
+          "bottom": 603
+        }
+      ],
+      "tabs": [],
+      "formInputs": 12,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token"
+    },
+    "V61_ops_dashboard_1440x900": {
+      "url": "/ops-dashboard",
+      "title": "企业通用AI底座",
+      "h1Text": "运行看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 8,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 6,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 运行看板 运行看板 24 小时 刷新 数据时间：2027/1/1 04:32:02 AI 运营指标 不分组 导出 CSV 刷新 运营视图默认脱敏：不含任何正文或原文。 问答量 39次 活跃用户 2人 无答案 0次 取消 0次 降级 0次 降级状态未知 39次 检索命中率 0% SQL 成功率 100% 响应时间 P95 33,484"
+    },
+    "V61_ops_dashboard_1920x1080": {
+      "url": "/ops-dashboard",
+      "title": "企业通用AI底座",
+      "h1Text": "运行看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 8,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 6,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 运行看板 运行看板 24 小时 刷新 数据时间：2027/1/1 04:32:02 AI 运营指标 不分组 导出 CSV 刷新 运营视图默认脱敏：不含任何正文或原文。 问答量 39次 活跃用户 2人 无答案 0次 取消 0次 降级 0次 降级状态未知 39次 检索命中率 0% SQL 成功率 100% 响应时间 P95 33,484"
+    },
+    "V62_admin_audit_1440x900": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 8,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 安全中心 审计安全 审计日志 ☆ 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27187 session - SESSION_ACCESS q4c06_admin - 202"
+    },
+    "V62_admin_audit_1920x1080": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 8,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 安全中心 审计安全 审计日志 ☆ 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27187 session - SESSION_ACCESS q4c06_admin - 202"
+    },
+    "V62_admin_audit_1280x800": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 8,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 安全中心 审计安全 审计日志 ☆ 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27187 session - SESSION_ACCESS q4c06_admin - 202"
+    },
+    "V62_admin_audit_1024x768": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 7,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27187 session - SESSION_ACCESS q4c06_admin - 2027/1/1 04:32:01 27"
+    },
+    "V62_admin_audit_390x844": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 7,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27188 user 1003 auth.login q4c06_admin - 2027/1/1 04:32:12 27187 session - SESSION_ACCESS q4c06_admin - 2027/1/1 04:32:01"
+    },
+    "V63_admin_organizations_1440x900": {
+      "url": "/admin/organizations",
+      "title": "企业通用AI底座",
+      "h1Text": "组织管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 2,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 组织管理 ☆ 用户管理 ☆ 权限管理 菜单管理 个人设置 系统管理中心 / 组织与人员 / 组织管理 组织管理 新建组织 刷 新 使用帮助 树形视图 列表视图 管理员（ad） 生产部门（product） 技术部门（tc） 采购部门（procurement） 质量部门（quality） 财务部门（finance） 数据团队（data"
+    },
+    "V63_admin_organizations_1920x1080": {
+      "url": "/admin/organizations",
+      "title": "企业通用AI底座",
+      "h1Text": "组织管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 2,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 组织管理 ☆ 用户管理 ☆ 权限管理 菜单管理 个人设置 系统管理中心 / 组织与人员 / 组织管理 组织管理 新建组织 刷 新 使用帮助 树形视图 列表视图 管理员（ad） 生产部门（product） 技术部门（tc） 采购部门（procurement） 质量部门（quality） 财务部门（finance） 数据团队（data"
+    },
+    "V64_admin_users_1440x900": {
+      "url": "/admin/users",
+      "title": "企业通用AI底座",
+      "h1Text": "用户管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 组织管理 ☆ 用户管理 ☆ 权限管理 菜单管理 个人设置 系统管理中心 / 组织与人员 / 用户管理 用户管理 新建用户 刷 新 用户名 显示名 邮箱 启用状态 角色 组织 操作 用户名 显示名 邮箱 启用状态 角色 组织 操作 admin 系统管理员 — 启用 admin procurement 编 辑 授 权 查看权限 删 除"
+    },
+    "V64_admin_users_1920x1080": {
+      "url": "/admin/users",
+      "title": "企业通用AI底座",
+      "h1Text": "用户管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 组织管理 ☆ 用户管理 ☆ 权限管理 菜单管理 个人设置 系统管理中心 / 组织与人员 / 用户管理 用户管理 新建用户 刷 新 用户名 显示名 邮箱 启用状态 角色 组织 操作 用户名 显示名 邮箱 启用状态 角色 组织 操作 admin 系统管理员 — 启用 admin procurement 编 辑 授 权 查看权限 删 除"
+    },
+    "V65_admin_roles_1440x900": {
+      "url": "/admin/roles",
+      "title": "企业通用AI底座",
+      "h1Text": "角色管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminRoles"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 角色管理 ☆ 菜单管理 个人设置 系统管理中心 / 权限管理 / 角色管理 角色管理 刷新 新建角色 角色类型 重 置 角色代码 角色名称 描述 内置 操作 角色代码 角色名称 描述 内置 操作 admin 系统管理员 内置超管角色：拥有全部菜单权限（旁路授权校验）。 内置超管 编 辑 授 权 查看权限 删 除 user"
+    },
+    "V65_admin_roles_1920x1080": {
+      "url": "/admin/roles",
+      "title": "企业通用AI底座",
+      "h1Text": "角色管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminRoles"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 角色管理 ☆ 菜单管理 个人设置 系统管理中心 / 权限管理 / 角色管理 角色管理 刷新 新建角色 角色类型 重 置 角色代码 角色名称 描述 内置 操作 角色代码 角色名称 描述 内置 操作 admin 系统管理员 内置超管角色：拥有全部菜单权限（旁路授权校验）。 内置超管 编 辑 授 权 查看权限 删 除 user"
+    },
+    "V66_admin_menus_1440x900": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 23,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminMenus"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 菜单管理 菜单管理 ☆ 个人设置 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究"
+    },
+    "V66_admin_menus_1920x1080": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 23,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminMenus"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 菜单管理 菜单管理 ☆ 个人设置 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究"
+    },
+    "V66_admin_menus_1280x800": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 23,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminMenus"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 菜单管理 菜单管理 ☆ 个人设置 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究"
+    },
+    "V66_admin_menus_1024x768": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 22,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究分析（旧根（存档）） 采购协同（旧根（存档）） 本体配置（旧根（存档）"
+    },
+    "V66_admin_menus_390x844": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 22,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究分析（旧根（存档）） 采购协同（旧根（存档）） 本体配置（旧根（存档）） 本体治理（旧根（存档）） 数据治理（旧根（存档）） 流程管理（旧根（存档）） Agent 管理（旧根（存档）"
+    },
+    "V67_profile_1440x900": {
+      "url": "/profile",
+      "title": "企业通用AI底座",
+      "h1Text": "个人信息",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.profile"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 菜单管理 个人设置 个人信息 ☆ 系统管理中心 / 个人设置 / 个人信息 个人信息 修改密码 用户名 q4c06_admin 显示名 Q4-C06 q4c06_admin 邮箱 — 角色 admin 所属组织 — 租户 default 上次登录 2026-12-31T20:32:29.977599Z"
+    },
+    "V67_profile_1920x1080": {
+      "url": "/profile",
+      "title": "企业通用AI底座",
+      "h1Text": "个人信息",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.profile"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 菜单管理 个人设置 个人信息 ☆ 系统管理中心 / 个人设置 / 个人信息 个人信息 修改密码 用户名 q4c06_admin 显示名 Q4-C06 q4c06_admin 邮箱 — 角色 admin 所属组织 — 租户 default 上次登录 2026-12-31T20:32:29.977599Z"
+    },
+    "V68_change_password_1440x900": {
+      "url": "/change-password",
+      "title": "企业通用AI底座",
+      "h1Text": "修改密码",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 3,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 修改密码 当前密码 新密码 ≥8 位，含字母和数字 确认新密码 修改密码"
+    },
+    "V68_change_password_1920x1080": {
+      "url": "/change-password",
+      "title": "企业通用AI底座",
+      "h1Text": "修改密码",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 3,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 修改密码 当前密码 新密码 ≥8 位，含字母和数字 确认新密码 修改密码"
+    },
+    "V67_profile_form_1024x768": {
+      "url": "/profile",
+      "title": "企业通用AI底座",
+      "h1Text": "个人信息",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 0,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 / 个人设置 / 个人信息 个人信息 修改密码 用户名 q4c06_admin 显示名 Q4-C06 q4c06_admin 邮箱 — 角色 admin 所属组织 — 租户 default 上次登录 2026-12-31T20:32:29.977599Z"
+    },
+    "V67_profile_form_390x844": {
+      "url": "/profile",
+      "title": "企业通用AI底座",
+      "h1Text": "个人信息",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 0,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 系统管理中心 / 个人设置 / 个人信息 个人信息 修改密码 用户名 q4c06_admin 显示名 Q4-C06 q4c06_admin 邮箱 — 角色 admin 所属组织 — 租户 default 上次登录 2026-12-31T20:32:45.252553Z"
+    },
+    "V68_change_password_form_1024x768": {
+      "url": "/change-password",
+      "title": "企业通用AI底座",
+      "h1Text": "修改密码",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 3,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 修改密码 当前密码 新密码 ≥8 位，含字母和数字 确认新密码 修改密码"
+    },
+    "V68_change_password_form_390x844": {
+      "url": "/change-password",
+      "title": "企业通用AI底座",
+      "h1Text": "修改密码",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 3,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 修改密码 当前密码 新密码 ≥8 位，含字母和数字 确认新密码 修改密码"
+    },
+    "V60_usage_chart_1440x900": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 361,
+          "y": 343,
+          "w": 592,
+          "h": 260,
+          "bottom": 603
+        },
+        {
+          "x": 991,
+          "y": 343,
+          "w": 412,
+          "h": 260,
+          "bottom": 603
+        }
+      ],
+      "tabs": [],
+      "formInputs": 12,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token"
+    },
+    "V60_usage_chart_1280x800": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 956,
+      "clientWidth": 956,
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 361,
+          "y": 343,
+          "w": 499,
+          "h": 260,
+          "bottom": 603
+        },
+        {
+          "x": 898,
+          "y": 343,
+          "w": 345,
+          "h": 260,
+          "bottom": 603
+        }
+      ],
+      "tabs": [],
+      "formInputs": 12,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token"
+    },
+    "V60_usage_chart_1024x768": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 125,
+          "y": 343,
+          "w": 487,
+          "h": 260,
+          "bottom": 603
+        },
+        {
+          "x": 650,
+          "y": 343,
+          "w": 337,
+          "h": 260,
+          "bottom": 603
+        }
+      ],
+      "tabs": [],
+      "formInputs": 11,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token 成本($) 最近活动 FE-5顶丝M8×1×15 近半年有供货的有哪几家 chat-34ace9c"
+    },
+    "V60_usage_chart_390x844": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 2,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 37,
+          "y": 365,
+          "w": 169,
+          "h": 260,
+          "bottom": 625
+        },
+        {
+          "x": 244,
+          "y": 365,
+          "w": 110,
+          "h": 260,
+          "bottom": 625
+        }
+      ],
+      "tabs": [],
+      "formInputs": 11,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token 成本($) 最近活动 FE-5顶丝M8×1×15 近半年有供货的有哪几家 chat-34ace9c1-6a80-43f7-b18e-310e74cd6d61 30 142046 0.171458 2026/12"
+    },
+    "V51_datasource_dark_1440x900": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可"
+    },
+    "V54_models_dark_1440x900": {
+      "url": "/models",
+      "title": "企业通用AI底座",
+      "h1Text": "模型配置管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 7,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.models",
+        "item.embeddings",
+        "item.adminTools"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 模型配置 ☆ Embedding 服务 ☆ 工具管理 ☆ 存储资源 运行监控 配置及运维中心 / AI 服务配置 / 模型配置 模型配置管理 刷新 新增模型 ID 模型名称 供应商 能力类型 接入地址 输入成本/1k 输出成本/1k 权重 成本阈值 状态 操作 ID 模型名称 供应商 能力类型 接入地址 "
+    },
+    "V59_status_dark_1440x900": {
+      "url": "/status",
+      "title": "企业通用AI底座",
+      "h1Text": "服务状态",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 13,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 服务状态 服务状态 刷新 PostgreSQL 元数据库 正常 延迟 7 ms postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_q4c06 N"
+    },
+    "V60_usage_dark_1440x900": {
+      "url": "/usage",
+      "title": "企业通用AI底座",
+      "h1Text": "用量看板",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 2,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [
+        {
+          "x": 361,
+          "y": 351,
+          "w": 592,
+          "h": 260,
+          "bottom": 611
+        },
+        {
+          "x": 991,
+          "y": 351,
+          "w": 412,
+          "h": 260,
+          "bottom": 611
+        }
+      ],
+      "tabs": [],
+      "formInputs": 12,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.status",
+        "item.usage"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 服务状态 ☆ 用量看板 ☆ 配置及运维中心 / 运行监控 / 用量看板 用量看板 刷新 会话数 486 请求数 36,269 总 Token 39,059,937 总成本($) 47.541224 近 30 天 Token 趋势 模型用量分布 最近提问 会话 ID 调用次数 Token"
+    },
+    "V62_admin_audit_dark_1440x900": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 8,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 安全中心 审计安全 审计日志 ☆ 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27214 session - SESSION_ACCESS q4c06_admin - 202"
+    },
+    "V64_admin_users_dark_1440x900": {
+      "url": "/admin/users",
+      "title": "企业通用AI底座",
+      "h1Text": "用户管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 组织管理 ☆ 用户管理 ☆ 权限管理 菜单管理 个人设置 系统管理中心 / 组织与人员 / 用户管理 用户管理 新建用户 刷 新 用户名 显示名 邮箱 启用状态 角色 组织 操作 用户名 显示名 邮箱 启用状态 角色 组织 操作 admin 系统管理员 — 启用 admin procurement 编 辑 授 权 查看权限 删 除"
+    },
+    "V65_admin_roles_dark_1440x900": {
+      "url": "/admin/roles",
+      "title": "企业通用AI底座",
+      "h1Text": "角色管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminRoles"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 角色管理 ☆ 菜单管理 个人设置 系统管理中心 / 权限管理 / 角色管理 角色管理 刷新 新建角色 角色类型 重 置 角色代码 角色名称 描述 内置 操作 角色代码 角色名称 描述 内置 操作 admin 系统管理员 内置超管角色：拥有全部菜单权限（旁路授权校验）。 内置超管 编 辑 授 权 查看权限 删 除 user"
+    },
+    "V66_admin_menus_dark_1440x900": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "22px",
+        "fontWeight": "600",
+        "color": "rgb(241, 245, 249)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 72,
+        "bottom": 72
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 23,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminMenus"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 系统管理中心 组织与人员 权限管理 菜单管理 菜单管理 ☆ 个人设置 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究"
+    },
+    "V51_datasource_en_1440x900": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "Data Source Management",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System Configuration & Operations Center Workflows Basic Settings Data Sources ☆ Dictionaries ☆ System Config ☆ AI Services Storage Resources Monitoring Configurat"
+    },
+    "V48_workflow_definitions_en_1440x900": {
+      "url": "/workflow/definitions",
+      "title": "企业通用AI底座",
+      "h1Text": "Workflow Definitions",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 1,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 3,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System Configuration & Operations Center Workflows Workflow Definitions ☆ Workflow Instances ☆ My Approvals ☆ Basic Settings AI Services Storage Resources Monitori"
+    },
+    "V62_admin_audit_en_1440x900": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "Audit Logs",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 8,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System Security Center Audit & Security Audit Logs ☆ Security Center / Audit & Security / Audit Logs Audit Logs Export Refresh Entity Type Action More filters Rese"
+    },
+    "V64_admin_users_en_1440x900": {
+      "url": "/admin/users",
+      "title": "企业通用AI底座",
+      "h1Text": "Users",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System System Management Center Organizations & Users Organizations ☆ Users ☆ Permissions Menu Management Personal Settings System Management Center / Organization"
+    },
+    "V65_admin_roles_en_1440x900": {
+      "url": "/admin/roles",
+      "title": "企业通用AI底座",
+      "h1Text": "Roles",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminRoles"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System System Management Center Organizations & Users Permissions Roles ☆ Menu Management Personal Settings System Management Center / Permissions / Roles Roles Re"
+    },
+    "V67_profile_en_1440x900": {
+      "url": "/profile",
+      "title": "企业通用AI底座",
+      "h1Text": "Profile",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.profile"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System System Management Center Organizations & Users Permissions Menu Management Personal Settings Profile ☆ System Management Center / Personal Settings / Profil"
+    },
+    "V68_change_password_en_1440x900": {
+      "url": "/change-password",
+      "title": "企业通用AI底座",
+      "h1Text": "Change Password",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 3,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Enterprise AI Platform Q q4c06_admin Q&A Apps Knowledge Data Ops Security System Intelligent Q&A Center Default Entry Change Password Current Password New Password ≥8 chars with letters and digits Confirm New Password Change Password"
+    },
+    "V51_datasource_390_menu": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": true,
+      "desktopRail": false,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 1 THBI Oracle ORACLE 192.168.205.70 1521 X3V71ORA THBI 全员可见 默认 启用 缓存 Schema 智能导入到本体 2 localmysql MY"
+    },
+    "V62_admin_audit_390_menu": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 20,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 8,
+      "passwordInputs": 0,
+      "mobileNav": true,
+      "desktopRail": false,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 27217 user 1003 auth.login q4c06_admin - 2027/1/1 04:33:59 27216 user 1003 auth.login q4c06_admin - 2027/1/1 04:33:57 272"
+    },
+    "V66_admin_menus_390_menu": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": "菜单管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "alerts": [
+        "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+      ],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [
+        "树形视图",
+        "列表视图"
+      ],
+      "formInputs": 23,
+      "passwordInputs": 0,
+      "mobileNav": true,
+      "desktopRail": false,
+      "navLeafCodes": [
+        "item.adminMenus"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI Q 系统管理中心 / 菜单管理 / 菜单管理 菜单管理 新建菜单 刷 新 使用帮助 按中心预览: 全部中心 智能问答中心 应用中心 企业知识中心 数据中心 配置及运维中心 安全中心 系统管理中心 AI Agent（旧根（存档）） 智能分析（旧根（存档）） 企业 Wiki（旧根（存档）） 研究分析（旧根（存档）） 采购协同（旧根（存档）） 本体配置（旧根（存档）） 本体治理（旧根（存档）） 数据治理（旧根（存档）） 流程管理（旧根（存档）） Agent 管理（旧根（存档）"
+    },
+    "hidden_V68_change_password_direct_1440x900": {
+      "url": "/change-password",
+      "title": "企业通用AI底座",
+      "h1Text": "修改密码",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 4,
+      "passwordInputs": 3,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 修改密码 当前密码 新密码 ≥8 位，含字母和数字 确认新密码 修改密码"
+    },
+    "hidden_V61_ops_dashboard_direct_1440x900": {
+      "url": "/ops-dashboard",
+      "title": "企业通用AI底座",
+      "h1Text": "运行看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 8,
+      "tableRows": 30,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 6,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 运行看板 运行看板 24 小时 刷新 数据时间：2027/1/1 04:34:08 AI 运营指标 不分组 导出 CSV 刷新 运营视图默认脱敏：不含任何正文或原文。 问答量 39次 活跃用户 2人 无答案 0次 取消 0次 降级 0次 降级状态未知 39次 检索命中率 0% SQL 成功率 100% 响应时间 P95 33,484"
+    },
+    "role_ops_datasource_1440": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": "数据源管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 1,
+      "tableRows": 8,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 5,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_ops 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 数据源 ☆ 字典配置 ☆ 系统参数 ☆ AI 服务配置 存储资源 运行监控 配置及运维中心 / 基础配置 / 数据源 数据源管理 刷新 新增数据源 类型 状态 重 置 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 ID 名称 类型 主机 端口 数据库/Service 用户名 可见角色 默认 状态 操作 1 THBI Or"
+    },
+    "role_ops_audit_403_1440": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": "审计日志",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [
+        "加载失败无权限查看重 试"
+      ],
+      "toasts": [
+        "仅 admin 可访问审计 API ×4"
+      ],
+      "tables": 1,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 6,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminAudit"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_ops 配置运维 安全中心 系统管理 安全中心 审计安全 审计日志 ☆ 安全中心 / 审计安全 / 审计日志 审计日志 导出 刷新 实体类型 操作 更多筛选 重置 加载失败 无权限查看 重 试 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 变更详情 ID 实体类型 实体 ID 操作 操作人 部门 操作时间 暂无数据 仅 admin 可访问审计 API ×4"
+    },
+    "role_ops_users_403_1440": {
+      "url": "/admin/users",
+      "title": "企业通用AI底座",
+      "h1Text": "用户管理",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [
+        "仅 admin 可访问审计 API ×12",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403"
+      ],
+      "tables": 1,
+      "tableRows": 0,
+      "tableScrollX": 1,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 1,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [
+        "item.adminOrganizations",
+        "item.adminUsers"
+      ],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_ops 配置运维 安全中心 系统管理 系统管理中心 组织与人员 组织管理 ☆ 用户管理 ☆ 权限管理 菜单管理 个人设置 系统管理中心 / 组织与人员 / 用户管理 用户管理 新建用户 刷 新 用户名 显示名 邮箱 启用状态 角色 组织 操作 用户名 显示名 邮箱 启用状态 角色 组织 操作 暂无数据 仅 admin 可访问审计 API ×12 加载失败: Request failed with status code 403 加载失败"
+    },
+    "role_ops_ops_dashboard_403_1440": {
+      "url": "/ops-dashboard",
+      "title": "企业通用AI底座",
+      "h1Text": "运行看板",
+      "h1Style": {
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(22, 27, 34)"
+      },
+      "h1Count": 1,
+      "h2Texts": [],
+      "pageHeaderCount": 1,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [
+        "需要管理员权限刷 新"
+      ],
+      "toasts": [
+        "请求失败 (HTTP 403) ×2"
+      ],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 2,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": true,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_ops 配置运维 安全中心 系统管理 配置及运维中心 流程管理 基础配置 AI 服务配置 存储资源 运行监控 运行看板 运行看板 24 小时 刷新 需要管理员权限 刷 新 请求失败 (HTTP 403) ×2"
+    },
+    "role_noauth_datasource_1440": {
+      "url": "/datasource",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 0,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_noauth 暂无授权菜单"
+    },
+    "role_noauth_users_1440": {
+      "url": "/admin/users",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [
+        "仅 admin 可访问审计 API ×6",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403"
+      ],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 0,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_noauth 暂无授权菜单 仅 admin 可访问审计 API ×6 加载失败: Request failed with status code 403 加载失败: Request failed with status code 403"
+    },
+    "role_noauth_audit_1440": {
+      "url": "/admin/audit",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [
+        "仅 admin 可访问审计 API ×2"
+      ],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 0,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_noauth 暂无授权菜单 仅 admin 可访问审计 API ×2"
+    },
+    "role_noauth_menus_1440": {
+      "url": "/admin/menus",
+      "title": "企业通用AI底座",
+      "h1Text": null,
+      "h1Style": null,
+      "h1Count": 0,
+      "h2Texts": [],
+      "pageHeaderCount": 0,
+      "topbarRect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64,
+        "bottom": 64
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "alerts": [],
+      "toasts": [
+        "仅 admin 可访问审计 API ×4",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403",
+        "加载失败: Request failed with status code 403"
+      ],
+      "tables": 0,
+      "tableRows": 0,
+      "tableScrollX": 0,
+      "cards": 0,
+      "canvases": [],
+      "tabs": [],
+      "formInputs": 0,
+      "passwordInputs": 0,
+      "mobileNav": false,
+      "desktopRail": false,
+      "navLeafCodes": [],
+      "bodyContainsSecret": false,
+      "bodyTextSample": "AI 企业通用AI底座 Q q4c06_noauth 暂无授权菜单 仅 admin 可访问审计 API ×4 加载失败: Request failed with status code 403 加载失败: Request failed with status code 403 加载失败: Request failed with status code 403 加载失败: Request failed with status code 403"
+    }
+  },
+  "flows": {
+    "V72_grant_modal_1440": {
+      "modalOpen": true,
+      "title": "菜单授权: Q4-C06 授权半选验证",
+      "textLength": 786,
+      "checkboxCount": 103,
+      "indeterminate": 3,
+      "checked": 2,
+      "treeScrollable": {
+        "overflowY": "auto",
+        "maxHeight": "450px",
+        "scrollHeight": 2884,
+        "clientHeight": 450,
+        "canScroll": true
+      },
+      "bodyOverflow": false,
+      "containsRealAccount": false,
+      "textSample": "菜单授权: Q4-C06 授权半选验证 勾选分组=全选其下页面；仅保存页面级授权码。隐藏项不会被静默授权或撤权。 有 20 个隐藏菜单项（自身或上级不可见），本次不会改动它们的授权。 已保留 0 项隐藏授权 已选 2 项（父级全选 0 · 半选 3） 智能问答中心 默认入口 SI智脑 全局品牌入口 首页 应用中心 应用设计 应用设计器 应用使用 采购协同 采购 Copilot 采购源绑定 采购 Agent 场景 待到货明细 催货单 Agent 管理 Agent 运行时 Agent Registry 通用 Agent"
+    },
+    "V72_grant_modal_1920_overflow": false,
+    "V72_save_feedback": {
+      "toasts": [
+        "授权已保存"
+      ],
+      "modalStillOpen": false
+    },
+    "hidden_nav": {
+      "changePasswordInNav": false,
+      "opsDashboardInNav": false
+    }
+  },
+  "consoleErrors": [
+    {
+      "user": "q4c06_admin",
+      "type": "console",
+      "message": "Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead."
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /audit status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /audit status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /audit status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /audit status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /users status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead."
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /roles status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /organizations status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "pageerror",
+      "message": "Error: Request failed with status code 403"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /users status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /roles status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "pageerror",
+      "message": "Error: Request failed with status code 403"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /organizations status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /organizations status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /users status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "pageerror",
+      "message": "Error: Request failed with status code 403"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /roles status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /organizations status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /roles status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "pageerror",
+      "message": "Error: Request failed with status code 403"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /users status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ops-dashboard/summary status=403 请求失败 (HTTP 403)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_ops",
+      "type": "console",
+      "message": "[api] 请求失败 GET /ops-dashboard/summary status=403 请求失败 (HTTP 403)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /users status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead."
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /roles status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /organizations status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "pageerror",
+      "message": "Error: Request failed with status code 403"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /users status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /roles status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /organizations status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "pageerror",
+      "message": "Error: Request failed with status code 403"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /audit status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /audit status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /menu-config/admin status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead."
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /menu-config/tree status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /menu-config/admin status=403 仅 admin 可访问审计 API"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "user": "q4c06_noauth",
+      "type": "console",
+      "message": "[api] 请求失败 GET /menu-config/tree status=403 仅 admin 可访问审计 API"
+    }
+  ]
+}

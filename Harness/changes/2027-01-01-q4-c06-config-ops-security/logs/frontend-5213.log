@@ -1,0 +1,51 @@
+Re-optimizing dependencies because vite config has changed
+
+  VITE v5.4.21  ready in 99 ms
+
+  ➜  Local:   http://127.0.0.1:5213/
+4:27:59 AM [vite] hmr update /src/components/layout/LegacyShell.tsx, /src/components/layout/CentersShell.tsx
+4:28:00 AM [vite] hmr update /src/components/layout/LegacyShell.tsx, /src/components/layout/CentersShell.tsx
+4:28:01 AM [vite] hmr update /src/components/layout/LegacyShell.tsx, /src/components/layout/CentersShell.tsx
+4:28:03 AM [vite] hmr update /src/components/layout/LegacyShell.tsx, /src/components/layout/CentersShell.tsx
+4:28:07 AM [vite] hmr update /src/pages/AdminAuditPage.tsx
+4:28:12 AM [vite] hmr update /src/pages/ProfilePage.tsx
+4:28:14 AM [vite] hmr update /src/pages/ChangePasswordPage.tsx
+4:28:16 AM [vite] hmr update /src/pages/ChangePasswordPage.tsx
+4:28:19 AM [vite] hmr update /src/pages/ServiceStatusPage.tsx
+4:28:20 AM [vite] hmr update /src/pages/ServiceStatusPage.tsx
+4:28:22 AM [vite] hmr update /src/pages/ModelConfigPage.tsx
+4:28:24 AM [vite] hmr update /src/pages/ModelConfigPage.tsx
+4:28:27 AM [vite] hmr update /src/pages/EmbeddingProvidersPage.tsx
+4:28:29 AM [vite] hmr update /src/pages/EmbeddingProvidersPage.tsx
+4:28:31 AM [vite] hmr update /src/pages/AdminSystemConfigPage.tsx
+4:28:32 AM [vite] hmr update /src/pages/AdminSystemConfigPage.tsx
+4:28:35 AM [vite] hmr update /src/pages/AdminSystemConfigPage.tsx
+4:28:36 AM [vite] hmr update /src/pages/AdminToolsPage.tsx
+4:28:37 AM [vite] hmr update /src/pages/AdminToolsPage.tsx
+4:28:40 AM [vite] hmr update /src/pages/DictionaryConfigPage.tsx
+4:28:41 AM [vite] hmr update /src/pages/DictionaryConfigPage.tsx
+4:28:44 AM [vite] hmr update /src/pages/WorkflowDefinitionsPage.tsx
+4:28:46 AM [vite] hmr update /src/pages/WorkflowDefinitionsPage.tsx
+4:28:48 AM [vite] hmr update /src/pages/WorkflowInstancesPage.tsx
+4:28:49 AM [vite] hmr update /src/pages/WorkflowInstancesPage.tsx
+4:28:51 AM [vite] hmr update /src/pages/WorkflowApprovalsPage.tsx
+4:28:53 AM [vite] hmr update /src/pages/WorkflowApprovalsPage.tsx
+4:28:58 AM [vite] hmr update /src/pages/Neo4jGraphPage.tsx
+4:28:59 AM [vite] hmr update /src/pages/Neo4jGraphPage.tsx
+4:29:01 AM [vite] hmr update /src/pages/Neo4jGraphPage.tsx
+4:29:04 AM [vite] hmr update /src/pages/MilvusVectorsPage.tsx
+4:29:06 AM [vite] hmr update /src/pages/MilvusVectorsPage.tsx
+4:29:07 AM [vite] hmr update /src/pages/MilvusVectorsPage.tsx
+4:29:11 AM [vite] hmr update /src/pages/UsagePage.tsx
+4:29:12 AM [vite] hmr update /src/pages/UsagePage.tsx
+4:29:16 AM [vite] hmr update /src/pages/OpsDashboardPage.tsx
+4:29:17 AM [vite] hmr update /src/pages/OpsDashboardPage.tsx
+4:29:18 AM [vite] hmr update /src/pages/AdminOrganizationsPage.tsx
+4:29:20 AM [vite] hmr update /src/pages/AdminOrganizationsPage.tsx
+4:29:21 AM [vite] hmr update /src/pages/AdminUsersPage.tsx
+4:29:22 AM [vite] hmr update /src/pages/AdminUsersPage.tsx
+4:29:24 AM [vite] hmr update /src/pages/AdminUsersPage.tsx
+4:29:26 AM [vite] hmr update /src/pages/AdminUsersPage.tsx
+4:29:27 AM [vite] hmr update /src/pages/AdminMenusPage.tsx
+4:29:35 AM [vite] hmr update /src/components/rbac/OrganizationTree.tsx
+4:29:36 AM [vite] hmr update /src/components/rbac/MenuTree.tsx

@@ -1,0 +1,26 @@
+# K snapshot AFTER main moved to 650bd484 (5433 read-only SELECT) 2026-12-31T15:39:09Z
+## main tip (remote)
+650bd484f8afca266205d790128f7dfb615940a9
+## diff e3255fdb..origin/main (files)
+Harness/changes/2026-12-31-q4-authz-decisions/applied-2026-12-31-batch1.md
+Harness/changes/2026-12-31-q4-authz-decisions/decision-authorization-batch.md
+## roles
+1|admin
+36|user
+965|procurement_business
+966|legal_contract
+967|security_permission
+968|data_semantics
+969|session_product
+## counts
+7|23|19|0|0|60
+## role_bindings
+admin|8
+data_semantics|1
+legal_contract|1
+procurement_business|1
+security_permission|1
+session_product|1
+user|6
+## other counts
+10|9|0|125|4

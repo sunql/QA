@@ -24,6 +24,7 @@ import {
 import { ReloadOutlined } from "@ant-design/icons";
 import ReactECharts from "echarts-for-react";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
     getGraphView,
     listGraphCommunities,
@@ -162,25 +163,27 @@ export default function AdminWikiGraphPage() {
 
     return (
         <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16, width: "100%", justifyContent: "space-between" }}>
-                <h2 style={{ margin: 0 }}>{t("wikiGraph.title")}</h2>
-                <Space>
-                    <Checkbox
-                        checked={includeIsolated}
-                        onChange={(e) => setIncludeIsolated(e.target.checked)}
-                    >
-                        {t("wikiGraph.includeIsolated")}
-                    </Checkbox>
-                    <Button
-                        type="primary"
-                        icon={<ReloadOutlined />}
-                        loading={recomputing}
-                        onClick={() => void handleRecompute()}
-                    >
-                        {t("wikiGraph.recompute")}
-                    </Button>
-                </Space>
-            </Space>
+            <PageHeader
+                title={t("wikiGraph.title")}
+                actions={
+                    <Space wrap>
+                        <Checkbox
+                            checked={includeIsolated}
+                            onChange={(e) => setIncludeIsolated(e.target.checked)}
+                        >
+                            {t("wikiGraph.includeIsolated")}
+                        </Checkbox>
+                        <Button
+                            type="primary"
+                            icon={<ReloadOutlined />}
+                            loading={recomputing}
+                            onClick={() => void handleRecompute()}
+                        >
+                            {t("wikiGraph.recompute")}
+                        </Button>
+                    </Space>
+                }
+            />
 
             {view?.truncated && (
                 <Alert

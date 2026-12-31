@@ -31,6 +31,7 @@ import {
 } from "antd";
 import type { DataNode } from "antd/es/tree";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { ontologyObjectLabel } from "../utils/ontologyLabel";
 import {
   createWikiLink,
@@ -411,8 +412,8 @@ export function WikiLinksPage() {
   const filteredLinks = links.filter((l) => l.ontology_type === linkType);
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t("wikiLinks.title")}</h2>
+    <div>
+      <PageHeader title={t("wikiLinks.title")} />
       <div style={{ display: "flex", gap: 16, marginTop: 16 }}>
         {/* Left: wiki page tree / search results */}
         <div style={{ width: 320, border: "1px solid #f0f0f0", padding: 8 }}>

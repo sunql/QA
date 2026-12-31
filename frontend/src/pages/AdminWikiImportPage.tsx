@@ -28,6 +28,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
   executeImport,
   getImportTask,
@@ -436,8 +437,8 @@ export default function AdminWikiImportPage() {
   );
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 24 }}>{t("wikiImport.title")}</h2>
+    <div>
+      <PageHeader title={t("wikiImport.title")} />
 
       <Steps
         current={current}

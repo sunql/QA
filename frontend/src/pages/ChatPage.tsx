@@ -19,8 +19,9 @@ import { collectExportCharts } from "../utils/collectExportCharts";
 import { downloadBlob } from "../utils/download";
 import type { ChartType } from "../types/chat";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const GENERAL_MODE = "__general__";
 
 function errorMessageOf(error: unknown): string {
@@ -280,9 +281,11 @@ export default function ChatPage() {
       style={{
         display: "flex",
         flexDirection: "row",
-        height: "calc(100vh - 160px)",
+        height: "100%",
         minHeight: 360,
         position: "relative",
+        boxSizing: "border-box",
+        padding: 24,
       }}
     >
       <div
@@ -294,40 +297,33 @@ export default function ChatPage() {
           overflow: "hidden",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
-          <Title level={4} style={{ margin: 0 }}>
-            {t("pages.chat")}
-          </Title>
-          <Space wrap>
-            {/* 「新对话」放在主界面：发起新会话不必先展开右侧历史问答面板。
-                流式回答进行中禁用：中途丢弃在途回答会让「答案凭空消失」，
-                而 SSE 连接不会真的取消（后端仍会把答案写进旧会话）。 */}
-            <Button
-              icon={<PlusOutlined />}
-              onClick={handleNewChat}
-              disabled={loading}
-              aria-label={t("chat.newChat")}
-            >
-              {t("chat.newChat")}
-            </Button>
-            <Button
-              icon={<FilePdfOutlined />}
-              loading={exporting}
-              onClick={() => void handleExportSession()}
-              aria-label={t("chat.exportPdf.fullAriaLabel")}
-            >
-              {t("chat.exportPdf.fullButton")}
-            </Button>
-            <TermDictionaryManager />
-          </Space>
-        </div>
+        <PageHeader
+          title={t("pages.chat")}
+          actions={
+            <Space wrap>
+              {/* 「新对话」放在主界面：发起新会话不必先展开右侧历史问答面板。
+                  流式回答进行中禁用：中途丢弃在途回答会让「答案凭空消失」，
+                  而 SSE 连接不会真的取消（后端仍会把答案写进旧会话）。 */}
+              <Button
+                icon={<PlusOutlined />}
+                onClick={handleNewChat}
+                disabled={loading}
+                aria-label={t("chat.newChat")}
+              >
+                {t("chat.newChat")}
+              </Button>
+              <Button
+                icon={<FilePdfOutlined />}
+                loading={exporting}
+                onClick={() => void handleExportSession()}
+                aria-label={t("chat.exportPdf.fullAriaLabel")}
+              >
+                {t("chat.exportPdf.fullButton")}
+              </Button>
+              <TermDictionaryManager />
+            </Space>
+          }
+        />
         {modeBar}
         {/* 标准响应样本面板（CHAT-01）：开关 `ENABLE_ANSWER_SAMPLES` 默认关 ⇒
             未开启时本面板不渲染（生产环境看不到）。INT-04 真实联调后由真实运行替换。 */}

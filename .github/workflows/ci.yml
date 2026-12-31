@@ -107,6 +107,15 @@ jobs:
       # 锁冲突/权限/死锁/取消一律回滚抛出、**不吞错不重试**；无法证明等价时
       # 回退 `full` 一次。**不改生产代码、不改分片算法、不改超时、不删任何用例。**
       QA_TEST_PG_RESET: selective
+      # 锁等待上限（`app/tests/_pg_reset.py` 的 `QA_TEST_PG_RESET_LOCK_TIMEOUT_MS`，默认 3000ms、上限 60000）。
+      # 2026-12-31 两次实测：`_executePlanned` 已拿到 SHARE ROW EXCLUSIVE 之后，
+      # `TRUNCATE`（要 ACCESS EXCLUSIVE）被**别的会话的读事务**（ACCESS SHARE）挡住
+      # 3 秒 ⇒ `LockNotAvailableError` → 用例 ERROR at setup（dba1b06a 的
+      # testCreateClassAutoSyncsEmbedding / attempt 2 的 test_关联区间重叠被拒绝）。
+      # 实测（本地 PG，模拟读事务）：保留 3s 也会复现同一 `canceling statement due to lock timeout`。
+      # CI 的 PG 盘 IO 极慢（checkpoint write=118~218s）⇒ 一次普通读事务也可能 >3s。
+      # ⇒ 把上限从 3s 放到 30s（设计预留的旋钮，非语义变更；真锁冲突仍会在 30s 后 fail-closed）。
+      QA_TEST_PG_RESET_LOCK_TIMEOUT_MS: "30000"
       PYTHONDONTWRITEBYTECODE: "1"
     defaults:
       run:
@@ -310,6 +319,15 @@ jobs:
       #
       # ⚠️ 只给 integration 分片设（unit 分片不碰真实 PG 业务表）。
       QA_TEST_PG_RESET: selective
+      # 锁等待上限（`app/tests/_pg_reset.py` 的 `QA_TEST_PG_RESET_LOCK_TIMEOUT_MS`，默认 3000ms、上限 60000）。
+      # 2026-12-31 两次实测：`_executePlanned` 已拿到 SHARE ROW EXCLUSIVE 之后，
+      # `TRUNCATE`（要 ACCESS EXCLUSIVE）被**别的会话的读事务**（ACCESS SHARE）挡住
+      # 3 秒 ⇒ `LockNotAvailableError` → 用例 ERROR at setup（dba1b06a 的
+      # testCreateClassAutoSyncsEmbedding / attempt 2 的 test_关联区间重叠被拒绝）。
+      # 实测（本地 PG，模拟读事务）：保留 3s 也会复现同一 `canceling statement due to lock timeout`。
+      # CI 的 PG 盘 IO 极慢（checkpoint write=118~218s）⇒ 一次普通读事务也可能 >3s。
+      # ⇒ 把上限从 3s 放到 30s（设计预留的旋钮，非语义变更；真锁冲突仍会在 30s 后 fail-closed）。
+      QA_TEST_PG_RESET_LOCK_TIMEOUT_MS: "30000"
       PYTHONDONTWRITEBYTECODE: "1"
     defaults:
       run:

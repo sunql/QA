@@ -216,6 +216,8 @@ async def executeReset(engine: Any, mode: str | None = None) -> ResetReport:
         raise
     except Exception as exc:
         if _isNonRecoverable(exc):
+            if _isLockTimeoutError(exc):
+                await _logLockTimeoutBlockers(engine)
             raise
         reason = exc.reason if isinstance(exc, _SafetyFallback) else type(exc).__name__
         logger.warning("选择性清理回退 full（原因：%s）", reason)
@@ -439,6 +441,66 @@ async def _applyLockTimeout(conn: Any) -> None:
         text("SELECT set_config('lock_timeout', :timeoutMs, true)"),
         {"timeoutMs": str(_lockTimeoutMs())},
     )
+
+
+def _isLockTimeoutError(exc: BaseException) -> bool:
+    """沿异常链找 ``asyncpg.exceptions.LockNotAvailableError``（SQLAlchemy 会包一层 DBAPIError）。"""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        if isinstance(current, asyncpg.exceptions.LockNotAvailableError):
+            return True
+        seen.add(id(current))
+        nextExc = getattr(current, "orig", None) or current.__cause__
+        current = nextExc if isinstance(nextExc, BaseException) else None
+    return False
+
+
+async def _logLockTimeoutBlockers(engine: Any) -> None:
+    """锁超时（55P03）时抓一份 ``pg_stat_activity`` 快照 —— 否则事后日志看不到是谁持锁。
+
+    背景（2026-12-31 实测）：
+    ``_executePlanned`` 先 ``LOCK TABLE ... SHARE ROW EXCLUSIVE``（成功），再
+    ``TRUNCATE ... RESTART IDENTITY CASCADE``（要 ACCESS EXCLUSIVE）。PostgreSQL 的
+    锁矩阵里**与 SHARE ROW EXCLUSIVE 相容、却与 ACCESS EXCLUSIVE 冲突**的只有
+    ``ACCESS SHARE``（纯读）⇒ 只有「**别的会话开着读事务**」才会撞这一条
+    （本地实验复现：另一连接 BEGIN + SELECT 后会得到同一条
+    ``canceling statement due to lock timeout``；而「排队的写者」会先撞 deadlock）。
+
+    但 PG 默认 ``log_lock_waits=off`` ⇒ PG 日志里看不到阻塞者。此函数在超时后
+    **另开一条连接**查 ``pg_stat_activity``（持锁者此刻多半还在），把
+    pid / state / wait_event / xact_age / pg_blocking_pids / query 摘要写进日志。
+
+    ⚠️ 纯诊断：查询失败只告警，**绝不掩盖原来的异常**（原样 re-raise）。
+    """
+    try:
+        async with engine.connect() as conn:
+            rows = (
+                await conn.execute(
+                    text(
+                        "SELECT pid, state, wait_event_type, wait_event, "
+                        "       round(extract(epoch FROM now() - xact_start)::numeric) AS xact_age_s, "
+                        "       pg_blocking_pids(pid) AS blockers, "
+                        "       left(coalesce(query, ''), 200) AS q "
+                        "FROM pg_stat_activity "
+                        "WHERE datname = current_database() AND pid <> pg_backend_pid() "
+                        "  AND state <> 'idle' "
+                        "ORDER BY xact_start NULLS LAST"
+                    )
+                )
+            ).all()
+        logger.warning(
+            "pg_reset 锁超时诊断：lock_timeout=%sms，当前非 idle 活动会话 %d 条",
+            _lockTimeoutMs(),
+            len(rows),
+        )
+        for row in rows[:20]:
+            logger.warning(
+                "  pg_reset 持锁候选 pid=%s state=%s wait=%s/%s xact_age=%ss blockers=%s q=%s",
+                row[0], row[1], row[2], row[3], row[4], row[5], row[6],
+            )
+    except Exception as diagExc:  # noqa: BLE001 —— 诊断失败绝不能盖掉原异常
+        logger.warning("pg_reset 锁超时诊断快照失败：%r", diagExc)
 
 
 def _lockTimeoutMs() -> int:

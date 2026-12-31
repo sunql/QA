@@ -153,14 +153,14 @@ class TestUnapprovedBlocked:
         assert plan.blockBlockers
 
     def test_approval_does_not_silently_pass_other_gates(self) -> None:
-        """即便全部题标成已批准，争议 / 真值 / 锚点闸门**仍然开着**。"""
+        """即便全部题标成已批准，真值 / 锚点闸门**仍然开着**（12 项争议已 2027-01-01 裁定）。"""
         plan = _formal(_approved(_cases()))
 
         codes = _codes(plan)
         assert "APPROVAL_INCOMPLETE" not in codes
-        assert "DISPUTE_OPEN" in codes
         assert "TRUTH_PLACEHOLDER" in codes
         assert "ANCHOR_NOT_VERIFIABLE" in codes
+        assert "DISPUTE_OPEN" not in codes, "2027-01-01 裁定后不再有未决争议"
 
     def test_command_returns_no_approval_exit_code(self, tmp_path: Path) -> None:
         code = commandFormalPlan(_planArgs(tmp_path / "formal40"))

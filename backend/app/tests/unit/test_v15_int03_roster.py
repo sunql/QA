@@ -4,7 +4,7 @@
 
 - 七个绑定维度的判定（时点 / 角色 / 批准人 / 预期行 / 证据 / 模型 / 配置版本）；
 - **INT-03.C01**：把候选题混入正式集 ⇒ 预检**拦截**，并报告缺项与争议责任人；
-- 12 项口径争议逐条登记（**只登记，不裁定**）。
+- 12 项口径争议逐条处置（2027-01-01 已全部裁定）。
 
 （纯离线：不连 DB、不调模型。）
 """
@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
+import pytest
 
 from scripts.eval.fusion.approval import evaluateCaseGaps, isBusinessApproved
 from scripts.eval.fusion.disputes import DISPUTES
@@ -110,11 +112,15 @@ class TestBindingDimensions:
         )
 
     def test_candidateCaseIsPartialNotBound(self) -> None:
+        """2027-01-01 逐题签核后：28 题七维度齐备（bound）；驳回 12 题仍未绑定。"""
         rows = bindingRows(_cases(), today="2026-12-22", sampleFingerprint=sampleFingerprint())
         assert len(rows) == 40
-        assert all(row.bindingStatus != BINDING_BOUND for row in rows)
-        # 未签核 + 未绑模型 + 样本未绑定 ⇒ 这三个维度必然 unbound
-        first = rows[0]
+        bound = [row for row in rows if row.bindingStatus == BINDING_BOUND]
+        assert len(bound) == 28, "逐题签核 ⇒ 28 题绑定齐备"
+        rejected = [row for row in rows if row.bindingStatus != BINDING_BOUND]
+        assert len(rejected) == 12, "12 题书面驳回（未签核）"
+        # 驳回题：未签核 + 未绑模型 + 样本未绑定 ⇒ 这三个维度必然 unbound
+        first = rejected[0]
         assert "approver" in first.unboundDimensions
         assert "model" in first.unboundDimensions
         assert "config_version" in first.unboundDimensions
@@ -182,21 +188,32 @@ class TestCandidateMixedIntoOfficialSet:
         )
         excluded = {entry.caseId: entry.reason for entry in official.excluded}
         assert excluded[mixed["case_id"]] == "not_approved"
-        # 已签核但**来源真值待业务确认** ⇒ 同样不进正式集（open_gaps）
-        assert excluded[approved["case_id"]] == "open_gaps"
-        assert official.caseIds == []
+        # 已签核但仍有未决缺件（这里：来源不可追溯）⇒ 同样不进正式集（open_gaps）
+        withGap = {**approved, "evidence_refs": ["NO-SUCH-SOURCE-001"]}
+        official2 = buildOfficialSet(
+            [withGap, mixed], today="2026-12-22", fingerprint=sampleFingerprint()
+        )
+        excluded2 = {entry.caseId: entry.reason for entry in official2.excluded}
+        assert excluded2[withGap["case_id"]] == "open_gaps"
+        assert official2.caseIds == []
 
     def test_everyRegisteredSourceHasPendingTruth(self) -> None:
-        """★ 登记册事实：所有来源的真值都**待业务确认** ⇒ 正式集不可能非空。
-
-        ⇒ 「正式集为空」不只是「批准 = 0」，还有「来源真值未确认」这一层。
-        """
+        """2027-01-01 业务签认（孙启琳：Q2～Q5 / Q7 / Q9 / Q10 / Q11 / Q12 裁定）后
+        来源真值均已确认 ⇒ truthPending 全为 False（TRUTH_PENDING 不再阻断）。"""
         from scripts.eval.fusion.sources import EVIDENCE_SOURCES
 
-        assert all(source.truthPending for source in EVIDENCE_SOURCES)
+        assert all(source.truthPending is False for source in EVIDENCE_SOURCES)
 
-    def test_corpusCaseWithOpenDisputeStaysOutOfOfficialSet(self) -> None:
-        """带未决争议的题即使签核齐备也**不进正式集**（open_gaps）。"""
+    def test_corpusCaseWithOpenDisputeStaysOutOfOfficialSet(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """带未决争议的题即使签核齐备也**不进正式集**（open_gaps）。
+
+        12 项争议已于 2027-01-01 全部裁定；此处把「已裁定」判定临时关掉以验证闸门本身。
+        """
+        import scripts.eval.fusion.approval as approval
+
+        monkeypatch.setattr(approval, "isDisputeResolved", lambda _code: False)
         cases = _cases()
         approved = _approvedCase(cases[0])
         official = buildOfficialSet(
@@ -223,8 +240,9 @@ class TestCandidateMixedIntoOfficialSet:
         )
         codes = {gap.gapCode for gap in gaps}
         assert "NO_BUSINESS_APPROVAL" in codes
-        disputeCodes = {gap.gapCode for gap in gaps if gap.gapCode.startswith("DISPUTE_")}
-        assert disputeCodes, "候选题必须带出口径争议登记"
+        # 12 项争议已裁定（2027-01-01）⇒ 不再产生 DISPUTE_* 缺件；
+        # 争议责任人仍逐题带出（disputeOwner 来自争议登记，不随裁定消失）
+        assert not any(code.startswith("DISPUTE_") for code in codes)
         owners = {gap.disputeOwner for gap in gaps if gap.disputeOwner}
         assert owners, "缺件必须带争议责任人"
 
@@ -267,7 +285,9 @@ class TestDisputeDisposition:
         for row in disputeDispositionRows(_cases()):
             assert row.owner
             assert row.requiredToClose
-            assert row.status == "未裁定"  # **只登记，不裁定**
+            # 2027-01-01 孙启琳裁定 12 项 ⇒ 状态 = 已裁定 + 裁定结论非空
+            assert row.status == "已裁定"
+            assert row.ruling, "已裁定必须带裁定结论"
 
     def test_blockedCaseCountCountsCurrentCorpus(self) -> None:
         rows = disputeDispositionRows(_cases())
@@ -279,14 +299,14 @@ class TestDisputeDisposition:
         rows = bindingRows(_cases(), today="2026-12-22", sampleFingerprint=sampleFingerprint())
         summary = rosterCheckSummary(rows, disputeDispositionRows(_cases()))
         assert summary["total"] == 40
-        assert summary["officialReady"] == 0
-        assert summary["disputeOpenCount"] == 12
-        assert summary["unboundByDimension"]["approver"] == 40
+        assert summary["officialReady"] == 28
+        assert summary["disputeOpenCount"] == 0
+        assert summary["unboundByDimension"]["approver"] == 12
 
     def test_unboundRowsAreSubsetOfBindingRows(self) -> None:
         rows = bindingRows(_cases(), today="2026-12-22", sampleFingerprint=sampleFingerprint())
         unbound = unboundRows(rows)
-        assert len(unbound) == len(rows)
+        assert len(unbound) == 12, "只有驳回 12 题仍未绑定"
         assert all(row.bindingStatus != BINDING_BOUND for row in unbound)
         assert all(row.requiredToClose for row in unbound)
 
@@ -299,12 +319,14 @@ class TestRosterCli:
             [
                 "--today",
                 "2026-12-22",
+                "--sample-fingerprint",
+                sampleFingerprint(),
                 "roster",
                 "--out-dir",
                 str(tmp_path),
             ]
         )
-        assert exitCode == 3  # 业务批准为空 ⇒ 正式集合阻塞（**不代签**）
+        assert exitCode == 0  # 2027-01-01 逐题签核后已有业务批准
         for name in (
             "roster-binding.csv",
             "roster-unbound.csv",
@@ -313,8 +335,9 @@ class TestRosterCli:
         ):
             assert (tmp_path / name).is_file(), name
         summary = json.loads((tmp_path / "roster-summary.json").read_text(encoding="utf-8"))
-        assert summary["officialReady"] == 0
+        assert summary["officialReady"] == 28
         assert summary["disputeCount"] == 12
+        assert summary["disputeOpenCount"] == 0
 
 
 class TestApprovedRoster:
@@ -332,13 +355,15 @@ class TestApprovedRoster:
             f"FUSION-{index:03d}" for index in range(1, 41)
         ]
 
-    def test_noCaseIsBusinessApproved(self) -> None:
-        """**不代签**：仓库里没有任何一题带业务签字 ⇒ 批准数 = 0。"""
+    def test_signedCasesAreBusinessApproved(self) -> None:
+        """2027-01-01 逐题签核（A04-40，孙启琳）：28 题 approved / 12 题 rejected。"""
         rows = self._rows()
-        assert all(row["approval_state"] != "approved" for row in rows)
+        approved = [row for row in rows if row["approval_state"] == "approved"]
+        assert len(approved) == 28
         summary = approvedRosterSummary(rows)
-        assert summary["approved"] == 0
-        assert "不可签" in summary["g2Status"]
+        assert summary["approved"] == 28
+        assert summary["byApprovalState"].get("rejected") == 12
+        assert "可签" in summary["g2Status"]
 
     def test_rosterColumnsAreStable(self) -> None:
         rows = self._rows()

@@ -26,7 +26,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from scripts.eval.fusion.association import parseIdentity
-from scripts.eval.fusion.disputes import disputesForCase, disputesForDomain
+from scripts.eval.fusion.disputes import (
+    disputesForCase,
+    disputesForDomain,
+    isDisputeResolved,
+)
 from scripts.eval.fusion.models import modelRefOf
 from scripts.eval.fusion.schema import validateCases
 from scripts.eval.fusion.scope import crossOrgScopeDetail
@@ -268,7 +272,7 @@ def _approvalGaps(factory: _GapFactory) -> list[GapItem]:
 
 
 def _disputeGaps(factory: _GapFactory) -> list[GapItem]:
-    """口径争议类缺件（直接影响 / 连带 / 提及）。"""
+    """口径争议类缺件（直接影响 / 连带 / 提及）；**已业务裁定的争议不再列缺件**。"""
     mapping = (
         ("DISPUTE_OPEN", factory.direct, "影响本题"),
         ("DISPUTE_LINKED", factory.linked, "连带影响本题"),
@@ -277,6 +281,8 @@ def _disputeGaps(factory: _GapFactory) -> list[GapItem]:
     gaps: list[GapItem] = []
     for code, disputes, relation in mapping:
         for dispute in disputes:
+            if isDisputeResolved(dispute.code):
+                continue
             required = f"由 {dispute.owner} 裁定 {dispute.code}"
             if relation == "影响本题":
                 required += " 并回写审批册"

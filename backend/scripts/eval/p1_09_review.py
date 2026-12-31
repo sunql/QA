@@ -241,6 +241,8 @@ def _commandManifest(args: argparse.Namespace) -> int:
         batch=batch,
         prerunSet=prerun,
         officialSet=official,
+        today=today,
+        sampleFingerprint=fingerprint,
     )
     _writeJson(args.out, manifest)
     print(f"业务已批准题数：{manifest['approvedCount']}")

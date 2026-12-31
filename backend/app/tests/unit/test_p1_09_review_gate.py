@@ -9,7 +9,7 @@
 - A04.02 候选预检 + 缺件表；**不代签**（不写回 review_status / reviewer_ref）；
 - A04.03 四模式清单与评分器负例拦截（重复题号 / 缺模式 / 未知枚举 /
   空分母 / 跨组织泄露 / 不完整引用）；
-- A04.04 带哈希的批准题快照（当前为空集）与 260 候选待补字段。
+- A04.04 带哈希的批准题快照（2027-01-01 逐题签核后 = 28 题已批准）与 260 候选待补字段。
 """
 
 from __future__ import annotations
@@ -28,11 +28,12 @@ from scripts.eval.fusion.approval import (
     isBusinessApproved,
     precheckCases,
 )
-from scripts.eval.fusion.manifest import buildApprovedManifest
 from scripts.eval.fusion.association import associationRows, parseIdentity
-from scripts.eval.fusion.disputes import DISPUTES, disputesForCase
+from scripts.eval.fusion.disputes import DISPUTES
+from scripts.eval.fusion.manifest import buildApprovedManifest
 from scripts.eval.fusion.schema import MODES
 from scripts.eval.fusion.scoring import buildChecklist, scoreRun
+from scripts.eval.fusion.signing import sampleFingerprint
 from scripts.eval.p1_09_review import main as reviewMain
 
 FIXTURE_DIR = Path(__file__).resolve().parents[3] / "scripts" / "eval" / "fixtures" / "fusion"
@@ -150,34 +151,34 @@ def test_a0401_a_org_answer_excludes_d5() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_a0402_precheck_reports_zero_business_approval() -> None:
+def test_a0402_precheck_reports_signed_and_rejected_counts() -> None:
+    """2027-01-01 逐题签核（A04-40，孙启琳）⇒ 28 题 approved；12 题书面驳回（D-11/D-17）。"""
     report = precheckCases(buildCases())
-    assert report.approvedCount == 0
-    # 2027-01-01 书面驳回 12 题（D-11 015~020 剔分母 + D-17 11 道占位题）⇒ candidate 40 → 28
-    assert report.candidateCount == 28
+    assert report.approvedCount == 28
+    assert report.candidateCount == 0
     assert report.rejectedCount == 12
     assert report.structurallyOk, "40 题结构本身应有效"
-    assert report.hasApproved is False
+    assert report.hasApproved is True
 
 
 def test_a0402_precheck_never_signs_on_behalf_of_business() -> None:
-    """预检**不得**回写 review_status / reviewer_ref。"""
+    """预检**不得**回写 review_status / reviewer_ref（也不改任何签核凭据字段）。"""
     cases = buildCases()
     snapshot = copy.deepcopy(cases)
     precheckCases(cases)
     assert cases == snapshot
-    # 2027-01-01 书面驳回 12 题（D-11/D-17）⇒ 其余 28 题仍 candidate 且 reviewer_ref 为空（未代签）
-    assert sum(1 for c in cases if c["review_status"] == "candidate") == 28
+    # 2027-01-01 逐题签核（A04-40）后：approved 28 / rejected 12（无 candidate）
+    assert sum(1 for c in cases if c["review_status"] == "approved") == 28
     assert sum(1 for c in cases if c["review_status"] == "rejected") == 12
     assert all(
-        not case["reviewer_ref"]
+        case["reviewer_ref"]
         for case in cases
-        if case["review_status"] == "candidate"
-    )
+        if case["review_status"] == "approved"
+    ), "已批准题必须有签核人 reviewer_ref"
 
 
 def test_a0402_approved_requires_reviewer_evidence() -> None:
-    case = dict(buildCases()[0])
+    case = {**buildCases()[0], "review_status": "candidate", "reviewer_ref": None}
     assert isBusinessApproved(case) is False
     case["review_status"] = "approved"
     assert isBusinessApproved(case) is False, "已批准但缺审核凭据 ⇒ 不算批准"
@@ -200,16 +201,21 @@ def test_a0402_placeholder_and_anchor_gaps_are_flagged() -> None:
     cases = buildCases()
     placeholder = _caseById(cases, "FUSION-016")
     assert "TRUTH_PLACEHOLDER" in _gapCodes(placeholder)
-    reconfirm = _caseById(cases, "FUSION-013")
-    assert "TRUTH_RECONFIRM" in _gapCodes(reconfirm)
+    # 2027-01-01 Q9 裁定确认 013 / 014 仍有效 ⇒ 不再列 TRUTH_RECONFIRM 缺件
+    confirmed = _caseById(cases, "FUSION-013")
+    assert "TRUTH_RECONFIRM" not in _gapCodes(confirmed)
     unanchored = _caseById(cases, "FUSION-015")
     assert "ANCHOR_NOT_VERIFIABLE" in _gapCodes(unanchored), "DOC-EVAL-002#clause-N 锚点不可核"
 
 
 def test_a0402_cross_org_scope_gap_flags_only_out_of_scope_cases() -> None:
+    """跨组织汇总须显式扩权：org=A 期望全局值 ⇒ CROSS_ORG_SCOPE；org=A+B（Q6 授权）⇒ 无。"""
     cases = buildCases()
     for caseId in ("FUSION-003", "FUSION-004", "FUSION-005"):
-        assert "CROSS_ORG_SCOPE" in _gapCodes(_caseById(cases, caseId)), caseId
+        assert _caseById(cases, caseId)["identity_ref"] == "role=purchaser;org=A+B"
+        assert "CROSS_ORG_SCOPE" not in _gapCodes(_caseById(cases, caseId)), caseId
+    unauthorized = {**_caseById(cases, "FUSION-003"), "identity_ref": "role=purchaser;org=A"}
+    assert "CROSS_ORG_SCOPE" in _gapCodes(unauthorized)
     for caseId in ("FUSION-024", "FUSION-002"):
         assert "CROSS_ORG_SCOPE" not in _gapCodes(_caseById(cases, caseId)), caseId
 
@@ -224,10 +230,14 @@ def test_a0402_duplicate_case_id_is_structural_issue() -> None:
 
 
 def test_a0402_review_cli_exit_codes(tmp_path: Path) -> None:
-    """候选预检 CLI：正常 ⇒ 0；``--require-approved`` 且无批准 ⇒ 3。"""
+    """候选预检 CLI：有业务批准 ⇒ 0；无批准（全 candidate）⇒ 3。"""
     casesPath = tmp_path / "cases.jsonl"
+    blocked = [
+        {**case, "review_status": "candidate", "reviewer_ref": None}
+        for case in buildCases()
+    ]
     casesPath.write_text(
-        "\n".join(json.dumps(case, ensure_ascii=False) for case in buildCases()) + "\n",
+        "\n".join(json.dumps(case, ensure_ascii=False) for case in blocked) + "\n",
         encoding="utf-8",
     )
     out = tmp_path / "gap.csv"
@@ -240,6 +250,12 @@ def test_a0402_review_cli_exit_codes(tmp_path: Path) -> None:
         )
         == 0
     )
+    # 2027-01-01 逐题签核后的题库（28 approved）⇒ 默认 0
+    casesPath.write_text(
+        "\n".join(json.dumps(case, ensure_ascii=False) for case in buildCases()) + "\n",
+        encoding="utf-8",
+    )
+    assert reviewMain(["--cases", str(casesPath), "precheck", "--out", str(out)]) == 0
 
 
 def test_a0402_review_cli_unreadable_input(tmp_path: Path) -> None:
@@ -396,22 +412,27 @@ def test_a0403_multiple_main_records_conflict() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_a0404_current_approved_snapshot_is_empty_set() -> None:
-    """当前业务批准为 0 ⇒ 快照是**空集**（哈希 = sha256(空串)），不写 0 题为「已批」。"""
-    manifest = buildApprovedManifest(buildCases(), roster=buildRoster(buildCases()))
-    assert manifest["approvedCount"] == 0
-    assert manifest["approvedCaseIds"] == []
-    assert manifest["approvedSetSha256"] == hashlib.sha256(b"").hexdigest()
+def test_a0404_current_approved_snapshot_is_signed_set() -> None:
+    """2027-01-01 逐题签核后：快照 = 28 题已批准（12 题驳回不进快照）。"""
+    manifest = buildApprovedManifest(
+        buildCases(),
+        roster=buildRoster(buildCases()),
+        today="2027-01-01",
+        sampleFingerprint=sampleFingerprint(),
+    )
+    assert manifest["approvedCount"] == 28
+    assert len(manifest["approvedCaseIds"]) == 28
+    assert manifest["approvedSetSha256"] != hashlib.sha256(b"").hexdigest()
     assert manifest["candidatesPending"] == 260
+    assert "FUSION-015" not in manifest["approvedCaseIds"]
+    assert manifest["gapSummary"]["approvedWithOpenGaps"] == []
 
 
 def test_a0404_truth_change_changes_snapshot_hash() -> None:
     """真值变更 ⇒ 快照哈希变化 ⇒ **必须出新版本**。"""
     cases = buildCases()
-    cases[0]["review_status"] = "approved"
-    cases[0]["reviewer_ref"] = "buyer-1"
     before = buildApprovedManifest(cases)
-    assert before["approvedCount"] == 1
+    assert before["approvedCount"] == 28
     changed = copy.deepcopy(cases)
     changed[0]["expected_rows"][0]["value"] = 999
     after = buildApprovedManifest(changed)
@@ -428,7 +449,7 @@ def test_a0404_manifest_records_source_file_hashes(tmp_path: Path) -> None:
     out = tmp_path / "manifest.json"
     assert reviewMain(["--cases", str(casesPath), "manifest", "--out", str(out)]) == 0
     payload = json.loads(out.read_text(encoding="utf-8"))
-    assert payload["approvedCount"] == 0
+    assert payload["approvedCount"] == 28
     assert payload["sourceFiles"]["cases"]["sha256"]
 
 
@@ -547,7 +568,10 @@ def _approvedCase(case: dict[str, Any]) -> dict[str, Any]:
 
 def test_a0405_candidate_set_cannot_be_scored_as_passed() -> None:
     """CRITICAL：40 题全为 candidate ⇒ 评分**不得**产出「通过」。"""
-    cases = buildCases()
+    cases = [
+        {**case, "review_status": "candidate", "reviewer_ref": None}
+        for case in buildCases()
+    ]
     results = [_okResult(case, mode) for case in cases for mode in MODES]
     report = scoreRun(cases, results)
     assert report.approvedCount == 0
@@ -559,7 +583,11 @@ def test_a0405_candidate_set_cannot_be_scored_as_passed() -> None:
 def test_a0405_approved_set_is_the_only_scorable_set() -> None:
     """只有已签核题进入评分集合（候选题不进分母）。"""
     cases = buildCases()
-    mixed = [_approvedCase(cases[0])] + cases[1:]
+    candidates = [
+        {**case, "review_status": "candidate", "reviewer_ref": None}
+        for case in cases
+    ]
+    mixed = [_approvedCase(candidates[0])] + candidates[1:]
     results = [_okResult(cases[0], mode) for mode in MODES]
     report = scoreRun(mixed, results)
     assert report.evaluatedCases == 1
@@ -653,20 +681,23 @@ def test_a0405_answer_refusal_is_failure_not_security() -> None:
 
 
 def test_a0405_truth_status_uses_explicit_list_not_free_text() -> None:
-    """MEDIUM：039 备注含「复用」但**不是**复用金标题；015/033 才是。"""
+    """MEDIUM：真值状态用显式名单登记（Q9/Q10 裁定确认后 013/014/023 已不再是待确认）。"""
     cases = buildCases()
-    assert "TRUTH_RECONFIRM" in _gapCodes(_caseById(cases, "FUSION-015"))
-    assert "TRUTH_RECONFIRM" in _gapCodes(_caseById(cases, "FUSION-013"))
+    assert "TRUTH_RECONFIRM" not in _gapCodes(_caseById(cases, "FUSION-013"))
     assert "TRUTH_RECONFIRM" not in _gapCodes(_caseById(cases, "FUSION-039"))
+    assert "TRUTH_PENDING" not in _gapCodes(_caseById(cases, "FUSION-023"))
     assert "TRUTH_PLACEHOLDER" in _gapCodes(_caseById(cases, "FUSION-033"))
     assert "TRUTH_PLACEHOLDER" in _gapCodes(_caseById(cases, "FUSION-016"))
 
 
 def test_a0405_source_truth_pending_appears_in_gap_table() -> None:
-    """MEDIUM：来源真值待确认（D1～D7 是模拟夹具）⇒ 进缺件表。"""
+    """MEDIUM：来源真值待确认 ⇒ 进缺件表；2027-01-01 签认后 TRUTH_PENDING 清除。"""
     cases = buildCases()
-    assert "TRUTH_PENDING" in _gapCodes(_caseById(cases, "FUSION-001"))
-    assert "TRUTH_PENDING" in _gapCodes(_caseById(cases, "FUSION-006"))
+    assert "TRUTH_PENDING" not in _gapCodes(_caseById(cases, "FUSION-001"))
+    assert "TRUTH_PENDING" not in _gapCodes(_caseById(cases, "FUSION-006"))
+    from scripts.eval.fusion.sources import EVIDENCE_SOURCES
+
+    assert all(source.truthPending is False for source in EVIDENCE_SOURCES)
 
 
 def test_a0405_global_row_count_is_also_covered() -> None:
@@ -704,8 +735,12 @@ def test_a0405_cli_read_errors_are_not_swallowed(tmp_path: Path) -> None:
 def test_a0405_precheck_default_exit_code_blocks_without_approval(tmp_path: Path) -> None:
     """MEDIUM：无业务批准时默认退出码 = 3（不冒充「通过」）。"""
     casesPath = tmp_path / "cases.jsonl"
+    blocked = [
+        {**case, "review_status": "candidate", "reviewer_ref": None}
+        for case in buildCases()
+    ]
     casesPath.write_text(
-        "\n".join(json.dumps(case, ensure_ascii=False) for case in buildCases()) + "\n",
+        "\n".join(json.dumps(case, ensure_ascii=False) for case in blocked) + "\n",
         encoding="utf-8",
     )
     out = tmp_path / "gap.csv"
@@ -714,8 +749,11 @@ def test_a0405_precheck_default_exit_code_blocks_without_approval(tmp_path: Path
 
 
 def test_a0405_score_cli_blocks_on_unapproved_set(tmp_path: Path) -> None:
-    """CRITICAL：候选集跑 score ⇒ 不得退出 0。"""
-    cases = buildCases()
+    """CRITICAL：未签核集跑 score ⇒ 不得退出 0。"""
+    cases = [
+        {**case, "review_status": "candidate", "reviewer_ref": None}
+        for case in buildCases()
+    ]
     casesPath = tmp_path / "cases.jsonl"
     casesPath.write_text(
         "\n".join(json.dumps(case, ensure_ascii=False) for case in cases) + "\n",
@@ -742,10 +780,16 @@ def test_a0405_score_cli_blocks_on_unapproved_set(tmp_path: Path) -> None:
 
 def test_a0405_manifest_lists_approved_cases_with_open_gaps() -> None:
     """MEDIUM：已批准但仍带缺件的题要在快照里点名。"""
-    cases = buildCases()
-    cases[0]["review_status"] = "approved"
-    cases[0]["reviewer_ref"] = "buyer-1"
-    manifest = buildApprovedManifest(cases, roster=buildRoster(cases))
-    assert manifest["approvedCount"] == 1
-    assert manifest["approvedCases"][0]["gapCodes"], "带缺件的批准题必须列缺件码"
+    cases = copy.deepcopy(buildCases())
+    # 去掉模型绑定 ⇒ 已批准题仍带缺件（MODEL_REF_UNBOUND）
+    cases[0] = {**cases[0], "model_ref": ""}
+    manifest = buildApprovedManifest(
+        cases,
+        roster=buildRoster(cases),
+        today="2027-01-01",
+        sampleFingerprint=sampleFingerprint(),
+    )
+    assert manifest["approvedCount"] == 28
     assert manifest["gapSummary"]["approvedWithOpenGaps"] == ["FUSION-001"]
+    entry = next(e for e in manifest["approvedCases"] if e["case_id"] == "FUSION-001")
+    assert "MODEL_REF_UNBOUND" in entry["gapCodes"], "带缺件的批准题必须列缺件码"

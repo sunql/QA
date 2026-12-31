@@ -46,7 +46,11 @@ from typing import Any
 
 from scripts.eval.fusion.approval import evaluateCaseGaps, isBusinessApproved
 from scripts.eval.fusion.association import parseIdentity
-from scripts.eval.fusion.disputes import DISPUTES, disputesForCase
+from scripts.eval.fusion.disputes import (
+    DISPUTES,
+    disputeResolutionOf,
+    disputesForCase,
+)
 from scripts.eval.fusion.models import modelRefOf
 from scripts.eval.fusion.schema import normalizeQuestion
 from scripts.eval.fusion.signing import (
@@ -152,6 +156,7 @@ class DisputeDisposition:
     status: str
     requiredToClose: str
     note: str = ""
+    ruling: str = ""
 
     def toDict(self) -> dict[str, Any]:
         return {
@@ -164,6 +169,7 @@ class DisputeDisposition:
             "status": self.status,
             "required_to_close": self.requiredToClose,
             "note": self.note,
+            "ruling": self.ruling,
         }
 
 
@@ -317,6 +323,15 @@ def disputeDispositionRows(
             if known is None
             else len([caseId for caseId in affected if caseId in known])
         )
+        resolution = disputeResolutionOf(dispute.code)
+        if resolution is not None:
+            status = "已裁定"
+            requiredToClose = f"已裁定：{resolution.decidedBy} {resolution.decidedAt}"
+            ruling = resolution.ruling
+        else:
+            status = "未裁定"
+            requiredToClose = f"由 {dispute.owner} 裁定并回写审批册"
+            ruling = ""
         rows.append(
             DisputeDisposition(
                 code=dispute.code,
@@ -324,9 +339,10 @@ def disputeDispositionRows(
                 owner=dispute.owner,
                 affectedCases=affected,
                 blockedCaseCount=blocked,
-                status="未裁定",
-                requiredToClose=f"由 {dispute.owner} 裁定并回写审批册",
+                status=status,
+                requiredToClose=requiredToClose,
                 note=dispute.impact,
+                ruling=ruling,
             )
         )
     return rows

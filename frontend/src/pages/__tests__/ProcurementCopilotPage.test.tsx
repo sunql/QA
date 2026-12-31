@@ -1355,6 +1355,25 @@ describe("场景槽位默认值（anchorDay=0 不得劫持取数窗口）", () =
 });
 
 
+describe("Q4-C04 模板对齐", () => {
+  it("页面主标题经 PageHeader 输出唯一 h1（采购 Copilot）", async () => {
+    mockOptions();
+    render(
+      <MemoryRouter>
+        <I18nextProvider i18n={i18n}>
+          <ConfigProvider locale={zhCN}>
+            <ProcurementCopilotPage />
+          </ConfigProvider>
+        </I18nextProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByTestId("page-header")).toBeTruthy());
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("采购 Copilot");
+  });
+});
+
 describe("数据源下拉已彻底移除", () => {
   it("admin：高级参数里也不出现「数据源」标签与下拉", async () => {
     authState.roles = ["admin"];

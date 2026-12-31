@@ -217,26 +217,15 @@ describe("AppLayout 七中心外壳", () => {
     expect(document.querySelector("[data-nav-item]")).toBeNull();
   });
 
-  it("workspace 叶不渲染进全局侧栏；无插槽显示占位；提供插槽时由 C 组件接管", async () => {
+  it("workspace 叶不渲染进全局侧栏（Q4-C04：也不再渲染占位/侧栏局部导航）", async () => {
     navMock.mockResolvedValue(loadFixture("procurement"));
-    const { unmount } = renderShell({ path: "/procurement/chase" });
+    renderShell({ path: "/procurement/chase" });
     await waitFor(() => expect(railCenter("center.app")).not.toBeNull());
     expect(railCenter("center.app")?.getAttribute("aria-current")).toBe("page");
     expect(document.querySelector('[data-nav-item="item.procurementChase"]')).toBeNull();
-    expect(screen.getByTestId("workspace-slot-placeholder")).toBeInTheDocument();
-    expect(screen.getByTestId("center-breadcrumb").textContent).toContain("采购协同");
-    unmount();
-
-    navMock.mockResolvedValue(loadFixture("procurement"));
-    function CustomWorkspace(): JSX.Element {
-      return <div data-testid="custom-workspace-slot">采购工作区导航</div>;
-    }
-    renderShell({
-      path: "/procurement/chase",
-      slots: { applicationWorkspace: CustomWorkspace },
-    });
-    await waitFor(() => expect(screen.getByTestId("custom-workspace-slot")).toBeInTheDocument());
     expect(screen.queryByTestId("workspace-slot-placeholder")).toBeNull();
+    expect(screen.queryByTestId("application-workspace-slot")).toBeNull();
+    expect(screen.getByTestId("center-breadcrumb").textContent).toContain("采购协同");
   });
 
   it("采购-only：中心点击默认进入优先级最高的 workspace 子功能（copilot）", async () => {

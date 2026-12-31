@@ -26,6 +26,7 @@ import { LeftOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
 import { useNavigate } from "react-router-dom";
 import ConversationHistoryPanel from "../components/copilot/ConversationHistoryPanel";
+import PageHeader from "../components/layout/PageHeader";
 import { parsePendingDeliveryStep } from "../components/copilot/PendingDeliveryResultCard";
 import { parseSupplierRiskStep } from "../components/copilot/SupplierRiskResultCard";
 import { parseDeliveryTrackingStep } from "../components/copilot/DeliveryTrackingResultCard";
@@ -616,20 +617,27 @@ export default function ProcurementCopilotPage() {
   return (
     <div style={{ display: "flex", height: "100%", position: "relative" }}>
       <div style={{ flex: 1, minWidth: 0, padding: 24, overflowY: "auto" }}>
-      <Space align="center" style={{ marginBottom: 12 }}>
-        {view.kind !== "home" && (
-          <Button icon={<LeftOutlined />} onClick={() => setView({ kind: "home" })}>
-            {t("procurement.copilot.backToScenarios")}
-          </Button>
-        )}
-        <h2 style={{ margin: 0 }}>
-          {view.kind === "home"
+      <PageHeader
+        title={
+          view.kind === "home"
             ? t("procurement.copilot.title")
             : `${t("procurement.copilot.title")} · ${
-                view.kind === "scenario" ? view.scenario.name : t("procurement.copilot.scenarioFree")
-              }`}
-        </h2>
-      </Space>
+                view.kind === "scenario"
+                  ? view.scenario.name
+                  : t("procurement.copilot.scenarioFree")
+              }`
+        }
+        actions={
+          view.kind !== "home" ? (
+            <Button
+              icon={<LeftOutlined />}
+              onClick={() => setView({ kind: "home" })}
+            >
+              {t("procurement.copilot.backToScenarios")}
+            </Button>
+          ) : undefined
+        }
+      />
       {view.kind === "home" ? (
         <CopilotScenarioCards
           scenarios={visibleScenarioConfigs}

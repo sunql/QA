@@ -1,0 +1,528 @@
+{
+  "capturedAt": "2026-12-31T18:21:23.630714+00:00",
+  "stack": {
+    "frontend": "http://127.0.0.1:5211",
+    "backend": "http://127.0.0.1:8061/api/v1",
+    "db": "5434/qa_metadata_test_q4c04"
+  },
+  "menuStats": {
+    "menuConfigRows": 125,
+    "centers": 7,
+    "groups": 34,
+    "items": 71,
+    "visibleFalse": 22,
+    "hiddenCodes": [
+      "item.changePassword",
+      "item.dataQualityGenerate",
+      "item.dataQualityReport",
+      "item.dataQualityRuleParams",
+      "item.kpiGovernance",
+      "item.opsDashboard",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.reports",
+      "item.researchCompare",
+      "item.researchSession",
+      "item.retrievalEval",
+      "item.supplier360",
+      "item.supplierRisk",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiGraph",
+      "item.wikiImport",
+      "item.wikiPages",
+      "item.wikiSuggestions",
+      "section.analytics",
+      "section.research"
+    ]
+  },
+  "adminVisibleUniqueLeafCodes": 50,
+  "hiddenItemCodesAbsentFromAdminNav": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.reports",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions"
+  ],
+  "probes": {
+    "q4c04_admin": {
+      "GET /ai-applications": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /ai-applications/001": {
+        "status": 200,
+        "summary": "keys=['appKey', 'name', 'description', 'organizationScope', 'owner', 'status']"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 200,
+        "summary": "keys=['steps', 'queryKinds', 'semanticReleases', 'objects', 'metrics', 'knowledgeSnapshots']"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_data": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(10)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_biz": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_tech": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_po_run": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_po_chase": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_po_design": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    },
+    "q4c04_noauth": {
+      "GET /ai-applications": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/001": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /ai-applications/designer/catalog": {
+        "status": 403,
+        "summary": "None"
+      },
+      "GET /procurement/copilot/scenarios": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /procurement/agents/catalog": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /procurement/pending-delivery/lines?monthsBack=12&offset=0&limit=20": {
+        "status": 422,
+        "summary": "None"
+      },
+      "GET /procurement/pending-delivery/sites": {
+        "status": 200,
+        "summary": "list(18)"
+      },
+      "GET /business-objects": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /object-workbench/PO": {
+        "status": 200,
+        "summary": "keys=['code', 'name', 'description', 'primaryDomainId', 'attachedDomainIds', 'graphLabel']"
+      },
+      "GET /kpi-catalog": {
+        "status": 200,
+        "summary": "list(12)"
+      },
+      "GET /ontology/canvas/tree": {
+        "status": 200,
+        "summary": "keys=['roots', 'total']"
+      },
+      "GET /ontology/canvas/list": {
+        "status": 200,
+        "summary": "keys=['nodes', 'total', 'pendingCount']"
+      },
+      "GET /lineage/edges": {
+        "status": 200,
+        "summary": "list(109)"
+      },
+      "GET /data-permissions/feature-access?datasourceId=1": {
+        "status": 200,
+        "summary": "[{'code': 'delivery_tracking', 'allowed': True, 'missingTables': []}, {'code': 'pending_delivery', 'allowed': True, 'missingTables': []}, {'code': 'procurement_chase', 'allowed': True, 'missingTables': []}]"
+      }
+    }
+  }
+}

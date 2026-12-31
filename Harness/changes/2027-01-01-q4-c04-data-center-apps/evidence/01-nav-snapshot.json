@@ -1,0 +1,228 @@
+{
+  "q4c04_admin": {
+    "status": 200,
+    "centers": [
+      "center.qa",
+      "center.app",
+      "center.knowledge",
+      "center.data",
+      "center.ops",
+      "center.security",
+      "center.system"
+    ],
+    "centerLeafRows": 53,
+    "uniqueLeafCodes": 50,
+    "leafCodes": [
+      "item.adminAudit",
+      "item.adminFeatureRules",
+      "item.adminMenus",
+      "item.adminOrganizations",
+      "item.adminRoles",
+      "item.adminSystemConfig",
+      "item.adminTools",
+      "item.adminUsers",
+      "item.agentOrchestration",
+      "item.agentRuntime",
+      "item.agentTasks",
+      "item.agents",
+      "item.aiApplications",
+      "item.businessObjects",
+      "item.chat",
+      "item.contractClauses",
+      "item.dataDomains",
+      "item.dataQuality",
+      "item.datasource",
+      "item.dictionaryConfig",
+      "item.discoveryReview",
+      "item.documentRelationReview",
+      "item.documents",
+      "item.embeddings",
+      "item.entityMapping",
+      "item.features",
+      "item.graph",
+      "item.kpiCatalog",
+      "item.lineage",
+      "item.localImport",
+      "item.models",
+      "item.objectWorkbench",
+      "item.ontology",
+      "item.ontologyProperties",
+      "item.procurementAgents",
+      "item.procurementBindings",
+      "item.procurementChase",
+      "item.procurementCopilot",
+      "item.procurementPendingDelivery",
+      "item.profile",
+      "item.semanticRelease",
+      "item.status",
+      "item.usage",
+      "item.vectors",
+      "item.wikiCategories",
+      "item.wikiChat",
+      "item.wikiLinks",
+      "item.workflowApprovals",
+      "item.workflowDefinitions",
+      "item.workflowInstances"
+    ],
+    "workspaceLeafCodes": [
+      "item.procurementAgents",
+      "item.procurementBindings",
+      "item.procurementChase",
+      "item.procurementCopilot",
+      "item.procurementPendingDelivery"
+    ],
+    "utilities": [
+      "item.home"
+    ],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_data": {
+    "status": 200,
+    "centers": [
+      "center.data"
+    ],
+    "centerLeafRows": 16,
+    "uniqueLeafCodes": 13,
+    "leafCodes": [
+      "item.businessObjects",
+      "item.dataDomains",
+      "item.dataQuality",
+      "item.discoveryReview",
+      "item.entityMapping",
+      "item.features",
+      "item.kpiCatalog",
+      "item.lineage",
+      "item.localImport",
+      "item.objectWorkbench",
+      "item.ontology",
+      "item.ontologyProperties",
+      "item.semanticRelease"
+    ],
+    "workspaceLeafCodes": [],
+    "utilities": [
+      "item.home"
+    ],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_biz": {
+    "status": 200,
+    "centers": [
+      "center.data"
+    ],
+    "centerLeafRows": 4,
+    "uniqueLeafCodes": 4,
+    "leafCodes": [
+      "item.businessObjects",
+      "item.dataDomains",
+      "item.kpiCatalog",
+      "item.objectWorkbench"
+    ],
+    "workspaceLeafCodes": [],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_tech": {
+    "status": 200,
+    "centers": [
+      "center.data"
+    ],
+    "centerLeafRows": 7,
+    "uniqueLeafCodes": 7,
+    "leafCodes": [
+      "item.dataQuality",
+      "item.discoveryReview",
+      "item.entityMapping",
+      "item.features",
+      "item.lineage",
+      "item.localImport",
+      "item.semanticRelease"
+    ],
+    "workspaceLeafCodes": [],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_po_run": {
+    "status": 200,
+    "centers": [
+      "center.app"
+    ],
+    "centerLeafRows": 3,
+    "uniqueLeafCodes": 3,
+    "leafCodes": [
+      "item.procurementAgents",
+      "item.procurementCopilot",
+      "item.procurementPendingDelivery"
+    ],
+    "workspaceLeafCodes": [
+      "item.procurementAgents",
+      "item.procurementCopilot",
+      "item.procurementPendingDelivery"
+    ],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_po_chase": {
+    "status": 200,
+    "centers": [
+      "center.app"
+    ],
+    "centerLeafRows": 1,
+    "uniqueLeafCodes": 1,
+    "leafCodes": [
+      "item.procurementChase"
+    ],
+    "workspaceLeafCodes": [
+      "item.procurementChase"
+    ],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_po_design": {
+    "status": 200,
+    "centers": [
+      "center.app"
+    ],
+    "centerLeafRows": 1,
+    "uniqueLeafCodes": 1,
+    "leafCodes": [
+      "item.aiApplications"
+    ],
+    "workspaceLeafCodes": [],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  },
+  "q4c04_noauth": {
+    "status": 200,
+    "centers": [],
+    "centerLeafRows": 0,
+    "uniqueLeafCodes": 0,
+    "leafCodes": [],
+    "workspaceLeafCodes": [],
+    "utilities": [],
+    "warningsCount": 13,
+    "warningReasons": [
+      "OUTSIDE_CENTER"
+    ]
+  }
+}

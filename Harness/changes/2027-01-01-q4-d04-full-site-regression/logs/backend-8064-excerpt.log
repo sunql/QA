@@ -1,0 +1,120 @@
+ERROR:app.main:🚨 语义注册表 RAG v2 有行但治理维度全空：{'metric': 12} ⇒ 带过滤的召回恒空（fail-closed）。请检查回填的维度解析（scripts/backfill_registry_v2.py）。
+WARNING:app.main:Schema drift（非阻断）: [db:table] DB 存在但 ORM 未声明的表：procurement_object_reconciliation_journal
+ERROR:app.main:采购本体绑定 seed 失败：待到货 / 到货跟踪 / 基地过滤将不可用。请在 backend/ 下手动运行 `python -m scripts.seed_procurement_bindings` 后重启。
+INFO:     127.0.0.1:65484 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49166 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49166 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49166 - "OPTIONS /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49166 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49171 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49171 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49174 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49171 - "GET /api/v1/branding HTTP/1.1" 200 OK
+WARNING:app.services.nav_service:nav anomaly code=agentmg reason=OUTSIDE_CENTER rowIds=[42554]
+WARNING:app.services.nav_service:nav anomaly code=ontologycon reason=OUTSIDE_CENTER rowIds=[42551]
+WARNING:app.services.nav_service:nav anomaly code=section.aiAgent reason=OUTSIDE_CENTER rowIds=[1]
+WARNING:app.services.nav_service:nav anomaly code=section.analytics reason=OUTSIDE_CENTER rowIds=[2]
+WARNING:app.services.nav_service:nav anomaly code=section.auditSecurity reason=OUTSIDE_CENTER rowIds=[6]
+WARNING:app.services.nav_service:nav anomaly code=section.bizConfig reason=OUTSIDE_CENTER rowIds=[3]
+WARNING:app.services.nav_service:nav anomaly code=section.enterpriseWiki reason=OUTSIDE_CENTER rowIds=[815]
+WARNING:app.services.nav_service:nav anomaly code=section.foundation reason=OUTSIDE_CENTER rowIds=[4]
+WARNING:app.services.nav_service:nav anomaly code=section.procurement reason=OUTSIDE_CENTER rowIds=[31132]
+WARNING:app.services.nav_service:nav anomaly code=section.research reason=OUTSIDE_CENTER rowIds=[24766]
+WARNING:app.services.nav_service:nav anomaly code=section.systemConfig reason=OUTSIDE_CENTER rowIds=[5]
+WARNING:app.services.nav_service:nav anomaly code=sectionprocess reason=OUTSIDE_CENTER rowIds=[42553]
+WARNING:app.services.nav_service:nav anomaly code=serviceconfig reason=OUTSIDE_CENTER rowIds=[42552]
+INFO:     127.0.0.1:49165 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49174 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+WARNING:app.services.nav_service:nav anomaly code=agentmg reason=OUTSIDE_CENTER rowIds=[42554]
+WARNING:app.services.nav_service:nav anomaly code=ontologycon reason=OUTSIDE_CENTER rowIds=[42551]
+WARNING:app.services.nav_service:nav anomaly code=section.aiAgent reason=OUTSIDE_CENTER rowIds=[1]
+WARNING:app.services.nav_service:nav anomaly code=section.analytics reason=OUTSIDE_CENTER rowIds=[2]
+WARNING:app.services.nav_service:nav anomaly code=section.auditSecurity reason=OUTSIDE_CENTER rowIds=[6]
+WARNING:app.services.nav_service:nav anomaly code=section.bizConfig reason=OUTSIDE_CENTER rowIds=[3]
+WARNING:app.services.nav_service:nav anomaly code=section.enterpriseWiki reason=OUTSIDE_CENTER rowIds=[815]
+WARNING:app.services.nav_service:nav anomaly code=section.foundation reason=OUTSIDE_CENTER rowIds=[4]
+WARNING:app.services.nav_service:nav anomaly code=section.procurement reason=OUTSIDE_CENTER rowIds=[31132]
+WARNING:app.services.nav_service:nav anomaly code=section.research reason=OUTSIDE_CENTER rowIds=[24766]
+WARNING:app.services.nav_service:nav anomaly code=section.systemConfig reason=OUTSIDE_CENTER rowIds=[5]
+WARNING:app.services.nav_service:nav anomaly code=sectionprocess reason=OUTSIDE_CENTER rowIds=[42553]
+WARNING:app.services.nav_service:nav anomaly code=serviceconfig reason=OUTSIDE_CENTER rowIds=[42552]
+INFO:     127.0.0.1:49171 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+WARNING:app.services.nav_service:nav anomaly code=agentmg reason=OUTSIDE_CENTER rowIds=[42554]
+WARNING:app.services.nav_service:nav anomaly code=ontologycon reason=OUTSIDE_CENTER rowIds=[42551]
+WARNING:app.services.nav_service:nav anomaly code=section.aiAgent reason=OUTSIDE_CENTER rowIds=[1]
+WARNING:app.services.nav_service:nav anomaly code=section.analytics reason=OUTSIDE_CENTER rowIds=[2]
+WARNING:app.services.nav_service:nav anomaly code=section.auditSecurity reason=OUTSIDE_CENTER rowIds=[6]
+WARNING:app.services.nav_service:nav anomaly code=section.bizConfig reason=OUTSIDE_CENTER rowIds=[3]
+WARNING:app.services.nav_service:nav anomaly code=section.enterpriseWiki reason=OUTSIDE_CENTER rowIds=[815]
+WARNING:app.services.nav_service:nav anomaly code=section.foundation reason=OUTSIDE_CENTER rowIds=[4]
+WARNING:app.services.nav_service:nav anomaly code=section.procurement reason=OUTSIDE_CENTER rowIds=[31132]
+WARNING:app.services.nav_service:nav anomaly code=section.research reason=OUTSIDE_CENTER rowIds=[24766]
+WARNING:app.services.nav_service:nav anomaly code=section.systemConfig reason=OUTSIDE_CENTER rowIds=[5]
+WARNING:app.services.nav_service:nav anomaly code=sectionprocess reason=OUTSIDE_CENTER rowIds=[42553]
+WARNING:app.services.nav_service:nav anomaly code=serviceconfig reason=OUTSIDE_CENTER rowIds=[42552]
+INFO:     127.0.0.1:49172 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49171 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49171 - "OPTIONS /api/v1/procurement-bindings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "OPTIONS /api/v1/procurement-bindings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49174 - "GET /api/v1/procurement-bindings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "GET /api/v1/procurement-bindings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+WARNING:app.services.nav_service:nav anomaly code=agentmg reason=OUTSIDE_CENTER rowIds=[42554]
+WARNING:app.services.nav_service:nav anomaly code=ontologycon reason=OUTSIDE_CENTER rowIds=[42551]
+WARNING:app.services.nav_service:nav anomaly code=section.aiAgent reason=OUTSIDE_CENTER rowIds=[1]
+WARNING:app.services.nav_service:nav anomaly code=section.analytics reason=OUTSIDE_CENTER rowIds=[2]
+WARNING:app.services.nav_service:nav anomaly code=section.auditSecurity reason=OUTSIDE_CENTER rowIds=[6]
+WARNING:app.services.nav_service:nav anomaly code=section.bizConfig reason=OUTSIDE_CENTER rowIds=[3]
+WARNING:app.services.nav_service:nav anomaly code=section.enterpriseWiki reason=OUTSIDE_CENTER rowIds=[815]
+WARNING:app.services.nav_service:nav anomaly code=section.foundation reason=OUTSIDE_CENTER rowIds=[4]
+WARNING:app.services.nav_service:nav anomaly code=section.procurement reason=OUTSIDE_CENTER rowIds=[31132]
+WARNING:app.services.nav_service:nav anomaly code=section.research reason=OUTSIDE_CENTER rowIds=[24766]
+WARNING:app.services.nav_service:nav anomaly code=section.systemConfig reason=OUTSIDE_CENTER rowIds=[5]
+WARNING:app.services.nav_service:nav anomaly code=sectionprocess reason=OUTSIDE_CENTER rowIds=[42553]
+WARNING:app.services.nav_service:nav anomaly code=serviceconfig reason=OUTSIDE_CENTER rowIds=[42552]
+INFO:     127.0.0.1:49173 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49174 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49171 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+WARNING:app.services.nav_service:nav anomaly code=agentmg reason=OUTSIDE_CENTER rowIds=[42554]
+WARNING:app.services.nav_service:nav anomaly code=ontologycon reason=OUTSIDE_CENTER rowIds=[42551]
+WARNING:app.services.nav_service:nav anomaly code=section.aiAgent reason=OUTSIDE_CENTER rowIds=[1]
+WARNING:app.services.nav_service:nav anomaly code=section.analytics reason=OUTSIDE_CENTER rowIds=[2]
+WARNING:app.services.nav_service:nav anomaly code=section.auditSecurity reason=OUTSIDE_CENTER rowIds=[6]
+WARNING:app.services.nav_service:nav anomaly code=section.bizConfig reason=OUTSIDE_CENTER rowIds=[3]
+WARNING:app.services.nav_service:nav anomaly code=section.enterpriseWiki reason=OUTSIDE_CENTER rowIds=[815]
+WARNING:app.services.nav_service:nav anomaly code=section.foundation reason=OUTSIDE_CENTER rowIds=[4]
+WARNING:app.services.nav_service:nav anomaly code=section.procurement reason=OUTSIDE_CENTER rowIds=[31132]
+WARNING:app.services.nav_service:nav anomaly code=section.research reason=OUTSIDE_CENTER rowIds=[24766]
+WARNING:app.services.nav_service:nav anomaly code=section.systemConfig reason=OUTSIDE_CENTER rowIds=[5]
+WARNING:app.services.nav_service:nav anomaly code=sectionprocess reason=OUTSIDE_CENTER rowIds=[42553]
+WARNING:app.services.nav_service:nav anomaly code=serviceconfig reason=OUTSIDE_CENTER rowIds=[42552]
+INFO:     127.0.0.1:49175 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+WARNING:app.services.nav_service:nav anomaly code=agentmg reason=OUTSIDE_CENTER rowIds=[42554]
+WARNING:app.services.nav_service:nav anomaly code=ontologycon reason=OUTSIDE_CENTER rowIds=[42551]
+WARNING:app.services.nav_service:nav anomaly code=section.aiAgent reason=OUTSIDE_CENTER rowIds=[1]
+WARNING:app.services.nav_service:nav anomaly code=section.analytics reason=OUTSIDE_CENTER rowIds=[2]
+WARNING:app.services.nav_service:nav anomaly code=section.auditSecurity reason=OUTSIDE_CENTER rowIds=[6]
+WARNING:app.services.nav_service:nav anomaly code=section.bizConfig reason=OUTSIDE_CENTER rowIds=[3]
+WARNING:app.services.nav_service:nav anomaly code=section.enterpriseWiki reason=OUTSIDE_CENTER rowIds=[815]

@@ -1,0 +1,248 @@
+{
+  "propertyId": 3702,
+  "code": "SUPPLIER",
+  "steps": [
+    {
+      "step": "S1-whitelist-save-admin",
+      "identity": "admin",
+      "request": {
+        "expectedRevision": "ee5c93166b1618f6374f1ec92a6eae18",
+        "businessName": "供应商名称-Q4C07",
+        "description": "供应商名称",
+        "unit": null,
+        "allowedValues": null
+      },
+      "status": 200,
+      "response": {
+        "revision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "field.businessName": "供应商名称-Q4C07",
+        "field.sourceColumn": "SUPPLIER_NAME"
+      },
+      "note": "白名单业务字段保存（businessName/description/unit/allowedValues）"
+    },
+    {
+      "step": "S2-technical-key-accepted-check",
+      "identity": "admin",
+      "request": {
+        "expectedRevision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "businessName": "供应商名称-Q4C07",
+        "sourceColumn": "SUPPLIER_NAME",
+        "dataType": "STRING"
+      },
+      "status": 200,
+      "response": {
+        "revision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "field.businessName": "供应商名称-Q4C07",
+        "field.sourceColumn": "SUPPLIER_NAME"
+      },
+      "note": "同值技术键（sourceColumn/dataType）随白名单一起提交：观察服务端是否强制业务白名单"
+    },
+    {
+      "step": "S3-overwrite-denied-user_biz",
+      "identity": "user_biz",
+      "request": {
+        "expectedRevision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "businessName": "供应商名称-Q4C07-X",
+        "sourceColumn": "SUPPLIER_NAME"
+      },
+      "status": 403,
+      "response": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      },
+      "note": "非 admin 越权写（业务字段+技术字段同时提交）"
+    },
+    {
+      "step": "S3-overwrite-denied-user_tech",
+      "identity": "user_tech",
+      "request": {
+        "expectedRevision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "businessName": "供应商名称-Q4C07-X",
+        "sourceColumn": "SUPPLIER_NAME"
+      },
+      "status": 403,
+      "response": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      },
+      "note": "非 admin 越权写（业务字段+技术字段同时提交）"
+    },
+    {
+      "step": "S3-overwrite-denied-noauth",
+      "identity": "noauth",
+      "request": {
+        "expectedRevision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "businessName": "供应商名称-Q4C07-X",
+        "sourceColumn": "SUPPLIER_NAME"
+      },
+      "status": 403,
+      "response": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      },
+      "note": "非 admin 越权写（业务字段+技术字段同时提交）"
+    },
+    {
+      "step": "S4-revision-conflict-admin",
+      "identity": "admin",
+      "request": {
+        "expectedRevision": "ee5c93166b1618f6374f1ec92a6eae18",
+        "businessName": "供应商名称-Q4C07-Y"
+      },
+      "status": 409,
+      "response": {
+        "success": false,
+        "error": "字段已被他人修改，请复核后再提交",
+        "detail": null,
+        "details": {
+          "code": "REVISION_CONFLICT",
+          "expectedRevision": "ee5c93166b1618f6374f1ec92a6eae18",
+          "currentRevision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+          "current": {
+            "id": 3702,
+            "classId": 54,
+            "className": "DWD_AP_INVOICE_DTL",
+            "businessName": "供应商名称-Q4C07",
+            "technicalName": "SUPPLIER_NAME",
+            "dataType": "STRING",
+            "unit": null,
+            "allowedValues": null,
+            "source": "DWD_AP_INVOICE_DTL.SUPPLIER_NAME",
+            "sourceColumn": "SUPPLIER_NAME",
+            "isNullable": true,
+            "isPrimaryKey": false,
+            "isForeignKey": false,
+            "refClassId": null,
+            "description": "供应商名称",
+            "revision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+            "editable": false,
+            "impactObjectCodes": []
+          }
+        }
+      },
+      "note": "stale expectedRevision ⇒ 期望 409 REVISION_CONFLICT"
+    },
+    {
+      "step": "S5-rollback-admin",
+      "identity": "admin",
+      "request": {
+        "expectedRevision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+        "businessName": "供应商名称",
+        "description": "供应商名称",
+        "unit": null,
+        "allowedValues": null
+      },
+      "status": 200,
+      "response": {
+        "revision": "8a8ab334f492b8092971887b3bcfb8d6",
+        "field.businessName": "供应商名称",
+        "field.sourceColumn": "SUPPLIER_NAME"
+      },
+      "note": "回滚：业务名还原为原值"
+    }
+  ],
+  "workbenchGetStatus": 200,
+  "capabilities": {
+    "canEditFields": true,
+    "canQueryInstances": true,
+    "canPublish": true,
+    "reasons": []
+  },
+  "originalField": {
+    "id": 3702,
+    "classId": 54,
+    "className": "DWD_AP_INVOICE_DTL",
+    "businessName": "供应商名称",
+    "technicalName": "SUPPLIER_NAME",
+    "dataType": "STRING",
+    "unit": null,
+    "allowedValues": null,
+    "source": "DWD_AP_INVOICE_DTL.SUPPLIER_NAME",
+    "sourceColumn": "SUPPLIER_NAME",
+    "isNullable": true,
+    "isPrimaryKey": false,
+    "isForeignKey": false,
+    "refClassId": null,
+    "description": "供应商名称",
+    "revision": "ee5c93166b1618f6374f1ec92a6eae18",
+    "editable": true,
+    "impactObjectCodes": []
+  },
+  "readBack": {
+    "businessName": "供应商名称-Q4C07",
+    "sourceColumn": "SUPPLIER_NAME",
+    "revision": "5951d1ecdc0a4f49c9b50ff5be88874f",
+    "matchesExpected": true
+  },
+  "afterRollback": {
+    "businessName": "供应商名称",
+    "sourceColumn": "SUPPLIER_NAME",
+    "restored": true
+  },
+  "perIdentityWorkbench": {
+    "admin": {
+      "status": 200,
+      "fieldCount": 620,
+      "editableCount": 18,
+      "businessNamedCount": 12,
+      "capabilities": {
+        "canEditFields": true,
+        "canQueryInstances": true,
+        "canPublish": true,
+        "reasons": []
+      },
+      "revision": "8e77c6aafbd90dea5969d183dc28c505"
+    },
+    "user_biz": {
+      "status": 200,
+      "fieldCount": 620,
+      "editableCount": 0,
+      "businessNamedCount": 12,
+      "capabilities": {
+        "canEditFields": false,
+        "canQueryInstances": true,
+        "canPublish": true,
+        "reasons": [
+          "字段所属类被其他对象共享，缺少版本隔离，只能在原入口维护"
+        ]
+      },
+      "revision": "8e77c6aafbd90dea5969d183dc28c505"
+    },
+    "user_tech": {
+      "status": 200,
+      "fieldCount": 620,
+      "editableCount": 0,
+      "businessNamedCount": 12,
+      "capabilities": {
+        "canEditFields": false,
+        "canQueryInstances": true,
+        "canPublish": true,
+        "reasons": [
+          "字段所属类被其他对象共享，缺少版本隔离，只能在原入口维护"
+        ]
+      },
+      "revision": "8e77c6aafbd90dea5969d183dc28c505"
+    },
+    "noauth": {
+      "status": 200,
+      "fieldCount": 620,
+      "editableCount": 0,
+      "businessNamedCount": 12,
+      "capabilities": {
+        "canEditFields": false,
+        "canQueryInstances": true,
+        "canPublish": true,
+        "reasons": [
+          "字段所属类被其他对象共享，缺少版本隔离，只能在原入口维护"
+        ]
+      },
+      "revision": "8e77c6aafbd90dea5969d183dc28c505"
+    }
+  }
+}

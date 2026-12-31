@@ -1,0 +1,43 @@
+{
+  "base": "http://127.0.0.1:5177",
+  "user": "q4c07_user_dual",
+  "startPath": "/ontology?perspective=business",
+  "__login": {
+    "url": "http://127.0.0.1:5177/data-domains",
+    "onLoginPage": false
+  },
+  "before": {
+    "url": "/ontology?perspective=business",
+    "secondaryNavItems": [
+      "item.ontologyProperties",
+      "item.ontology",
+      "item.ontology"
+    ],
+    "perspectiveButtons": [
+      "business",
+      "technical"
+    ],
+    "activePerspective": "business",
+    "nav05PerspectiveSwitcher": null,
+    "nav05DataCenterNav": null,
+    "nav05NavEmpty": null,
+    "__title": "企业通用AI底座"
+  },
+  "techButtonFound": true,
+  "after": {
+    "url": "/ontology?perspective=technical",
+    "secondaryNavItems": [
+      "item.ontology",
+      "item.ontologyProperties"
+    ],
+    "perspectiveButtons": [
+      "business",
+      "technical"
+    ],
+    "activePerspective": "technical",
+    "nav05PerspectiveSwitcher": null,
+    "nav05DataCenterNav": null,
+    "nav05NavEmpty": null,
+    "__title": "企业通用AI底座"
+  }
+}

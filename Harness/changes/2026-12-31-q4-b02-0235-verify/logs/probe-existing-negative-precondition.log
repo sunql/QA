@@ -1,0 +1,8 @@
+[探针] draft.manifest_json.businessObjects = ['B03PUBRESTRICTED', 'GR', 'IQC', 'MATERIAL', 'PO', 'SUPPLIER']
+[探针] manifest 含受限对象？ True
+[探针] 0235 关系表行 = [('B03PUBRESTRICTED', 1)]
+[探针] 0234 单指针 = 1 （draft.id = 1 ）
+[探针] 无权角色可见对象数 = 0
+[探针] 泄漏检查：版本号在响应中？ False
+[探针] 泄漏检查：发布 id 在响应中？ False
+1 passed, 1 warning in 3.95s

@@ -1,0 +1,25 @@
+# Q4-C07 · 功能开关联调：ENABLE_NAV_CENTERS true/false 双态实测
+
+# 采集: 2026-12-31 · 隔离栈 backend 8017(true) / 8018(false) · 已脱敏（令牌不落盘）
+
+## true 态（8017，ENABLE_NAV_CENTERS=true）
+
+GET /api/v1/menu-config/navigation -> HTTP 200（centers/utilities/warnings 正常返回）
+  admin 有效叶 = 51（见 evidence/01-nav-matrix.json -> q4c07_admin.leafCount）
+
+## false 态（8018，ENABLE_NAV_CENTERS=false）
+
+$ curl -s -w 'HTTP=%{http_code}' -H 'Authorization: Bearer <token>' http://127.0.0.1:8018/api/v1/menu-config/navigation
+{"detail":{"code":"NAV_CENTERS_DISABLED","message":"新导航未启用"}}
+HTTP=404
+
+$ curl -s -w 'HTTP=%{http_code}' -H 'Authorization: Bearer <token>' http://127.0.0.1:8018/api/v1/menu-config   # 旧接口照常
+{"version":"2026-09-01","sections":[{"code":"section.aiAgent","labelKey":"menu.section.aiAgent", ... }]}   # 截断
+HTTP=200
+
+## 浏览器态（frontend 5178 -> backend 8018，ENABLE_NAV_CENTERS=false）
+
+  /home          : centers=[]  secondaryNavItems=[item.chat, item.home] （七中心栏不出现，回落旧菜单）
+  /applications  : 采购协同卡片仍渲染，"已授权子功能 5 项"（旧接口路径照常）
+
+  证据: evidence/shots/navcenters-off/06-browser-navcenters-off.json + navcenters-off__*.png

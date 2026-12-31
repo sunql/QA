@@ -1,0 +1,1454 @@
+{
+  "generatedBy": "q4b03_reconcile.py",
+  "sharedPg": "loopback:5433/qa_metadata（只读 SELECT）",
+  "roles": [
+    {
+      "id": 1,
+      "code": "admin",
+      "name": "系统管理员"
+    },
+    {
+      "id": 36,
+      "code": "user",
+      "name": "普通用户"
+    }
+  ],
+  "roleCount": 2,
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "display_name": "系统管理员",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 36,
+      "username": "demo_procurement",
+      "display_name": "演示-采购",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 37,
+      "username": "demo_quality",
+      "display_name": "演示-质量",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 38,
+      "username": "demo_finance",
+      "display_name": "演示-财务",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 39,
+      "username": "demo_data",
+      "display_name": "演示-数据",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 434,
+      "username": "test_onboard",
+      "display_name": "Onboard Test",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": true
+    },
+    {
+      "id": 435,
+      "username": "sunql",
+      "display_name": "孙启琳",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 773,
+      "username": "wf_submitter",
+      "display_name": "工作流测试提交人",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 847,
+      "username": "smoke_p4",
+      "display_name": "P4 冒烟测试",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 907,
+      "username": "smoke4a_admin",
+      "display_name": "批4a冒烟管理员",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 910,
+      "username": "smoke4a_reviewer",
+      "display_name": "批4a冒烟复核员",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 923,
+      "username": "CG004",
+      "display_name": "采购CG004",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 929,
+      "username": "adminuser",
+      "display_name": "系统管理员",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 932,
+      "username": "nouser",
+      "display_name": "Nouser",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    },
+    {
+      "id": 942,
+      "username": "smoke_v12",
+      "display_name": "V1.2 冒烟账号",
+      "enabled": true,
+      "restricted_access": false,
+      "must_change_password": false
+    }
+  ],
+  "userCount": 15,
+  "userRoles": [
+    {
+      "user_id": 1,
+      "username": "admin",
+      "role_id": 1,
+      "role_code": "admin"
+    },
+    {
+      "user_id": 36,
+      "username": "demo_procurement",
+      "role_id": 36,
+      "role_code": "user"
+    },
+    {
+      "user_id": 37,
+      "username": "demo_quality",
+      "role_id": 36,
+      "role_code": "user"
+    },
+    {
+      "user_id": 38,
+      "username": "demo_finance",
+      "role_id": 36,
+      "role_code": "user"
+    },
+    {
+      "user_id": 39,
+      "username": "demo_data",
+      "role_id": 36,
+      "role_code": "user"
+    },
+    {
+      "user_id": 435,
+      "username": "sunql",
+      "role_id": 1,
+      "role_code": "admin"
+    },
+    {
+      "user_id": 907,
+      "username": "smoke4a_admin",
+      "role_id": 1,
+      "role_code": "admin"
+    },
+    {
+      "user_id": 910,
+      "username": "smoke4a_reviewer",
+      "role_id": 1,
+      "role_code": "admin"
+    },
+    {
+      "user_id": 923,
+      "username": "CG004",
+      "role_id": 36,
+      "role_code": "user"
+    },
+    {
+      "user_id": 929,
+      "username": "adminuser",
+      "role_id": 1,
+      "role_code": "admin"
+    },
+    {
+      "user_id": 942,
+      "username": "smoke_v12",
+      "role_id": 1,
+      "role_code": "admin"
+    }
+  ],
+  "userOrgs": [
+    {
+      "user_id": 1,
+      "username": "admin",
+      "organization_id": 2,
+      "org_code": "procurement"
+    },
+    {
+      "user_id": 36,
+      "username": "demo_procurement",
+      "organization_id": 2,
+      "org_code": "procurement"
+    },
+    {
+      "user_id": 37,
+      "username": "demo_quality",
+      "organization_id": 3,
+      "org_code": "quality"
+    },
+    {
+      "user_id": 38,
+      "username": "demo_finance",
+      "organization_id": 4,
+      "org_code": "finance"
+    },
+    {
+      "user_id": 39,
+      "username": "demo_data",
+      "organization_id": 5,
+      "org_code": "data"
+    },
+    {
+      "user_id": 435,
+      "username": "sunql",
+      "organization_id": 1,
+      "org_code": "ad"
+    },
+    {
+      "user_id": 923,
+      "username": "CG004",
+      "organization_id": 2,
+      "org_code": "procurement"
+    },
+    {
+      "user_id": 929,
+      "username": "adminuser",
+      "organization_id": 1,
+      "org_code": "ad"
+    },
+    {
+      "user_id": 929,
+      "username": "adminuser",
+      "organization_id": 2,
+      "org_code": "procurement"
+    },
+    {
+      "user_id": 929,
+      "username": "adminuser",
+      "organization_id": 3,
+      "org_code": "quality"
+    },
+    {
+      "user_id": 929,
+      "username": "adminuser",
+      "organization_id": 4,
+      "org_code": "finance"
+    },
+    {
+      "user_id": 932,
+      "username": "nouser",
+      "organization_id": 2,
+      "org_code": "procurement"
+    }
+  ],
+  "usersWithoutRole": [
+    "nouser",
+    "smoke_p4",
+    "test_onboard",
+    "wf_submitter"
+  ],
+  "l3AclRows": 0,
+  "dataSources": [
+    {
+      "id": 1,
+      "name": "THBI Oracle",
+      "type": "oracle",
+      "visible_roles": null,
+      "table_acl_enabled": true,
+      "table_acl_asset_mode": "legacy",
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "name": "localmysql",
+      "type": "mysql",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": false
+    },
+    {
+      "id": 3,
+      "name": "smoke",
+      "type": "postgresql",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": false
+    },
+    {
+      "id": 4,
+      "name": "recall-probe",
+      "type": "postgresql",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": false
+    },
+    {
+      "id": 5,
+      "name": "phase13_realdata_pg",
+      "type": "postgresql",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": true
+    },
+    {
+      "id": 9,
+      "name": "asset-demo-mysql",
+      "type": "mysql",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": true
+    },
+    {
+      "id": 10,
+      "name": "SRM-TH-01",
+      "type": "mysql",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": true
+    },
+    {
+      "id": 11,
+      "name": "LQ- Supply",
+      "type": "oracle",
+      "visible_roles": null,
+      "table_acl_enabled": false,
+      "table_acl_asset_mode": "legacy",
+      "is_active": true
+    }
+  ],
+  "grants": [
+    {
+      "id": 1,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 1,
+      "table_name": null,
+      "subject_label": "admin"
+    },
+    {
+      "id": 2,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "ADS_COST_REDUCE_MONTHLY",
+      "subject_label": "user"
+    },
+    {
+      "id": 3,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "ADS_PO_COMPLETE_RATE_PROD",
+      "subject_label": "user"
+    },
+    {
+      "id": 4,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "ADS_SUPPLIER_360",
+      "subject_label": "user"
+    },
+    {
+      "id": 5,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "ADS_SUPPLIER_ORDER_DETAIL",
+      "subject_label": "user"
+    },
+    {
+      "id": 6,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "CUSTOMER_STORE_FACTORY",
+      "subject_label": "user"
+    },
+    {
+      "id": 7,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DIM_FACILITY",
+      "subject_label": "user"
+    },
+    {
+      "id": 8,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DIM_IMATERIAL",
+      "subject_label": "user"
+    },
+    {
+      "id": 9,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DIM_SUPPLIER",
+      "subject_label": "user"
+    },
+    {
+      "id": 10,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_AP_INVOICE_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 11,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_ARRIVAL_NOTICE",
+      "subject_label": "user"
+    },
+    {
+      "id": 12,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_ARRIVAL_ORDER_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 13,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_BOM",
+      "subject_label": "user"
+    },
+    {
+      "id": 14,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_BOM_DETAIL",
+      "subject_label": "user"
+    },
+    {
+      "id": 15,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_BUSINESS_PARTNER",
+      "subject_label": "user"
+    },
+    {
+      "id": 16,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_COST_REDUCE_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 17,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_GOODS_RECEIPT",
+      "subject_label": "user"
+    },
+    {
+      "id": 18,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_GOODS_RECEIPT_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 19,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_ITEM_FACILITY",
+      "subject_label": "user"
+    },
+    {
+      "id": 20,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 21,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_LOW_VALUE_PURCHASE_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 22,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_PURCHASE_INVOICE",
+      "subject_label": "user"
+    },
+    {
+      "id": 23,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_PURCHASE_INVOICE_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 24,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_PURCHASE_ORDER_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 25,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_PURCHASE_RETURN_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 26,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWD_RECONCILIATION_BILL_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 27,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_COST_REDUCE_DTL",
+      "subject_label": "user"
+    },
+    {
+      "id": 28,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_COST_REDUCE_INVOICE_MONTHLY",
+      "subject_label": "user"
+    },
+    {
+      "id": 29,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_COST_REDUCE_MONTH",
+      "subject_label": "user"
+    },
+    {
+      "id": 30,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_COST_REDUCE_MONTHLY",
+      "subject_label": "user"
+    },
+    {
+      "id": 31,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_COST_REDUCE_YEARLY_PROD",
+      "subject_label": "user"
+    },
+    {
+      "id": 32,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_ITEM_PRICE_MONTHLY",
+      "subject_label": "user"
+    },
+    {
+      "id": 33,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_LOW_VALUE_PURCHASE",
+      "subject_label": "user"
+    },
+    {
+      "id": 34,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_NET_RECEIPT_MONTHLY",
+      "subject_label": "user"
+    },
+    {
+      "id": 35,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_PO_COMPLETE_RATE",
+      "subject_label": "user"
+    },
+    {
+      "id": 36,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_PO_COMPLETE_RATE_PROD",
+      "subject_label": "user"
+    },
+    {
+      "id": 37,
+      "datasource_id": 1,
+      "subject_type": "ROLE",
+      "subject_id": 36,
+      "table_name": "DWS_PRICE_MONTHLY",
+      "subject_label": "user"
+    },
+    {
+      "id": 38,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DIM_FACILITY",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 39,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DIM_IMATERIAL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 40,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DIM_SUPPLIER",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 41,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_AP_INVOICE_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 42,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_ARRIVAL_ORDER_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 43,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_COST_REDUCE_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 44,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_GOODS_RECEIPT_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 45,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 46,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_LOW_VALUE_PURCHASE_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 47,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_PURCHASE_INVOICE_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 48,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_PURCHASE_ORDER_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 49,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 50,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_PURCHASE_RETURN_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 51,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWD_RECONCILIATION_BILL_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 52,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWS_COST_REDUCE_DTL",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 53,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWS_PO_COMPLETE_RATE",
+      "subject_label": "CG004"
+    },
+    {
+      "id": 54,
+      "datasource_id": 1,
+      "subject_type": "USER",
+      "subject_id": 923,
+      "table_name": "DWS_PO_COMPLETE_RATE_PROD",
+      "subject_label": "CG004"
+    }
+  ],
+  "assetGrantRows": 0,
+  "assetClaimRows": 0,
+  "domains": [
+    {
+      "code": "ASSET",
+      "name": "资产域",
+      "primary_org_id": null,
+      "primary_org_code": null,
+      "enabled": true
+    },
+    {
+      "code": "LOGISTICS",
+      "name": "物流域",
+      "primary_org_id": null,
+      "primary_org_code": null,
+      "enabled": true
+    },
+    {
+      "code": "PROCUREMENT",
+      "name": "采购域",
+      "primary_org_id": 2,
+      "primary_org_code": "procurement",
+      "enabled": true
+    },
+    {
+      "code": "PRODUCT",
+      "name": "生产域",
+      "primary_org_id": 5,
+      "primary_org_code": "data",
+      "enabled": true
+    },
+    {
+      "code": "QUALITY",
+      "name": "质量域",
+      "primary_org_id": 3,
+      "primary_org_code": "quality",
+      "enabled": true
+    }
+  ],
+  "businessObjects": [
+    {
+      "code": "AR",
+      "name": "到货单",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 6,
+      "header_class_name": "DWD_ARRIVAL_ORDER_DTL",
+      "source_table": "DWD_ARRIVAL_ORDER_DTL",
+      "object_type": "Transaction",
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "GR",
+      "name": "收货",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 13,
+      "header_class_name": "DWD_GOODS_RECEIPT_DTL",
+      "source_table": "DWD_GOODS_RECEIPT_DTL",
+      "object_type": "Transaction",
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "INVOICE",
+      "name": "发票",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 16,
+      "header_class_name": "DWD_PURCHASE_INVOICE",
+      "source_table": "DWD_PURCHASE_INVOICE",
+      "object_type": null,
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "MATERIAL",
+      "name": "物料",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 2,
+      "header_class_name": "DIM_IMATERIAL",
+      "source_table": "DIM_IMATERIAL",
+      "object_type": "Master",
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "PAY",
+      "name": "采购付款",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 27,
+      "header_class_name": "DWD_SUPPLIER_PAYMENT",
+      "source_table": "DWD_SUPPLIER_PAYMENT",
+      "object_type": null,
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "PO",
+      "name": "采购订单",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 19,
+      "header_class_name": "DWD_PURCHASE_ORDER_DTL",
+      "source_table": "DWD_PURCHASE_ORDER_DTL",
+      "object_type": "Transaction",
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "PR",
+      "name": "采购需求",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": null,
+      "header_class_name": null,
+      "source_table": null,
+      "object_type": null,
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "QUOT",
+      "name": "报价",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 31,
+      "header_class_name": "DWD_SUPPLIER_PRICE_LIST_HEADER",
+      "source_table": "DWD_SUPPLIER_PRICE_LIST_HEADER",
+      "object_type": null,
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "SUPPLIER",
+      "name": "供应商",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 3,
+      "header_class_name": "DIM_SUPPLIER",
+      "source_table": "DIM_SUPPLIER",
+      "object_type": "Master",
+      "object_owner": null,
+      "valid_to": null
+    },
+    {
+      "code": "ZZ_DEMO_OBJ",
+      "name": "演示对象",
+      "primary_domain_id": "PROCUREMENT",
+      "header_class_id": 80,
+      "header_class_name": "ZZ_DEMO_CLS",
+      "source_table": null,
+      "object_type": null,
+      "object_owner": null,
+      "valid_to": null
+    }
+  ],
+  "boDomains": [
+    {
+      "bo_code": "PR",
+      "domain_id": "PRODUCT"
+    }
+  ],
+  "businessObjectReleasePublicationRows": 0,
+  "semanticReleases": [
+    {
+      "id": 1,
+      "domain_code": null,
+      "version": "v-p2-d12",
+      "status": "ACTIVE",
+      "created_by": "semantic-publish-dev",
+      "activated_time": "2026-11-14 16:50:37.206559+00:00"
+    },
+    {
+      "id": 2,
+      "domain_code": "ASSET",
+      "version": "v-p6-drill-1",
+      "status": "ACTIVE",
+      "created_by": "admin",
+      "activated_time": "2026-11-15 17:56:42.453322+00:00"
+    },
+    {
+      "id": 16,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m1b-confirm-1",
+      "status": "DRAFT",
+      "created_by": "m1-b-confirm",
+      "activated_time": null
+    },
+    {
+      "id": 17,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m1b-confirm-1-2",
+      "status": "ARCHIVED",
+      "created_by": "m1-b-confirm",
+      "activated_time": "2026-11-20 07:49:44.207197+00:00"
+    },
+    {
+      "id": 18,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m1b-drill-1",
+      "status": "ARCHIVED",
+      "created_by": "m1-b-confirm",
+      "activated_time": "2026-11-20 07:49:55.587018+00:00"
+    },
+    {
+      "id": 19,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m2p1-compiled-1",
+      "status": "ARCHIVED",
+      "created_by": "m2p1-flip",
+      "activated_time": "2026-11-20 09:44:39.789215+00:00"
+    },
+    {
+      "id": 21,
+      "domain_code": "PROCUREMENT",
+      "version": "v-m2p2-defect-rate-1",
+      "status": "ACTIVE",
+      "created_by": "m2p2-backfill",
+      "activated_time": "2026-11-20 09:50:57.866147+00:00"
+    },
+    {
+      "id": 22,
+      "domain_code": "PROCUREMENT",
+      "version": "self-test-2026-11-22-a",
+      "status": "DRAFT",
+      "created_by": "doc-tester",
+      "activated_time": null
+    },
+    {
+      "id": 23,
+      "domain_code": null,
+      "version": "2026.11.22-1",
+      "status": "VALIDATED",
+      "created_by": "admin",
+      "activated_time": null
+    }
+  ],
+  "semanticReleaseActiveCount": 3,
+  "semanticReleaseHasApproverColumn": false,
+  "approvalTaskGroups": [
+    {
+      "subject_type": "workflow_instance",
+      "matrix_code": "po_medium_admin",
+      "status": "APPROVED",
+      "n": 8,
+      "with_approver": 8
+    },
+    {
+      "subject_type": "workflow_instance",
+      "matrix_code": "po_medium_admin",
+      "status": "CANCELLED",
+      "n": 8,
+      "with_approver": 0
+    },
+    {
+      "subject_type": "workflow_instance",
+      "matrix_code": "po_medium_admin",
+      "status": "TIMEOUT",
+      "n": 8,
+      "with_approver": 0
+    }
+  ],
+  "businessRuleSetRows": 0,
+  "policyVersion": [
+    {
+      "scope_key": "global",
+      "version": 0
+    }
+  ],
+  "modelingRuns": [
+    {
+      "id": 1,
+      "scope_key": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+      "status": "SUCCEEDED",
+      "source_ids": [
+        1
+      ],
+      "table_names": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_DATE",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_CARRIER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_COST_REDUCE_RCV_DTL",
+        "DWD_CUSTOMER",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "document_ids": [],
+      "prompt_version": "ont08-modeling-v2",
+      "model_version": "deepseek-chat",
+      "created_by": "admin",
+      "created_time": "2026-12-26 15:13:05.618172+00:00"
+    }
+  ],
+  "candidateEventRows": 16,
+  "snapshots": [
+    {
+      "id": 1,
+      "source_id": 1,
+      "schema_hash": "3fec819e74b45ed1d37477768e51495c0100e8c5fa294494040db75d6d1b5fb0",
+      "table_count": 134,
+      "column_count": 8111,
+      "captured_at": "2026-11-22 09:06:38.448496+00:00",
+      "created_by": "profile-script"
+    },
+    {
+      "id": 2,
+      "source_id": 2,
+      "schema_hash": "3fec819e74b45ed1d37477768e51495c0100e8c5fa294494040db75d6d1b5fb0",
+      "table_count": 134,
+      "column_count": 8111,
+      "captured_at": "2026-11-22 13:10:48.533560+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 3,
+      "source_id": 1,
+      "schema_hash": "1bd87774568bfe9b5a7aa402a946121c66a6c1a9111a6fc7852cd4be2a32abfe",
+      "table_count": 232,
+      "column_count": 9547,
+      "captured_at": "2026-11-27 03:31:44.563570+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 4,
+      "source_id": 1,
+      "schema_hash": "768e3c718a31ae1616f2b1135fc90c4a58284897dbca117cc0a14c72893b287a",
+      "table_count": 215,
+      "column_count": 9533,
+      "captured_at": "2026-11-27 04:51:11.242927+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 5,
+      "source_id": 4,
+      "schema_hash": "94134a2f149ba165c8b0804064a2316ade4a59c1ec9a71498bf578ac405f6bd6",
+      "table_count": 215,
+      "column_count": 9533,
+      "captured_at": "2026-11-27 04:56:35.916526+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 6,
+      "source_id": 2,
+      "schema_hash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+      "table_count": 228,
+      "column_count": 10187,
+      "captured_at": "2026-12-25 04:24:19.367926+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 7,
+      "source_id": 1,
+      "schema_hash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+      "table_count": 228,
+      "column_count": 10187,
+      "captured_at": "2026-12-25 05:42:58.839392+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 8,
+      "source_id": 5,
+      "schema_hash": "56db30c5cbd47a4db987b2c839a0a8b1e5899807483055fd4e110ae5ef2707ed",
+      "table_count": 225,
+      "column_count": 4986,
+      "captured_at": "2026-12-27 07:30:53.041380+00:00",
+      "created_by": "admin"
+    },
+    {
+      "id": 9,
+      "source_id": 5,
+      "schema_hash": "f1ace509d1c1941fa5770c7ee9d99b173ab337643db0d92c65d4b96fd292124b",
+      "table_count": 225,
+      "column_count": 4986,
+      "captured_at": "2026-12-27 07:32:56.038890+00:00",
+      "created_by": "admin"
+    }
+  ],
+  "matrixVerdictCounts": {
+    "L0|已授权": 136,
+    "L2|已授权": 154,
+    "L1|已授权": 106,
+    "L2|未授权": 101,
+    "L1|未授权": 44,
+    "L1|无法判定（缺 source_table 绑定）": 20,
+    "L0|无法判定（缺角色码）": 40,
+    "L2|无法判定（缺角色码）": 75,
+    "L1|无法判定（缺角色码）": 50
+  },
+  "matrixRowCount": 726,
+  "clearanceVerdictCounts": {
+    "L0|已授权": 15,
+    "L1|已授权": 15,
+    "L2|已授权": 6,
+    "L3|已授权": 6,
+    "L2|未授权": 9,
+    "L3|未授权": 9,
+    "L0|无法判定（缺角色码）": 5,
+    "L1|无法判定（缺角色码）": 5,
+    "L2|无法判定（缺角色码）": 5,
+    "L3|无法判定（缺角色码）": 5
+  },
+  "clearanceRowCount": 80,
+  "denominators": {
+    "primaryDatasourceId": 1,
+    "candidateSet": {
+      "runId": 1,
+      "runScopeTableCount": 20,
+      "runScopeTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_DATE",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_CARRIER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_COST_REDUCE_RCV_DTL",
+        "DWD_CUSTOMER",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "candidateCount": 16,
+      "candidateRefTableCount": 10,
+      "candidateRefTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "DIM_DATE",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "candidateRefColumnCount": 9,
+      "candidateRefColumns": [
+        "ADS_COST_REDUCE_MONTHLY.COST_REDUCE_AMT",
+        "ADS_COST_REDUCE_MONTHLY.PO_UOM",
+        "ADS_COST_REDUCE_MONTHLY.PRICE_UOM",
+        "ADS_COST_REDUCE_MONTHLY.UOM_MISMATCH_FLAG",
+        "DWD_ARRIVAL_NOTICE.ARRIVAL_NOTICE_NO",
+        "DWD_ARRIVAL_NOTICE_LINE.ARRIVAL_NOTICE_NO",
+        "DWD_COST_REDUCE_DTL.COST_REDUCE_AMT",
+        "DWD_COST_REDUCE_DTL.PRICE_DIFF_EX_TAX",
+        "DWD_COST_REDUCE_INV_DTL.PRICE_DIFF"
+      ],
+      "note": "候选集 = modeling_run#1 的 16 条候选的 source_refs 去重；**候选集 ≠ 授权集**：前者是建模产出，后者是授权事实"
+    },
+    "snapshot7": {
+      "id": 7,
+      "table_count": 228,
+      "column_count": 10187,
+      "captured_at": "2026-12-25 05:42:58.839392+00:00",
+      "schema_hash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+      "note": "快照物理规模（228 表 / 10187 列）≠ D01 口径的「20 表 / 848 列」（后者是 run#1 scope 与快照的交集）；两者都**不是**「授权后可见集」"
+    },
+    "physicalTableUniverse": {
+      "datasourceId": 1,
+      "schemaCacheRows": 3,
+      "physicalTableCount": 1900,
+      "note": "schema_cache（ds=1，3 行）物理表清单并集；跨源过滤（applyDatasourceRecallFilter）的判定依据"
+    },
+    "identities": {
+      "admin_sunql": {
+        "userId": 435,
+        "fullAccess": true,
+        "grantedTableCount": 0,
+        "authorizedPhysicalTables": 1900,
+        "grantSources": [
+          "ROLE:admin"
+        ],
+        "grantedButNotInSchemaCache": [],
+        "grantedButNotInSchemaCacheCount": 0
+      },
+      "user_demo_procurement": {
+        "userId": 36,
+        "fullAccess": false,
+        "grantedTableCount": 36,
+        "authorizedPhysicalTables": 33,
+        "grantSources": [
+          "ROLE:user"
+        ],
+        "grantedButNotInSchemaCache": [
+          "ADS_SUPPLIER_360",
+          "ADS_SUPPLIER_ORDER_DETAIL",
+          "DWS_ITEM_PRICE_MONTHLY"
+        ],
+        "grantedButNotInSchemaCacheCount": 3
+      },
+      "buyer_CG004": {
+        "userId": 923,
+        "fullAccess": false,
+        "grantedTableCount": 37,
+        "authorizedPhysicalTables": 34,
+        "grantSources": [
+          "ROLE:user",
+          "USER:CG004"
+        ],
+        "grantedButNotInSchemaCache": [
+          "ADS_SUPPLIER_360",
+          "ADS_SUPPLIER_ORDER_DETAIL",
+          "DWS_ITEM_PRICE_MONTHLY"
+        ],
+        "grantedButNotInSchemaCacheCount": 3
+      }
+    },
+    "candidateVisibilityByIdentity": {
+      "admin_sunql": {
+        "tables": [
+          "ADS_COST_REDUCE_MONTHLY",
+          "DIM_DATE",
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_ARRIVAL_NOTICE_LINE",
+          "DWD_COST_REDUCE_DTL",
+          "DWD_COST_REDUCE_INV_DTL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "tableCount": 10,
+        "columnCount": 9
+      },
+      "user_demo_procurement": {
+        "tables": [
+          "ADS_COST_REDUCE_MONTHLY",
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_COST_REDUCE_DTL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "tableCount": 7,
+        "columnCount": 7
+      },
+      "buyer_CG004": {
+        "tables": [
+          "ADS_COST_REDUCE_MONTHLY",
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_COST_REDUCE_DTL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "tableCount": 7,
+        "columnCount": 7
+      }
+    },
+    "recallChainByIdentity": {
+      "admin_sunql": {
+        "liveOntologyClasses": 234,
+        "afterDatasourceFilter": {
+          "kept": 214,
+          "dropped": 20,
+          "undeterminedKept": 4
+        },
+        "afterTableAclFilter": {
+          "kept": 214,
+          "dropped": 0
+        }
+      },
+      "user_demo_procurement": {
+        "liveOntologyClasses": 234,
+        "afterDatasourceFilter": {
+          "kept": 214,
+          "dropped": 20,
+          "undeterminedKept": 4
+        },
+        "afterTableAclFilter": {
+          "kept": 34,
+          "dropped": 180
+        }
+      },
+      "buyer_CG004": {
+        "liveOntologyClasses": 234,
+        "afterDatasourceFilter": {
+          "kept": 214,
+          "dropped": 20,
+          "undeterminedKept": 4
+        },
+        "afterTableAclFilter": {
+          "kept": 35,
+          "dropped": 179
+        }
+      }
+    },
+    "emptyAfterFilter": {
+      "admin_sunql": false,
+      "user_demo_procurement": false,
+      "buyer_CG004": false
+    },
+    "denominatorConclusion": "检索分母有三套口径，**不可混用**：①候选集（16 候选 / 10 表 / 9 列）②建模 scope（20 表）与授权快照交集（20 表 / 848 列）③授权后可见集（随身份变化：admin 10 表 / 普通 7 表 / CG004 7 表）。凡以「候选集」或「快照规模」当分母的覆盖率读数，都不是「授权后可见覆盖率」。"
+  },
+  "o14": {
+    "truthDomain": "采购三表夹具域（T_PO / T_PO_ITEM / T_SUPPLIER）",
+    "snapshotDomain": "DW/ADS/DIM（共享元库 source_id=1 快照 #7 ∩ run#1 scope）",
+    "truthTables": [
+      "T_PO",
+      "T_PO_ITEM",
+      "T_SUPPLIER"
+    ],
+    "scopeTableCount": 20,
+    "tableOverlapWithTruth": [],
+    "verdict": "真值域与授权快照域表级重叠 = 0 ⇒ 两个宇宙，**不可相减**",
+    "sameGranularityCoverage": {
+      "basis": "候选 vs 建模 scope（同粒度同域，唯一可作覆盖率的比较）",
+      "candidateRefTables": 10,
+      "scopeTablesCovered": 10,
+      "scopeTablesCoveredList": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "DIM_DATE",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "scopeTablesNotCovered": 10,
+      "scopeTablesNotCoveredList": [
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "CUSTOMER_STORE_FACTORY",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_CARRIER",
+        "DWD_COST_REDUCE_RCV_DTL",
+        "DWD_CUSTOMER"
+      ]
+    },
+    "forbidden": "禁止把「11 条真值」与「868 项快照」相减得出漏报率",
+    "carriedOverFrom": "Harness/changes/2026-12-31-q4-d01-authorization-continuation/deliverables/handoff-b03-authz-and-o14.md §3"
+  },
+  "credentialPolicy": "本快照不含任何口令 / token / api_key / secret 字段"
+}

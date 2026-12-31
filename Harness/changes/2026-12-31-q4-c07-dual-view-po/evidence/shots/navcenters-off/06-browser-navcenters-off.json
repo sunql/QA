@@ -1,0 +1,110 @@
+{
+  "mode": "navcenters-off",
+  "base": "http://127.0.0.1:5178",
+  "identities": {
+    "q4c07_admin": {
+      "__login": {
+        "url": "http://127.0.0.1:5178/home",
+        "onLoginPage": false
+      },
+      "navcenters-off__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.chat",
+          "item.home"
+        ],
+        "favoriteItems": [
+          "item.chat",
+          "item.home"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": null,
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      },
+      "navcenters-off__applications": {
+        "path": "/applications",
+        "httpStatus": 200,
+        "url": "/applications",
+        "centers": [],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.chat",
+          "item.home"
+        ],
+        "favoriteItems": [
+          "item.chat",
+          "item.home"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": null,
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助采购协同采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 5 项可用子页：采购 Copilot采购智能体目录待到货跟踪催货管理采购源绑定进入采购协同应用设计应用设计中心沿用原 AI 应用管理与设计器页面；设计与使用权限互不推导进 入Agent 管理Agent 注",
+          "appDirectoryEmpty": null,
+          "procurementCard": "采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 5 项可用子页：采购 Copilot采购智能体目录待到货跟踪催货管理采购源绑定进入采购协同",
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [
+          "application-directory-entry-item.agentOrchestration",
+          "application-directory-entry-item.agentRuntime",
+          "application-directory-entry-item.agentTasks",
+          "application-directory-entry-item.agents",
+          "application-directory-entry-item.aiApplications",
+          "application-directory-entry-open-item.agentOrchestration",
+          "application-directory-entry-open-item.agentRuntime",
+          "application-directory-entry-open-item.agentTasks",
+          "application-directory-entry-open-item.agents",
+          "application-directory-entry-open-item.aiApplications",
+          "application-directory-procurement-leaf-item.procurementAgents",
+          "application-directory-procurement-leaf-item.procurementBindings",
+          "application-directory-procurement-leaf-item.procurementChase",
+          "application-directory-procurement-leaf-item.procurementCopilot",
+          "application-directory-procurement-leaf-item.procurementPendingDelivery"
+        ],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+### guard group --group A （本包 .env 口径：只有 DATABASE_URL / NEO4J_URI / MILVUS_URI）
+拒绝：缺少 TEST_DATABASE_URL（必须显式指向独立测试库）
+exit=2
+
+### guard restore-check（默认开关）
+{
+  "ok": true,
+  "errors": [],
+  "effective": {
+    "QA_TEST_PG_RESET": "full",
+    "WIKI_BATCH_VECTOR_DELETE_ENABLED": false,
+    "WIKI_VECTOR_SYNC_ENABLED": true
+  }
+}
+exit=0
+
+### guard restore-check（selective 负例）
+{
+  "ok": false,
+  "errors": [
+    "QA_TEST_PG_RESET 必须恢复 full，实得 'selective'"
+  ],
+  "effective": {
+    "QA_TEST_PG_RESET": "selective",
+    "WIKI_BATCH_VECTOR_DELETE_ENABLED": false,
+    "WIKI_VECTOR_SYNC_ENABLED": true
+  }
+}
+exit=2

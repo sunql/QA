@@ -1,0 +1,13 @@
+# Q4-C07 · 采购本体绑定 seed 启动失败（隔离栈 backend:8017 启动日志摘录）
+# 采集: 2026-12-31 · 来源 /tmp/q4c07_backend_8017.log · 已脱敏（不含口令/令牌）
+
+1260-INFO:sqlalchemy.engine.Engine:ROLLBACK
+1261:ERROR:app.main:采购本体绑定 seed 失败：待到货 / 到货跟踪 / 基地过滤将不可用。请在 backend/ 下手动运行 `python -m scripts.seed_procurement_bindings` 后重启。
+1262-Traceback (most recent call last):
+1263-  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-c07/backend/app/main.py", line 493, in lifespan
+
+1276:RuntimeError: DWD_PURCHASE_ORDER_DTL: 缺少查询口径必需属性（候选之一）：['LINE_STATUS', 'ORDER_STATUS', 'STATUS_CODE', 'ORDER_LINE_STATUS']。在补全本体绑定前，待到货查询按 fail-closed 拒绝（不猜组织/关闭状态）。
+
+--- 相关上下文（seed 已存在则不重写） ---
+1069:INFO:app.main:menu_config seed: 106 rows upserted
+1895:INFO:app.main:procurement agent profile seed: {'PROCUREMENT_MATERIAL_SEARCH_AGENT': 'already-enabled', 'PROCUREMENT_SUPPLIER_SEARCH_AGENT': 'already-enabled', 'PROCUREMENT_QUOTATION_ANALYST': 'already-enabled', 'PROCUREMENT_SOURCING': 'already-enabled', 'PROCUREMENT_CONTRACT_SEARCH_AGENT': 'already-enabled', 'PROCUREMENT_PURCHASE_HISTORY_AGENT': 'already-enabled', 'DELIVERY_TRACKING_AGENT': 'already-enabled'}

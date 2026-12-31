@@ -1,0 +1,17 @@
+### pg_dump 只读计时（stdout 丢弃，stderr 落临时文件）
+-- db=qa_metadata_test_q4b08
+real 0.17
+user 0.01
+sys 0.00
+   dump bytes=  802361
+-- db=qa_metadata_test_v152_r20
+real 0.28
+user 0.01
+sys 0.00
+   dump bytes=  795794
+
+### 参照：共享 5433 qa_metadata（生产备份脚本默认源）
+real 1.87
+user 0.02
+sys 0.05
+376 MB

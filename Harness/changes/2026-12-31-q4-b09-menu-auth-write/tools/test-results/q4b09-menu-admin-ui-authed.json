@@ -1,0 +1,403 @@
+{
+  "config": {
+    "argv": [
+      "/opt/homebrew/Cellar/node/26.7.0/bin/node",
+      "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "../Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/playwright.q4b09-authed.config.ts"
+    ],
+    "configFile": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/playwright.q4b09-authed.config.ts",
+    "rootDir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools",
+        "testIgnore": [],
+        "testMatch": [
+          "menu_admin_ui_q4b09_authed.spec.ts"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "test-results/q4b09-menu-admin-ui-authed.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "menu_admin_ui_q4b09_authed.spec.ts",
+      "file": "menu_admin_ui_q4b09_authed.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Q4-B09 七中心菜单管理 / 授权写路径 UI（真实登录 + 真实后端）",
+          "file": "menu_admin_ui_q4b09_authed.spec.ts",
+          "line": 119,
+          "column": 15,
+          "specs": [
+            {
+              "title": "U1 真实登录后默认树形视图：7 个产品中心 + 存量预览摘要",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1013,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:04.528Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "74f5797387772f534486-23c84dfe1729f526c899",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 156,
+              "column": 9
+            },
+            {
+              "title": "U2 列表视图渲染管理列并显示父级归属",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1207,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:05.783Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "74f5797387772f534486-1f32b360401b535900ad",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 180,
+              "column": 9
+            },
+            {
+              "title": "U3 UI 新建分组（挂中心）→ 树出现 → 刷新回读仍在 + 服务端读回一致",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3092,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:06.995Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "74f5797387772f534486-002d1cca9f80445a62c8",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 193,
+              "column": 9
+            },
+            {
+              "title": "U4 UI 新建页面（挂分组 + 合法 path）→ 刷新回读仍在 + 服务端读回一致",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2624,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:10.091Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "74f5797387772f534486-81b21d65c7c2186695e5",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 213,
+              "column": 9
+            },
+            {
+              "title": "U5 UI 跨中心移动（编辑弹窗改父级）→ 服务端读回一致 → 刷新回读一致",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4681,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:12.718Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "74f5797387772f534486-1ed911002b0fa01beda1",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 237,
+              "column": 9
+            },
+            {
+              "title": "U6 非法 path 被前端同口径拦截：无 POST 发出 + 拒绝后服务端状态未变",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 16878,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('路由 path 必须以 / 开头且不能含空白字符').first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText('路由 path 必须以 / 开头且不能含空白字符').first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('路由 path 必须以 / 开头且不能含空白字符').first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText('路由 path 必须以 / 开头且不能含空白字符').first()\u001b[22m\n\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09_authed.spec.ts:284:11",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09_authed.spec.ts",
+                          "column": 11,
+                          "line": 284
+                        },
+                        "snippet": "  282 |         await expect(\n  283 |             page.getByText(\"路由 path 必须以 / 开头且不能含空白字符\").first(),\n> 284 |         ).toBeVisible();\n      |           ^\n  285 |         expect(posted, \"不应发出任何 POST /menu-config\").toEqual([]);\n  286 |\n  287 |         // 拒绝后读回：服务端状态未变"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09_authed.spec.ts",
+                            "column": 11,
+                            "line": 284
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('路由 path 必须以 / 开头且不能含空白字符').first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByText('路由 path 必须以 / 开头且不能含空白字符').first()\u001b[22m\n\n\n  282 |         await expect(\n  283 |             page.getByText(\"路由 path 必须以 / 开头且不能含空白字符\").first(),\n> 284 |         ).toBeVisible();\n      |           ^\n  285 |         expect(posted, \"不应发出任何 POST /menu-config\").toEqual([]);\n  286 |\n  287 |         // 拒绝后读回：服务端状态未变\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09_authed.spec.ts:284:11"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:17.404Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09_authed-35f01-端同口径拦截：无-POST-发出-拒绝后服务端状态未变/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09_authed-35f01-端同口径拦截：无-POST-发出-拒绝后服务端状态未变/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09_authed.spec.ts",
+                        "column": 11,
+                        "line": 284
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "74f5797387772f534486-21ee648189b34ede2ab4",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 261,
+              "column": 9
+            },
+            {
+              "title": "U7 用户授权弹窗 set-replace：勾选 → 读回含；取消 → 读回不含",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:34.309Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74f5797387772f534486-218fe30656f8fffceaf3",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 294,
+              "column": 9
+            },
+            {
+              "title": "U8 清理探针节点 → 菜单行集合恢复（预览摘要回到 125 节点）",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T09:27:34.309Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74f5797387772f534486-614f04cb2e6314553431",
+              "file": "menu_admin_ui_q4b09_authed.spec.ts",
+              "line": 325,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-31T09:27:04.307Z",
+    "duration": 30010.2,
+    "expected": 5,
+    "skipped": 2,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

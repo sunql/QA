@@ -1,0 +1,85 @@
+[
+  {
+    "scenario": "S1-local-shared-instance",
+    "note": "本机真实资源：四组共用 PG 5434 / Milvus 19530 / Neo4j 7688（4 库名 + 4 逻辑库）",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：不同组共用 PG 服务（pgService）：A,B,C,D"
+  },
+  {
+    "scenario": "S2-missing-group",
+    "note": "只给 A/B/C 三组（缺 D）",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：四组矩阵必须恰好包含 A、B、C、D 各一组，缺组：D"
+  },
+  {
+    "scenario": "S3-duplicate-group",
+    "note": "A/B/C/D + 额外重复 A（validateMatrix 重复组）",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：不同组共用 PG 服务（pgService）：A,B,C,D"
+  },
+  {
+    "scenario": "S4-synthetic-isolated",
+    "note": "R20 isolated-synthetic 快照集（5437-5440 / 19601-19604 / 17688-17691）",
+    "verdict": "ACCEPT",
+    "exit": 0,
+    "environmentIds": {
+      "A": "A-0f6be056e74a",
+      "B": "B-cd4df41ec3a4",
+      "C": "C-123e4c437807",
+      "D": "D-028fe90e1018"
+    },
+    "runtimeFingerprint": "8130edd103235b9f",
+    "imageDigest": "",
+    "isolation": {
+      "pgIdentity": {
+        "A": "127.0.0.1:5437/qa_metadata_test_q4b08_a",
+        "B": "127.0.0.1:5438/qa_metadata_test_q4b08_b",
+        "C": "127.0.0.1:5439/qa_metadata_test_q4b08_c",
+        "D": "127.0.0.1:5440/qa_metadata_test_q4b08_d"
+      },
+      "milvusIdentity": {
+        "A": "127.0.0.1:19601/qa_v152_r20_a",
+        "B": "127.0.0.1:19602/qa_v152_r20_b",
+        "C": "127.0.0.1:19603/qa_v152_r20_c",
+        "D": "127.0.0.1:19604/qa_v152_r20_d"
+      },
+      "neo4jIdentity": {
+        "A": "127.0.0.1:17688",
+        "B": "127.0.0.1:17689",
+        "C": "127.0.0.1:17690",
+        "D": "127.0.0.1:17691"
+      }
+    }
+  },
+  {
+    "scenario": "S5-switch-mismatch",
+    "note": "A 组 QA_TEST_PG_RESET=selective（应 full）",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：组 A 要求 QA_TEST_PG_RESET=full，实得 selective"
+  },
+  {
+    "scenario": "S6-single-group-envfile",
+    "note": "本包 backend/.env 口径解析 A 组（TEST_DATABASE_URL 缺失 / TEST_NEO4J_URI 未设）",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：缺少 TEST_DATABASE_URL（必须显式指向独立测试库）"
+  },
+  {
+    "scenario": "S7-single-group-bad-dbname",
+    "note": "TEST_DATABASE_URL 指向库 q4b08（不匹配 qa_metadata_test* 守卫口径）",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝在非测试库 'q4b08' 上运行实验：必须匹配 qa_metadata_test*"
+  },
+  {
+    "scenario": "S8-single-group-milvus-19530-nocilist",
+    "note": "Milvus 19530 且未设 B03_ALLOWED_MILVUS_PORTS / CI=true",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝非独占 Milvus 端口：19530（允许 [19531]）"
+  }
+]

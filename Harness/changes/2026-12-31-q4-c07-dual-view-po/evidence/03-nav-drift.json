@@ -1,0 +1,860 @@
+{
+  "dbUrl": "localhost:5434/qa_metadata_test_q4c07",
+  "navConfigVersion": "nav-config-v1",
+  "navLeafTotal": 68,
+  "effectiveCount": 51,
+  "excludedCount": 17,
+  "seedHiddenBaselineCount": 7,
+  "seedHiddenBaseline": [
+    "item.changePassword",
+    "item.procurementBindings",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiSuggestions"
+  ],
+  "actualHiddenCount": 17,
+  "actualHidden": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions"
+  ],
+  "hiddenOnlyInActual": [
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages"
+  ],
+  "hiddenOnlyInSeed": [
+    "item.procurementBindings"
+  ],
+  "effectiveLeafCodes": [
+    "item.adminAudit",
+    "item.adminFeatureRules",
+    "item.adminMenus",
+    "item.adminOrganizations",
+    "item.adminRoles",
+    "item.adminSystemConfig",
+    "item.adminTools",
+    "item.adminUsers",
+    "item.agentOrchestration",
+    "item.agentRuntime",
+    "item.agentTasks",
+    "item.agents",
+    "item.aiApplications",
+    "item.businessObjects",
+    "item.chat",
+    "item.contractClauses",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.datasource",
+    "item.dictionaryConfig",
+    "item.discoveryReview",
+    "item.documentRelationReview",
+    "item.documents",
+    "item.embeddings",
+    "item.entityMapping",
+    "item.features",
+    "item.graph",
+    "item.home",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.models",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.procurementAgents",
+    "item.procurementBindings",
+    "item.procurementChase",
+    "item.procurementCopilot",
+    "item.procurementPendingDelivery",
+    "item.profile",
+    "item.semanticRelease",
+    "item.status",
+    "item.usage",
+    "item.vectors",
+    "item.wikiCategories",
+    "item.wikiChat",
+    "item.wikiLinks",
+    "item.workflowApprovals",
+    "item.workflowDefinitions",
+    "item.workflowInstances"
+  ],
+  "rows": [
+    {
+      "code": "item.adminAudit",
+      "path": "/admin/audit",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminFeatureRules",
+      "path": "/admin/feature-rules",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminMenus",
+      "path": "/admin/menus",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminOrganizations",
+      "path": "/admin/organizations",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminRoles",
+      "path": "/admin/roles",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminSystemConfig",
+      "path": "/admin/system-config",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminTools",
+      "path": "/admin/tools",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.adminUsers",
+      "path": "/admin/users",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.agentOrchestration",
+      "path": "/agent-orchestrations",
+      "visible": true,
+      "flag": "ENABLE_AGENT_ORCHESTRATION",
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.agentRuntime",
+      "path": "/agents/run",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.agentTasks",
+      "path": "/agent-tasks",
+      "visible": true,
+      "flag": "ENABLE_AGENT_ORCHESTRATION",
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.agents",
+      "path": "/agents",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.aiApplications",
+      "path": "/admin/ai-applications",
+      "visible": true,
+      "flag": "ENABLE_AI_APPLICATIONS",
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.businessObjects",
+      "path": "/business-objects",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.changePassword",
+      "path": "/change-password",
+      "visible": false,
+      "flag": null,
+      "placement": "utility",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.chat",
+      "path": "/chat",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.contractClauses",
+      "path": "/contract-clauses",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.dataDomains",
+      "path": "/data-domains",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.dataQuality",
+      "path": "/data-quality",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.dataQualityGenerate",
+      "path": "/data-quality/generate",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.dataQualityReport",
+      "path": "/data-quality/reports",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.dataQualityRuleParams",
+      "path": "/data-quality/rule-params",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.datasource",
+      "path": "/datasource",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.dictionaryConfig",
+      "path": "/dictionaries",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.discoveryReview",
+      "path": "/discovery-review",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.documentRelationReview",
+      "path": "/admin/document-relations-review",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.documents",
+      "path": "/documents",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.embeddings",
+      "path": "/embeddings",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.entityMapping",
+      "path": "/entity-mapping",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.features",
+      "path": "/features",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.graph",
+      "path": "/graph",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.home",
+      "path": "/home",
+      "visible": true,
+      "flag": null,
+      "placement": "utility",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.kpiCatalog",
+      "path": "/kpi-catalog",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.kpiGovernance",
+      "path": "/kpi-governance",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business"
+      ],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.lineage",
+      "path": "/lineage",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.localImport",
+      "path": "/local-import",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.models",
+      "path": "/models",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.objectWorkbench",
+      "path": "/object-workbench",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.ontology",
+      "path": "/ontology",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business",
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.ontologyProperties",
+      "path": "/ontology-properties",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "business",
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.opsDashboard",
+      "path": "/ops-dashboard",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.procurementAgents",
+      "path": "/procurement/agents",
+      "visible": true,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.procurementBindings",
+      "path": "/procurement/bindings",
+      "visible": true,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.procurementChase",
+      "path": "/procurement/chase",
+      "visible": true,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.procurementCopilot",
+      "path": "/procurement/copilot",
+      "visible": true,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.procurementKnowledge",
+      "path": "/procurement/knowledge",
+      "visible": false,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.procurementPendingDelivery",
+      "path": "/procurement/pending-delivery",
+      "visible": true,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.procurementRfq",
+      "path": "/procurement/rfq",
+      "visible": false,
+      "flag": null,
+      "placement": "workspace",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.profile",
+      "path": "/profile",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.researchCompare",
+      "path": "/research/compare",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.researchSession",
+      "path": "/research",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.retrievalEval",
+      "path": "/retrieval-evals",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.semanticRelease",
+      "path": "/semantic-release",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [
+        "technical"
+      ],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.status",
+      "path": "/status",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.usage",
+      "path": "/usage",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.vectors",
+      "path": "/vectors",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.wikiCategories",
+      "path": "/admin/wiki-categories",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.wikiChat",
+      "path": "/wiki-chat",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.wikiConflicts",
+      "path": "/admin/wiki-conflicts",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.wikiCoverage",
+      "path": "/admin/wiki-coverage",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.wikiGraph",
+      "path": "/admin/wiki-graph",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.wikiImport",
+      "path": "/admin/wiki-import",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.wikiLinks",
+      "path": "/admin/wiki-links",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.wikiPages",
+      "path": "/admin/wiki-pages",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.wikiSuggestions",
+      "path": "/admin/wiki-suggestions",
+      "visible": false,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": false,
+      "exclusionReasons": [
+        "VISIBLE_CHAIN_FALSE"
+      ]
+    },
+    {
+      "code": "item.workflowApprovals",
+      "path": "/workflow/approvals",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.workflowDefinitions",
+      "path": "/workflow/definitions",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    },
+    {
+      "code": "item.workflowInstances",
+      "path": "/workflow",
+      "visible": true,
+      "flag": null,
+      "placement": "global",
+      "perspectives": [],
+      "effective": true,
+      "exclusionReasons": []
+    }
+  ]
+}

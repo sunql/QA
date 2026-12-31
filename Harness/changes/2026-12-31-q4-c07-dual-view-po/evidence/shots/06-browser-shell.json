@@ -1,0 +1,1063 @@
+{
+  "mode": "shell",
+  "base": "http://127.0.0.1:5177",
+  "identities": {
+    "q4c07_admin": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/home",
+        "onLoginPage": false
+      },
+      "q4c07_admin__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.qa",
+          "center.app",
+          "center.knowledge",
+          "center.data",
+          "center.ops",
+          "center.security",
+          "center.system"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "智能问答中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_admin__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.qa",
+          "center.app",
+          "center.knowledge",
+          "center.data",
+          "center.ops",
+          "center.security",
+          "center.system"
+        ],
+        "activeCenter": "center.data",
+        "secondaryNavItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "favoriteItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [
+          "business",
+          "technical"
+        ],
+        "activePerspective": "business",
+        "perspectiveSwitchVisible": true,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": "业务视角技术视角",
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": "到货单采购域待维护责任部门：待维护责任人：待维护供应商的到货信息,\nINTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候就是外部供应商的贸易。\n本体类 DWD_ARRIVAL_ORDER_DTL收货采购域待维护责任部门：待维护责任人：待维护企业确认收到货物\nINTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候就是外部供应商的实际收货信息本体类 D",
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_admin__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.qa",
+          "center.app",
+          "center.knowledge",
+          "center.data",
+          "center.ops",
+          "center.security",
+          "center.system"
+        ],
+        "activeCenter": "center.data",
+        "secondaryNavItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "favoriteItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [
+          "business",
+          "technical"
+        ],
+        "activePerspective": "business",
+        "perspectiveSwitchVisible": true,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": "业务视角技术视角",
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": "business"
+        },
+        "after": {
+          "url": "/local-import?perspective=technical",
+          "perspective": "technical",
+          "navItems": [
+            "item.localImport"
+          ]
+        }
+      }
+    },
+    "q4c07_user_biz": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/data-domains",
+        "onLoginPage": false
+      },
+      "q4c07_user_biz__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_user_biz__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": "center.data",
+        "secondaryNavItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "favoriteItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。",
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_user_biz__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": "center.data",
+        "secondaryNavItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "favoriteItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": null
+        },
+        "after": null
+      }
+    },
+    "q4c07_user_tech": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/local-import",
+        "onLoginPage": false
+      },
+      "q4c07_user_tech__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_user_tech__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_user_tech__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": null
+        },
+        "after": null
+      }
+    },
+    "q4c07_user_dual": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/data-domains",
+        "onLoginPage": false
+      },
+      "q4c07_user_dual__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [
+          "business",
+          "technical"
+        ],
+        "activePerspective": "business",
+        "perspectiveSwitchVisible": true,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": "业务视角技术视角",
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_user_dual__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": "center.data",
+        "secondaryNavItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "favoriteItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [
+          "business",
+          "technical"
+        ],
+        "activePerspective": "business",
+        "perspectiveSwitchVisible": true,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": "业务视角技术视角",
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。",
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_user_dual__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.data"
+        ],
+        "activeCenter": "center.data",
+        "secondaryNavItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "favoriteItems": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [
+          "business",
+          "technical"
+        ],
+        "activePerspective": "business",
+        "perspectiveSwitchVisible": true,
+        "centerSecondary": "数据中心",
+        "tests": {
+          "perspectiveSwitch": "业务视角技术视角",
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": "business"
+        },
+        "after": {
+          "url": "/local-import?perspective=technical",
+          "perspective": "technical",
+          "navItems": [
+            "item.localImport"
+          ]
+        }
+      }
+    },
+    "q4c07_noauth": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/home",
+        "onLoginPage": false
+      },
+      "q4c07_noauth__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": null,
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_noauth__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": null,
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_noauth__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": null,
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": null
+        },
+        "after": null
+      }
+    },
+    "q4c07_po_chase": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/procurement/chase",
+        "onLoginPage": false
+      },
+      "q4c07_po_chase__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementChase"
+        ],
+        "favoriteItems": [
+          "item.procurementChase"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_po_chase__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementChase"
+        ],
+        "favoriteItems": [
+          "item.procurementChase"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_po_chase__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementChase"
+        ],
+        "favoriteItems": [
+          "item.procurementChase"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": null
+        },
+        "after": null
+      }
+    },
+    "q4c07_po_run": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/procurement/copilot",
+        "onLoginPage": false
+      },
+      "q4c07_po_run__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_po_run__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_po_run__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot",
+          "item.procurementPendingDelivery"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": null
+        },
+        "after": null
+      }
+    },
+    "q4c07_po_design": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/admin/ai-applications",
+        "onLoginPage": false
+      },
+      "q4c07_po_design__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_po_design__business-objects": {
+        "path": "/business-objects",
+        "httpStatus": 200,
+        "url": "/business-objects",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      },
+      "q4c07_po_design__business-object-SUPPLIER": {
+        "path": "/business-objects/SUPPLIER",
+        "httpStatus": 200,
+        "url": "/business-objects/SUPPLIER",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [],
+        "favoriteItems": [],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+        ]
+      },
+      "__perspectiveSwitch": {
+        "before": {
+          "url": "/business-objects/SUPPLIER",
+          "perspective": null
+        },
+        "after": null
+      }
+    }
+  }
+}

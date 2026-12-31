@@ -1,0 +1,140 @@
+# Q4-B05 evidence 03 · INT-06 PG 腿复现（隔离测试库；2026-12-31）
+
+目的：**复核 B06 将要执行的三库 45 例所依赖的 PG 参照摘要，在本候选 SHA 上仍可复现**，
+并把「三库语义一致性口径」从文档落到**可执行的比对基线**。
+
+⚠️ 写入范围：仅本包**专用隔离测试库** `localhost:5434/qa_metadata_test_q4b05`
+（`backend/.env` 的 `DATABASE_URL` 指向它；alembic `0235`；`public` 187 表）。
+**未对 5433（dev/prod 同库）做任何写操作。**
+
+## 0　脚本 `--help`（先查脚本参数 —— 任务书原包补充 §4）
+
+$ .venv/bin/python scripts/int06_crossdb_drill.py --help
+
+usage: int06_crossdb_drill.py [-h] [--dialect {oracle,mysql,postgresql}]
+                              [--dsn DSN] [--dry-run] [--load]
+                              [--emit-csv EMIT_CSV] [--compare COMPARE]
+
+INT-06 三库对照演练
+
+options:
+  -h, --help            show this help message and exit
+  --dialect {oracle,mysql,postgresql}
+                        目标方言（默认取 INT06_DIALECT 或 postgresql）
+  --dsn DSN             目标实例 DSN（默认取 INT06_DSN；只读隔离实例）
+  --dry-run             只打印该方言的执行计划，不连库
+  --load                装载快照（会 DROP 同名表）
+  --emit-csv EMIT_CSV   记录表输出路径
+  --compare COMPARE    PG 参照摘要 JSON 路径
+
+环境变量（命令行未给时生效）：INT06_DIALECT（默认 postgresql）、INT06_DSN。
+DSN 示例：postgresql://user:pwd@host:5432/db、mysql://user:pwd@host:3306/db、
+oracledb://user:pwd@host:1521/?service_name=SVC
+
+$ .venv/bin/python scripts/int06_semantic_accuracy.py --help
+
+usage: int06_semantic_accuracy.py [-h] [--semantic-set SEMANTIC_SET]
+                                  [--emit-csv EMIT_CSV]
+
+INT-06 语义识别率度量（确认语义集 → 分母/错误题/识别率/95% 差距）
+
+options:
+  -h, --help            show this help message and exit
+  --semantic-set SEMANTIC_SET
+                        确认语义集 CSV 路径（A5 / 业务负责人提供；本脚本不生成）
+  --emit-csv EMIT_CSV   semantic-accuracy.csv 输出路径
+
+退出码：0 达标（≥95%）；1 未达标；2 输入/配置错误；3 分母 unknown（空集/未批准/仅候选意图，不得算通过）。
+输入列：questionId,confirmedIntent,independentTruth,approvedBy,approvalStatus[,candidateIntent]。
+
+## 1　三方言 dry-run（不连库；编译级证据）
+
+$ for d in oracle mysql postgresql; do .venv/bin/python scripts/int06_crossdb_drill.py --dialect $d --dry-run; done
+
+EXIT=0（三种方言各 1 次）
+
+方言 owner 命名（`backend/app/tests/int06/ddl.py:32-36`）：
+  postgresql → schema `int06` / `int06_other`
+  mysql      → database `int06` / `int06_other`
+  oracle     → owner `INT06` / `INT06_OTHER`（**须 DBA 预建**）
+
+规范类型 → 三库物理类型映射（`ddl.py:44-70`，**语义相同、物理类型可不同**）：
+  text          : text          | varchar(64)    | varchar2(64)
+  integer       : integer       | int            | number(10)
+  decimal(14,2) : numeric(14,2) | decimal(14,2)  | number(14,2)
+  date          : date          | date           | date
+  timestamp_tz  : timestamptz   | datetime(6)    | timestamp(6) with time zone
+  ⚠️ MySQL 无时区类型 ⇒ 统一存 **UTC 朴素时间**，归一化时按 UTC 解读。
+
+## 2　PG 腿实跑（本包专用隔离库）
+
+$ INT06_DIALECT=postgresql \
+  INT06_DSN='postgresql://qa_user:<redacted>@localhost:5434/qa_metadata_test_q4b05' \
+  .venv/bin/python scripts/int06_crossdb_drill.py --load \
+    --emit-csv /tmp/q4b05_int06_pg.csv \
+    --compare ../Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+
+记录表已写出：/tmp/q4b05_int06_pg.csv
+场景数：15；与参照不一致：0
+EXIT=0
+
+⇒ **15/15 场景摘要与 INT-06 PG 参照逐项相等**（在本候选 SHA `84167252`、隔离库上复现成功）。
+⇒ PG 腿**不是**「文档引用」，而是**本包实跑通过**。
+
+## 3　装载后的夹具行数（核对 loadSnapshot 的行数闸）
+
+$ psql -h localhost -p 5434 -U qa_user -d qa_metadata_test_q4b05 -c \
+   "select 'order='||count(*) from int06.dwd_purchase_order_dtl
+    union all select 'receipt='||count(*) from int06.dwd_goods_receipt_dtl
+    union all select 'other_order='||count(*) from int06_other.dwd_purchase_order_dtl
+    union all select 'other_receipt='||count(*) from int06_other.dwd_goods_receipt_dtl;"
+
+order=18 | receipt=9 | other_order=1 | other_receipt=1
+
+⇒ 与 `handover-int06.md` §2「订单 18 行 / 收货 9 行 / 影子异 owner 各 1 行」一致。
+
+## 4　场景清单（15 场景 = 3 库 × 15 例的「例」单位）
+
+$ .venv/bin/python -c "from app.tests.int06 import scenarios; [print(s.id,'|',s.covers,'|',s.title) for s in scenarios.scenarios('postgresql')]"
+
+summary_A       | C01/C03 | 组织 A 受控汇总（12 个月窗）
+count_A         | C03     | 组织 A 受控明细计数
+lines_A_overdue | C03/C09 | 组织 A 逾期明细（D1 + D6）
+lines_JIA_overdue | C03   | 追问甲（供应商 JIA）逾期明细
+lines_AB_overdue  | C03/C04 | 授权 A+B 逾期明细（D1 + D5 + D6）
+summary_EMPTY   | C09     | 空分母样本（无任何行的组织）
+count_EMPTY     | C09     | 空分母样本计数
+summary_Z_default | C02   | 边集组织 Z 汇总（默认 12 个月窗：精度 / 边界 / 时区 / 并列值）
+summary_Z_window  | C02   | 边集组织 Z 汇总（显式窗 [2026-11-14, 2026-12-14)：左闭右开）
+lines_Z_page1   | C03     | 边集组织 Z 分页第 1 页（limit=2 offset=0）
+lines_Z_page2   | C03     | 边集组织 Z 分页第 2 页（limit=2 offset=2）
+lines_Z_page3   | C03     | 边集组织 Z 分页第 3 页（limit=2 offset=4）
+lines_Z_page4   | C03     | 边集组织 Z 分页第 4 页（limit=2 offset=6）
+instants        | C02     | 时区归一（同一时刻在三库落库后一致）
+shadow_rows     | C04     | 同名异 owner 影子表行数（证明快照已装载且不得串入真值）
+
+## 5　负面用例（退出码纪律，不把失败当通过）
+
+| # | 场景 | 命令 | 实测输出 | 退出码 |
+|---|---|---|---|---|
+| N1 | 缺 DSN | `--dialect oracle --load --emit-csv /tmp/x.csv` | `缺少 DSN：请用 --dsn 或环境变量 INT06_DSN 提供目标隔离实例` | **2** |
+| N2 | 未知方言 | `INT06_DIALECT=sqlite … --load` | `配置错误：未知方言：sqlite（允许：oracle, mysql, postgresql）` | **2** |
+| N3 | Oracle 实例不可达 | `INT06_DIALECT=oracle INT06_DSN='oracledb://u:p@127.0.0.1:1521/?service_name=X' … --load --emit-csv … --compare …` | `执行失败：DPY-6005: cannot connect to database … [Errno 61] Connection refused`；**无 CSV 产出**（`ls /tmp/q4b05_ora.csv` → No such file） | **1** |
+| N4 | 参照文件不存在 | `--compare <不存在的路径>` | `参照摘要文件不存在：…` | **2**（见 `int06_crossdb_drill.py:283-287`） |
+
+⇒ 三库腿「拒绝 / 不可达 / 缺配置」全部**非零退出且不伪造 CSV**，B06 可直接据此判 BLOCKED。
+
+## 6　300 题侧（语义识别率）实测
+
+$ .venv/bin/python scripts/int06_semantic_accuracy.py \
+    --semantic-set ../Harness/changes/2026-12-27-v152-r19/deliverables/semantic-set-empty-inventory.csv \
+    --emit-csv /tmp/q4b05_sem_empty.csv
+
+语义识别率记录表已写出：/tmp/q4b05_sem_empty.csv
+分母=unknown；识别题数=unknown；错误题数=unknown；识别率=unknown；与95%差距=unknown；结论=unknown
+EXIT=3
+
+⇒ 空语义集 ⇒ **exit 3 / 结论 unknown**，**不是 0、不是通过**（与 R19 `semantic-accuracy.csv` 9 行 summary 逐字一致）。
+⇒ 仓库内确认语义集仍为空：全仓 `questionId` 列的 CSV 仅 5 份
+  （R19 空清单 / R19 synthetic 合成样例 / D01 审批清单 / 两份 semantic-accuracy 输出），
+  **无 300 题批准语义集**。

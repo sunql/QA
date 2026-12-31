@@ -1,0 +1,42 @@
+### 隔离维度清单：compose 服务与本机实例对应
+-- docker-compose.yml 服务名:
+  postgres:
+  neo4j:
+  milvus-etcd:
+  milvus-minio:
+  milvus-standalone:
+  qa-objects:
+  mysql-demo:
+  backend:
+  agent-orchestration-worker:
+  document-worker:
+  parse-engine:
+  frontend:
+
+-- redis / 缓存 / 队列 依赖检查:
+  (compose 无 redis/队列服务)
+
+-- 代码里的缓存/队列依赖:
+backend/app/infrastructure/rate_limit.py:325:    不阻塞事件循环。若未来改用 Redis 等网络存储，此函数须改为 async。
+
+### CI integration 分片口径
+7:``operations.jsonl``），产出单轮的 file-times / slow-tests / shards / findings。
+13:  ``qa-perf-integration-<run>-<attempt>-<shard>`` 命名，**重跑会把上一 attempt 的
+48:EXPECTED_SHARD_COUNT = 4
+82:    def shardIndex(self) -> int | None:
+84:        marker = "integration shard "
+101:        return tuple(job for job in self.jobs if job.shardIndex is not None)
+104:    def shardNumbers(self) -> tuple[int, ...]:
+106:        return tuple(sorted(job.shardIndex for job in self.integrationJobs if job.shardIndex is not None))
+111:        present = set(self.shardNumbers)
+112:        return tuple(index for index in range(EXPECTED_SHARD_COUNT) if index not in present)
+125:    shardWalls: tuple[float, ...]
+131:        return statistics.mean(self.shardWalls) if self.shardWalls else 0.0
+136:        return max(self.shardWalls) if self.shardWalls else 0.0
+141:        if not self.shardWalls:
+148:        if len(self.pytestSeconds) != EXPECTED_SHARD_COUNT:
+220:    结构：``<perfRoot>/<sha>/<run>/<attempt>/<shard>/session.json``。
+228:            shard = int(str(payload["shard"]))
+232:        result.setdefault(attempt, {})[shard] = total
+253:        shard = _shardOfLog(path)
+254:        shardPassed = shardSkipped = 0

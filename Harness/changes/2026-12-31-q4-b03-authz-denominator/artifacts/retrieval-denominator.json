@@ -1,0 +1,202 @@
+{
+  "primaryDatasourceId": 1,
+  "candidateSet": {
+    "runId": 1,
+    "runScopeTableCount": 20,
+    "runScopeTables": [
+      "ADS_COST_REDUCE_MONTHLY",
+      "ADS_PO_COMPLETE_RATE_PROD",
+      "CUSTOMER_STORE_FACTORY",
+      "DIM_DATE",
+      "DIM_FACILITY",
+      "DIM_IMATERIAL",
+      "DIM_SUPPLIER",
+      "DWD_AP_INVOICE_DTL",
+      "DWD_ARRIVAL_NOTICE",
+      "DWD_ARRIVAL_NOTICE_LINE",
+      "DWD_ARRIVAL_ORDER_DTL",
+      "DWD_BOM",
+      "DWD_BOM_DETAIL",
+      "DWD_BUSINESS_PARTNER",
+      "DWD_CARRIER",
+      "DWD_COST_REDUCE_DTL",
+      "DWD_COST_REDUCE_INV_DTL",
+      "DWD_COST_REDUCE_RCV_DTL",
+      "DWD_CUSTOMER",
+      "DWD_GOODS_RECEIPT"
+    ],
+    "candidateCount": 16,
+    "candidateRefTableCount": 10,
+    "candidateRefTables": [
+      "ADS_COST_REDUCE_MONTHLY",
+      "DIM_DATE",
+      "DIM_FACILITY",
+      "DIM_IMATERIAL",
+      "DIM_SUPPLIER",
+      "DWD_ARRIVAL_NOTICE",
+      "DWD_ARRIVAL_NOTICE_LINE",
+      "DWD_COST_REDUCE_DTL",
+      "DWD_COST_REDUCE_INV_DTL",
+      "DWD_GOODS_RECEIPT"
+    ],
+    "candidateRefColumnCount": 9,
+    "candidateRefColumns": [
+      "ADS_COST_REDUCE_MONTHLY.COST_REDUCE_AMT",
+      "ADS_COST_REDUCE_MONTHLY.PO_UOM",
+      "ADS_COST_REDUCE_MONTHLY.PRICE_UOM",
+      "ADS_COST_REDUCE_MONTHLY.UOM_MISMATCH_FLAG",
+      "DWD_ARRIVAL_NOTICE.ARRIVAL_NOTICE_NO",
+      "DWD_ARRIVAL_NOTICE_LINE.ARRIVAL_NOTICE_NO",
+      "DWD_COST_REDUCE_DTL.COST_REDUCE_AMT",
+      "DWD_COST_REDUCE_DTL.PRICE_DIFF_EX_TAX",
+      "DWD_COST_REDUCE_INV_DTL.PRICE_DIFF"
+    ],
+    "note": "候选集 = modeling_run#1 的 16 条候选的 source_refs 去重；**候选集 ≠ 授权集**：前者是建模产出，后者是授权事实"
+  },
+  "snapshot7": {
+    "id": 7,
+    "table_count": 228,
+    "column_count": 10187,
+    "captured_at": "2026-12-25 05:42:58.839392+00:00",
+    "schema_hash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+    "note": "快照物理规模（228 表 / 10187 列）≠ D01 口径的「20 表 / 848 列」（后者是 run#1 scope 与快照的交集）；两者都**不是**「授权后可见集」"
+  },
+  "physicalTableUniverse": {
+    "datasourceId": 1,
+    "schemaCacheRows": 3,
+    "physicalTableCount": 1900,
+    "note": "schema_cache（ds=1，3 行）物理表清单并集；跨源过滤（applyDatasourceRecallFilter）的判定依据"
+  },
+  "identities": {
+    "admin_sunql": {
+      "userId": 435,
+      "fullAccess": true,
+      "grantedTableCount": 0,
+      "authorizedPhysicalTables": 1900,
+      "grantSources": [
+        "ROLE:admin"
+      ],
+      "grantedButNotInSchemaCache": [],
+      "grantedButNotInSchemaCacheCount": 0
+    },
+    "user_demo_procurement": {
+      "userId": 36,
+      "fullAccess": false,
+      "grantedTableCount": 36,
+      "authorizedPhysicalTables": 33,
+      "grantSources": [
+        "ROLE:user"
+      ],
+      "grantedButNotInSchemaCache": [
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "DWS_ITEM_PRICE_MONTHLY"
+      ],
+      "grantedButNotInSchemaCacheCount": 3
+    },
+    "buyer_CG004": {
+      "userId": 923,
+      "fullAccess": false,
+      "grantedTableCount": 37,
+      "authorizedPhysicalTables": 34,
+      "grantSources": [
+        "ROLE:user",
+        "USER:CG004"
+      ],
+      "grantedButNotInSchemaCache": [
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "DWS_ITEM_PRICE_MONTHLY"
+      ],
+      "grantedButNotInSchemaCacheCount": 3
+    }
+  },
+  "candidateVisibilityByIdentity": {
+    "admin_sunql": {
+      "tables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "DIM_DATE",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_NOTICE_LINE",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_COST_REDUCE_INV_DTL",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "tableCount": 10,
+      "columnCount": 9
+    },
+    "user_demo_procurement": {
+      "tables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "tableCount": 7,
+      "columnCount": 7
+    },
+    "buyer_CG004": {
+      "tables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT"
+      ],
+      "tableCount": 7,
+      "columnCount": 7
+    }
+  },
+  "recallChainByIdentity": {
+    "admin_sunql": {
+      "liveOntologyClasses": 234,
+      "afterDatasourceFilter": {
+        "kept": 214,
+        "dropped": 20,
+        "undeterminedKept": 4
+      },
+      "afterTableAclFilter": {
+        "kept": 214,
+        "dropped": 0
+      }
+    },
+    "user_demo_procurement": {
+      "liveOntologyClasses": 234,
+      "afterDatasourceFilter": {
+        "kept": 214,
+        "dropped": 20,
+        "undeterminedKept": 4
+      },
+      "afterTableAclFilter": {
+        "kept": 34,
+        "dropped": 180
+      }
+    },
+    "buyer_CG004": {
+      "liveOntologyClasses": 234,
+      "afterDatasourceFilter": {
+        "kept": 214,
+        "dropped": 20,
+        "undeterminedKept": 4
+      },
+      "afterTableAclFilter": {
+        "kept": 35,
+        "dropped": 179
+      }
+    }
+  },
+  "emptyAfterFilter": {
+    "admin_sunql": false,
+    "user_demo_procurement": false,
+    "buyer_CG004": false
+  },
+  "denominatorConclusion": "检索分母有三套口径，**不可混用**：①候选集（16 候选 / 10 表 / 9 列）②建模 scope（20 表）与授权快照交集（20 表 / 848 列）③授权后可见集（随身份变化：admin 10 表 / 普通 7 表 / CG004 7 表）。凡以「候选集」或「快照规模」当分母的覆盖率读数，都不是「授权后可见覆盖率」。"
+}

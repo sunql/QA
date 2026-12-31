@@ -501,6 +501,90 @@ async def test_rollback_copy_also_writes_relation_rows(
     assert rows[_OBJ_A]["publishedReleaseId"] == copyId
 
 
+async def test_relation_table_path_does_not_leak_to_unprivileged_role(
+    client: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """**0235 关系表路径的越权负例**：无权角色看不到受限对象的发布元数据。
+
+    ⚠️ 为什么要单独写这一条（既有 `test_business_object_publish_api.py::
+    test_invisible_object_does_not_leak_publish_info` 的覆盖缺口）：
+
+    既有负例的受限对象，其发布**指针与关系行是否真的存在**，决定断言是否**恒真**。
+    本用例先**断言前置成立**（受限对象在 0235 关系表里**确有**覆盖行、
+    0234 单指针**确有**值），再断言无权角色：
+    - 列表里**看不到**该对象；
+    - 响应体里**不含**发布版本号 / 发布 id；
+    - 详情接口 **403** 且响应体不含任何受限元数据。
+
+    ⇒ 前置不成立时本用例会**红**（而不是静默通过）⇒ 覆盖是实的。
+    """
+    from app.domain.enums import DataSourceType
+    from app.domain.models import DataSource
+    from app.models.rbac import User
+
+    await _seedObjects(dbSession, {_OBJ_A})
+
+    releaseId = await _publish(
+        dbSession,
+        client,
+        version="2026.12.31-b02-leak",
+        codes={_OBJ_A},
+        domainCode=_SCOPE_GLOBAL,
+    )
+
+    # ---- 前置：受限对象**确有**发布元数据（否则下面的断言恒真）----
+    relation = await _relationRows(dbSession)
+    assert (_OBJ_A, releaseId) in relation, (
+        f"前置不成立：受限对象在 0235 关系表里没有覆盖行 ⇒ 越权断言会恒真。实际 {relation}"
+    )
+    pointer = (
+        await dbSession.execute(
+            text("SELECT published_release_id FROM business_object WHERE code = :c"),
+            {"c": _OBJ_A},
+        )
+    ).scalar_one()
+    assert pointer == releaseId, "前置不成立：0234 单指针未写入 ⇒ 越权断言会恒真"
+
+    # ---- 无权角色：没有任何数据源授权 ----
+    dbSession.add(
+        User(
+            username="b02_nobody",
+            display_name="B02 发布无权账号",
+            enabled=True,
+            must_change_password=False,
+        )
+    )
+    dbSession.add(
+        DataSource(
+            name="B02_PUB_DS",
+            type=DataSourceType.ORACLE,
+            host="unused.invalid",
+            port=1521,
+            database_name="B02PUBDB",
+            username="APPUSER",
+            password_encrypted="placeholder-not-used",
+            is_active=True,
+        )
+    )
+    await dbSession.commit()
+
+    headers = {"X-User-Id": "b02_nobody"}
+
+    # ---- 列表：不得出现受限对象，也不得泄漏发布元数据 ----
+    resp = await client.get(_BUSINESS_OBJECT_PATH, headers=headers)
+    assert resp.status_code == 200, resp.text
+    codes = [row["code"] for row in resp.json()]
+    assert _OBJ_A not in codes, "无权角色在列表里看到了受限对象"
+    for leaked in ("2026.12.31-b02-leak", str(releaseId)):
+        assert leaked not in resp.text, f"列表响应泄漏了受限发布元数据：{leaked}"
+
+    # ---- 详情：403 且不泄漏 ----
+    resp2 = await client.get(f"{_BUSINESS_OBJECT_PATH}/{_OBJ_A}", headers=headers)
+    assert resp2.status_code == 403, resp2.text
+    for leaked in (_OBJ_A, "2026.12.31-b02-leak", str(releaseId)):
+        assert leaked not in resp2.text, f"403 响应泄漏了受限元数据：{leaked}"
+
+
 async def test_list_read_publish_info_is_single_union_all_query(
     client: AsyncClient, dbSession: AsyncSession
 ) -> None:

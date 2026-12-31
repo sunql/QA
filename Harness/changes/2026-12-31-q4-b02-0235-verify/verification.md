@@ -23,6 +23,7 @@
 | C13 既有回归 20 例不回归 | **PASS** | §3.6 |
 | **C14 0235 与 0233 往返的同库并发干扰（缺口 #21）** | **存在 —— 且比预想严重（硬挂死 + schema 级失步）**；**但根因不是 0235 引入的**，是「同库并发跑测」这一既有属性，0235/0233 往返把它放大 | **§4（详见）** |
 | C15 5433 只读核对 | **PASS**（且暴露一项**必须如实说明**的事实：5433 当前全部「未知」） | `baseline.md` §3 |
+| **C17 0235 关系表路径不越权** | **PASS**（**且本包起初的「既有负例恒真」假设被实测推翻**） | `verification.md` §3.7 |
 | C16 隔离迁移结果与目标部署状态分列 | **PASS** | §6 |
 
 ---
@@ -225,8 +226,9 @@ test_three_scope_overlap_archives_in_any_order                PASSED
 test_unknown_is_not_promoted_to_published                     PASSED
 test_legacy_single_pointer_fallback_when_relation_table_empty PASSED
 test_rollback_copy_also_writes_relation_rows                  PASSED
+test_relation_table_path_does_not_leak_to_unprivileged_role   PASSED
 test_list_read_publish_info_is_single_union_all_query         PASSED
-========================= 6 passed, 1 warning in 9.26s =========================
+========================= 7 passed, 1 warning in 13.11s =========================
 ```
 
 > 首次运行有 1 例红（`test_three_scope_overlap_archives_in_any_order`）——
@@ -331,6 +333,45 @@ SELECT business_object.code AS bo_code,
 ### 3.6 C13 ｜ 既有回归不回归
 
 见 §1：**20 passed** / **24 passed**（两文件同跑）/ 两种顺序均通过。
+
+### 3.7 越权负例 ｜ 0235 关系表路径（任务书 §2.3「关联细节不可越权」）
+
+#### 3.7.1 先复现「既有负例是否恒真」——**假设被推翻**
+
+本包起初假设：既有 `test_business_object_publish_api.py::test_invisible_object_does_not_leak_publish_info`
+在 0235 关系表路径上可能是**恒真断言**（若受限对象根本没有发布指针 / 覆盖行，
+「不泄漏」就自动成立 ⇒ 覆盖为 0）。**按「先复现后修改」的纪律实测探针**（`logs/probe-existing-negative-precondition.log`）：
+
+```
+[探针] draft.manifest_json.businessObjects = ['B03PUBRESTRICTED', 'GR', 'IQC', 'MATERIAL', 'PO', 'SUPPLIER']
+[探针] manifest 含受限对象？ True
+[探针] 0235 关系表行 = [('B03PUBRESTRICTED', 1)]      ← 覆盖行**确实存在**
+[探针] 0234 单指针 = 1 （draft.id = 1 ）                ← 指针**确实存在**
+[探针] 无权角色可见对象数 = 0
+[探针] 泄漏检查：版本号在响应中？ False
+[探针] 泄漏检查：发布 id 在响应中？ False
+```
+
+⇒ **假设不成立**：既有用例的前置**确实成立**（`createDraft` 编译活库治理表 ⇒ 受限对象在 manifest 里
+⇒ 激活时 0234 单指针与 **0235 关系行都写了**）⇒ **既有覆盖是实的，不存在恒真**。
+⚠️ **本包不把「既有覆盖有缺口」写成结论** —— 实测否定了该假设。
+
+#### 3.7.2 本包补的用例（价值在**防未来静默失效**，不是补空白）
+
+补验脚本新增 `test_relation_table_path_does_not_leak_to_unprivileged_role`：
+
+| 断言 | 内容 |
+|---|---|
+| **前置（写在用例内）** | 受限对象在 **0235 关系表里确有覆盖行** **且** **0234 单指针确有值** ⇒ 前置不成立时**本用例会红**，而不是静默通过 |
+| 列表 | 无权角色（无任何数据源授权）看到的对象**不含**受限对象；响应体**不含**发布版本号 / 发布 id |
+| 详情 | `GET /api/v1/business-objects/{code}` → **403**，且响应体**不含**对象码 / 版本号 / 发布 id |
+
+**实测**：**PASSED**（7/7 全绿，13.11s）。
+
+⇒ 结论：**0235 关系表不引入新的越权面**；读侧批查的 `bo_code.in_(codes)` 用的
+本就是**已被权限过滤过的**行 ⇒ 关系表 join 不会放宽可见性（与实测一致）。
+
+---
 
 ---
 

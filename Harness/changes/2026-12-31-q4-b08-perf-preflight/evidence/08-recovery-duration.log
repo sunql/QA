@@ -1,0 +1,18 @@
+### 恢复耗时量级（只读；不连库、不写库、不删数据）
+-- 1) PG dump 侧：已有备份文件解包→SQL 展开耗时（pg_restore -f -，纯文件操作）
+  qa_metadata_pre0235_2026-12-31_0849.dump                               real 0.01 user 0.00 sys 0.00 
+  qa_metadata_test_20261014_2322.dump                                    real 0.01 user 0.00 sys 0.00 
+
+-- 2) PG dump 侧：现存 dump 体量
+   19M /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/pg/qa_metadata_2026-12-29_1622.dump
+   19M /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/pg/qa_metadata_2026-12-29_1804.dump
+   19M /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/pg/qa_metadata_2026-12-30_1236.dump
+   19M /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/pg/qa_metadata_pre0235_2026-12-31_0849.dump
+
+-- 3) Milvus 卷备份耗时量级（只读挂载，输出丢弃）
+  qa-system_milvus_data    real 6.58 user 0.01 sys 0.01 
+  qa-system_milvus_etcd    real 0.88 user 0.01 sys 0.01 
+  qa-system_milvus_minio   real 2.90 user 0.01 sys 0.01 
+   130M /tmp/q4b08_milvus_data.tar.gz
+   3.5M /tmp/q4b08_milvus_etcd.tar.gz
+   120M /tmp/q4b08_milvus_minio.tar.gz

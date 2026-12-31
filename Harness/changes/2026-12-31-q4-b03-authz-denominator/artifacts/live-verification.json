@@ -1,0 +1,629 @@
+{
+  "method": "直接调用生产函数 resolveKnowledgeScope / buildClearanceFilter / DataPermissionService.resolveEffective 连只读共享库取真实输出，与 authorization-matrix.csv / clearance-matrix.csv 逐格比对",
+  "sharedPg": "localhost:5433/qa_metadata（只读）",
+  "liveResults": [
+    {
+      "username": "admin",
+      "roles": [
+        "admin"
+      ],
+      "departments": [
+        "procurement"
+      ],
+      "liveVisibleDomains": [
+        "ASSET",
+        "LOGISTICS",
+        "PROCUREMENT",
+        "PRODUCT",
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L3",
+      "liveClearanceLevels": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "liveFullAccess": true,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "demo_procurement",
+      "roles": [
+        "user"
+      ],
+      "departments": [
+        "procurement"
+      ],
+      "liveVisibleDomains": [
+        "PROCUREMENT"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 36,
+      "liveAuthorizedTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_ITEM_FACILITY",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_COST_REDUCE_INVOICE_MONTHLY",
+        "DWS_COST_REDUCE_MONTH",
+        "DWS_COST_REDUCE_MONTHLY",
+        "DWS_COST_REDUCE_YEARLY_PROD",
+        "DWS_ITEM_PRICE_MONTHLY",
+        "DWS_LOW_VALUE_PURCHASE",
+        "DWS_NET_RECEIPT_MONTHLY",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD",
+        "DWS_PRICE_MONTHLY"
+      ]
+    },
+    {
+      "username": "demo_quality",
+      "roles": [
+        "user"
+      ],
+      "departments": [
+        "quality"
+      ],
+      "liveVisibleDomains": [
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 36,
+      "liveAuthorizedTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_ITEM_FACILITY",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_COST_REDUCE_INVOICE_MONTHLY",
+        "DWS_COST_REDUCE_MONTH",
+        "DWS_COST_REDUCE_MONTHLY",
+        "DWS_COST_REDUCE_YEARLY_PROD",
+        "DWS_ITEM_PRICE_MONTHLY",
+        "DWS_LOW_VALUE_PURCHASE",
+        "DWS_NET_RECEIPT_MONTHLY",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD",
+        "DWS_PRICE_MONTHLY"
+      ]
+    },
+    {
+      "username": "demo_finance",
+      "roles": [
+        "user"
+      ],
+      "departments": [
+        "finance"
+      ],
+      "liveVisibleDomains": [],
+      "liveVisibleEntityTypes": [],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 36,
+      "liveAuthorizedTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_ITEM_FACILITY",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_COST_REDUCE_INVOICE_MONTHLY",
+        "DWS_COST_REDUCE_MONTH",
+        "DWS_COST_REDUCE_MONTHLY",
+        "DWS_COST_REDUCE_YEARLY_PROD",
+        "DWS_ITEM_PRICE_MONTHLY",
+        "DWS_LOW_VALUE_PURCHASE",
+        "DWS_NET_RECEIPT_MONTHLY",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD",
+        "DWS_PRICE_MONTHLY"
+      ]
+    },
+    {
+      "username": "demo_data",
+      "roles": [
+        "user"
+      ],
+      "departments": [
+        "data"
+      ],
+      "liveVisibleDomains": [
+        "PRODUCT"
+      ],
+      "liveVisibleEntityTypes": [
+        "PR"
+      ],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 36,
+      "liveAuthorizedTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_ITEM_FACILITY",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_COST_REDUCE_INVOICE_MONTHLY",
+        "DWS_COST_REDUCE_MONTH",
+        "DWS_COST_REDUCE_MONTHLY",
+        "DWS_COST_REDUCE_YEARLY_PROD",
+        "DWS_ITEM_PRICE_MONTHLY",
+        "DWS_LOW_VALUE_PURCHASE",
+        "DWS_NET_RECEIPT_MONTHLY",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD",
+        "DWS_PRICE_MONTHLY"
+      ]
+    },
+    {
+      "username": "test_onboard",
+      "roles": [],
+      "departments": [],
+      "liveVisibleDomains": [],
+      "liveVisibleEntityTypes": [],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "sunql",
+      "roles": [
+        "admin"
+      ],
+      "departments": [
+        "ad"
+      ],
+      "liveVisibleDomains": [
+        "ASSET",
+        "LOGISTICS",
+        "PROCUREMENT",
+        "PRODUCT",
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L3",
+      "liveClearanceLevels": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "liveFullAccess": true,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "wf_submitter",
+      "roles": [],
+      "departments": [],
+      "liveVisibleDomains": [],
+      "liveVisibleEntityTypes": [],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "smoke_p4",
+      "roles": [],
+      "departments": [],
+      "liveVisibleDomains": [],
+      "liveVisibleEntityTypes": [],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "smoke4a_admin",
+      "roles": [
+        "admin"
+      ],
+      "departments": [],
+      "liveVisibleDomains": [
+        "ASSET",
+        "LOGISTICS",
+        "PROCUREMENT",
+        "PRODUCT",
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L3",
+      "liveClearanceLevels": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "liveFullAccess": true,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "smoke4a_reviewer",
+      "roles": [
+        "admin"
+      ],
+      "departments": [],
+      "liveVisibleDomains": [
+        "ASSET",
+        "LOGISTICS",
+        "PROCUREMENT",
+        "PRODUCT",
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L3",
+      "liveClearanceLevels": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "liveFullAccess": true,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "CG004",
+      "roles": [
+        "user"
+      ],
+      "departments": [
+        "procurement"
+      ],
+      "liveVisibleDomains": [
+        "PROCUREMENT"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 37,
+      "liveAuthorizedTables": [
+        "ADS_COST_REDUCE_MONTHLY",
+        "ADS_PO_COMPLETE_RATE_PROD",
+        "ADS_SUPPLIER_360",
+        "ADS_SUPPLIER_ORDER_DETAIL",
+        "CUSTOMER_STORE_FACTORY",
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER",
+        "DWD_AP_INVOICE_DTL",
+        "DWD_ARRIVAL_NOTICE",
+        "DWD_ARRIVAL_ORDER_DTL",
+        "DWD_BOM",
+        "DWD_BOM_DETAIL",
+        "DWD_BUSINESS_PARTNER",
+        "DWD_COST_REDUCE_DTL",
+        "DWD_GOODS_RECEIPT",
+        "DWD_GOODS_RECEIPT_DTL",
+        "DWD_ITEM_FACILITY",
+        "DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+        "DWD_LOW_VALUE_PURCHASE_DTL",
+        "DWD_PURCHASE_INVOICE",
+        "DWD_PURCHASE_INVOICE_DTL",
+        "DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+        "DWD_PURCHASE_RETURN_DTL",
+        "DWD_RECONCILIATION_BILL_DTL",
+        "DWS_COST_REDUCE_DTL",
+        "DWS_COST_REDUCE_INVOICE_MONTHLY",
+        "DWS_COST_REDUCE_MONTH",
+        "DWS_COST_REDUCE_MONTHLY",
+        "DWS_COST_REDUCE_YEARLY_PROD",
+        "DWS_ITEM_PRICE_MONTHLY",
+        "DWS_LOW_VALUE_PURCHASE",
+        "DWS_NET_RECEIPT_MONTHLY",
+        "DWS_PO_COMPLETE_RATE",
+        "DWS_PO_COMPLETE_RATE_PROD",
+        "DWS_PRICE_MONTHLY"
+      ]
+    },
+    {
+      "username": "adminuser",
+      "roles": [
+        "admin"
+      ],
+      "departments": [
+        "ad",
+        "procurement",
+        "quality",
+        "finance"
+      ],
+      "liveVisibleDomains": [
+        "ASSET",
+        "LOGISTICS",
+        "PROCUREMENT",
+        "PRODUCT",
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L3",
+      "liveClearanceLevels": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "liveFullAccess": true,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "nouser",
+      "roles": [],
+      "departments": [
+        "procurement"
+      ],
+      "liveVisibleDomains": [
+        "PROCUREMENT"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L1",
+      "liveClearanceLevels": [
+        "L0",
+        "L1"
+      ],
+      "liveFullAccess": false,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    },
+    {
+      "username": "smoke_v12",
+      "roles": [
+        "admin"
+      ],
+      "departments": [],
+      "liveVisibleDomains": [
+        "ASSET",
+        "LOGISTICS",
+        "PROCUREMENT",
+        "PRODUCT",
+        "QUALITY"
+      ],
+      "liveVisibleEntityTypes": [
+        "AR",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "PR",
+        "PR",
+        "QUOT",
+        "SUPPLIER",
+        "ZZ_DEMO_OBJ"
+      ],
+      "liveMaxSecurityLevel": "L3",
+      "liveClearanceLevels": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "liveFullAccess": true,
+      "liveAuthorizedTableCount": 0,
+      "liveAuthorizedTables": []
+    }
+  ],
+  "comparedCells": 435,
+  "mismatchCount": 0,
+  "mismatches": [],
+  "verdict": "一致：矩阵即生产代码输出"
+}

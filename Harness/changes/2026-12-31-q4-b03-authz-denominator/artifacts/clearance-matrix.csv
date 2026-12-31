@@ -1,0 +1,81 @@
+subjectType,subject,roleCodes,clearanceLevel,verdict,evidence,note
+USER,admin,admin,L0,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,admin,admin,L1,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,admin,admin,L2,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,admin,admin,L3,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_procurement,user,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_procurement,user,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_procurement,user,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_procurement,user,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_quality,user,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_quality,user,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_quality,user,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_quality,user,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_finance,user,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_finance,user,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_finance,user,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_finance,user,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_data,user,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_data,user,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_data,user,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,demo_data,user,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,test_onboard,,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,test_onboard,,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,test_onboard,,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,test_onboard,,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,sunql,admin,L0,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,sunql,admin,L1,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,sunql,admin,L2,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,sunql,admin,L3,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,wf_submitter,,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,wf_submitter,,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,wf_submitter,,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,wf_submitter,,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_p4,,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_p4,,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_p4,,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_p4,,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_admin,admin,L0,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_admin,admin,L1,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_admin,admin,L2,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_admin,admin,L3,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_reviewer,admin,L0,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_reviewer,admin,L1,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_reviewer,admin,L2,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke4a_reviewer,admin,L3,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,CG004,user,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,CG004,user,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,CG004,user,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,CG004,user,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,adminuser,admin,L0,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,adminuser,admin,L1,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,adminuser,admin,L2,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,adminuser,admin,L3,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,nouser,,L0,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,nouser,,L1,已授权,document_clearance.buildClearanceFilter：默认 ⇒ L0/L1,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,nouser,,L2,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L2 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,nouser,,L3,未授权,"document_clearance.buildClearanceFilter：默认 ⇒ L0/L1 ⇒ 密级 L3 不在 clearance 列表 ['L0', 'L1']",l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_v12,admin,L0,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_v12,admin,L1,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_v12,admin,L2,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+USER,smoke_v12,admin,L3,已授权,document_clearance.buildClearanceFilter：admin 角色 ⇒ 全密级,l3_acl 行=False；restricted_access=False；l3_acl 总行数=0
+REQUIRED_ROLE_MISSING,purchaser,purchaser,L0,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='purchaser' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L0 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,purchaser,purchaser,L1,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='purchaser' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L1 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,purchaser,purchaser,L2,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='purchaser' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L2 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,purchaser,purchaser,L3,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='purchaser' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L3 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,legal,legal,L0,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='legal' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L0 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,legal,legal,L1,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='legal' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L1 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,legal,legal,L2,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='legal' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L2 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,legal,legal,L3,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='legal' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L3 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,security_officer,security_officer,L0,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='security_officer' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L0 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,security_officer,security_officer,L1,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='security_officer' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L1 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,security_officer,security_officer,L2,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='security_officer' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L2 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,security_officer,security_officer,L3,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='security_officer' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L3 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,data_steward,data_steward,L0,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='data_steward' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L0 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,data_steward,data_steward,L1,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='data_steward' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L1 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,data_steward,data_steward,L2,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='data_steward' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L2 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,data_steward,data_steward,L3,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='data_steward' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L3 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,session_product,session_product,L0,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='session_product' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L0 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,session_product,session_product,L1,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='session_product' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L1 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,session_product,session_product,L2,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='session_product' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L2 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单
+REQUIRED_ROLE_MISSING,session_product,session_product,L3,无法判定（缺角色码）,document_clearance.buildClearanceFilter：roles 表无 code='session_product' 的行 ⇒ 无可登录身份 ⇒ 无 clearance ⇒ 密级 L3 无法判定,D01 approval-checklist B3/B03-L2：待平台侧建角色 / 建白名单

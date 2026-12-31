@@ -1,0 +1,6 @@
+### run 命令在共享实例下的负例（应在校验阶段 exit 2，不执行任何 pytest、不写任何文件）
+-- out 目录: /tmp/q4b08_run_out（仓库外）
+拒绝：不同组共用 PG 服务（pgService）：A,B,C,D
+exit=2
+-- out 目录是否存在（应不存在 ⇒ 未写任何记录）:
+ls: /tmp/q4b08_run_out: No such file or directory

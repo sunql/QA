@@ -1,0 +1,962 @@
+{
+  "q4c07_admin": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/home",
+      "onLoginPage": false,
+      "storageKeys": [
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_admin__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助采购协同采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 5 项可用子页：采购 Copilot采购智能体目录待到货跟踪催货管理采购源绑定进入采购协同应用设计应用设计中心沿用原 AI 应用管理与设计器页面；设计与使用权限互不推导进 入Agent 管理Agent 注册/管理沿用原 Agent 管理页面与上",
+        "application-directory-procurement-card": "采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 5 项可用子页：采购 Copilot采购智能体目录待到货跟踪催货管理采购源绑定进入采购协同",
+        "application-directory-procurement-enter": "进入采购协同",
+        "application-directory-agents": "Agent 管理Agent 注册/管理沿用原 Agent 管理页面与上下文进 入Agent 运行沿用原 Agent 运行页面进 入通用 Agent 编排受 Agent 编排功能开关控制（ENABLE_AGENT_ORCHESTRATION）进 入Agent 任务受 Agent 编排功能开关控制（ENABLE_AGENT_ORCHESTRATION）进 入",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [
+        "application-directory-entry-item.agentOrchestration",
+        "application-directory-entry-item.agentRuntime",
+        "application-directory-entry-item.agentTasks",
+        "application-directory-entry-item.agents",
+        "application-directory-entry-item.aiApplications",
+        "application-directory-entry-open-item.agentOrchestration",
+        "application-directory-entry-open-item.agentRuntime",
+        "application-directory-entry-open-item.agentTasks",
+        "application-directory-entry-open-item.agents",
+        "application-directory-entry-open-item.aiApplications",
+        "application-directory-procurement-leaf-item.procurementAgents",
+        "application-directory-procurement-leaf-item.procurementBindings",
+        "application-directory-procurement-leaf-item.procurementChase",
+        "application-directory-procurement-leaf-item.procurementCopilot",
+        "application-directory-procurement-leaf-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": []
+    },
+    "q4c07_admin__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+        "procurement-workspace-nav": "采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementAgents",
+        "procurement-workspace-favorite-item.procurementBindings",
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementAgents",
+        "procurement-workspace-nav-item.procurementBindings",
+        "procurement-workspace-nav-item.procurementChase",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+      ]
+    },
+    "q4c07_admin__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定刷 新催货单状态供应商行数批次创建人common.action202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P20261216141735001adminExcelWord详情202612150001DRAFT诸暨市大唐镇大众弹簧厂（B161）7P20261215002517001adminExcelWord详",
+        "procurement-workspace-nav": "采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementAgents",
+        "procurement-workspace-favorite-item.procurementBindings",
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementAgents",
+        "procurement-workspace-nav-item.procurementBindings",
+        "procurement-workspace-nav-item.procurementChase",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": []
+    },
+    "q4c07_admin__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+        "procurement-workspace-nav": "采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementAgents",
+        "procurement-workspace-favorite-item.procurementBindings",
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementAgents",
+        "procurement-workspace-nav-item.procurementBindings",
+        "procurement-workspace-nav-item.procurementChase",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+      ]
+    },
+    "q4c07_admin__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "ont01-card-grid": "到货单采购域待维护责任部门：待维护责任人：待维护供应商的到货信息,\nINTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候就是外部供应商的贸易。\n本体类 DWD_ARRIVAL_ORDER_DTL收货采购域待维护责任部门：待维护责任人：待维护企业确认收到货物\nINTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候就是外部供应商的实际收货信息本体类 DWD_GOODS_RECEIPT_DTL",
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_admin__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_admin__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/home",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/home"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    }
+  },
+  "q4c07_user_biz": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/data-domains",
+      "onLoginPage": false,
+      "storageKeys": [
+        "easy-ai-navigation-pref-v1",
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_user_biz__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助暂无数据暂无可用应用",
+        "application-directory-empty": "暂无数据暂无可用应用",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_biz__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement",
+      "probes": {
+        "procurement-workspace-redirect": "返回应用目录Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "procurement-workspace-redirect-no-access": "Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_biz__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_biz__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_biz__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "nav05-business-object-readonly": "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。",
+        "ont01-card-grid": "",
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_biz__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_user_biz__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/data-domains",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/data-domains"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /organizations/tree status=403 仅 admin 可访问审计 API",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /organizations/tree status=403 仅 admin 可访问审计 API"
+      ]
+    }
+  },
+  "q4c07_user_tech": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/local-import",
+      "onLoginPage": false,
+      "storageKeys": [
+        "easy-ai-navigation-pref-v1",
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_user_tech__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助暂无数据暂无可用应用",
+        "application-directory-empty": "暂无数据暂无可用应用",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_tech__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement",
+      "probes": {
+        "procurement-workspace-redirect": "返回应用目录Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "procurement-workspace-redirect-no-access": "Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_tech__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_tech__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_tech__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_tech__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_user_tech__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/local-import",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/local-import"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    }
+  },
+  "q4c07_user_dual": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/data-domains",
+      "onLoginPage": false,
+      "storageKeys": [
+        "easy-ai-navigation-pref-v1",
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_user_dual__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助暂无数据暂无可用应用",
+        "application-directory-empty": "暂无数据暂无可用应用",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_dual__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement",
+      "probes": {
+        "procurement-workspace-redirect": "返回应用目录Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "procurement-workspace-redirect-no-access": "Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_dual__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_dual__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_dual__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "nav05-business-object-readonly": "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。",
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_user_dual__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_user_dual__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/data-domains",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/data-domains"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /organizations/tree status=403 仅 admin 可访问审计 API",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /organizations/tree status=403 仅 admin 可访问审计 API"
+      ]
+    }
+  },
+  "q4c07_noauth": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/home",
+      "onLoginPage": false,
+      "storageKeys": [
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_noauth__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_noauth__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/procurement"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_noauth__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_noauth__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_noauth__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_noauth__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_noauth__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/home",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/home"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    }
+  },
+  "q4c07_po_chase": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/procurement/chase",
+      "onLoginPage": false,
+      "storageKeys": [
+        "easy-ai-navigation-pref-v1",
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_po_chase__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助采购协同采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 1 项可用子页：催货管理进入采购协同",
+        "application-directory-procurement-card": "采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 1 项可用子页：催货管理进入采购协同",
+        "application-directory-procurement-enter": "进入采购协同",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [
+        "application-directory-procurement-leaf-item.procurementChase"
+      ],
+      "consoleErrors": []
+    },
+    "q4c07_po_chase__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 催货管理刷 新催货单状态供应商行数批次创建人common.action暂无数据暂无数据",
+        "procurement-workspace-nav": "催货管理",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-nav-item.procurementChase"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /procurement/chase/drafts status=403 请求失败 (HTTP 403)"
+      ]
+    },
+    "q4c07_po_chase__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 催货管理刷 新催货单状态供应商行数批次创建人common.action暂无数据暂无数据",
+        "procurement-workspace-nav": "催货管理",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-nav-item.procurementChase"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /procurement/chase/drafts status=403 请求失败 (HTTP 403)"
+      ]
+    },
+    "q4c07_po_chase__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 催货管理当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+        "procurement-workspace-nav": "催货管理",
+        "procurement-workspace-out-of-scope": "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-nav-item.procurementChase"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+      ]
+    },
+    "q4c07_po_chase__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_po_chase__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_po_chase__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 催货管理刷 新催货单状态供应商行数批次创建人common.action暂无数据暂无数据",
+        "procurement-workspace-nav": "催货管理",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementChase",
+        "procurement-workspace-nav-item.procurementChase"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /procurement/chase/drafts status=403 请求失败 (HTTP 403)"
+      ]
+    }
+  },
+  "q4c07_po_run": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/procurement/copilot",
+      "onLoginPage": false,
+      "storageKeys": [
+        "easy-ai-navigation-pref-v1",
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_po_run__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助采购协同采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 2 项可用子页：采购 Copilot待到货跟踪进入采购协同",
+        "application-directory-procurement-card": "采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 2 项可用子页：采购 Copilot待到货跟踪进入采购协同",
+        "application-directory-procurement-enter": "进入采购协同",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [
+        "application-directory-procurement-leaf-item.procurementCopilot",
+        "application-directory-procurement-leaf-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": []
+    },
+    "q4c07_po_run__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 待到货跟踪采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+        "procurement-workspace-nav": "采购 Copilot 待到货跟踪",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+      ]
+    },
+    "q4c07_po_run__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 待到货跟踪当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。刷 新催货单状态供应商行数批次创建人common.action暂无数据暂无数据",
+        "procurement-workspace-nav": "采购 Copilot 待到货跟踪",
+        "procurement-workspace-out-of-scope": "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /procurement/chase/drafts status=403 请求失败 (HTTP 403)"
+      ]
+    },
+    "q4c07_po_run__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 待到货跟踪采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+        "procurement-workspace-nav": "采购 Copilot 待到货跟踪",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+      ]
+    },
+    "q4c07_po_run__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_po_run__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_po_run__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区 采购 Copilot 待到货跟踪采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+        "procurement-workspace-nav": "采购 Copilot 待到货跟踪",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [
+        "procurement-workspace-favorite-item.procurementCopilot",
+        "procurement-workspace-favorite-item.procurementPendingDelivery",
+        "procurement-workspace-nav-item.procurementCopilot",
+        "procurement-workspace-nav-item.procurementPendingDelivery"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+      ]
+    }
+  },
+  "q4c07_po_design": {
+    "__login": {
+      "url": "http://127.0.0.1:5177/admin/ai-applications",
+      "onLoginPage": false,
+      "storageKeys": [
+        "easy-ai-navigation-pref-v1",
+        "qa-system-auth"
+      ]
+    },
+    "q4c07_po_design__applications": {
+      "path": "/applications",
+      "httpStatus": 200,
+      "finalUrl": "/applications",
+      "probes": {
+        "application-directory-page": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助应用设计应用设计中心沿用原 AI 应用管理与设计器页面；设计与使用权限互不推导进 入",
+        "__title": "企业通用AI底座",
+        "__url": "/applications"
+      },
+      "dynamicTestIds": [
+        "application-directory-entry-item.aiApplications",
+        "application-directory-entry-open-item.aiApplications"
+      ],
+      "consoleErrors": []
+    },
+    "q4c07_po_design__procurement-root": {
+      "path": "/procurement",
+      "httpStatus": 200,
+      "finalUrl": "/procurement",
+      "probes": {
+        "procurement-workspace-redirect": "返回应用目录Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "procurement-workspace-redirect-no-access": "Unauthorized无权访问采购协同当前账号没有可用的采购协同功能授权，请联系管理员授权后再试。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_po_design__procurement-chase": {
+      "path": "/procurement/chase",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/chase",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/chase"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_po_design__procurement-copilot": {
+      "path": "/procurement/copilot",
+      "httpStatus": 200,
+      "finalUrl": "/procurement/copilot",
+      "probes": {
+        "procurement-workspace": "返回应用目录采购协同工作区Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "procurement-workspace-no-access": "Unauthorized当前账号没有可用的采购协同功能请联系管理员授权后再从应用目录进入。",
+        "__title": "企业通用AI底座",
+        "__url": "/procurement/copilot"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_po_design__business-objects": {
+      "path": "/business-objects",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": []
+    },
+    "q4c07_po_design__business-object-SUPPLIER": {
+      "path": "/business-objects/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/business-objects/SUPPLIER",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/business-objects/SUPPLIER"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /business-objects/SUPPLIER status=403 无权访问该业务对象"
+      ]
+    },
+    "q4c07_po_design__workbench-SUPPLIER": {
+      "path": "/object-workbench/SUPPLIER",
+      "httpStatus": 200,
+      "finalUrl": "/admin/ai-applications",
+      "probes": {
+        "__title": "企业通用AI底座",
+        "__url": "/admin/ai-applications"
+      },
+      "dynamicTestIds": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /ai-applications status=403 需要管理员权限",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "[api] 请求失败 GET /ai-applications status=403 需要管理员权限"
+      ]
+    }
+  }
+}

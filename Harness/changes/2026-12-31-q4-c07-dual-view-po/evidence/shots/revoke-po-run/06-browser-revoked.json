@@ -1,0 +1,224 @@
+{
+  "mode": "revoked",
+  "base": "http://127.0.0.1:5177",
+  "identities": {
+    "q4c07_po_run": {
+      "__login": {
+        "url": "http://127.0.0.1:5177/procurement/copilot",
+        "onLoginPage": false
+      },
+      "revoked__applications": {
+        "path": "/applications",
+        "httpStatus": 200,
+        "url": "/applications",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementCopilot"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": "应用目录按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）使用帮助采购协同采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 1 项可用子页：采购 Copilot进入采购协同",
+          "appDirectoryEmpty": null,
+          "procurementCard": "采购协同按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。已授权子功能 1 项可用子页：采购 Copilot进入采购协同",
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [
+          "application-directory-procurement-leaf-item.procurementCopilot"
+        ],
+        "consoleErrors": []
+      },
+      "revoked__procurement": {
+        "path": "/procurement",
+        "httpStatus": 200,
+        "url": "/procurement/copilot",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": "center.app",
+        "secondaryNavItems": [
+          "item.procurementCopilot"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot",
+          "item.procurementCopilot"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": "返回应用目录采购协同工作区 采购 Copilot采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [
+          "procurement-workspace-favorite-item.procurementCopilot",
+          "procurement-workspace-nav-item.procurementCopilot"
+        ],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+        ]
+      },
+      "revoked__procurement-pending-delivery": {
+        "path": "/procurement/pending-delivery",
+        "httpStatus": 200,
+        "url": "/procurement/pending-delivery",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementCopilot"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot",
+          "item.procurementCopilot"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": "返回应用目录采购协同工作区 采购 Copilot当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。待到货明细欠交订单行（可按时间、供应商、物料、基地筛选）时间窗个月供应商 搜索供应商名称/编码物料 搜索物料名称/编码基地 搜索基地名称/编码最低逾期天数查询重置欠交记录共 0 条按欠交量倒序订单号物料供应商欠交量逾期天数预计到货暂无数据暂无数据口径：欠交量 = 订购量 − 已收量；源侧数量",
+          "procurementNoAccess": null,
+          "procurementOutOfScope": "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。",
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [
+          "procurement-workspace-favorite-item.procurementCopilot",
+          "procurement-workspace-nav-item.procurementCopilot"
+        ],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+          "[api] 请求失败 GET /procurement/pending-delivery/lines status=422 BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））"
+        ]
+      },
+      "revoked__procurement-copilot": {
+        "path": "/procurement/copilot",
+        "httpStatus": 200,
+        "url": "/procurement/copilot",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": "center.app",
+        "secondaryNavItems": [
+          "item.procurementCopilot"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot",
+          "item.procurementCopilot"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": "返回应用目录采购协同工作区 采购 Copilot采购 Copilot自由问答（专家模式）任选场景 Agent 自由提问，只读工具取数、结论必带依据。进入",
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [
+          "procurement-workspace-favorite-item.procurementCopilot",
+          "procurement-workspace-nav-item.procurementCopilot"
+        ],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "[api] 请求失败 GET /procurement/agents/catalog status=404 Not Found"
+        ]
+      },
+      "revoked__home": {
+        "path": "/home",
+        "httpStatus": 200,
+        "url": "/home",
+        "centers": [
+          "center.app"
+        ],
+        "activeCenter": null,
+        "secondaryNavItems": [
+          "item.procurementCopilot"
+        ],
+        "favoriteItems": [
+          "item.procurementCopilot"
+        ],
+        "perspectiveButtons": [],
+        "activePerspective": null,
+        "perspectiveSwitchVisible": false,
+        "centerSecondary": "应用中心",
+        "tests": {
+          "perspectiveSwitch": null,
+          "nav05PerspectiveSwitcher": null,
+          "nav05DataCenterNav": null,
+          "nav05NavEmpty": null,
+          "businessObjectReadonly": null,
+          "cardGrid": null,
+          "appDirectory": null,
+          "appDirectoryEmpty": null,
+          "procurementCard": null,
+          "procurementWorkspace": null,
+          "procurementNoAccess": null,
+          "procurementOutOfScope": null,
+          "procurementRedirectNoAccess": null,
+          "procurementRedirect": null
+        },
+        "dynamicTestIds": [],
+        "consoleErrors": []
+      }
+    }
+  }
+}

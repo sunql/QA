@@ -36,7 +36,13 @@
    - **结论：需要隔离库**（一个并发跑测进程独占一个 `qa_metadata_test*` 库）。
      CI **天然满足**（4 个 shard job 各带独立 PG service 容器；且本包两个文件分落 **shard 1 / shard 3**）。
 
-6. **5433 只读核对：PASS，且暴露一项必须如实说明的事实。**
+6. **越权面：PASS。** 0235 关系表**不引入新的越权面** —— 读侧批查的 `bo_code.in_(codes)`
+   用的本就是**已被权限过滤过**的行。
+   ⚠️ **本包起初假设「既有越权负例在 0235 路径上可能恒真（覆盖为 0）」，
+   按「先复现后修改」实测探针后该假设被推翻**（受限对象的覆盖行与单指针**确实存在**）
+   ⇒ **既有覆盖有效**，本包**未**把它写成「缺口」；补的是「把前置写进断言」的加固用例（防未来静默失效）。
+
+7. **5433 只读核对：PASS，且暴露一项必须如实说明的事实。**
    `alembic_version=0235` / 193 表 / `business_object` 10 / `semantic_release` 9 /
    **关系表 0 行** / `published_release_id` 非空 **0** / 两 FK 均 RESTRICT / 索引在。
    ⇒ **5433 上 10 个对象当前的 `publishStatus` 全部是「未知」** ——
@@ -54,7 +60,7 @@
 | `test_business_object_published_release_migration.py`（4 例） | **4 passed**（7.90s） | 同上 | 0 |
 | 两文件同跑（顺序 A→B） | **24 passed**（31.39s） | 同上 | 0 |
 | 两文件同跑（顺序 B→A） | **24 passed** | 同上 | 0 |
-| **本包补验脚本 6 例**（写读一致 / 三作用域交叠 / 未知不回落 / 存量回退 / 回滚副本 / 单条 UNION ALL） | **6 passed**（9.26s） | 同上 | 0 |
+| **本包补验脚本 7 例**（写读一致 / 三作用域交叠 / 未知不回落 / 存量回退 / 回滚副本 / **越权负例** / 单条 UNION ALL） | **7 passed**（13.11s） | 同上 | 0 |
 | **原包 48 项口径**（B01 回归 + publish_api + unit publish） | **48 passed**（43.66s）—— 与原包逐字一致 | `qa_metadata_test_q4b02` | 0 |
 | **原包 25 项 CI 守卫**（`test_b03_pg_reset.py`，`QA_TEST_PG_RESET=selective`） | **25 passed**（49.22s） | `qa_metadata_test`（规范库名） | 0 |
 | **原包 73 项合并验证**（4 文件） | **73 passed**（74.34s）—— **与原包逐字一致，无差异** | `qa_metadata_test`（规范库名） | 0 |
@@ -78,7 +84,7 @@
 | §2.2 三作用域交叠 / 回滚复制 / 空关系回退 | 同上 | 同上 | 补验脚本 6 例 ⇒ 期望交叠派生正确、未知不回落、回退生效 | **6 passed**，rc=0 | `verification.md` §3 | **PASS** |
 | §2.2 **并发** | 同上 | 同上 | 两文件并发同库 ⇒ 期望「可判定」 | **实测：硬挂死 + schema 失步**（A 1 failed / B 4 failed + 1 error + 1 超时） | `verification.md` §4、`logs/race-run*.log` | **⚠️ 干扰存在** ｜ 根因 = 同库并发（**非 0235 引入**）｜ **需隔离库** ｜ 责任：Q4-B04 / 平台侧（`lock_timeout` 加固未实施） |
 | §2.3 写路径 vs 读路径 | 同上 | 同上 | 激活 → 查关系表 → 查列表 ⇒ 期望逐对象一致 | 一致，rc=0 | `verification.md` §3.1 | **PASS** |
-| §2.3 权限越权项 | 同上 | 同上 | 引用既有回归（`test_invisible_object_leaks_nothing` 等） | 既有 20 例含该项且全绿 | `verification.md` §3.6 | **PASS（引用既有证据，本包未新写）** |
+| §2.3 权限越权项 | 同上 | 同上 | 0235 关系表路径不得越权；**先实测既有负例是否恒真** | **既有负例前置成立**（覆盖行 + 指针都在）⇒ **覆盖有效、非恒真**；本包补 1 例把**前置写进断言** ⇒ **PASS** | `verification.md` §3.7、`logs/probe-existing-negative-precondition.log` | **PASS**（⚠️ 本包**未**把「既有覆盖有缺口」写成结论 —— 实测否定了该假设） |
 | §3.1 批量查询不逐对象访问 | 同上 | 同上 | `before_cursor_execute` 计数 ⇒ 期望恰好 1 条 | **1 条**（含 UNION ALL + NOT EXISTS） | `verification.md` §3.5、`logs/b02-union-all-sql.log` | **PASS** |
 | §3.2 历史未知值不伪造 | 同上 | 同上 | 无覆盖行 ⇒ 期望 `None` | `None`，rc=0 | `verification.md` §3.3 | **PASS** |
 | §3.2 隔离迁移与目标部署状态分列 | 同上 | 同上 | 四栏分列 | 已分列 | `verification.md` §6 | **PASS** |
@@ -151,6 +157,7 @@ Running upgrade  0234 -> 0235, 0235：业务对象**多作用域发布指针**�
 | **C5** | C01 卡片契约复核（历史缺口 #20） | UI 证据 | **不在本包** ｜ Q4-C01 / C02 |
 | **C6** | 补验脚本未进 `backend/app/tests/`（避免改动 CI 分片面） | 有意的取舍 | 脚本存于本包 `scripts/`，头部写明复跑命令；**复核者需复制到 `backend/app/tests/integration/` 再跑** |
 | **C7** | 5433 的**降级路径未实跑**（只读授权） | 授权边界 | 已在**等价隔离副本**实测；5433 上的等价性**未 100% 实跑** ｜ 需降级授权时再验 |
+| **C9** | 曾假设「既有越权负例在 0235 路径上可能恒真（覆盖为 0）」 | **假设已被实测推翻**（前置成立：覆盖行 + 单指针都存在） | 已按「先复现后修改」处理：先跑探针推翻假设，**未**据此写「缺口」结论 ｜ 本包补的是「前置写进断言」的加固用例（7/7 绿） |
 | **C8** | `test_b03_pg_reset.py` 有 1 例**库名硬编码**前置（要求 `current_database() == "qa_metadata_test"`）⇒ 用**专用库名**跑会红 | **测试环境前置，非回归**（换规范库名即 25 passed） | 已定位并留档 ｜ 提醒下游：凡用**非规范库名**跑该文件者，**不要据此判回归**（`verification.md` §1.1.1） |
 
 ---
@@ -166,9 +173,10 @@ Harness/changes/2026-12-31-q4-b02-0235-verify/
 ├── rollback.md      本包回退（无）+ 0235 降级实测影响 + 5433 锚点与顺序
 ├── summary.md       本文件
 ├── scripts/
-│   └── test_q4_b02_0235_scope_verify.py   补验脚本（6 例，头部含复跑命令）
+│   └── test_q4_b02_0235_scope_verify.py   补验脚本（7 例，头部含复跑命令）
 └── logs/
     ├── b02-union-all-sql.log                       单条 UNION ALL 全文
+    ├── probe-existing-negative-precondition.log     探针：既有越权负例的前置是否恒真
     ├── race-run1-thread-timeout_{A,B}.log          并发实验 run1（60s 线程超时）
     ├── race-run2-signal-timeout_{A,B}.log          并发实验 run2（45s 信号超时，含完整 traceback）
     └── control-C1-no-alembic_{a,b}.log             对照实验（无 alembic 并发）

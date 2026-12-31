@@ -1,0 +1,44 @@
+{
+  "truthDomain": "采购三表夹具域（T_PO / T_PO_ITEM / T_SUPPLIER）",
+  "snapshotDomain": "DW/ADS/DIM（共享元库 source_id=1 快照 #7 ∩ run#1 scope）",
+  "truthTables": [
+    "T_PO",
+    "T_PO_ITEM",
+    "T_SUPPLIER"
+  ],
+  "scopeTableCount": 20,
+  "tableOverlapWithTruth": [],
+  "verdict": "真值域与授权快照域表级重叠 = 0 ⇒ 两个宇宙，**不可相减**",
+  "sameGranularityCoverage": {
+    "basis": "候选 vs 建模 scope（同粒度同域，唯一可作覆盖率的比较）",
+    "candidateRefTables": 10,
+    "scopeTablesCovered": 10,
+    "scopeTablesCoveredList": [
+      "ADS_COST_REDUCE_MONTHLY",
+      "DIM_DATE",
+      "DIM_FACILITY",
+      "DIM_IMATERIAL",
+      "DIM_SUPPLIER",
+      "DWD_ARRIVAL_NOTICE",
+      "DWD_ARRIVAL_NOTICE_LINE",
+      "DWD_COST_REDUCE_DTL",
+      "DWD_COST_REDUCE_INV_DTL",
+      "DWD_GOODS_RECEIPT"
+    ],
+    "scopeTablesNotCovered": 10,
+    "scopeTablesNotCoveredList": [
+      "ADS_PO_COMPLETE_RATE_PROD",
+      "CUSTOMER_STORE_FACTORY",
+      "DWD_AP_INVOICE_DTL",
+      "DWD_ARRIVAL_ORDER_DTL",
+      "DWD_BOM",
+      "DWD_BOM_DETAIL",
+      "DWD_BUSINESS_PARTNER",
+      "DWD_CARRIER",
+      "DWD_COST_REDUCE_RCV_DTL",
+      "DWD_CUSTOMER"
+    ]
+  },
+  "forbidden": "禁止把「11 条真值」与「868 项快照」相减得出漏报率",
+  "carriedOverFrom": "Harness/changes/2026-12-31-q4-d01-authorization-continuation/deliverables/handoff-b03-authz-and-o14.md §3"
+}

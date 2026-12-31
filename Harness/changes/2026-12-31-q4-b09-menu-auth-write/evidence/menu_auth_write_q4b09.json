@@ -1,0 +1,389 @@
+[
+  {
+    "id": "B09-ENV-01",
+    "title": "隔离后端可达且七中心导航开启（ENABLE_NAV_CENTERS）",
+    "ok": true,
+    "expected": "200 且 centers=7",
+    "actual": "status=200 centers=7",
+    "evidence": "GET http://127.0.0.1:8019/api/v1/menu-config/navigation",
+    "concern": ""
+  },
+  {
+    "id": "B09-ENV-02",
+    "title": "导航告警全为契约预期 OUTSIDE_CENTER（旧根保留）",
+    "ok": true,
+    "expected": "全部 OUTSIDE_CENTER",
+    "actual": "13 条，reason 集合=['OUTSIDE_CENTER']",
+    "evidence": "GET /api/v1/menu-config/navigation 的 warnings",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-01",
+    "title": "创建分组（POST /menu-config）成功",
+    "ok": true,
+    "expected": "201 Created",
+    "actual": "201 {'id': 44968, 'code': 'group.q4b09probe', 'parentId': 44930, 'parentCode': 'center.ops', 'labelKey': 'q4b09.probe.group', 'iconCode': None, 'sortOrder': 9901, 'path': None, 'permissionCode': None, 'visible': True, 'hasChildren': False, 'kind': 'group', 'legacyRoot': False, 'hasGrants': False, 'favoriteCount': 0}",
+    "evidence": "POST /api/v1/menu-config group.q4b09probe",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-02",
+    "title": "创建后读回：分组挂在指定中心下",
+    "ok": true,
+    "expected": "parentCode=center.ops",
+    "actual": "parentCode=center.ops",
+    "evidence": "GET /api/v1/menu-config/admin",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-03",
+    "title": "跨级移动（改父级，跨中心）成功",
+    "ok": true,
+    "expected": "200 OK",
+    "actual": "200 {'id': 44968, 'code': 'group.q4b09probe', 'parentId': 44931, 'parentCode': 'center.qa', 'labelKey': 'q4b09.probe.group', 'iconCode': None, 'sortOrder': 9901, 'path': None, 'permissionCode': None, 'visible': True, 'hasChildren': False, 'kind': 'group', 'legacyRoot': False, 'hasGrants': False, 'favoriteCount': 0}",
+    "evidence": "PUT /api/v1/menu-config/group.q4b09probe {parentCode:center.qa}",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-04",
+    "title": "移动后读回：新父级一致（刷新回读）",
+    "ok": true,
+    "expected": "parentCode=center.qa",
+    "actual": "parentCode=center.qa",
+    "evidence": "GET /api/v1/menu-config/admin（重新拉取）",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-05",
+    "title": "管理树（/tree）读回含新分组且父级正确",
+    "ok": true,
+    "expected": "tree 中 parentCode=center.qa",
+    "actual": "found=True parentCode=center.qa",
+    "evidence": "GET /api/v1/menu-config/tree",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-06",
+    "title": "创建页面节点（深度 3，契约上限内）成功",
+    "ok": true,
+    "expected": "201 Created",
+    "actual": "201 {'id': 44969, 'code': 'item.q4b09probe', 'parentId': 44968, 'parentCode': 'group.q4b09probe', 'labelKey': 'q4b09.probe.page', 'iconCode': None, 'sortOrder': 9904, 'path': '/q4b09-probe', 'permissionCode': None, 'visible': True, 'hasChildren': False, 'kind': 'page', 'legacyRoot': False, 'hasGrants': False, 'favoriteCount': 0}",
+    "evidence": "POST /api/v1/menu-config item.q4b09probe",
+    "concern": ""
+  },
+  {
+    "id": "B09-MENU-07",
+    "title": "成环构造尝试（分组挂到分组下）被前置规则拒绝",
+    "ok": true,
+    "expected": "422（目录节点不可嵌套到第 3 层）",
+    "actual": "422 目录节点不能嵌套到第 3 层（仅允许 中心→分组→页面）: group.q4b09cycleb",
+    "evidence": "PUT /api/v1/menu-config/group.q4b09cycleb {parentCode:group.q4b09cyclea}",
+    "concern": "成环（CYCLE）在当前契约形状下不可构造 ⇒ CYCLE 分支为纵深防御，实测生效的是 DIRECTORY_DEPTH"
+  },
+  {
+    "id": "B09-MENU-08",
+    "title": "删除守卫用例靶子可用（存在有授权叶子 / 有收藏叶子）",
+    "ok": true,
+    "expected": "至少各一个",
+    "actual": "granted=item.supplier360 favoriteOnly=item.aiApplications",
+    "evidence": "GET /api/v1/menu-config/admin 的 hasGrants / favoriteCount 字段",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-01",
+    "title": "成环构造尝试：分组挂到另一个分组下（被拒）",
+    "ok": true,
+    "expected": "HTTP 422 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 422；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=目录节点不能嵌套到第 3 层（仅允许 中心→分组→页面）: group.q4b09cyclea",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": "契约形状（分组只能挂中心）使真正成环不可构造；此处记录实际生效的前置规则（DIRECTORY_DEPTH）"
+  },
+  {
+    "id": "B09-NEG-02",
+    "title": "孤儿：父级不存在（被拒）",
+    "ok": true,
+    "expected": "HTTP 404 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 404；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=菜单不存在: group.q4b09doesnotexist",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-03",
+    "title": "层级越界：叶子挂到叶子下（深度 4 > 3 被拒）",
+    "ok": true,
+    "expected": "HTTP 422 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 422；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=父级必须是目录节点（中心/分组）：'item.chat'",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": "实测命中的是「父级必须是目录节点」；MAX_MENU_DEPTH(TOO_DEEP) 规则在 API 路径被前置规则先行拦截 ⇒ 属纵深防御"
+  },
+  {
+    "id": "B09-NEG-04",
+    "title": "非法路径：path 不以 / 开头（被拒）",
+    "ok": true,
+    "expected": "HTTP 422 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 422；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=页面 path 非法（须以 / 开头且不含空白）: item.q4b09badpath='q4b09-bad-path'",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-05",
+    "title": "占用删除：删除含子项的中心（被拒）",
+    "ok": true,
+    "expected": "HTTP 409 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 409；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=菜单含子项，请先删除子项: center.ops",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-06",
+    "title": "占用删除：删除被授权引用的叶子（被拒）",
+    "ok": true,
+    "expected": "HTTP 409 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 409；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=菜单仍被授权引用（2 条授权），请先撤销授权后再删除: item.supplier360",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-07",
+    "title": "占用删除：删除被收藏引用的叶子（被拒）",
+    "ok": true,
+    "expected": "HTTP 409 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 409；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=菜单仍被收藏引用（1 条收藏），请先清理收藏后再删除: item.aiApplications",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-08",
+    "title": "目录改页面：分组补 path（被拒）",
+    "ok": true,
+    "expected": "HTTP 422 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 422；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=目录节点不能改成页面（path 不可由空改为非空）",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-09",
+    "title": "页面清空 path（被拒）",
+    "ok": true,
+    "expected": "HTTP 422 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 422；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=页面不能清空 path（会变成目录）",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-10",
+    "title": "父级类型非法：分组挂到叶子下（被拒）",
+    "ok": true,
+    "expected": "HTTP 422 且拒绝后摘要不变（tree/grants/favorites）",
+    "actual": "HTTP 422；摘要 {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '50738c12654ec82e', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=父级必须是目录节点（中心/分组）：'item.chat'",
+    "evidence": "拒绝后再次 GET /menu-config/admin + 三类授权/收藏摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-NEG-11",
+    "title": "并发写同一节点到两个合法父级：串行化执行、最终态唯一且树合法",
+    "ok": true,
+    "expected": "两个 200，最终父级为其中一个，树无环/无孤儿/深度 ≤ 3",
+    "actual": "statuses=[200, 200] outcomes={'->C': 200, '->B': 200} finalParent=group.q4b09raceb cycle=False maxDepth=3 orphans=[]",
+    "evidence": "两个并发 PUT /menu-config/item.q4b09racepage（不同父级）+ 事后树形检测",
+    "concern": "菜单写路径无乐观锁版本号 ⇒ 「旧版本」不是独立错误码，而是「基于最新状态重算后非法即 422」"
+  },
+  {
+    "id": "B09-NEG-12",
+    "title": "并发「移入分组」与「删除该分组」：恰好一个被拒且无部分写入",
+    "ok": true,
+    "expected": "一个成功、一个被拒（404/409），最终树合法",
+    "actual": "outcomes={'delete': 409, 'move': 200} cycle=False maxDepth=3 orphans=[]",
+    "evidence": "并发 PUT（移入分组）+ DELETE（删分组）+ 事后树形检测",
+    "concern": "失败方的拒绝码取决于提交顺序（分组先删 ⇒ 404；页面先移入 ⇒ 409 含子项）"
+  },
+  {
+    "id": "B09-AUTH-01",
+    "title": "受限账号写授权被拒（403）",
+    "ok": true,
+    "expected": "403 Forbidden",
+    "actual": "403 仅 admin 可访问审计 API",
+    "evidence": "PUT /api/v1/users/37/permissions as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-02",
+    "title": "受限账号读管理面被拒（403）",
+    "ok": true,
+    "expected": "403 Forbidden",
+    "actual": "403 仅 admin 可访问审计 API",
+    "evidence": "GET /api/v1/menu-config/admin as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-03",
+    "title": "受限账号写角色授权被拒（403）",
+    "ok": true,
+    "expected": "403 Forbidden",
+    "actual": "403 仅 admin 可访问审计 API",
+    "evidence": "PUT /api/v1/roles/36/permissions as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-04",
+    "title": "角色维度授权写入成功（set-replace）",
+    "ok": true,
+    "expected": "204 No Content",
+    "actual": "204 None",
+    "evidence": "PUT /api/v1/roles/36/permissions",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-05",
+    "title": "角色授权读回与写入完全一致",
+    "ok": true,
+    "expected": "读回 == 写入（2 码）",
+    "actual": "status=200 读回 2 码，写入 2 码",
+    "evidence": "GET /api/v1/roles/36/permissions",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-06",
+    "title": "无隐式级联扩权：改角色授权不改动用户/组织的直接授权",
+    "ok": true,
+    "expected": "用户的 directGrants / organizationGrants 与组织的直接授权均不变",
+    "actual": "directSame=True orgEqual=True",
+    "evidence": "PUT /roles/36/permissions 前后分别 GET /users/37/permissions、/organizations/2/permissions",
+    "concern": "用户的**有效**权限（menuCodes）会随角色授权变化，这是预期的合集语义；不变的是**直接**授权（directGrants / organizationGrants）"
+  },
+  {
+    "id": "B09-AUTH-07",
+    "title": "授权写路径拒绝路径：未知菜单码被拒且状态未变",
+    "ok": true,
+    "expected": "422 且三类摘要不变",
+    "actual": "HTTP 422；摘要 {'tree': '4e8fd3091c795047', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'} → {'tree': '4e8fd3091c795047', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}；detail=未知菜单 code: item.q4b09unknowncode",
+    "evidence": "PUT /api/v1/users/37/permissions {menuCodes:[未知码]} + 摘要比对",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-08",
+    "title": "用户维度授权写入成功",
+    "ok": true,
+    "expected": "204 No Content",
+    "actual": "204 None",
+    "evidence": "PUT /api/v1/users/37/permissions",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-09",
+    "title": "用户授权读回：有效权限含新授页面",
+    "ok": true,
+    "expected": "menuCodes 含 item.q4b09probe",
+    "actual": "status=200 directGrants=['item.q4b09probe']",
+    "evidence": "GET /api/v1/users/37/permissions",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-09B",
+    "title": "授权在七中心导航上生效（受限账号导航含被授页面）",
+    "ok": true,
+    "expected": "受限账号导航含 item.q4b09probe",
+    "actual": "status=200 has=True（导航页节点 19 个）",
+    "evidence": "GET /api/v1/menu-config/navigation as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-10",
+    "title": "受限账号收藏探针页面成功（可见口径内）",
+    "ok": true,
+    "expected": "200 OK",
+    "actual": "200 {'codes': ['item.chat', 'item.q4b09probe']}",
+    "evidence": "PUT /api/v1/home/favorites as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-11",
+    "title": "收藏回读含探针页面",
+    "ok": true,
+    "expected": "codes 含 item.q4b09probe",
+    "actual": "status=200 has=True",
+    "evidence": "GET /api/v1/home/favorites as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-12",
+    "title": "撤权后旧收藏直达仍受服务端限制（收藏不再出现在返回中）",
+    "ok": true,
+    "expected": "撤权 204 且 codes 不含 item.q4b09probe",
+    "actual": "revoke=204 None；favorites status=200 has=False",
+    "evidence": "撤权（PUT /users/37/permissions）后 GET /api/v1/home/favorites（服务端按可见口径过滤）",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-13",
+    "title": "撤权后受限账号菜单面不再出现该页面",
+    "ok": true,
+    "expected": "可见菜单不含 item.q4b09probe",
+    "actual": "status=200 has=False",
+    "evidence": "GET /api/v1/menu-config as demo_quality",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-14",
+    "title": "存量组织授权原样回写被拒（旧根码不在写路径合法集内）且状态未变",
+    "ok": true,
+    "expected": "422 且三类摘要不变（存量授权含旧根码）",
+    "actual": "HTTP 422；旧根码=['ontologycon']；detail=未知菜单 code: ontologycon；摘要 6cbd5d3b6fb8820d → 6cbd5d3b6fb8820d",
+    "evidence": "PUT /api/v1/organizations/2/permissions（存量原集合） + 三类摘要比对",
+    "concern": "⇒ 任何对存量组织的 set-replace 都会丢掉旧根码授权，且**无法用 API 回滚**"
+  },
+  {
+    "id": "B09-AUTH-15",
+    "title": "探针组织创建成功（隔离库内的临时主体）",
+    "ok": true,
+    "expected": "201/200 且返回 id",
+    "actual": "201 {'id': 16, 'code': 'q4b09probeorg', 'name': 'Q4-B09 探针组织', 'parentId': None, 'description': None, 'sortOrder': 9999, 'createdTime': '2026-12-31T02:08:27.235490Z', 'updatedTime': '2026-12-31T02:08:27.235492Z'}",
+    "evidence": "POST /api/v1/organizations code=q4b09probeorg",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-16",
+    "title": "组织维度授权写入成功（叶子码集合）",
+    "ok": true,
+    "expected": "204 No Content",
+    "actual": "204 None",
+    "evidence": "PUT /api/v1/organizations/16/permissions",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-17",
+    "title": "组织授权读回与写入一致",
+    "ok": true,
+    "expected": "读回 == 写入",
+    "actual": "status=200 读回 12 码，写入 12 码",
+    "evidence": "GET /api/v1/organizations/16/permissions",
+    "concern": ""
+  },
+  {
+    "id": "B09-AUTH-18",
+    "title": "探针组织删除成功（授权随之清理）",
+    "ok": true,
+    "expected": "204/200",
+    "actual": "204",
+    "evidence": "DELETE /api/v1/organizations/16",
+    "concern": ""
+  },
+  {
+    "id": "B09-RESTORE-01",
+    "title": "探针清理后树/授权/收藏摘要恢复初始值",
+    "ok": true,
+    "expected": "摘要 == 初始 {'tree': '2ccdc109090bbd8b', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}",
+    "actual": "最终 {'tree': '2ccdc109090bbd8b', 'grants': '6cbd5d3b6fb8820d', 'favorites': 'dfdbce1809902136'}",
+    "evidence": "删除全部探针节点并恢复收藏集合后重算三类摘要",
+    "concern": ""
+  },
+  {
+    "id": "B09-RESTORE-02",
+    "title": "清理后菜单行集合与克隆初始快照一致",
+    "ok": true,
+    "expected": "125 行完全一致",
+    "actual": "live=125 snapshot=125 差集=[]",
+    "evidence": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/evidence/fixture_snapshot_before.json",
+    "concern": ""
+  }
+]

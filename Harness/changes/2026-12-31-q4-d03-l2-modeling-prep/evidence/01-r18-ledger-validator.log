@@ -1,0 +1,5 @@
+# Q4-D03 evidence 02 · R18 原台账校验器（结构核对）
+# 命令：python3 Harness/changes/2026-12-27-v152-r18/tools/validate_ledger.py --archive Harness/changes/2026-12-27-v152-r18
+# 时间：2026-12-31；只读，不改原台账
+R18 台账校验通过：/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/Harness/changes/2026-12-27-v152-r18
+EXIT=0

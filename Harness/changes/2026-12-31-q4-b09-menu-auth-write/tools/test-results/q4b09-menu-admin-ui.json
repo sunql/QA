@@ -1,0 +1,580 @@
+{
+  "config": {
+    "argv": [
+      "/opt/homebrew/Cellar/node/26.7.0/bin/node",
+      "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "../Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/playwright.q4b09.config.ts",
+      "../Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts"
+    ],
+    "configFile": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/playwright.q4b09.config.ts",
+    "rootDir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "test-results/q4b09-menu-admin-ui.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "menu_admin_ui_q4b09.spec.ts",
+      "file": "menu_admin_ui_q4b09.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Q4-B09 七中心菜单管理 UI（真实后端）",
+          "file": "menu_admin_ui_q4b09.spec.ts",
+          "line": 86,
+          "column": 6,
+          "specs": [
+            {
+              "title": "T1 默认进入树形视图且渲染 7 个中心 + 分组 + 页面",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15466,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:88:9",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 78,
+                          "line": 50
+                        },
+                        "snippet": "  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 78,
+                            "line": 50
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n\n  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:88:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:09:58.630Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-d49d4--T1-默认进入树形视图且渲染-7-个中心-分组-页面/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-d49d4--T1-默认进入树形视图且渲染-7-个中心-分组-页面/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 78,
+                        "line": 50
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-e843abc1507d2e5e2efb",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 87,
+              "column": 9
+            },
+            {
+              "title": "T2 列表视图渲染管理列并显示父级归属",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15415,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:107:9",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 78,
+                          "line": 50
+                        },
+                        "snippet": "  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 78,
+                            "line": 50
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n\n  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:107:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:10:14.394Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-e7ad6-I（真实后端）-T2-列表视图渲染管理列并显示父级归属/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-e7ad6-I（真实后端）-T2-列表视图渲染管理列并显示父级归属/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 78,
+                        "line": 50
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-155c57f891202ffd6e77",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 106,
+              "column": 9
+            },
+            {
+              "title": "T3 UI 新建分组 → 树出现 → 刷新回读仍在",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15408,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:121:9",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 78,
+                          "line": 50
+                        },
+                        "snippet": "  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 78,
+                            "line": 50
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n\n  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:121:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:10:30.079Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-feb95-）-T3-UI-新建分组-→-树出现-→-刷新回读仍在/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-feb95-）-T3-UI-新建分组-→-树出现-→-刷新回读仍在/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 78,
+                        "line": 50
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-e4198629f1f5998d5d70",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 120,
+              "column": 9
+            },
+            {
+              "title": "T4 UI 新建页面（挂分组）→ 刷新回读仍在",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15400,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:148:9",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 78,
+                          "line": 50
+                        },
+                        "snippet": "  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 78,
+                            "line": 50
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n\n  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:148:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:10:45.768Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-b686a-后端）-T4-UI-新建页面（挂分组）→-刷新回读仍在/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-b686a-后端）-T4-UI-新建页面（挂分组）→-刷新回读仍在/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 78,
+                        "line": 50
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-5a174d28f95a2e3d1c44",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 147,
+              "column": 9
+            },
+            {
+              "title": "T5 UI 跨级移动（编辑弹窗改父级）→ 服务端读回一致 → 刷新回读一致",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15414,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:171:9",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 78,
+                          "line": 50
+                        },
+                        "snippet": "  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 78,
+                            "line": 50
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n\n  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:171:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:11:01.439Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-e9a42-（编辑弹窗改父级）→-服务端读回一致-→-刷新回读一致/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-e9a42-（编辑弹窗改父级）→-服务端读回一致-→-刷新回读一致/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 78,
+                        "line": 50
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-a9e89d124ba6ce763c18",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 170,
+              "column": 9
+            },
+            {
+              "title": "T6 非法输入被拒（path 非法）→ 无请求发出 → 归属读回不变",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15437,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:197:9",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 78,
+                          "line": 50
+                        },
+                        "snippet": "  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 78,
+                            "line": 50
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-tabs-tab').filter({ hasText: '树形视图' }).first()\u001b[22m\n\n\n  48 | async function openMenus(page: Page): Promise<void> {\n  49 |     await page.goto(\"/admin/menus\");\n> 50 |     await expect(page.locator(\".ant-tabs-tab\", { hasText: \"树形视图\" }).first()).toBeVisible();\n     |                                                                              ^\n  51 | }\n  52 |\n  53 | async function switchToList(page: Page): Promise<void> {\n    at openMenus (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:50:78)\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:197:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:11:17.169Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-25ada-被拒（path-非法）→-无请求发出-→-归属读回不变/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-25ada-被拒（path-非法）→-无请求发出-→-归属读回不变/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 78,
+                        "line": 50
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-ba1255666eca513e3d6b",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 196,
+              "column": 9
+            },
+            {
+              "title": "T7 授权再撤权（角色授权弹窗）：勾选叶子→读回含；取消→读回不含",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 15398,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-table')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-table')\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-table')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-table')\u001b[22m\n\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:225:50",
+                        "location": {
+                          "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                          "column": 50,
+                          "line": 225
+                        },
+                        "snippet": "  223 |     test(\"T7 授权再撤权（角色授权弹窗）：勾选叶子→读回含；取消→读回不含\", async ({ page }) => {\n  224 |         await page.goto(\"/admin/roles\");\n> 225 |         await expect(page.locator(\".ant-table\")).toBeVisible();\n      |                                                  ^\n  226 |\n  227 |         // 目标叶子：选一个当前未被角色 'user' 授权的可见叶子（item.agentRuntime）\n  228 |         const roleRow = page.locator(\".ant-table tbody tr\", { hasText: \"user\" }).first();"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                            "column": 50,
+                            "line": 225
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.ant-table')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.ant-table')\u001b[22m\n\n\n  223 |     test(\"T7 授权再撤权（角色授权弹窗）：勾选叶子→读回含；取消→读回不含\", async ({ page }) => {\n  224 |         await page.goto(\"/admin/roles\");\n> 225 |         await expect(page.locator(\".ant-table\")).toBeVisible();\n      |                                                  ^\n  226 |\n  227 |         // 目标叶子：选一个当前未被角色 'user' 授权的可见叶子（item.agentRuntime）\n  228 |         const roleRow = page.locator(\".ant-table tbody tr\", { hasText: \"user\" }).first();\n    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts:225:50"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T02:11:32.896Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-9fc0b-撤权（角色授权弹窗）：勾选叶子→读回含；取消→读回不含/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/frontend/test-results/menu_admin_ui_q4b09-Q4-B09-9fc0b-撤权（角色授权弹窗）：勾选叶子→读回含；取消→读回不含/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b09/Harness/changes/2026-12-31-q4-b09-menu-auth-write/tools/menu_admin_ui_q4b09.spec.ts",
+                        "column": 50,
+                        "line": 225
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63aaf67c737caff5329d-156196a82c89804f710e",
+              "file": "menu_admin_ui_q4b09.spec.ts",
+              "line": 223,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-31T02:09:58.410Z",
+    "duration": 110005.57299999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  }
+}

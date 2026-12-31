@@ -1,0 +1,12 @@
+usage: int08_group_runner.py [-h] {plan,run,validate} ...
+
+INT-08 四组分组编排器（R20）
+
+positional arguments:
+  {plan,run,validate}
+    plan               输出 3 顺序 × 4 组 = 12 个运行位
+    run                按 3 顺序 × 4 组执行并写分组记录
+    validate           校验 12 份分组记录
+
+options:
+  -h, --help           show this help message and exit

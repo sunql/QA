@@ -1,0 +1,943 @@
+# ===== TEST-5434 (qa_metadata_test_q4d03@5434) =====
+{
+ "target": "TEST-5434",
+ "port": 5434,
+ "database": "qa_metadata_test_q4d03",
+ "alembic_version": "0235",
+ "public_table_count": 187,
+ "business_rule_set_rows": 0,
+ "business_rule_set_columns": [
+  {
+   "column_name": "id"
+  },
+  {
+   "column_name": "code"
+  },
+  {
+   "column_name": "version"
+  },
+  {
+   "column_name": "name"
+  },
+  {
+   "column_name": "domain"
+  },
+  {
+   "column_name": "status"
+  },
+  {
+   "column_name": "definition"
+  },
+  {
+   "column_name": "digest"
+  },
+  {
+   "column_name": "approved_digest"
+  },
+  {
+   "column_name": "effective_from"
+  },
+  {
+   "column_name": "effective_to"
+  },
+  {
+   "column_name": "created_by"
+  },
+  {
+   "column_name": "approved_by"
+  },
+  {
+   "column_name": "published_by"
+  },
+  {
+   "column_name": "approved_at"
+  },
+  {
+   "column_name": "published_at"
+  },
+  {
+   "column_name": "note"
+  },
+  {
+   "column_name": "created_time"
+  },
+  {
+   "column_name": "updated_time"
+  }
+ ],
+ "semantic_release": [],
+ "semantic_release_columns": [
+  {
+   "column_name": "id"
+  },
+  {
+   "column_name": "domain_code"
+  },
+  {
+   "column_name": "version"
+  },
+  {
+   "column_name": "status"
+  },
+  {
+   "column_name": "schema_version"
+  },
+  {
+   "column_name": "manifest_json"
+  },
+  {
+   "column_name": "manifest_hash"
+  },
+  {
+   "column_name": "created_by"
+  },
+  {
+   "column_name": "activated_time"
+  },
+  {
+   "column_name": "note"
+  },
+  {
+   "column_name": "created_time"
+  },
+  {
+   "column_name": "updated_time"
+  },
+  {
+   "column_name": "base_release_id"
+  }
+ ],
+ "approval_task_count": 0,
+ "approval_task_subject_types": [],
+ "roles": [],
+ "user_roles": [],
+ "l3_acl_rows": 0,
+ "restricted_access_users": [],
+ "users_total": 0,
+ "modeling_run": [],
+ "modeling_candidate_status": [],
+ "modeling_candidates": [],
+ "metadata_snapshot_7": [],
+ "scope_tables": [
+  "ADS_COST_REDUCE_MONTHLY",
+  "ADS_PO_COMPLETE_RATE_PROD",
+  "CUSTOMER_STORE_FACTORY",
+  "DIM_DATE",
+  "DIM_FACILITY",
+  "DIM_IMATERIAL",
+  "DIM_SUPPLIER",
+  "DWD_AP_INVOICE_DTL",
+  "DWD_ARRIVAL_NOTICE",
+  "DWD_ARRIVAL_NOTICE_LINE",
+  "DWD_ARRIVAL_ORDER_DTL",
+  "DWD_BOM",
+  "DWD_BOM_DETAIL",
+  "DWD_BUSINESS_PARTNER",
+  "DWD_CARRIER",
+  "DWD_COST_REDUCE_DTL",
+  "DWD_COST_REDUCE_INV_DTL",
+  "DWD_COST_REDUCE_RCV_DTL",
+  "DWD_CUSTOMER",
+  "DWD_GOODS_RECEIPT"
+ ],
+ "scope_grants": [],
+ "business_object": [],
+ "business_object_release_publication_rows": 0,
+ "document_catalog_levels": [],
+ "document_catalog_l2_l3": [],
+ "knowledge_draft_change_rows": 0,
+ "ai_application": [],
+ "ai_application_grant_rows": 0
+}
+# ===== SHARED-5433 (qa_metadata@5433) =====
+{
+ "target": "SHARED-5433",
+ "port": 5433,
+ "database": "qa_metadata",
+ "alembic_version": "0235",
+ "public_table_count": 193,
+ "business_rule_set_rows": 0,
+ "business_rule_set_columns": [
+  {
+   "column_name": "id"
+  },
+  {
+   "column_name": "code"
+  },
+  {
+   "column_name": "version"
+  },
+  {
+   "column_name": "name"
+  },
+  {
+   "column_name": "domain"
+  },
+  {
+   "column_name": "status"
+  },
+  {
+   "column_name": "definition"
+  },
+  {
+   "column_name": "digest"
+  },
+  {
+   "column_name": "approved_digest"
+  },
+  {
+   "column_name": "effective_from"
+  },
+  {
+   "column_name": "effective_to"
+  },
+  {
+   "column_name": "created_by"
+  },
+  {
+   "column_name": "approved_by"
+  },
+  {
+   "column_name": "published_by"
+  },
+  {
+   "column_name": "approved_at"
+  },
+  {
+   "column_name": "published_at"
+  },
+  {
+   "column_name": "note"
+  },
+  {
+   "column_name": "created_time"
+  },
+  {
+   "column_name": "updated_time"
+  }
+ ],
+ "semantic_release": [
+  {
+   "id": 1,
+   "status": "ACTIVE",
+   "created_by": "semantic-publish-dev",
+   "activated_time": "2026-11-14 16:50:37.206559+00:00"
+  },
+  {
+   "id": 2,
+   "status": "ACTIVE",
+   "created_by": "admin",
+   "activated_time": "2026-11-15 17:56:42.453322+00:00"
+  },
+  {
+   "id": 16,
+   "status": "DRAFT",
+   "created_by": "m1-b-confirm",
+   "activated_time": null
+  },
+  {
+   "id": 17,
+   "status": "ARCHIVED",
+   "created_by": "m1-b-confirm",
+   "activated_time": "2026-11-20 07:49:44.207197+00:00"
+  },
+  {
+   "id": 18,
+   "status": "ARCHIVED",
+   "created_by": "m1-b-confirm",
+   "activated_time": "2026-11-20 07:49:55.587018+00:00"
+  },
+  {
+   "id": 19,
+   "status": "ARCHIVED",
+   "created_by": "m2p1-flip",
+   "activated_time": "2026-11-20 09:44:39.789215+00:00"
+  },
+  {
+   "id": 21,
+   "status": "ACTIVE",
+   "created_by": "m2p2-backfill",
+   "activated_time": "2026-11-20 09:50:57.866147+00:00"
+  },
+  {
+   "id": 22,
+   "status": "DRAFT",
+   "created_by": "doc-tester",
+   "activated_time": null
+  },
+  {
+   "id": 23,
+   "status": "VALIDATED",
+   "created_by": "admin",
+   "activated_time": null
+  }
+ ],
+ "semantic_release_columns": [
+  {
+   "column_name": "id"
+  },
+  {
+   "column_name": "domain_code"
+  },
+  {
+   "column_name": "version"
+  },
+  {
+   "column_name": "status"
+  },
+  {
+   "column_name": "schema_version"
+  },
+  {
+   "column_name": "manifest_json"
+  },
+  {
+   "column_name": "manifest_hash"
+  },
+  {
+   "column_name": "created_by"
+  },
+  {
+   "column_name": "activated_time"
+  },
+  {
+   "column_name": "note"
+  },
+  {
+   "column_name": "created_time"
+  },
+  {
+   "column_name": "updated_time"
+  },
+  {
+   "column_name": "base_release_id"
+  }
+ ],
+ "approval_task_count": 24,
+ "approval_task_subject_types": [
+  {
+   "subject_type": "workflow_instance",
+   "c": 24
+  }
+ ],
+ "roles": [
+  {
+   "id": 1,
+   "code": "admin",
+   "name": "系统管理员"
+  },
+  {
+   "id": 36,
+   "code": "user",
+   "name": "普通用户"
+  }
+ ],
+ "user_roles": [
+  {
+   "username": "admin",
+   "code": "admin"
+  },
+  {
+   "username": "adminuser",
+   "code": "admin"
+  },
+  {
+   "username": "smoke4a_admin",
+   "code": "admin"
+  },
+  {
+   "username": "smoke4a_reviewer",
+   "code": "admin"
+  },
+  {
+   "username": "smoke_v12",
+   "code": "admin"
+  },
+  {
+   "username": "sunql",
+   "code": "admin"
+  },
+  {
+   "username": "CG004",
+   "code": "user"
+  },
+  {
+   "username": "demo_data",
+   "code": "user"
+  },
+  {
+   "username": "demo_finance",
+   "code": "user"
+  },
+  {
+   "username": "demo_procurement",
+   "code": "user"
+  },
+  {
+   "username": "demo_quality",
+   "code": "user"
+  }
+ ],
+ "l3_acl_rows": 0,
+ "restricted_access_users": [],
+ "users_total": 15,
+ "modeling_run": [
+  {
+   "id": 1,
+   "status": "SUCCEEDED",
+   "created_by": "admin",
+   "model_version": "deepseek-chat",
+   "prompt_version": "ont08-modeling-v2",
+   "created_time": "2026-12-26 15:13:05.618172+00:00",
+   "table_names": "[\"ADS_COST_REDUCE_MONTHLY\", \"ADS_PO_COMPLETE_RATE_PROD\", \"CUSTOMER_STORE_FACTORY\", \"DIM_DATE\", \"DIM_FACILITY\", \"DIM_IMATERIAL\", \"DIM_SUPPLIER\", \"DWD_AP_INVOICE_DTL\", \"DWD_ARRIVAL_NOTICE\", \"DWD_ARRIVAL_NOTICE_LINE\", \"DWD_ARRIVAL_ORDER_DTL\", \"DWD_BOM\", \"DWD_BOM_DETAIL\", \"DWD_BUSINESS_PARTNER\", \"DWD_CARRIER\", \"DWD_COST_REDUCE_DTL\", \"DWD_COST_REDUCE_INV_DTL\", \"DWD_COST_REDUCE_RCV_DTL\", \"DWD_CUSTOMER\", \"DWD_GOODS_RECEIPT\"]",
+   "source_ids": "[1]"
+  }
+ ],
+ "modeling_candidate_status": [
+  {
+   "status": "PROPOSED",
+   "c": 16
+  }
+ ],
+ "modeling_candidates": [
+  {
+   "id": 1,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:CostReduceMonthly",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 2,
+   "run_id": 1,
+   "candidate_type": "PROPERTY",
+   "target_key": "property:CostReduceMonthly.COST_REDUCE_AMT",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 3,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:Supplier",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 4,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:Material",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 5,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:Facility",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 6,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:Date",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 7,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:ArrivalNotice",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 8,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:ArrivalNoticeLine",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 9,
+   "run_id": 1,
+   "candidate_type": "RELATION",
+   "target_key": "relation:ArrivalNotice#CONTAINS#ArrivalNoticeLine",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 10,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:GoodsReceipt",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 11,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:CostReduceDetail",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 12,
+   "run_id": 1,
+   "candidate_type": "OBJECT",
+   "target_key": "class:CostReduceInvoiceDetail",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 13,
+   "run_id": 1,
+   "candidate_type": "TERM",
+   "target_key": "term:成本降低金额",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 14,
+   "run_id": 1,
+   "candidate_type": "TERM",
+   "target_key": "term:价差",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 15,
+   "run_id": 1,
+   "candidate_type": "DESCRIPTION",
+   "target_key": "description:CostReduceMonthly",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  },
+  {
+   "id": 16,
+   "run_id": 1,
+   "candidate_type": "RULE",
+   "target_key": "rule:UNIT_MISMATCH_CHECK",
+   "status": "PROPOSED",
+   "invalid_reason": null,
+   "draft_ref": null
+  }
+ ],
+ "metadata_snapshot_7": [
+  {
+   "id": 7,
+   "source_id": 1,
+   "schema_hash": "08d8c8815bbf45497bc80649784c7b4a4b7062228dbabe99b034ec2ff1c8aec6",
+   "table_count": 228,
+   "column_count": 10187,
+   "captured_at": "2026-12-25 05:42:58.839392+00:00"
+  }
+ ],
+ "scope_tables": [
+  "ADS_COST_REDUCE_MONTHLY",
+  "ADS_PO_COMPLETE_RATE_PROD",
+  "CUSTOMER_STORE_FACTORY",
+  "DIM_DATE",
+  "DIM_FACILITY",
+  "DIM_IMATERIAL",
+  "DIM_SUPPLIER",
+  "DWD_AP_INVOICE_DTL",
+  "DWD_ARRIVAL_NOTICE",
+  "DWD_ARRIVAL_NOTICE_LINE",
+  "DWD_ARRIVAL_ORDER_DTL",
+  "DWD_BOM",
+  "DWD_BOM_DETAIL",
+  "DWD_BUSINESS_PARTNER",
+  "DWD_CARRIER",
+  "DWD_COST_REDUCE_DTL",
+  "DWD_COST_REDUCE_INV_DTL",
+  "DWD_COST_REDUCE_RCV_DTL",
+  "DWD_CUSTOMER",
+  "DWD_GOODS_RECEIPT"
+ ],
+ "scope_grants": [
+  {
+   "subject_id": 36,
+   "table_name": "ADS_COST_REDUCE_MONTHLY"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "ADS_PO_COMPLETE_RATE_PROD"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "CUSTOMER_STORE_FACTORY"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DIM_FACILITY"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DIM_IMATERIAL"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DIM_SUPPLIER"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_AP_INVOICE_DTL"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_ARRIVAL_NOTICE"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_ARRIVAL_ORDER_DTL"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_BOM"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_BOM_DETAIL"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_BUSINESS_PARTNER"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_COST_REDUCE_DTL"
+  },
+  {
+   "subject_id": 36,
+   "table_name": "DWD_GOODS_RECEIPT"
+  },
+  {
+   "subject_id": 923,
+   "table_name": "DIM_FACILITY"
+  },
+  {
+   "subject_id": 923,
+   "table_name": "DIM_IMATERIAL"
+  },
+  {
+   "subject_id": 923,
+   "table_name": "DIM_SUPPLIER"
+  },
+  {
+   "subject_id": 923,
+   "table_name": "DWD_AP_INVOICE_DTL"
+  },
+  {
+   "subject_id": 923,
+   "table_name": "DWD_ARRIVAL_ORDER_DTL"
+  },
+  {
+   "subject_id": 923,
+   "table_name": "DWD_COST_REDUCE_DTL"
+  }
+ ],
+ "business_object": [
+  {
+   "code": "AR",
+   "name": "到货单",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "GR",
+   "name": "收货",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "INVOICE",
+   "name": "发票",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "MATERIAL",
+   "name": "物料",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "PAY",
+   "name": "采购付款",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "PO",
+   "name": "采购订单",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "PR",
+   "name": "采购需求",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "QUOT",
+   "name": "报价",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "SUPPLIER",
+   "name": "供应商",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  },
+  {
+   "code": "ZZ_DEMO_OBJ",
+   "name": "演示对象",
+   "primary_domain_id": "PROCUREMENT",
+   "published_release_id": null
+  }
+ ],
+ "business_object_release_publication_rows": 0,
+ "document_catalog_levels": [
+  {
+   "security_level": "L1",
+   "c": 49
+  },
+  {
+   "security_level": "L2",
+   "c": 15
+  },
+  {
+   "security_level": "L3",
+   "c": 11
+  }
+ ],
+ "document_catalog_l2_l3": [
+  {
+   "id": 288,
+   "document_name": "博远机械采购合同",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 289,
+   "document_name": "华信实业采购合同",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 291,
+   "document_name": "博远机械采购合同",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 292,
+   "document_name": "中远供应链采购合同",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 294,
+   "document_name": "华信实业采购合同",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 295,
+   "document_name": "博远机械采购合同",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 298,
+   "document_name": "华信实业采购合同",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 300,
+   "document_name": "瑞达工业采购合同",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 302,
+   "document_name": "采购管理办法",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 303,
+   "document_name": "合同管理制度",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 305,
+   "document_name": "物资验收管理制度",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 306,
+   "document_name": "仓储管理制度",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 308,
+   "document_name": "价格管理制度",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 309,
+   "document_name": "付款审批制度",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 311,
+   "document_name": "应急采购管理办法",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 312,
+   "document_name": "廉洁采购管理规定",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 314,
+   "document_name": "绿色采购管理办法",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 370,
+   "document_name": "远洋金属采购合同（表格条款版）",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 371,
+   "document_name": "金河材料采购合同（表格条款版）",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 373,
+   "document_name": "新岳化工采购合同（表格条款版）",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 375,
+   "document_name": "云岭铝业报价单",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 376,
+   "document_name": "明州塑料报价单",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 378,
+   "document_name": "正合电池报价单",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 380,
+   "document_name": "叉车安全操作培训",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  },
+  {
+   "id": 381,
+   "document_name": "危化品仓储安全培训",
+   "status": "ACTIVE",
+   "security_level": "L3"
+  },
+  {
+   "id": 383,
+   "document_name": "电气安全操作培训",
+   "status": "ACTIVE",
+   "security_level": "L2"
+  }
+ ],
+ "knowledge_draft_change_rows": 0,
+ "ai_application": [
+  {
+   "id": 1,
+   "app_key": "001",
+   "name": "孙启琳APP-TEST",
+   "active_version_id": null
+  },
+  {
+   "id": 2,
+   "app_key": "002",
+   "name": "TEST002",
+   "active_version_id": null
+  },
+  {
+   "id": 3,
+   "app_key": "003",
+   "name": "TEST003",
+   "active_version_id": null
+  },
+  {
+   "id": 4,
+   "app_key": "004",
+   "name": "TEST004",
+   "active_version_id": null
+  },
+  {
+   "id": 5,
+   "app_key": "005",
+   "name": "TEST005",
+   "active_version_id": null
+  },
+  {
+   "id": 6,
+   "app_key": "006",
+   "name": "TEST006",
+   "active_version_id": null
+  },
+  {
+   "id": 7,
+   "app_key": "007",
+   "name": "TEST007",
+   "active_version_id": null
+  }
+ ],
+ "ai_application_grant_rows": 0
+}

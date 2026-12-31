@@ -1,0 +1,44 @@
+# Q4-B05 evidence 01 · 端口可达性探针（只读 TCP；2026-12-31）
+
+说明：仅做 TCP 三次握手可达性判定，**不做认证、不做任何写操作**。
+命令：`nc -z -G 8 <host> <port>`（Bash 函数封装，逐条执行）。
+⚠️ 口径纪律：**端口通 ≠ 已获准**。本表只回答「网络层能否到达」，不回答「是否获准使用」。
+
+$ probe() { if nc -z -G 8 "$1" "$2" >/dev/null 2>&1; then echo "$1:$2 OPEN"; else echo "$1:$2 CLOSED/UNREACHABLE"; fi; }
+
+127.0.0.1:3306 OPEN
+127.0.0.1:1521 CLOSED/UNREACHABLE
+10.10.101.55:3306 OPEN
+192.168.205.70:1521 OPEN
+10.179.1.81:1522 CLOSED/UNREACHABLE
+127.0.0.1:5433 OPEN
+127.0.0.1:5434 OPEN
+127.0.0.1:7688 OPEN
+127.0.0.1:19530 OPEN
+127.0.0.1:9000 OPEN
+
+## 复核说明（与 D01 evidence/03 的差异）
+
+D01（`Harness/changes/2026-12-31-q4-d01-authorization-continuation/evidence/03-datasource-probe.log`）
+记录 `192.168.205.70:1521 OPEN`、`10.10.101.55:3306 OPEN`、`10.179.1.81:1522 CLOSED/UNREACHABLE`。
+本包**独立复跑结论逐项一致**，无差异。
+
+## 补充：Oracle 服务层握手（只读，用无效占位凭据，不触碰业务数据）
+
+$ python -c "oracledb.connect(user='__probe__', password='__probe__', dsn='<host>:1521/<svc>')"
+
+192.168.205.70:1521/X3V71ORA -> DatabaseError: ORA-01017: 用户名/口令无效; 登录被拒绝 （1.3s）
+10.179.1.81:1522/ORCLPDB     -> OperationalError: DPY-6005: cannot connect to database ... timed out （12.0s）
+127.0.0.1:1521               -> ConnectionRefusedError: [Errno 61] Connection refused
+
+⇒ **192.168.205.70:1521 是活的 Oracle 监听器**（返回 ORA-01017 = 服务在、能解析 service_name、
+  只是凭据不对），不是「端口开着但没服务」。
+⇒ **10.179.1.81:1522 服务层不可达**（不是认证失败，是连接超时）。
+⇒ **本机 1521 无监听**（与 R19 `int06-v152-oracle-pending-20261227` 的 DPY-6005 记录一致）。
+
+## 补充：MySQL 服务层握手（只读，仅读 greeting banner）
+
+$ python -c "socket.create_connection((host,3306)); recv(128)"
+
+10.10.101.55 greeting bytes: 78  ver: b'8.0.34\x00...'   ← 与 data_source#10 登记版本 8.0.34 一致
+127.0.0.1    greeting bytes: 78  ver: b'8.0.46\x00...'   ← 与 data_source#9 登记版本 8.0.46 一致

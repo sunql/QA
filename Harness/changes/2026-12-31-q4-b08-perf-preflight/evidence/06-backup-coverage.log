@@ -1,0 +1,28 @@
+### 备份覆盖核对（只读）
+-- backup_pg.sh 默认目标：容器 qa-postgres / 库 qa_metadata（5433 共享栈）
+-- 5434 测试实例 qa-pg-a1 的备份目录：
+total 616
+drwxr-xr-x@  3 sunql  staff      96 Oct 14 23:23 .
+drwxr-xr-x@ 14 sunql  staff     448 Dec 29 16:24 ..
+-rw-r--r--@  1 sunql  staff  312891 Oct 14 23:22 qa_metadata_test_20261014_2322.dump
+
+-- neo4j 备份脚本默认容器：qa-neo4j（7687 共享）; 测试实例 qa-neo4j-test（7688）无备份目录:
+total 124480
+drwxr-xr-x@  6 sunql  staff       192 Oct 14 23:22 .
+drwxr-xr-x@ 14 sunql  staff       448 Dec 29 16:24 ..
+-rw-r--r--@  1 sunql  staff     13276 Oct 14 23:22 backup.log
+-rw-r--r--@  1 sunql  staff  20966971 Sep 30 22:30 neo4j_2026-09-30_2230.dump
+-rw-r--r--@  1 sunql  staff  20966204 Sep 30 22:32 neo4j_2026-09-30_2232.dump
+-rw-r--r--@  1 sunql  staff  21781478 Oct 14 23:22 neo4j_2026-10-14_2322.dump
+
+-- milvus 备份：唯一一套 qa-system_milvus_* 卷（共享栈）
+-rw-r--r--  1 sunql  staff  263265603 Dec 21 20:44 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/milvus/milvus_data_2026-12-21_2043.tar.gz
+-rw-r--r--  1 sunql  staff    9128562 Dec 21 20:44 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/milvus/milvus_etcd_2026-12-21_2043.tar.gz
+-rw-r--r--  1 sunql  staff     142810 Dec 21 20:44 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backups/milvus/milvus_minio_2026-12-21_2043.tar.gz
+
+### 卷大小（只读 du）
+qa-system_milvus_data        434.3M
+qa-system_milvus_etcd        125.2M
+qa-system_milvus_minio       126.1M
+qa-system_neo4j_data         821.2M
+qa-system_pg_data            3.0G

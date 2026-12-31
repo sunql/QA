@@ -1,0 +1,59 @@
+# Q4-B03 证据 · 01 Milvus v2 治理维度就绪探针
+
+日期：2026-12-31 ｜ 命令退出码 0 ｜ 只读（Milvus query + PG SELECT）
+
+## 1　本地探针（backend/，读 backend/.env，Milvus 库 = default）
+
+命令：
+
+```
+cd backend
+.venv/bin/python -c "from app.services.semantic_registry_rag_gate import registryRagReadiness; ..."
+```
+
+实测输出：
+
+```json
+{
+  "milvusDbName": "default",
+  "milvusUri": "http://localhost:19530",
+  "enableSemanticRegistryRag": false,
+  "enableKnowledgeFacade": false,
+  "authMode": "stub",
+  "readiness": {
+    "class":    { "rows": 234,  "dimensionedRows": 206  },
+    "property": { "rows": 9982, "dimensionedRows": 7445 },
+    "metric":   { "rows": 12,   "dimensionedRows": 0    }
+  },
+  "emptyAfterFilter": { "class": false, "property": false, "metric": true }
+}
+```
+
+## 2　生产容器开关（`docker exec qa-backend env`）—— 与本地 .env 不同
+
+```
+AUTH_MODE=real
+ENABLE_SEMANTIC_REGISTRY_RAG=true
+ENABLE_KNOWLEDGE_FACADE=true
+ENABLE_SEMANTIC_REGISTRY_NL2SQL=true
+```
+
+## 3　生产容器启动日志（`docker logs qa-backend`）实测命中 fail-closed 分支
+
+```
+ERROR:app.main:🚨 语义注册表 RAG v2 有行但治理维度全空：{'metric': 12} ⇒ 带过滤的召回恒空（fail-closed）。请检查回填的维度解析（scripts/backfill_registry_v2.py）。
+```
+
+## 4　结论
+
+- **metric 类型的 v2 向量召回在生产恒空**：12 行物理行、0 行带治理维度
+  （域 / 组织 / 实体三者皆空）。
+- 依据：
+  - `backend/app/main.py:265-272`（探针的「有行但维度全空」分支）
+  - `backend/app/infrastructure/milvus_registry_v2.py:357-369`
+    （`registryV2DimensionedRowCount`，按 `_rowHasDimension` 判可见行）
+  - `backend/app/infrastructure/milvus_registry_v2.py:348-354`
+    （`_rowHasDimension`：`domain_codes` / `org_codes` / `entity_type` 任一非空）
+- 该形态是**静默零召回**：物理行数 > 0 ⇒ 只看行数的探针会误报「就绪」。
+  它是本包「过滤后恒空」清单里的**已核实实例**（真实环境实测，非推断）。
+- class（206/234 有维度）与 property（7445/9982 有维度）**不是**恒空。

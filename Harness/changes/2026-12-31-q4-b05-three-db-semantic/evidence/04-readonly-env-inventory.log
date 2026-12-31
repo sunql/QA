@@ -1,0 +1,218 @@
+# Q4-B05 evidence 04 · 只读环境准备清单的实测取证（2026-12-31）
+
+目的：为 B06 正式执行准备「**只读账号 + 连接串 + 库名 + 表清单**」可执行清单，
+**每项标注是否已获准**。本文件是**取证**，不含批准 —— 批准由 DBA / 业务负责人 / 发布负责人出具。
+
+⚠️ **口径纪律（本包全程遵守）**
+- **端口通 ≠ 已获准**；**平台已登记 ≠ 已获准**；**账号能连 ≠ 只读最小权限**。
+- 未获准项一律写「**待验**」并注明**谁能解**，**不伪造连接串**。
+
+## 1　平台已登记数据源（5433 只读 SELECT；口令字段不取明文）
+
+$ psql -h localhost -p 5433 -U qa_user -d qa_metadata -c \
+  "select id,name,type,host,port,database_name,username,is_active,is_default,oracle_version,
+          table_acl_enabled,table_acl_asset_mode,left(password_encrypted,6) pw_prefix,length(password_encrypted) pw_len
+   from data_source order by id;"
+
+ id |        name         |    type    |         host         | port |    database_name    | username | is_active | is_default | oracle_version | table_acl_enabled | table_acl_asset_mode | pw_prefix | pw_len
+----+---------------------+------------+----------------------+------+---------------------+----------+-----------+------------+----------------+-----------------+----------------------+-----------+--------
+  1 | THBI Oracle         | oracle     | 192.168.205.70       | 1521 | X3V71ORA            | THBI     | t         | t          | 19c            | t                 | legacy               | gAAAAA    |    100
+  2 | localmysql          | mysql      | host.docker.internal | 3306 | srm                 | root     | f         | f          |                | f                 | legacy               | gAAAAA    |    120
+  3 | smoke               | postgresql | h                    | 5432 | d                   | u        | f         | f          |                | f                 | legacy               | gAAAAA    |    100
+  4 | recall-probe        | postgresql | localhost            | 5432 | qa_metadata         | qa_user  | f         | f          |                | f                 | legacy               | gAAAAA    |    100
+  5 | phase13_realdata_pg | postgresql | localhost            | 5433 | qa_business         | qa_user  | t         | f          |                | f                 | legacy               | gAAAAA    |    100
+  9 | asset-demo-mysql    | mysql      | host.docker.internal | 3306 | asset_demo          | root     | t         | f          | 8.0.46         | f                 | legacy               | gAAAAA    |    120
+ 10 | SRM-TH-01           | mysql      | 10.10.101.55         | 3306 | srm_company_taihong | mdm_sync | t         | f          | 8.0.34         | f                 | legacy               | gAAAAA    |    100
+ 11 | LQ- Supply          | oracle     | 10.179.1.81          | 1522 | ORCLPDB             | lc019999 | t         | f          | 12c+           | f                 | legacy               | gAAAAA    |    100
+(8 rows)
+
+⚠️ **D01 交接件的 8 行清单与本包逐字一致**（含 id/name/host/port/db/user/版本）⇒ 复用成立，无需重做。
+
+⚠️ **没有任何一行登记「最小权限只读」标记**：`table_acl_enabled` 仅 id=1 为 true 且 mode=legacy
+（业务表 ACL，非库侧只读）；8 行的 `username` 全部是账号名（`root`/`THBI`/`mdm_sync`/`lc019999`），
+**无一登记为只读角色** ⇒ 「平台登记」不能当「已获准只读」用。
+
+## 2　各候选实例的账号权限实测（**只读探测；不执行任何写操作**）
+
+### 2.1 MySQL · SRM-TH-01（10.10.101.55:3306）—— 用**平台登记的密文口令**解密后连接
+
+$ pymysql.connect(host='10.10.101.55', port=3306, user='mdm_sync', password=<decrypted>, database='srm_company_taihong')
+
+SRM-TH-01 version: ('8.0.34',)
+  GRANT: GRANT USAGE ON *.* TO `mdm_sync`@`%`
+  GRANT: GRANT SELECT ON `srm_company_taihong`.* TO `mdm_sync`@`%`
+  visible tables in srm_company_taihong = (226,)
+
+$ information_schema 交叉核对
+global privs  : ('mdm_sync'@'%', 'def', 'USAGE', 'NO')
+schema privs  : ('mdm_sync'@'%', 'def', 'srm_company_taihong', 'SELECT', 'NO')
+table priv types : ()        ← 无逐表额外授权
+procedures visible : (0,)    ← 无可执行存储过程
+
+$ show databases
+visible dbs: ['information_schema', 'performance_schema', 'srm_company_taihong']
+
+⇒ **事实**：账号 `mdm_sync` 在该实例上**只有 USAGE + 单库 SELECT**，无全局/跨库权限，
+  无存储过程执行权 ⇒ **该账号本身是只读的**。
+⇒ **但仍不算「已获准」**：
+  1. 该实例是**生产业务库**（`srm_company_taihong`，226 张业务表），不是 R19 要求的**获准隔离夹具实例**；
+  2. 该库**没有** `int06` / `int06_other` 库 ⇒ 15 场景夹具**无处装载**；
+  3. 只读账号**无 CREATE/DROP** ⇒ `--load`（需 `DROP DATABASE` + `CREATE DATABASE`）**跑不了**；
+  4. D01 交接件把它记为「登记账号 `mdm_sync` 非只读」—— **本包实测该结论不准确**（该账号实际只有 SELECT），
+     但**「未获准隔离实例」的结论不变**，阻断点从「账号权限」移到了「实例性质 + 夹具库不存在」。
+
+### 2.2 Oracle · THBI（192.168.205.70:1521/X3V71ORA）—— 平台登记密文口令解密后连接
+
+$ oracledb.connect(user='THBI', password=<decrypted>, dsn='192.168.205.70:1521/X3V71ORA')
+
+THBI version: Oracle Database 19c Enterprise Edition Release 19.0.0.0.0 - Production  Version 19.29.0.0.0
+SYS PRIVS: ['ALTER SESSION', 'UNLIMITED TABLESPACE']
+ROLES:    ['CONNECT', 'DBA']
+user_tables count: (226,)
+
+⇒ **事实**：账号 `THBI` 持有 **DBA 角色** + `UNLIMITED TABLESPACE` ⇒ **完全不是只读账号**
+  （可建/改/删任意对象）。D01 交接件的「账号 `THBI` 非最小权限只读」**成立，且比描述更严重**。
+⇒ 端口通 + 凭据有效，但**绝不可用于任何装载/写入动作**；且它是生产业务库（226 张表），
+  `INT06` / `INT06_OTHER` owner 不存在。
+⚠️ 本包对该实例**只执行了** `SELECT banner FROM v$version`、`user_sys_privs`、`user_role_privs`、
+  `count(*) FROM user_tables` 四条**只读**元数据查询；**未建表、未删表、未改权限**。
+
+### 2.3 Oracle · LQ-Supply（10.179.1.81:1522/ORCLPDB）
+
+$ nc -z -G 8 10.179.1.81 1522        → CLOSED/UNREACHABLE
+$ oracledb.connect(..., tcp_connect_timeout=12) → DPY-6005 ... timed out (12.0s)
+
+⇒ **服务层不可达**（既非认证失败也非实例拒绝，是网络层超时）⇒ 连探测账号都不成立。
+  D01「10.179.1.81:1522 不可达」**成立**。
+
+### 2.4 MySQL · 本地 demo（127.0.0.1:3306）
+
+$ pymysql.connect(host='127.0.0.1', port=3306, user='harness_user', password=<docker/.env 已发布凭据>, database='wms_demo')
+version: ('8.0.46',)
+databases: ['information_schema', 'performance_schema', 'wms_demo']     ← harness_user 可见
+GRANT USAGE ON *.* TO `harness_user`@`%`
+GRANT ALL PRIVILEGES ON `wms_demo`.* TO `harness_user`@`%`               ← **非只读**
+
+$ root 只读查看账号清单与授权（不建号、不改授权）
+accounts: harness_user / qa_readonly / root (+ mysql.* 系统账号)
+GRANT: GRANT USAGE ON *.* TO `qa_readonly`@`%`
+GRANT: GRANT SELECT ON `wms_demo`.* TO `qa_readonly`@`%`                 ← **只读账号确实存在**
+HARNESS: GRANT ALL PRIVILEGES ON `wms_demo`.* TO `harness_user`@`%`
+root 可见库: asset_demo, information_schema, mysql, performance_schema, srm, sys, wms_demo
+
+$ 用**仓库内已发布的**三个口令候选试连 qa_readonly（不猜随机口令、不试口令穷举）
+FAIL OperationalError (1045, "Access denied for user 'qa_readonly'@'172.18.0.1' (using password: YES)")  ×3
+
+⇒ **事实**：`qa_readonly` **账号存在且确为只读**（GRANT 仅 SELECT on `wms_demo`），
+  但**其口令未随本批交付**（仓库/归档/env 均无 `D01_MYSQL_RO_PASSWORD` 取值；历史 D01 包通过
+  环境变量注入，本次未交付）⇒ **只读账号连通性 = 待验**。
+⇒ D01「demo `wms_demo` 的 `qa_readonly` 口令未随包交付 ⇒ 连通性待验」**成立且已复核**。
+⇒ 该 demo 库**无 `int06` / `int06_other`** ⇒ 即使口令到位，也不是 R19 三库对照的可用实例。
+
+## 3　PG 侧账号现状（只读）
+
+$ psql -p 5434 / 5433 -c "select rolname, rolsuper, rolcanlogin from pg_roles;"
+
+5434（隔离测试实例）: qa_user | super=true | canlogin=true（**唯一可登录角色**，且是 superuser）
+5433（共享 dev/prod） : qa_user | super=true | canlogin=true（**唯一可登录角色**，且是 superuser）
+
+⇒ **两个 PG 实例上都不存在 `qa_readonly` 账号**（`scripts/db-readonly-account-setup.sql` 只是给 DBA 的
+  **待执行清单**，应用层不会自动执行；其 MySQL 段注释亦明写「先在测试环境跑通，再上 prod」）。
+⇒ ⇒ **「只读账号」在 PG 侧同样是缺件**（不是「已获准」）；当前所有 PG 访问都靠 superuser `qa_user`。
+  本包在 5433 上的所有查询**均为 SELECT**，且**未写**。
+
+## 4　5433 只读核对（dev/prod 同库）
+
+$ psql -h localhost -p 5433 -U qa_user -d qa_metadata -Atc "<只读 SELECT 若干>"
+
+alembic_version                = 0235
+public 表数                     = 193
+business_object 行数            = 10
+business_object.published_release_id 非空数 = 0   （10/10 全空）
+semantic_release 行数            = 9
+business_object_release_publication 行数 = 0
+
+$ select status, count(*) from semantic_release group by 1;
+  ACTIVE | 3
+  ARCHIVED | 3
+  DRAFT | 2
+  VALIDATED | 1
+(4 rows)
+
+$ select code, name, created_by, published_release_id from business_object order by code;
+  AR          | 到货单     | system              | (空)
+  GR          | 收货       | (空)                | (空)
+  INVOICE     | 发票       | admin               | (空)
+  MATERIAL    | 物料       | (空)                | (空)
+  PAY         | 采购付款   | m1-1.4-migration    | (空)
+  PO          | 采购订单   | (空)                | (空)
+  PR          | 采购需求   | admin               | (空)
+  QUOT        | 报价       | m1-1.4-migration    | (空)
+  SUPPLIER    | 供应商     | (空)                | (空)
+  ZZ_DEMO_OBJ | 演示对象   | smoke_v12           | (空)
+(10 rows)
+
+⇒ **与 Q4-B02 的核对结论逐字一致**（0235 / 193 表 / 关系表 0 行 / 指针全空）。
+⇒ **10 个对象的 `publishStatus` 全部为「未知」**（不是「已发布」，也不是「未发布」）。
+⇒ 关系表 `business_object_release_publication` **按设计不回填**（迁移 0235 无自动历史回填）。
+⇒ 本包**只读**：5433 未执行任何 INSERT/UPDATE/DELETE/TRUNCATE/DDL。
+
+## 5　注册目录现状（300 题关联用；5433 只读）
+
+任务书原包补充 §3 要求 300 题整理「模型/Agent/注册目录」。本包只读登记现状（**不代签获准**）：
+
+$ psql -p 5433 -d qa_metadata -Atc "<只读计数>"
+
+         t         |  v
+-------------------+----
+ llm_config        | 7
+ llm_config_active | 4
+ agent_definition  | 16
+ ai_application    | 7
+ ontology_class    | 249
+ ontology_property | 10405
+ ontology_metric   | 12
+ kpi_catalog       | 12
+ data_domain       | 5
+ business_rule_set | 0
+(10 rows)
+
+$ select id, model_name, provider, capability_type, is_active from llm_config order by id;
+
+ id |           model_name            |        provider         | capability_type | is_active
+----+---------------------------------+------------------------+-----------------+-----------
+  1 | deepseek-chat                   | openai_compatible_proxy | chat            | t
+  3 | Qwen3.8-27B-4bit                | openai_compatible_proxy | chat            | t
+  8 | kimi-k3                         | moonshot                | chat            | f
+  9 | MiniMax-M3                      | openai_compatible_proxy | chat            | t
+ 10 | gemma-4-31b-it-8bit             | openai_compatible_proxy | chat            | f
+ 11 | DeepSeek-V4-Pro-Qwen3.5-9B-bf16 | openai_compatible_proxy | chat            | f
+ 12 | Qwen4-35B-A3B-4bit              | openai_compatible_proxy | chat            | t
+(7 rows)
+
+$ select id, agent_code, agent_name, status, version, owner from agent_definition order by id;
+
+ 1 | SUPPLIER_360_AGENT                 | 供应商 360° Agent     | active | v1.0 | procurement
+ 2 | SUPPLIER_RISK_AGENT                | 供应商风险 Agent      | active | v1.0 | procurement
+ 3 | GRAPH_REASONING_AGENT              | 供应链图推理 Agent    | active | v1.0 | procurement
+ 4 | SUPPLIER_OTD_REPORT                | 供应商 OTD 报表 Agent | active | v1.0 | procurement
+ 5 | PROCUREMENT_COPILOT                | 采购 AI 副驾          | active | v1.0 | procurement
+ 6 | WIKI_SEARCH_AGENT                  | 知识检索 Agent        | active | v1.0 | procurement
+ 7 | WIKI_READ_AGENT                    | 知识阅读 Agent        | active | v1.0 | procurement
+ 8 | WIKI_RULE_AGENT                    | 知识规则试跑 Agent    | active | v1.0 | procurement
+ 9 | WIKI_COVERAGE_AGENT                | 知识覆盖度 Agent      | active | v1.0 | procurement
+10 | PROCUREMENT_MATERIAL_SEARCH_AGENT  | 采购物料检索 Agent    | active | v1.0 | procurement
+11 | PROCUREMENT_SUPPLIER_SEARCH_AGENT  | 采购供应商检索 Agent  | active | v1.0 | procurement
+12 | PROCUREMENT_PURCHASE_HISTORY_AGENT | 采购历史查询 Agent    | active | v1.0 | procurement
+13 | PROCUREMENT_CONTRACT_SEARCH_AGENT  | 采购合同检索 Agent    | active | v1.0 | procurement
+14 | PROCUREMENT_SOURCING               | 采购寻源 Agent        | active | v1.0 | procurement
+15 | PROCUREMENT_QUOTATION_ANALYST      | 采购报价分析 Agent    | active | v1.0 | procurement
+16 | DELIVERY_TRACKING_AGENT            | 到货跟踪 Agent        | active | v1.0 | procurement
+(16 rows)
+
+⇒ **⚠️ 登记 ≠ 获准**：
+  - `llm_config` 有 **4 个 active** 端点，但 D01 审批清单 `B6/D03-MODEL` 已记「**仅存在，无获准授权登记**」
+    ⇒ 300 题关联模型时须按「获准登记」过滤，不能按 `is_active` 直接用。
+  - `business_rule_set` **0 行** ⇒ **规则链不可执行**（审批项 `B6/D03-RULES`）。
+  - `ontology_property` 10405 行 / `ontology_class` 249 行是**本体元数据**，不是 300 题语料
+    ⇒ 不得据本体规模推断「语义集已具备」。

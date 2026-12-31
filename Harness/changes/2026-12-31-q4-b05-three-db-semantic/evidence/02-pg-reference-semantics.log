@@ -1,0 +1,172 @@
+# Q4-B05 evidence 02 · PG 参照库语义集现状（只读 SELECT；2026-12-31）
+
+库：`localhost:5433/qa_business`（共享 5433，dev/prod 同库）
+连接：`PGPASSWORD=<redacted> psql -h localhost -p 5433 -U qa_user -d qa_business`
+授权：**只读 SELECT**（本包未执行任何 INSERT/UPDATE/DELETE/TRUNCATE/DDL）。
+用途：核实 D01 交接件所称「PG 参照库可用」的**逐表结构与语义**（不重做连通性结论）。
+
+## 1　模式与表清单
+
+$ select table_schema, table_name from information_schema.tables
+    where table_schema not in ('pg_catalog','information_schema') order by 1;
+
+ table_schema | table_name
+--------------+-------------
+ business     | BPSUPPLIER
+ business     | PORDER
+ business     | PORDERQ
+(3 rows)
+
+## 2　行数（复核 D01 的 19 / 14 / 5）
+
+$ select (select count(*) from business."PORDER") porder,
+          (select count(*) from business."PORDERQ") porderq,
+          (select count(*) from business."BPSUPPLIER") bpsupplier;
+
+ porder | porderq | bpsupplier
+--------+---------+------------
+     19 |      14 |          5
+(1 row)
+
+⚠️ **表名/列名为大写带引号标识符**：直接写 `business.PORDER` 会报
+`relation "business.porder" does not exist`（PG 会小写化未加引号的标识符）。
+本包所有查询均使用双引号。
+
+## 3　逐表列结构（information_schema.columns）
+
+ table_name | pos | column_name | data_type | len | num_prec | scale | nullable | default
+------------+-----+-------------+-----------+-----+----------+-------+----------+---------
+ BPSUPPLIER |   1 | BPSNUM      | character varying |  20 |          |       | NO        |
+ BPSUPPLIER |   2 | BPSNAM      | character varying | 100 |          |       | YES       |
+ BPSUPPLIER |   3 | STATUS      | character varying |  10 |          |       | YES       |
+ PORDER     |   1 | ROW_ID      | bigint            |     |       64 |     0 | NO        | nextval('"PORDER_ROW_ID_seq"'::regclass)
+ PORDER     |   2 | PONUM       | character varying |  20 |          |       | YES       |
+ PORDER     |   3 | BPSNUM      | character varying |  20 |          |       | YES       |
+ PORDER     |   4 | ORDERQTY    | numeric           |     |       18 |     4 | YES       |
+ PORDER     |   5 | ORDERDATE   | date              |     |          |       | YES       |
+ PORDER     |   6 | STATUS      | character varying |  10 |          |       | YES       |
+ PORDERQ    |   1 | PONUM       | character varying |  20 |          |       | YES       |
+ PORDERQ    |   2 | LINNUM      | integer            |     |       32 |     0 | YES       |
+ PORDERQ    |   3 | ITMREF      | character varying |  20 |          |       | YES       |
+ PORDERQ    |   4 | QTY         | numeric           |     |       18 |     4 | YES       |
+(13 rows)
+
+## 4　约束与索引（pg_constraint / pg_indexes）
+
+$ select conname, contype, pg_get_constraintdef(oid) from pg_constraint
+    where connamespace='business'::regnamespace;
+
+BPSUPPLIER_pkey | p | PRIMARY KEY ("BPSNUM")
+PORDER_pkey     | p | PRIMARY KEY ("ROW_ID")
+
+$ select tablename, indexname, indexdef from pg_indexes where schemaname='business';
+
+business | BPSUPPLIER_pkey | CREATE UNIQUE INDEX ... USING btree ("BPSNUM")
+business | PORDER_pkey     | CREATE UNIQUE INDEX ... USING btree ("ROW_ID")
+
+⇒ **PORDERQ 无主键、无任何索引、无 CHECK 约束**（唯一性/引用完整性不落库侧）。
+⇒ 全库无 CHECK 约束（`contype='c'` 查询返回 0 行）。
+
+## 5　语义剖面（缺陷分布 —— 这是该数据源的设计意图，不是脏数据）
+
+$ select 'PORDER_orphan_supplier', count(*) from business."PORDER" p
+    where not exists (select 1 from business."BPSUPPLIER" s where s."BPSNUM"=p."BPSNUM")
+  union all select 'PORDER_null_qty',   count(*) from business."PORDER" where "ORDERQTY" is null
+  union all select 'PORDER_zero_qty',   count(*) from business."PORDER" where "ORDERQTY"=0
+  union all select 'PORDER_dup_ponum',  count(*) from (select "PONUM" from business."PORDER" group by 1 having count(*)>1) x
+  union all select 'PORDERQ_orphan_ponum', count(*) from business."PORDERQ" q
+    where not exists (select 1 from business."PORDER" p where p."PONUM"=q."PONUM")
+  union all select 'PORDER_date_min', min("ORDERDATE")::text from business."PORDER"
+  union all select 'PORDER_date_max', max("ORDERDATE")::text from business."PORDER"
+  union all select 'PORDERQ_qty_total', sum("QTY")::text from business."PORDERQ"
+  union all select 'PORDER_qty_total',  sum("ORDERQTY")::text from business."PORDER"
+  union all select 'PORDER_distinct_supplier', count(distinct "BPSNUM")::text from business."PORDER";
+
+          k             |   v
+--------------------------+-------
+ PORDER_orphan_supplier   | 5
+ PORDER_null_qty          | 3
+ PORDER_zero_qty          | 1
+ PORDER_dup_ponum         | 1
+ PORDERQ_orphan_ponum    | 5
+ PORDER_date_min          | 2026-12-10
+ PORDER_date_max          | 2026-12-10
+ PORDERQ_qty_total        | 120.0000
+ PORDER_qty_total         | 1580.0000
+ PORDER_distinct_supplier | 10
+(10 rows)
+
+对照 `backend/scripts/seed_data_quality_realdata.py` 的 `_seedBusinessTables`（**唯一真值来源**）：
+docstring（`:216-224`）写「PORDER 共 20 行 … 3 行 BPSNUM 在 BPSUPPLIER 不存在」，
+但**函数体实际插入**（`:225-307`）为：PORDER 9 正常 + 1 重复 + 3 NULL + 1 零值 + 5 孤儿供应商 = **19 行**；
+PORDERQ 10 正常 + 4 个 FAKE PONUM = **14 行**。
+⇒ **实测值（19 / 14 / 5 孤儿供应商 / 5 孤儿 PONUM）与函数体逐项一致**；
+⇒ **docstring 的「PORDER 共 20 行」「3 行 BPSNUM 不存在」是注释笔误**，与实现不符 —— 以实测为准。
+⇒ **该数据源是「故意制造缺陷以触发数据质量 FAIL」的数据集**，不是「可用于三库语义一致性比对的干净参照集」。
+
+## 6　样本数据（只读抽样，供 B06 复核口径）
+
+$ select * from business."PORDER" order by "ROW_ID";
+
+ ROW_ID |  PONUM  | BPSNUM  | ORDERQTY | ORDERDATE | STATUS
+--------+---------+----------+----------+------------+--------
+      1 | PO00001 | BPS0002 |  101.0000 | 2026-12-10 | OPEN
+      2 | PO00002 | BPS0003 |  102.0000 | 2026-12-10 | OPEN
+      3 | PO00003 | BPS0004 |  103.0000 | 2026-12-10 | OPEN
+      4 | PO00004 | BPS0005 |  104.0000 | 2026-12-10 | OPEN
+      5 | PO00005 | BPS0001 |  105.0000 | 2026-12-10 | OPEN
+      6 | PO00006 | BPS0002 |  106.0000 | 2026-12-10 | OPEN
+      7 | PO00007 | BPS0003 |  107.0000 | 2026-12-10 | OPEN
+      8 | PO00008 | BPS0004 |  108.0000 | 2026-12-10 | OPEN
+      9 | PO00009 | BPS0005 |  109.0000 | 2026-12-10 | OPEN
+     10 | PO00002 | BPS0001 |   50.0000 | 2026-12-10 | OPEN     ← 重复 PONUM
+     11 | PO00011 | BPS0002 |          | 2026-12-10 | OPEN     ← NULL qty
+     12 | PO00012 | BPS0003 |          | 2026-12-10 | OPEN     ← NULL qty
+     13 | PO00013 | BPS0004 |          | 2026-12-10 | OPEN     ← NULL qty
+     14 | PO00014 | BPS0001 |    0.0000 | 2026-12-10 | OPEN     ← 零值
+     15 | PO00015 | BPS9996 |  115.0000 | 2026-12-10 | OPEN     ← 孤儿供应商 ×5
+     16 | PO00016 | BPS9997 |  116.0000 | 2026-12-10 | OPEN
+     17 | PO00017 | BPS9998 |  117.0000 | 2026-12-10 | OPEN
+     18 | PO00018 | BPS9990 |  118.0000 | 2026-12-10 | OPEN
+     19 | PO00019 | BPS9991 |  119.0000 | 2026-12-10 | OPEN
+(19 rows)
+
+$ select * from business."PORDERQ" order by "PONUM","LINNUM";
+
+ PONUM  | LINNUM | ITMREF  |   QTY
+--------+--------+---------+----------
+ FAKE100 |      1 | ITM0001 |  5.0000    ← 孤儿（PO 不存在）
+ FAKE101 |      1 | ITM0001 |  5.0000
+ FAKE102 |      1 | ITM0001 |  5.0000
+ FAKE103 |      1 | ITM0001 |  5.0000
+ PO00001 |      1 | ITM0001 | 10.0000
+ PO00002 |      1 | ITM0002 | 10.0000
+ PO00003 |      1 | ITM0003 | 10.0000
+ PO00004 |      1 | ITM0004 | 10.0000
+ PO00005 |      1 | ITM0005 | 10.0000
+ PO00006 |      1 | ITM0006 | 10.0000
+ PO00007 |      1 | ITM0007 | 10.0000
+ PO00008 |      1 | ITM0008 | 10.0000
+ PO00009 |      1 | ITM0009 | 10.0000
+ PO00010 |      1 | ITM0010 | 10.0000    ← 孤儿（PO 不存在）
+(14 rows)
+
+$ select * from business."BPSUPPLIER";
+
+ BPSNUM  |  BPSNAM  | STATUS
+---------+----------+--------
+ BPS0001 | 供应商 1 | A
+ BPS0002 | 供应商 2 | A
+ BPS0003 | 供应商 3 | A
+ BPS0004 | 供应商 4 | A
+ BPS0005 | 供应商 5 | A
+(5 rows)
+
+## 7　结论（口径）
+
+1. **该库技术上可读**（只读 SELECT 全部成功），表结构、约束、行数、缺陷分布已逐项留档。
+2. **该库是「数据质量缺陷触发集」（seed 脚本设计意图）**，**不是** INT-06 三库对照所用的
+   `int06.dwd_purchase_order_dtl` / `dwd_goods_receipt_dtl` 夹具（见 evidence/03）。
+   ⇒ 二者**不可混用**：`qa_business.business` 3 表 ≠ INT-06 15 场景夹具表。
+3. ⇒ 「PG 参照库是否可作本轮**正式**参照源」（审批项 `B4/B05-PG`）**仍待业务负责人 + 发布负责人书面确认**；
+   本包不代签。

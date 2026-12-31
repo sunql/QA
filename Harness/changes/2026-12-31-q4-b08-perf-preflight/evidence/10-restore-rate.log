@@ -1,0 +1,6 @@
+### 恢复耗时量级（进一步：pg_restore 全量 SQL 展开，输出丢弃，纯文件操作不连库）
+  qa_metadata_pre0235_2026-12-31_0849.dump        158663934 real 0.13 user 0.10 sys 0.01 
+  qa_metadata_test_20261014_2322.dump              212311 real 0.01 user 0.00 sys 0.00 
+
+### Milvus 逻辑库现状（只读）
+  databases: ['qa_ci', 'default', 'qa_d01', 'qa_b02_test', 'qa_test']

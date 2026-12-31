@@ -1,0 +1,5 @@
+# Q4-D03 evidence 02 · 只读事实探针（可复核）
+# 命令：cd backend && Q4D03_DB_PASSWORD=<不落盘> ../Harness/changes/2026-12-31-q4-d03-l2-modeling-prep/tools/q4d03_probe.py
+# 输出：../Harness/changes/2026-12-31-q4-d03-l2-modeling-prep/artifacts/db-facts-probe.json
+# 时间：2026-12-31；目标：5434 qa_metadata_test_q4d03（本包隔离库）+ 5433 qa_metadata（共享库，只读）
+# 退出码：0；JSON 内无 errors 键（所有查询成功，无被吞异常）

@@ -1,0 +1,10 @@
+### 12 计划键唯一性与顺序（只读，来自 plan 输出）
+  count = 12
+  unique (round,group) = 12 => 唯一
+  unique group per round = True
+  round 1: order=ABCD seq=['A', 'B', 'C', 'D'] positions=[1, 2, 3, 4]
+  round 2: order=DCBA seq=['D', 'C', 'B', 'A'] positions=[1, 2, 3, 4]
+  round 3: order=BADC seq=['B', 'A', 'D', 'C'] positions=[1, 2, 3, 4]
+
+### 本包专用库 qa_metadata_test_q4b08 当前行数（PG 夹具耗时前提）
+session_message=0 ontology_class=5 document_index_run=0 document_catalog=0 menu_config=0 users=0

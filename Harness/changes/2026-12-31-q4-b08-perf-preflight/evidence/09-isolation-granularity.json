@@ -1,0 +1,54 @@
+[
+  {
+    "scenario": "E1-milvus-same-port-diff-db",
+    "note": "PG 4 端口 4 库 + Neo4j 4 端口，Milvus 同端口 19530 仅逻辑库不同",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：不同组共用 Milvus 服务（milvusService）：A,B,C,D"
+  },
+  {
+    "scenario": "E2-neo4j-same-port",
+    "note": "PG 4 端口 + Milvus 4 端口，Neo4j 同端口 7688",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：不同组共用 Neo4j 服务（neo4jIdentity）：A,B,C,D"
+  },
+  {
+    "scenario": "E3-pg-same-port-diff-db",
+    "note": "PG 同端口 5434 仅库名不同 + Milvus 4 端口 + Neo4j 4 端口",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：不同组共用 PG 服务（pgService）：A,B,C,D"
+  },
+  {
+    "scenario": "E4-imagedigest-mismatch",
+    "note": "四组全独立端口，但 C 组 imageDigest 与其余不同",
+    "verdict": "REJECT",
+    "exit": 2,
+    "message": "拒绝：四组镜像 digest 不一致（imageDigest）"
+  },
+  {
+    "scenario": "E5-fully-isolated-imagedigest-uniform",
+    "note": "四组全独立端口 + imageDigest 一致（资源到位后的目标形态）",
+    "verdict": "ACCEPT",
+    "exit": 0,
+    "pgService": {
+      "A": "127.0.0.1:5437",
+      "B": "127.0.0.1:5438",
+      "C": "127.0.0.1:5439",
+      "D": "127.0.0.1:5440"
+    },
+    "milvusService": {
+      "A": "127.0.0.1:19601",
+      "B": "127.0.0.1:19602",
+      "C": "127.0.0.1:19603",
+      "D": "127.0.0.1:19604"
+    },
+    "neo4jIdentity": {
+      "A": "127.0.0.1:17688",
+      "B": "127.0.0.1:17689",
+      "C": "127.0.0.1:17690",
+      "D": "127.0.0.1:17691"
+    }
+  }
+]

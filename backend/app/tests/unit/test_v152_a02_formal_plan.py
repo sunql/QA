@@ -206,9 +206,15 @@ class TestUnapprovedBlocked:
         assert rejected.isdisjoint({row["case_id"] for row in plan.rows})
         assert rejected.isdisjoint({key.split("#", 1)[0] for key in plan.keys})
 
-    def test_approval_does_not_silently_pass_other_gates(self) -> None:
-        """批准通过不意味着其它闸门自动开（获准规则仍为空表；争议已 2027-01-01 裁定）。"""
-        plan = _formal(_approved(_effective(_cases())))
+    def test_approval_does_not_silently_pass_other_gates(self, tmp_path: Path) -> None:
+        """批准通过不意味着其它闸门自动开（用**空规则表夹具**验证：获准规则为空仍阻断）。"""
+        emptyRules = tmp_path / "empty-approved-rules.json"
+        emptyRules.write_text(
+            json.dumps({"schemaVersion": "v152-r13/1.0", "rules": []}), encoding="utf-8"
+        )
+        plan = _formal(
+            _approved(_effective(_cases())), approvedRulesPath=str(emptyRules)
+        )
 
         codes = _codes(plan)
         assert "APPROVAL_INCOMPLETE" not in codes
@@ -349,9 +355,17 @@ class TestEmptyApprovedRulesBlocked:
 
         assert "APPROVED_RULES_PATH_MISSING" in _codes(plan)
 
-    def test_empty_rules_table_blocks_as_business_gap(self) -> None:
-        """R13 的登记文件是 R13 形状但 ``rules[]`` 为空 ⇒ 业务未批准 ⇒ 退出码 3。"""
-        plan = _formal(_cases())
+    def test_empty_rules_table_blocks_as_business_gap(self, tmp_path: Path) -> None:
+        """R13 形状但 ``rules[]`` 为空 ⇒ 业务未批准 ⇒ 仍阻断（APPROVED_RULES_EMPTY）。
+
+        2027-01-01 首批业务规则批准后，仓库里的 ``approved-rules.json`` 已回填 1 条 ⇒
+        本用例改用**空规则表夹具**（tmp）保持原意，不依赖仓库文件的当前内容。
+        """
+        emptyRules = tmp_path / "empty-approved-rules.json"
+        emptyRules.write_text(
+            json.dumps({"schemaVersion": "v152-r13/1.0", "rules": []}), encoding="utf-8"
+        )
+        plan = _formal(_cases(), approvedRulesPath=str(emptyRules))
 
         assert "APPROVED_RULES_EMPTY" in _codes(plan)
         assert "APPROVED_RULES_EMPTY" not in {

@@ -4576,6 +4576,23 @@ class SystemConfigUpdate(CamelModel):
     value: str | None = Field(default=None, max_length=4096)
 
 
+#: system_config.key 的合法形态：字母开头，仅字母/数字/下划线/点/连字符，≤ 64 字符（DB VARCHAR(64)）。
+SYSTEM_CONFIG_KEY_PATTERN = r"^[A-Za-z][A-Za-z0-9_.-]*$"
+
+
+class SystemConfigCreate(CamelModel):
+    """system_config 新增 payload（方案 A：admin UI 可新增配置项）。
+
+    - key：必填主键；创建后不可改（改 key = 删旧建新，不做）。
+    - value：可选，省略/空串语义由调用方决定（None = 未配置），最长 4096。
+    - description：可选说明，最长 512。
+    """
+
+    key: str = Field(min_length=1, max_length=64, pattern=SYSTEM_CONFIG_KEY_PATTERN)
+    value: str | None = Field(default=None, max_length=4096)
+    description: str | None = Field(default=None, max_length=512)
+
+
 class BrandingRead(CamelModel):
     """品牌配置读视图（feat-configurable-brand）。
 

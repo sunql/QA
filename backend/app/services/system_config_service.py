@@ -5,9 +5,9 @@
 设计要点：
 - 全局开关集中地（如 `ENABLE_L4_AGENT_LOOP` 决定 chat_service 是否走 L4 LangGraph
   agent loop）。改一行 → 影响下游路由，因此 UPDATE 必须写 audit_log 留痕。
-- 没有 DELETE/CREATE：表行由 alembic 迁移 + 种子脚本管理（SSOT）；admin UI 仅编辑
-  value。意图：避免「某个开关突然没了」导致运行时 silent fall-through。
-- value 字段允许 null/空串（业务可表达"关闭/未配置"）。但 key/description 不可改。
+- 没有 DELETE：表行由 alembic 迁移 + 种子脚本或 admin UI 新增（`createRow`）；意图：
+  避免「某个开关突然没了」导致运行时 silent fall-through。key/description 创建后不可改。
+- value 字段允许 null/空串（业务可表达"关闭/未配置"）。
 """
 
 from __future__ import annotations
@@ -15,10 +15,11 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser
-from app.domain.exceptions import NotFoundError
+from app.domain.exceptions import ConflictError, NotFoundError
 from app.domain.models import SystemConfig
 from app.services.audit_service import AuditService
 
@@ -41,6 +42,41 @@ class SystemConfigService:
         entity = await session.get(SystemConfig, key)
         if entity is None:
             raise NotFoundError(f"system_config 行不存在: key={key!r}")
+        return entity
+
+    async def createRow(
+        self,
+        session: AsyncSession,
+        key: str,
+        value: str | None,
+        description: str | None,
+        *,
+        actor: CurrentUser,
+    ) -> SystemConfig:
+        """新增一行配置；同时写 audit_log（CREATE，after 快照）。
+
+        - key 已存在（含并发唯一约束冲突）⇒ ConflictError(409)，不覆盖既有行。
+        - caller 负责 commit（与 updateValue 一致）。
+        """
+        if await session.get(SystemConfig, key) is not None:
+            raise ConflictError(f"system_config 行已存在: key={key!r}")
+        entity = SystemConfig(key=key, value=value, description=description)
+        session.add(entity)
+        try:
+            await session.flush()
+        except IntegrityError as exc:
+            await session.rollback()
+            raise ConflictError(f"system_config 行已存在: key={key!r}") from exc
+        await _audit.record(
+            session,
+            entity_type="system_config",
+            entity_id=0,  # VARCHAR PK 不适合 entity_id=int，用 0 占位
+            action="CREATE",
+            actor=actor.userId,
+            actor_departments=actor.departments,
+            before=None,
+            after={"key": key, "value": value, "description": description},
+        )
         return entity
 
     async def updateValue(

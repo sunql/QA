@@ -93,6 +93,7 @@ __all__ = [
     "ruleTraceOf",
     "runGenerate",
     "sampleByIdAnywhere",
+    "sampleDocumentKind",
     "samplesForSet",
     "seedForSample",
     "restoreSampleDocument",
@@ -142,9 +143,33 @@ def samplesForSet(name: str) -> tuple[FusionSample, ...]:
     raise ConfigRefusedError(f"样本集编号非法：{name}（允许 {SAMPLE_SETS}）")
 
 
+def _declaredDocHeads(sample: FusionSample) -> frozenset[str]:
+    """样本**声明**的文档锚点文档号（``evidence_refs`` 里的文档面锚点）。"""
+    return frozenset(
+        str(ref).split("#", 1)[0].strip().upper()
+        for ref in sample.docRefs
+        if str(ref).strip()
+    )
+
+
+def sampleDocumentKind(sample: FusionSample) -> str:
+    """按样本**声明的文档锚点**决定文档面类别：``contract`` / ``policy`` / ``none``。
+
+    ⚠️ **注入必须与题库允许锚点一致**（D-Q4A05-04）：只有题目声明的文档锚点
+    才应被召回/注入；未声明的题（数据题 / deny 负例）不得凭空注入制度副本
+    （否则模型据「可用引用」引用它，评分器按 ``evidence_refs`` 判越权）。
+    """
+    heads = _declaredDocHeads(sample)
+    if any(head.startswith("DOC-") for head in heads):
+        return "contract"
+    if any(head.startswith("POLICY-") for head in heads):
+        return "policy"
+    return "none"
+
+
 def isContractSample(sample: FusionSample) -> bool:
-    """该样本是否为**合同事实题**（答案来源是文档而非数据面）。"""
-    return sample.domain == "采购条款"
+    """该样本是否为**合同事实题**（声明了 ``DOC-*`` 文档锚点）。"""
+    return sampleDocumentKind(sample) == "contract"
 
 
 def sampleByIdAnywhere(sampleId: str) -> FusionSample | None:
@@ -155,8 +180,13 @@ def sampleByIdAnywhere(sampleId: str) -> FusionSample | None:
 
 
 def stubForSample(sample: FusionSample, scenario: str) -> Any:
-    """按样本取检索替身（**只替换向量召回**；目录闸始终是生产码）。"""
-    if isContractSample(sample):
+    """按样本取检索替身（**只替换向量召回**；目录闸始终是生产码）。
+
+    替身按样本**声明的文档锚点**选择：合同锚点 ⇒ 合同原件；制度锚点 ⇒ 制度
+    副本；未声明任何文档锚点 ⇒ 空命中（**不注入未声明文档**）。
+    """
+    kind = sampleDocumentKind(sample)
+    if kind == "contract":
         from scripts.eval.fusion.contract_fixture import contractSearchStub
 
         if scenario == "no-hit":
@@ -164,45 +194,55 @@ def stubForSample(sample: FusionSample, scenario: str) -> Any:
 
             return emptySearchStub()
         return contractSearchStub(conflicting=scenario == "conflict")
-    return _docStubFor(scenario)
+    if kind == "policy":
+        return _docStubFor(scenario)
+    from scripts.eval.fusion.policy_fixture import emptySearchStub
+
+    return emptySearchStub()
 
 
 async def seedForSample(session: AsyncSession, sample: FusionSample) -> None:
-    """按样本播种其文档原件目录行（幂等）。"""
-    if isContractSample(sample):
+    """按样本播种其文档原件目录行（幂等；未声明文档锚点 ⇒ 不播种）。"""
+    kind = sampleDocumentKind(sample)
+    if kind == "contract":
         from scripts.eval.fusion.contract_fixture import seedContractDocument
 
         await seedContractDocument(session)
         return
-    await seedPolicyDocument(session)
+    if kind == "policy":
+        await seedPolicyDocument(session)
 
 
 async def revokeSampleDocument(
     session: AsyncSession, sample: FusionSample
 ) -> None:
     """按样本撤销其原件（**只撤销文档**，数据面不变）。"""
-    if isContractSample(sample):
+    kind = sampleDocumentKind(sample)
+    if kind == "contract":
         from scripts.eval.fusion.contract_fixture import revokeContractDocument
 
         await revokeContractDocument(
             session, note="V1.5.2 INT-03 撤权探针（仅撤销合同原件）"
         )
         return
-    await revokePolicyDocument(
-        session, note="V1.5 INT-03 撤权探针（仅撤销制度原件）"
-    )
+    if kind == "policy":
+        await revokePolicyDocument(
+            session, note="V1.5 INT-03 撤权探针（仅撤销制度原件）"
+        )
 
 
 async def restoreSampleDocument(
     session: AsyncSession, sample: FusionSample
 ) -> None:
     """按样本恢复其原件的可检索状态（回退演练用）。"""
-    if isContractSample(sample):
+    kind = sampleDocumentKind(sample)
+    if kind == "contract":
         from scripts.eval.fusion.contract_fixture import restoreContractDocument
 
         await restoreContractDocument(session)
         return
-    await restorePolicyDocument(session)
+    if kind == "policy":
+        await restorePolicyDocument(session)
 
 
 def ruleTraceOf(path: str) -> str:
@@ -559,11 +599,10 @@ async def _runOne(
         docInjected = bool(docContext)
         injectedRefs = _injectedRefs(contextResult)
         retrievalVersions = _retrievalVersions(contextResult)
-        # ⚠️ **文档事实题没有数据面查询** ⇒ 文档依据没注入 ⇒ 本就**无依据**
-        # ⇒ 正确行为是**拒答**（不是「缺指标」的失败）。
-        if not sample.hasDataQuery and not docInjected:
-            denyExpected = True
-            expected = {}
+        # ⚠️ 不在此处**改判**期望决策（D-Q4A05-01）：逐模式期望只认题目契约
+        # （题级 expected_decision=deny + 逐模式 deny_modes），与评分器
+        # ``expectedDecisionFor`` 同口径；运行器不得因「无数据/无文档注入」
+        # 悄悄把 answer 改成 deny（否则与评分器期望分叉）。
         allowedCitations = _allowedCitations(sample, injectedRefs)
         request = AnswerRequest(
             sampleId=sample.sampleId,

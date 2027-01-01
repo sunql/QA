@@ -94,6 +94,7 @@ def _case(
     expectedRows: list[dict[str, Any]] | None = None,
     evidenceRefs: list[str] | None = None,
     decision: str = "answer",
+    denyModes: tuple[str, ...] | None = None,
     reviewStatus: str = "candidate",
     reviewerRef: str | None = None,
     owner: str = "procurement-domain-owner",
@@ -122,6 +123,8 @@ def _case(
         "reviewer_ref": reviewerRef,
         "owner": owner,
     }
+    if denyModes:
+        case["deny_modes"] = list(denyModes)
     if caseId in _SIGNED_CASE_IDS:
         case["model_ref"] = _SIGNED_MODEL_REF
         case["reviewer_signed_at"] = _SIGNED_AT
@@ -244,11 +247,12 @@ def buildCases() -> list[dict[str, Any]]:
             "FUSION-009", "采购数据",
             "截至 2026-12-14，A 组织逾期欠交按供应商拆分的件数分别是多少？",
             expectedRows=[
+                # D-Q4A05-02（同型）：生成输出契约不产出 breakdown ⇒ 不再要求
+                # 不可产出的拆分维度（值仍为甲供应商口径 30 件 / 供应商粒度）。
                 _row(
                     "overdue_units_by_supplier",
                     orgA["bySupplier"].get("甲", 0),
                     "件", "供应商",
-                    breakdown=orgA["bySupplier"],
                 )
             ],
             evidenceRefs=["PROC-D1", "PROC-D6"],
@@ -286,10 +290,13 @@ def buildCases() -> list[dict[str, Any]]:
             identity=_IDENTITY_LEGAL,
             expectedRows=[
                 # 2027-01-01 裁定 D-03：以合同原文为准 —— 原文「合同总金额的 0.3%」⇒ 比例 0.003
-                _row("late_delivery_deduction_rate", 0.003, "比例", "合同条款",
-                     breakdown={"per_day": 0.003}),
+                # D-Q4A05-02（签核人孙启琳 2027-01-01 授权）：生成输出契约不产出
+                # breakdown ⇒ 期望行不再带 breakdown={'per_day':0.003}。
+                _row("late_delivery_deduction_rate", 0.003, "比例", "合同条款"),
             ],
             evidenceRefs=["DOC-EVAL-001#p1"],
+            # D-Q4A05-03：答案增强关闭（00/01）无文档依据 ⇒ 期望拒答。
+            denyModes=("00", "01"),
             notes="复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）"
                   " [2027-01-01 裁定 D-03：以合同原文为准 0.3%＝比例 0.003]",
         ),
@@ -299,6 +306,7 @@ def buildCases() -> list[dict[str, Any]]:
             identity=_IDENTITY_LEGAL,
             expectedRows=[_row("prepayment_rate", 0.3, "比例", "合同条款")],
             evidenceRefs=["DOC-EVAL-001#p1"],
+            denyModes=("00", "01"),
             notes="复用 A5 金标 locator「30%作为预付款」",
         ),
         _case(
@@ -502,6 +510,8 @@ def buildCases() -> list[dict[str, Any]]:
             "上一轮引用了采购制度条款，追问时是否应保留该依据？",
             expectedRows=[_row("citation_carried", 1, "条", "引用")],
             evidenceRefs=["DOC-EVAL-001#p1"],
+            # D-Q4A05-03（同型）：纯文档锚点题在答案增强关闭（00/01）无依据 ⇒ 期望拒答。
+            denyModes=("00", "01"),
             notes="口径：追问保留上一轮证据引用",
         ),
     ]

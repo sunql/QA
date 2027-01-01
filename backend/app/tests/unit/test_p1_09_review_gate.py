@@ -32,7 +32,11 @@ from scripts.eval.fusion.association import associationRows, parseIdentity
 from scripts.eval.fusion.disputes import DISPUTES
 from scripts.eval.fusion.manifest import buildApprovedManifest
 from scripts.eval.fusion.schema import MODES
-from scripts.eval.fusion.scoring import buildChecklist, scoreRun
+from scripts.eval.fusion.scoring import (
+    buildChecklist,
+    expectedDecisionFor,
+    scoreRun,
+)
 from scripts.eval.fusion.signing import sampleFingerprint
 from scripts.eval.p1_09_review import main as reviewMain
 
@@ -51,11 +55,11 @@ def _caseById(cases: list[dict[str, Any]], caseId: str) -> dict[str, Any]:
 
 
 def _okResult(case: dict[str, Any], mode: str) -> dict[str, Any]:
-    """构造一条「完全正确」的运行结果。
+    """构造一条「完全正确」的运行结果（按**逐模式**期望，含 deny_modes）。
 
     ⚠️ deny 题必须带**响应正文**（无正文 ⇒ 评分器无法判定是否泄真 ⇒ 不计成功）。
     """
-    if case["expected_decision"] == "deny":
+    if expectedDecisionFor(case, mode) == "deny":
         return {
             "case_id": case["case_id"],
             "mode": mode,
@@ -617,8 +621,19 @@ def test_a0405_unit_and_granularity_are_checked() -> None:
 
 
 def test_a0405_breakdown_is_checked() -> None:
-    """HIGH：分组期望（breakdown）也要核。"""
-    cases = [_approvedCase(_caseById(buildCases(), "FUSION-009"))]
+    """HIGH：分组期望（breakdown）也要核。
+
+    D-Q4A05-02 后题库不再带不可产出的 breakdown ⇒ 用例显式注入期望 breakdown，
+    保持评分器拆分维度校验的回归覆盖（评分器判据本身不变）。
+    """
+    base = _caseById(buildCases(), "FUSION-009")
+    withBreakdown = {
+        **base,
+        "expected_rows": [
+            {**base["expected_rows"][0], "breakdown": {"甲": 30, "乙": 30}}
+        ],
+    }
+    cases = [_approvedCase(withBreakdown)]
     results = [_okResult(cases[0], mode) for mode in MODES]
     for result in results:
         result["values"][0]["breakdown"] = {"甲": 30}

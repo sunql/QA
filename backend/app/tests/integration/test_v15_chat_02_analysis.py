@@ -769,6 +769,7 @@ async def _seedApplicationRun(
 
     from app.domain.ai_application_models import (
         AiApplication,
+        AiApplicationGrant,
         AiApplicationRun,
         AiApplicationVersion,
     )
@@ -778,10 +779,23 @@ async def _seedApplicationRun(
     app = AiApplication(app_key=appKey, name="chat02-run-app", owner=principal)
     dbSession.add(app)
     await dbSession.flush()
+    # 分析面重鉴权（D-Q4D06-02 修复）：现行应用授权 = 授权行 ∩ 清单 rolePolicy。
+    # 运行号绑定的分析请求必须能通过当前授权，否则撤授权后仍可读到受限内容。
+    dbSession.add(
+        AiApplicationGrant(
+            application_id=app.id,
+            subject_type="USER",
+            subject_key=principal,
+            permission="READ",
+        )
+    )
     version = AiApplicationVersion(
         application_id=app.id,
         version_no=1,
-        manifest={"appKey": appKey},
+        manifest={
+            "appKey": appKey,
+            "rolePolicy": {"allowedRoles": ["user"]},
+        },
         manifest_digest="0" * 64,
         created_by=principal,
     )
@@ -1496,3 +1510,102 @@ async def test_r2_run_read_drilldown_sequence_switch_back_and_revoke_delivery(
     assert "逾期数量 60" in reportText
     assert "| B |" not in reportText
     assert "PO01" in reportText and "PO04" in reportText
+
+
+async def test_revoked_application_grant_blocks_old_analysis_surface(
+    analysisClient: AsyncClient, dbSession: AsyncSession
+) -> None:
+    """D-Q4D06-02：撤应用授权后旧下钻/收藏重开/报告下载/复制均拒（不再按数据权限 200）。
+
+    复现 2027-01-01 第 21 行：删除应用 ROLE 授权行后，应用面 403/404，
+    但 chat-analysis 的旧 runId 下钻 / 收藏重开 / 报告下载 / 复制仍 200 返回受限内容。
+    修复口径：分析面凡绑定运行号（runId）的入口，按**现行应用授权**（授权行 ∩
+    清单 rolePolicy）重新鉴权；撤授权 ⇒ 403 ``APPLICATION_NOT_AUTHORIZED``。
+    """
+    import uuid as _uuid
+
+    from sqlalchemy import delete
+
+    from app.domain.ai_application_models import (
+        AiApplicationGrant,
+        AiApplicationRun,
+    )
+
+    world = await seedOnt04World(dbSession)
+    owner = str(world.userABHeaders["X-User-Id"])
+    runId = f"run-d06-02-{_uuid.uuid4().hex[:8]}"
+    await _seedApplicationRun(
+        dbSession,
+        runId=runId,
+        executionId=f"exec-{runId}",
+        principal=owner,
+        orgs=("A",),
+    )
+
+    # 撤授权前：四个入口均可正常读取（前置对照）
+    preDrill = await _post(
+        analysisClient, "/drilldown", world.userABHeaders, {"runId": runId, "filters": {}}
+    )
+    assert preDrill.status_code == 200, preDrill.text
+    assert preDrill.json()["total"] == 2
+    fav = await _post(
+        analysisClient,
+        "/favorites",
+        world.userABHeaders,
+        {
+            "title": "D06 收藏",
+            "question": "A 组织逾期未交明细",
+            "runId": runId,
+            "filters": {},
+        },
+    )
+    assert fav.status_code == 201, fav.text
+    favoriteId = fav.json()["id"]
+    exp = await _post(
+        analysisClient,
+        "/exports",
+        world.userABHeaders,
+        {
+            "title": "D06 报告",
+            "question": "A 组织逾期未交明细",
+            "runId": runId,
+            "filters": {},
+            "format": "report",
+        },
+    )
+    assert exp.status_code == 201, exp.text
+    exportId = exp.json()["id"]
+
+    # 撤应用授权（删除该应用的授权行）
+    run = (
+        await dbSession.execute(
+            select(AiApplicationRun).where(AiApplicationRun.run_id == runId)
+        )
+    ).scalars().one()
+    await dbSession.execute(
+        delete(AiApplicationGrant).where(
+            AiApplicationGrant.application_id == run.application_id
+        )
+    )
+    await dbSession.commit()
+
+    drill = await _post(
+        analysisClient, "/drilldown", world.userABHeaders, {"runId": runId, "filters": {}}
+    )
+    assert drill.status_code == 403, drill.text
+    assert drill.json()["details"]["code"] == "APPLICATION_NOT_AUTHORIZED"
+
+    opened = await _post(
+        analysisClient, f"/favorites/{favoriteId}/open", world.userABHeaders, {}
+    )
+    assert opened.status_code == 403, opened.text
+
+    download = await _get(
+        analysisClient, f"/exports/{exportId}/download", world.userABHeaders
+    )
+    assert download.status_code == 403, download.text
+
+    copied = await _post(
+        analysisClient, f"/exports/{exportId}/copy", world.userABHeaders, {}
+    )
+    assert copied.status_code == 403, copied.text

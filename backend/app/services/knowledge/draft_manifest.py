@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
+from app.domain.enums import ObjectType
+
 #: 变更对象类型。
 KIND_PROPERTY = "PROPERTY"
 KIND_CLASS = "CLASS"
@@ -76,6 +78,14 @@ ALLOWED_CLASS_FIELDS = frozenset(
         "parentClassName",
     }
 )
+
+#: 类 ``objectType`` 的合法枚举（**与 manifest 契约同源**：``ObjectType`` 枚举，
+#: 即 ``semantic_manifest_schema`` 的 ``Master/Transaction/Reference/Event`` + null）。
+#:
+#: ⚠️ D05（2027-01-01 实测）：模型域取值（ENTITY/DIM/BIZ_HEADER…）原先被
+#: 载荷白名单放行 ⇒ 候选接受/草稿预检/审批全通过，到**发布**才 422。预检与
+#: 发布必须同一份判据（fail-fast 在预检/草稿建立阶段）。
+ALLOWED_OBJECT_TYPES = frozenset(item.value for item in ObjectType)
 
 #: 文档关联载荷允许的键。
 #:
@@ -178,6 +188,13 @@ def validatePayload(
             f"{kind} 载荷含未知字段：{'、'.join(unknown)}"
             f"（允许：{'、'.join(sorted(allowed))}）"
         )
+    if kind == KIND_CLASS and "objectType" in payload:
+        objectType = payload.get("objectType")
+        if objectType is not None and str(objectType) not in ALLOWED_OBJECT_TYPES:
+            raise DraftPayloadError(
+                f"CLASS 载荷 objectType 非法：{objectType!r}"
+                f"（允许：{'、'.join(sorted(ALLOWED_OBJECT_TYPES))} 或 null）"
+            )
 
 
 def applyDraftItemsToManifest(
@@ -309,6 +326,7 @@ def _findPropertyIndex(properties: list[dict[str, Any]], name: str | None) -> in
 
 __all__ = [
     "ALLOWED_CLASS_FIELDS",
+    "ALLOWED_OBJECT_TYPES",
     "CREATE_IDENTITY_KEYS",
     "ALLOWED_PROPERTY_FIELDS",
     "ALLOWED_RELATION_FIELDS",

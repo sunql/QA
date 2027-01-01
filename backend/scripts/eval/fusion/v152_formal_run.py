@@ -37,6 +37,7 @@ from scripts.eval.fusion.approval import isBusinessApproved
 from scripts.eval.fusion.schema import MODES, loadCasesFile, planRowKey
 from scripts.eval.fusion.v15_record import newV15ExecutionId
 from scripts.eval.fusion.v15_samples import FusionSample
+from scripts.eval.fusion.v152_case_sql import caseDataSql
 from scripts.eval.fusion.v152_formal_plan_types import (
     FORMAL_CASE_COUNT,
     FORMAL_KEY_COUNT,
@@ -135,12 +136,15 @@ def _isDocAnchor(ref: str) -> bool:
 
 
 def fusionSampleFromCase(case: dict[str, Any]) -> FusionSample:
-    """由题库题目构造执行样本（期望/身份/证据逐字取题；不补造数据）。
+    """由题库题目构造执行样本（期望/身份/证据逐字取题；只读 SQL 由身份派生）。
 
     - ``docRefs`` = 文档面证据（``DOC-*`` / ``POLICY-*``）；
     - ``sourceKind`` = ``document``（数值来源全为文档证据）否则 ``data``；
+    - ``sql`` = 数据类题按 ``identity_ref`` 派生的只读查询（见
+      :mod:`scripts.eval.fusion.v152_case_sql`）；deny 题与纯文档锚点题为 ``None``；
     - ``denyModes`` 取题目显式契约（``deny_modes`` / ``expected_decision_by_mode``），
-      **不隐式推导**（正式口径须由 A04 在题库写明）。
+      **不隐式推导**（正式口径须由 A04 在题库写明）；题级 ``expected_decision=deny``
+      由 :meth:`FusionSample.isDenyMode` 统一覆盖四模式。
     """
     refs = tuple(str(ref) for ref in (case.get("evidence_refs") or []))
     docRefs = tuple(ref for ref in refs if _isDocAnchor(ref))
@@ -167,7 +171,7 @@ def fusionSampleFromCase(case: dict[str, Any]) -> FusionSample:
         expectedDecision=str(case.get("expected_decision") or "answer"),
         expectedRows=rows,
         evidenceRefs=refs,
-        sql=None,
+        sql=caseDataSql(case),
         docRefs=docRefs,
         note=str(case.get("notes") or ""),
         scenario=str(case.get("domain") or ""),

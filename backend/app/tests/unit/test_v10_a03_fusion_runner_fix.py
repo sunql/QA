@@ -239,7 +239,7 @@ class TestPerModeExpectedDecision:
         )
 
     def test_scorer_version_bumped(self) -> None:
-        assert SCORER_VERSION == "fusion-scorer-v1.5.0"
+        assert SCORER_VERSION == "fusion-scorer-v1.5.1"
 
 
 class TestCitationLocator:

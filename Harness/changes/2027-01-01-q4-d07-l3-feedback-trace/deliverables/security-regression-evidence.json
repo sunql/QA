@@ -1,0 +1,112 @@
+{
+  "rows": [
+    5,
+    12,
+    13
+  ],
+  "crossOrg": {
+    "visibleIssues": 2,
+    "summaryTotalVisible": 2,
+    "crossOrgIssueDetailStatus": 404,
+    "crossOrgFilteredList": [],
+    "traceStatus": 403,
+    "replayStatus": 403,
+    "exportStatus": 200,
+    "exportContainsOtherExecution": false,
+    "metricsTotal": 0,
+    "opsHealthStatus": 403,
+    "noLeakFields": [
+      "backLink",
+      "versionKey",
+      "title"
+    ]
+  },
+  "revoked": {
+    "before": {
+      "issues": 200,
+      "summary": 200,
+      "detail": 200,
+      "export": 200
+    },
+    "afterRevoke": {
+      "issues": {
+        "status": 401
+      },
+      "summary": {
+        "status": 401
+      },
+      "detail": {
+        "status": 401
+      },
+      "export": {
+        "status": 401
+      },
+      "trace": {
+        "status": 401
+      },
+      "replay": {
+        "status": 401
+      },
+      "deepLinkList": {
+        "status": 401
+      }
+    },
+    "noLeakAfterRevoke": true
+  },
+  "ownerless": {
+    "issueId": 444,
+    "objectKey": "class:D07-OWNERLESS-ADMINONLY",
+    "owner": null,
+    "responsibleUser": null,
+    "adminVisible": true,
+    "userAVisible": [],
+    "userBVisible": [],
+    "userNoneVisible": [],
+    "userADetailStatus": 404,
+    "nonAdminAcknowledgeStatus": 403,
+    "autoClaimed": false,
+    "autoAssigned": false
+  },
+  "traceAndDetailRejections": {
+    "nonAdminTrace": {
+      "status": 403,
+      "leakedIdentifiers": false
+    },
+    "missingCaseTrace": {
+      "status": 404
+    },
+    "crossDeptFilteredList": {
+      "status": 200,
+      "body": []
+    },
+    "crossDeptSummary": {
+      "totalVisible": 2,
+      "visibleRows": 2,
+      "noTotalAll": true
+    },
+    "crossDeptDetail": {
+      "status": 404,
+      "leaks": []
+    },
+    "noDeptUser": {
+      "list": [],
+      "totalVisible": 0,
+      "detailStatus": 404
+    },
+    "ownerBHiddenFromUserA": 404
+  },
+  "j07j08": {
+    "J07": {
+      "status": "待验（保守隔离）",
+      "signature": "unsigned",
+      "rulingFound": false
+    },
+    "J08": {
+      "status": "待验（保守隔离）",
+      "signature": "unsigned",
+      "rulingFound": false
+    }
+  },
+  "componentRevocationCleanup": "57 passed（GovernanceQualityPanel: 撤权 403 清旧证据 / 详情 403 不泄露；v15_ops_01: 追溯 403 清旧链接、导出取件 403 收起入口）",
+  "conclusion": "无泄漏、无越权；J07/J08 未签不认定已解决（保守隔离）"
+}

@@ -1,0 +1,56 @@
+{
+  "row": 2,
+  "l3Id": "L3.01",
+  "result": "通过",
+  "identity": "d07-user-a (real DB user, role=user+D07_PROC_VIEWER, org=A; Bearer)",
+  "submissions": [
+    {
+      "id": 1,
+      "status": 201,
+      "actor": "d07-user-a"
+    },
+    {
+      "id": 2,
+      "status": 201
+    }
+  ],
+  "dedupe": {
+    "answerFeedbackRowsForExecution": 2,
+    "opsFeedbackCases": 1,
+    "opsFeedbackEvents": 1,
+    "ingestFirst": {
+      "scanned": 2,
+      "created": 1,
+      "skipped": 1,
+      "caseIds": [
+        1
+      ]
+    },
+    "ingestSecond": {
+      "scanned": 0,
+      "created": 0,
+      "skipped": 0,
+      "caseIds": []
+    },
+    "casesForExecution": 1
+  },
+  "caseId": 1,
+  "feedbackId": 1,
+  "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+  "sessionId": "53e3f172-c450-43a5-b5f9-b570d8bfab12",
+  "negativeSamples": {
+    "spoofActor": {
+      "status": 422
+    },
+    "nonAdminIngest": {
+      "status": 403
+    },
+    "nonAdminCaseDetail": {
+      "status": 403
+    },
+    "nonAdminAttribution": {
+      "status": 403
+    },
+    "attributionUnchangedByDeniedWrite": true
+  }
+}

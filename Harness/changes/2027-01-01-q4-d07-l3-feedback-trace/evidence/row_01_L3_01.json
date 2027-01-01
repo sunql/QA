@@ -1,0 +1,81 @@
+{
+  "row": 1,
+  "l3Id": "L3.01",
+  "chainId": "R18-CH-L3-FEEDBACK",
+  "result": "通过",
+  "caseScope": "isolated-copy-injection (NOT formal scoring)",
+  "question": "哪些订单逾期？",
+  "truth": {
+    "asOfDate": "2026-12-14",
+    "rows": 2,
+    "qty": 60,
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ],
+    "detail": "D1 30 + D6 30"
+  },
+  "wrongAnswer": {
+    "rows": 3,
+    "qty": 110,
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO02:10",
+      "A:PO04:10"
+    ],
+    "facts": [
+      [
+        "A:PO01:10",
+        "30",
+        "件"
+      ],
+      [
+        "A:PO02:10",
+        "50",
+        "件"
+      ],
+      [
+        "A:PO04:10",
+        "30",
+        "件"
+      ]
+    ]
+  },
+  "identifiers": {
+    "runId": "043fc826-6569-4704-b11e-b14d292cb043",
+    "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+    "sessionId": "53e3f172-c450-43a5-b5f9-b570d8bfab12",
+    "versionNo": 1,
+    "manifestDigest": "0d9adca77044a406ff190163ffb489a7f083bd1859b9f3f5b597de743a087636",
+    "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+    "ruleVersion": 1,
+    "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+  },
+  "injection": {
+    "kind": "isolated_dataset_mapping_error",
+    "labelled": true,
+    "copy": "localhost:5434/qa_metadata_test_q4d07 (clone of 5433; writes only in 5434)",
+    "table": "ai_application_dataset_row",
+    "datasetKey": "procurement_demo_v1",
+    "rowKey": "A:PO02:10",
+    "diff": {
+      "before": {
+        "receipts": [
+          {
+            "qty": 60
+          }
+        ]
+      },
+      "after": {
+        "receipts": [
+          {
+            "qty": 10
+          }
+        ]
+      },
+      "expectedEffect": "D3 行净未交 60→50，被错误映射为逾期行（应为已结清）"
+    },
+    "businessSourceUntouched": true,
+    "excludedFromFormalScore": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "row": 11,
+  "l3Id": "L3.05",
+  "result": "通过",
+  "recurrence": {
+    "issueId": 3,
+    "objectKey": "class:D07-Q-RECUR",
+    "ruleKey": "DQ_SCORE_LOW",
+    "versionKey": "rules",
+    "firstCloseEvidence": {
+      "batchNo": "GOV-20270101-c93e1d",
+      "ruleKey": "DQ_SCORE_LOW",
+      "category": "DATA_QUALITY",
+      "checkedAt": "2027-01-01T15:52:05+00:00",
+      "objectKey": "class:D07-Q-RECUR",
+      "versionKey": "rules"
+    },
+    "scanFixedCounts": {
+      "created": 0,
+      "refreshed": 441,
+      "closed": 1,
+      "reopened": 0
+    },
+    "scanReintroducedCounts": {
+      "created": 0,
+      "refreshed": 441,
+      "closed": 0,
+      "reopened": 1
+    },
+    "statusAfterReintroduce": "OPEN",
+    "occurrenceCount": 5,
+    "sameIssueId": true,
+    "events": [
+      "DETECTED",
+      "ACKNOWLEDGED",
+      "RECHECK_CLOSED",
+      "REOPENED"
+    ],
+    "reopenedEventIndex": 3,
+    "closedEventIndex": 2,
+    "reopenedEvent": {
+      "id": 452,
+      "issueId": 3,
+      "eventType": "REOPENED",
+      "batchNo": "GOV-20270101-92fe93",
+      "actor": "d07-ops",
+      "detail": {
+        "ruleKey": "DQ_SCORE_LOW",
+        "objectKey": "class:D07-Q-RECUR"
+      },
+      "createdTime": "2027-01-01T15:52:05.457492Z"
+    }
+  },
+  "noExtraRuns": {
+    "runCountBefore": 5,
+    "runCountAfter": 5,
+    "duplicateFeedbackStatus": 201,
+    "ingestRepeatScanned": 0,
+    "casesTotal": 2
+  },
+  "independentMetering": {
+    "original": {
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "runId": "043fc826-6569-4704-b11e-b14d292cb043"
+    },
+    "replay": {
+      "executionId": "ded2adcc-88be-42a1-84f2-afb3b54ad9ea",
+      "runId": "511d7936-6772-4e1c-914a-f4b68b62b51f"
+    },
+    "distinctExecutionAndRunIds": true,
+    "metricsRows": {
+      "134bab30-a3c1-41a0-a7c5-bded1b5cce69": {
+        "runId": "043fc826-6569-4704-b11e-b14d292cb043",
+        "classification": "DEGRADED"
+      },
+      "ded2adcc-88be-42a1-84f2-afb3b54ad9ea": {
+        "runId": "511d7936-6772-4e1c-914a-f4b68b62b51f",
+        "classification": "DEGRADED"
+      }
+    }
+  }
+}

@@ -1,0 +1,235 @@
+{
+  "row": 6,
+  "l3Id": "L3.03",
+  "result": "通过",
+  "systemStatus": {
+    "real": {
+      "postgresql": "up",
+      "neo4j": "down",
+      "milvus": "down",
+      "embedding": "up"
+    },
+    "injectedTimeout": {
+      "postgresql": {
+        "status": "up",
+        "detail": null
+      },
+      "neo4j": {
+        "status": "down",
+        "detail": "探测超时（in-process 隔离故障注入）"
+      },
+      "milvus": {
+        "status": "down",
+        "detail": "探测超时（in-process 隔离故障注入）"
+      },
+      "embedding": {
+        "status": "up",
+        "detail": null
+      }
+    },
+    "faultInjection": {
+      "kind": "in-process monkeypatch of dependency probes",
+      "isolated": true,
+      "notFormalScore": true
+    }
+  },
+  "opsHealth": {
+    "liveSiteStatus": "abnormal",
+    "liveStatuses": {
+      "postgresql": "normal",
+      "milvus": "abnormal",
+      "minio": "normal",
+      "neo4j": "abnormal",
+      "external_datasource": "normal",
+      "llm": "normal",
+      "embedding": "normal",
+      "document_queue": "normal",
+      "index_latency": "normal",
+      "background_task": "normal",
+      "backup": "unknown",
+      "migration": "normal",
+      "service_version": "unknown"
+    },
+    "unknownProbes": [
+      "backup",
+      "service_version"
+    ],
+    "unknownNeverNormal": true,
+    "snapshotUnknownProbes": [
+      "backup",
+      "service_version"
+    ]
+  },
+  "scans": {
+    "A": {
+      "batchNo": "GOV-20270101-23cd9c",
+      "status": "COMPLETED",
+      "states": {
+        "DATA_QUALITY": "FINDINGS",
+        "ASSET_OWNER": "FINDINGS",
+        "ONTOLOGY_ISOLATION": "FINDINGS",
+        "DOCUMENT_STALE": "FINDINGS",
+        "VECTOR_VERSION": "FINDINGS",
+        "METRIC_DEPENDENCY": "FINDINGS",
+        "ANSWER_EVIDENCE": "FINDINGS"
+      },
+      "counts": {
+        "created": 443,
+        "refreshed": 0,
+        "closed": 0,
+        "reopened": 0
+      }
+    },
+    "B": {
+      "batchNo": "GOV-20270101-dae3d6",
+      "status": "PARTIAL",
+      "states": {
+        "DATA_QUALITY": "FINDINGS",
+        "ASSET_OWNER": "ERROR",
+        "ONTOLOGY_ISOLATION": "FINDINGS",
+        "DOCUMENT_STALE": "FINDINGS",
+        "VECTOR_VERSION": "FINDINGS",
+        "METRIC_DEPENDENCY": "FINDINGS",
+        "ANSWER_EVIDENCE": "FINDINGS"
+      },
+      "counts": {
+        "created": 0,
+        "refreshed": 200,
+        "closed": 0,
+        "reopened": 0
+      }
+    },
+    "C": {
+      "batchNo": "GOV-20270101-d990eb",
+      "status": "COMPLETED",
+      "states": {
+        "DATA_QUALITY": "FINDINGS",
+        "ASSET_OWNER": "FINDINGS",
+        "ONTOLOGY_ISOLATION": "FINDINGS",
+        "DOCUMENT_STALE": "FINDINGS",
+        "VECTOR_VERSION": "FINDINGS",
+        "METRIC_DEPENDENCY": "FINDINGS",
+        "ANSWER_EVIDENCE": "FINDINGS"
+      },
+      "counts": {
+        "created": 0,
+        "refreshed": 443,
+        "closed": 0,
+        "reopened": 0
+      }
+    },
+    "D": {
+      "batchNo": "GOV-20270101-b56c84",
+      "status": "COMPLETED",
+      "states": {
+        "DATA_QUALITY": "FINDINGS",
+        "ASSET_OWNER": "FINDINGS",
+        "ONTOLOGY_ISOLATION": "FINDINGS",
+        "DOCUMENT_STALE": "FINDINGS",
+        "VECTOR_VERSION": "FINDINGS",
+        "METRIC_DEPENDENCY": "FINDINGS",
+        "ANSWER_EVIDENCE": "FINDINGS"
+      },
+      "counts": {
+        "created": 0,
+        "refreshed": 443,
+        "closed": 0,
+        "reopened": 0
+      }
+    }
+  },
+  "sevenCategoryChecks": [
+    {
+      "category": "DATA_QUALITY",
+      "ruleKey": "DQ_RULE_DUPLICATE",
+      "positiveObject": "class:D07-Q-BAD",
+      "positiveHit": true,
+      "negativeObject": "class:D07-Q-OK",
+      "negativeHit": false
+    },
+    {
+      "category": "DATA_QUALITY",
+      "ruleKey": "DQ_SCORE_LOW",
+      "positiveObject": "class:D07-Q-BAD",
+      "positiveHit": true,
+      "negativeObject": "class:D07-Q-OK",
+      "negativeHit": false
+    },
+    {
+      "category": "ASSET_OWNER",
+      "ruleKey": "OWNER_MISSING",
+      "positiveObject": "class:D07-OWNER-BAD",
+      "positiveHit": true,
+      "negativeObject": "class:D07-OWNER-OK",
+      "negativeHit": false
+    },
+    {
+      "category": "ONTOLOGY_ISOLATION",
+      "ruleKey": "ONTOLOGY_ORPHAN",
+      "positiveObject": "class:D07-ORPHAN-BAD",
+      "positiveHit": true,
+      "negativeObject": "class:D07-ALIVE-1",
+      "negativeHit": false
+    },
+    {
+      "category": "ONTOLOGY_ISOLATION",
+      "ruleKey": "MAPPING_INVALID",
+      "positiveObject": "join:D07-JOIN-BAD",
+      "positiveHit": true,
+      "negativeObject": "join:D07-JOIN-GOOD",
+      "negativeHit": false
+    },
+    {
+      "category": "DOCUMENT_STALE",
+      "ruleKey": "DOCUMENT_EXPIRED",
+      "positiveObject": "document:D07-DOC-EXPIRED",
+      "positiveHit": true,
+      "negativeObject": "document:D07-DOC-OK",
+      "negativeHit": false
+    },
+    {
+      "category": "DOCUMENT_STALE",
+      "ruleKey": "DOCUMENT_PARSE_FAILED",
+      "positiveObject": "document:D07-DOC-PARSE-BAD",
+      "positiveHit": true,
+      "negativeObject": "document:D07-DOC-OK",
+      "negativeHit": false
+    },
+    {
+      "category": "VECTOR_VERSION",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "positiveObject": "document:D07-DOC-VEC-BAD",
+      "positiveHit": true,
+      "negativeObject": "document:D07-DOC-VEC-OK",
+      "negativeHit": false
+    },
+    {
+      "category": "METRIC_DEPENDENCY",
+      "ruleKey": "METRIC_SOURCE_MISSING",
+      "positiveObject": "metric:D07_M_BAD",
+      "positiveHit": true,
+      "negativeObject": "metric:D07_M_OK",
+      "negativeHit": false
+    },
+    {
+      "category": "ANSWER_EVIDENCE",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "positiveObject": "answer:D07-PAGE-A#60",
+      "positiveHit": true,
+      "negativeObject": "answer:D07-PAGE-B#<claimId>",
+      "negativeHit": false
+    }
+  ],
+  "dedupe": {
+    "uniqueKeys": 443,
+    "totalIssues": 443,
+    "sameIdsAfterRestore": true,
+    "repeatScanCreated": 0,
+    "repeatScanRefreshed": 443
+  },
+  "unknownNotZero": {
+    "errorCategoryState": "ERROR",
+    "existingIssuesKeptOpen": true,
+    "assetOwnerVisibleCount": 243
+  }
+}

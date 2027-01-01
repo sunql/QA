@@ -1,0 +1,55 @@
+{
+  "row": 12,
+  "l3Id": "L3.06",
+  "result": "通过",
+  "unauthorizedOrgB": {
+    "visibleIssues": 2,
+    "summaryTotalVisible": 2,
+    "crossOrgIssueDetailStatus": 404,
+    "crossOrgFilteredList": [],
+    "traceStatus": 403,
+    "replayStatus": 403,
+    "exportStatus": 200,
+    "exportContainsOtherExecution": false,
+    "metricsTotal": 0,
+    "opsHealthStatus": 403,
+    "noLeakFields": [
+      "backLink",
+      "versionKey",
+      "title"
+    ]
+  },
+  "revokedAccount": {
+    "before": {
+      "issues": 200,
+      "summary": 200,
+      "detail": 200,
+      "export": 200
+    },
+    "afterRevoke": {
+      "issues": {
+        "status": 401
+      },
+      "summary": {
+        "status": 401
+      },
+      "detail": {
+        "status": 401
+      },
+      "export": {
+        "status": 401
+      },
+      "trace": {
+        "status": 401
+      },
+      "replay": {
+        "status": 401
+      },
+      "deepLinkList": {
+        "status": 401
+      }
+    },
+    "noLeakAfterRevoke": true
+  },
+  "noDeptUserListEmpty": true
+}

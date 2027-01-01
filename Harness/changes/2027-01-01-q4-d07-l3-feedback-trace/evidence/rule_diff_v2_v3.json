@@ -1,0 +1,20 @@
+{
+  "code": "D07_FEEDBACK_FIX_RULE",
+  "fromVersion": 2,
+  "toVersion": 3,
+  "table": {
+    "addedRows": [],
+    "changedRows": [
+      "overdue"
+    ],
+    "defaultConclusionChanged": false,
+    "removedRows": [],
+    "unchangedRows": [
+      "closed-excluded",
+      "due-today",
+      "missing-date-anomaly",
+      "normal-open",
+      "settled"
+    ]
+  }
+}

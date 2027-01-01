@@ -1,0 +1,23 @@
+{
+  "row": 14,
+  "l3Id": "L3.06",
+  "result": "通过",
+  "submitted": [
+    "deliverables/before-after-diff.md",
+    "deliverables/rejection-samples.csv",
+    "deliverables/pending-items.md",
+    "deliverables/defects-d07.md",
+    "deliverables/l3-14-rows-actual-table.csv",
+    "deliverables/feedback-trace-graph.md",
+    "deliverables/security-regression.md",
+    "deliverables/handoff-d08-14rows.md"
+  ],
+  "externalPendingSeparated": true,
+  "doesNotSignG1toG5": true,
+  "totals": {
+    "pass": 11,
+    "fail": 3,
+    "pending": 0,
+    "blocked": 0
+  }
+}

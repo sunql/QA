@@ -1,0 +1,4013 @@
+{
+  "byObjectRule": {
+    "class:D07-Q-BAD|DQ_RULE_DUPLICATE|rules": {
+      "id": 1,
+      "objectKey": "class:D07-Q-BAD",
+      "ruleKey": "DQ_RULE_DUPLICATE",
+      "versionKey": "rules",
+      "category": "DATA_QUALITY",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-Q-BAD|DQ_SCORE_LOW|rules": {
+      "id": 2,
+      "objectKey": "class:D07-Q-BAD",
+      "ruleKey": "DQ_SCORE_LOW",
+      "versionKey": "rules",
+      "category": "DATA_QUALITY",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-Q-RECUR|DQ_SCORE_LOW|rules": {
+      "id": 3,
+      "objectKey": "class:D07-Q-RECUR",
+      "ruleKey": "DQ_SCORE_LOW",
+      "versionKey": "rules",
+      "category": "DATA_QUALITY",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:DWD_SUPPLIER_PRICE_LIST|OWNER_MISSING|v1": {
+      "id": 4,
+      "objectKey": "class:DWD_SUPPLIER_PRICE_LIST",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ai_chat_message|OWNER_MISSING|v1": {
+      "id": 5,
+      "objectKey": "class:ai_chat_message",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_deduction_info|OWNER_MISSING|v1": {
+      "id": 6,
+      "objectKey": "class:bill_deduction_info",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_invoice_confirm|OWNER_MISSING|v1": {
+      "id": 7,
+      "objectKey": "class:bill_invoice_confirm",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_invoice_confirm_attachment|OWNER_MISSING|v1": {
+      "id": 8,
+      "objectKey": "class:bill_invoice_confirm_attachment",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_payment_request|OWNER_MISSING|v1": {
+      "id": 9,
+      "objectKey": "class:bill_payment_request",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_reconciliation|OWNER_MISSING|v1": {
+      "id": 10,
+      "objectKey": "class:bill_reconciliation",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_zero_reconciliation_detail|OWNER_MISSING|v1": {
+      "id": 11,
+      "objectKey": "class:bill_zero_reconciliation_detail",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_INVOICE|OWNER_MISSING|v1": {
+      "id": 12,
+      "objectKey": "class:DWD_PURCHASE_INVOICE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_REQUISITION_ORDER_LINK|OWNER_MISSING|v1": {
+      "id": 13,
+      "objectKey": "class:DWD_REQUISITION_ORDER_LINK",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_SUPPLIER_PAYMENT|OWNER_MISSING|v1": {
+      "id": 14,
+      "objectKey": "class:DWD_SUPPLIER_PAYMENT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:资产台账|OWNER_MISSING|v1": {
+      "id": 15,
+      "objectKey": "class:资产台账",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_PO_COMPLETE_RATE_PROD|OWNER_MISSING|v1": {
+      "id": 16,
+      "objectKey": "class:DWS_PO_COMPLETE_RATE_PROD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ADS_COST_REDUCE_MONTHLY|OWNER_MISSING|v1": {
+      "id": 17,
+      "objectKey": "class:ADS_COST_REDUCE_MONTHLY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ZZ_DEMO_CLS|OWNER_MISSING|v1": {
+      "id": 18,
+      "objectKey": "class:ZZ_DEMO_CLS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:CUSTOMER_STORE_FACTORY|OWNER_MISSING|v1": {
+      "id": 19,
+      "objectKey": "class:CUSTOMER_STORE_FACTORY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DIM_DATE|OWNER_MISSING|v1": {
+      "id": 20,
+      "objectKey": "class:DIM_DATE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_COST_REDUCE_INV_DTL|OWNER_MISSING|v1": {
+      "id": 21,
+      "objectKey": "class:DWD_COST_REDUCE_INV_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_COST_REDUCE_RCV_DTL|OWNER_MISSING|v1": {
+      "id": 22,
+      "objectKey": "class:DWD_COST_REDUCE_RCV_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_LOW_VALUE_PURCHASE_DTL|OWNER_MISSING|v1": {
+      "id": 23,
+      "objectKey": "class:DWD_LOW_VALUE_PURCHASE_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_COST_REDUCE_DTL|OWNER_MISSING|v1": {
+      "id": 24,
+      "objectKey": "class:DWS_COST_REDUCE_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_COST_REDUCE_DTL_M|OWNER_MISSING|v1": {
+      "id": 25,
+      "objectKey": "class:DWS_COST_REDUCE_DTL_M",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_COST_REDUCE_MONTH|OWNER_MISSING|v1": {
+      "id": 26,
+      "objectKey": "class:DWS_COST_REDUCE_MONTH",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_COST_REDUCE_MONTHLY|OWNER_MISSING|v1": {
+      "id": 27,
+      "objectKey": "class:DWS_COST_REDUCE_MONTHLY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_COST_REDUCE_YEARLY_PROD|OWNER_MISSING|v1": {
+      "id": 28,
+      "objectKey": "class:DWS_COST_REDUCE_YEARLY_PROD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_LOW_VALUE_PURCHASE|OWNER_MISSING|v1": {
+      "id": 29,
+      "objectKey": "class:DWS_LOW_VALUE_PURCHASE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_PO_COMPLETE_RATE|OWNER_MISSING|v1": {
+      "id": 30,
+      "objectKey": "class:DWS_PO_COMPLETE_RATE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:GEELY_DELIVERY_NOTICE|OWNER_MISSING|v1": {
+      "id": 31,
+      "objectKey": "class:GEELY_DELIVERY_NOTICE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_ATEXTRA|OWNER_MISSING|v1": {
+      "id": 32,
+      "objectKey": "class:ODS_ERP_ATEXTRA",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_BPSUPPLIER|OWNER_MISSING|v1": {
+      "id": 33,
+      "objectKey": "class:ODS_ERP_BPSUPPLIER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_FACILITY|OWNER_MISSING|v1": {
+      "id": 34,
+      "objectKey": "class:ODS_ERP_FACILITY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_GACCDUDATE|OWNER_MISSING|v1": {
+      "id": 35,
+      "objectKey": "class:ODS_ERP_GACCDUDATE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_ITMCATEG|OWNER_MISSING|v1": {
+      "id": 36,
+      "objectKey": "class:ODS_ERP_ITMCATEG",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_ITMMASTER|OWNER_MISSING|v1": {
+      "id": 37,
+      "objectKey": "class:ODS_ERP_ITMMASTER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PINVOICEV|OWNER_MISSING|v1": {
+      "id": 38,
+      "objectKey": "class:ODS_ERP_PINVOICEV",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PORDER|OWNER_MISSING|v1": {
+      "id": 39,
+      "objectKey": "class:ODS_ERP_PORDER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PORDERP|OWNER_MISSING|v1": {
+      "id": 40,
+      "objectKey": "class:ODS_ERP_PORDERP",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PORDERQ|OWNER_MISSING|v1": {
+      "id": 41,
+      "objectKey": "class:ODS_ERP_PORDERQ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PPRICFICH|OWNER_MISSING|v1": {
+      "id": 42,
+      "objectKey": "class:ODS_ERP_PPRICFICH",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PPRICLIST|OWNER_MISSING|v1": {
+      "id": 43,
+      "objectKey": "class:ODS_ERP_PPRICLIST",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_SUPPLIER_PRICE_LIST_DEL|OWNER_MISSING|v1": {
+      "id": 44,
+      "objectKey": "class:DWD_SUPPLIER_PRICE_LIST_DEL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_SUPPLIER_PRICE_LIST_HEADER|OWNER_MISSING|v1": {
+      "id": 45,
+      "objectKey": "class:DWD_SUPPLIER_PRICE_LIST_HEADER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_BOM|OWNER_MISSING|v1": {
+      "id": 46,
+      "objectKey": "class:ODS_BOM",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_BOMD|OWNER_MISSING|v1": {
+      "id": 47,
+      "objectKey": "class:ODS_BOMD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_BPCUSTOMER|OWNER_MISSING|v1": {
+      "id": 48,
+      "objectKey": "class:ODS_BPCUSTOMER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_BPSUPPLIER|OWNER_MISSING|v1": {
+      "id": 49,
+      "objectKey": "class:ODS_BPSUPPLIER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_FACILITY|OWNER_MISSING|v1": {
+      "id": 50,
+      "objectKey": "class:ODS_FACILITY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ITMFACILIT|OWNER_MISSING|v1": {
+      "id": 51,
+      "objectKey": "class:ODS_ITMFACILIT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ITMMASTER|OWNER_MISSING|v1": {
+      "id": 52,
+      "objectKey": "class:ODS_ITMMASTER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PAYMENTD|OWNER_MISSING|v1": {
+      "id": 53,
+      "objectKey": "class:ODS_PAYMENTD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PAYMENTH|OWNER_MISSING|v1": {
+      "id": 54,
+      "objectKey": "class:ODS_PAYMENTH",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PINVOICE|OWNER_MISSING|v1": {
+      "id": 55,
+      "objectKey": "class:ODS_PINVOICE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PINVOICED|OWNER_MISSING|v1": {
+      "id": 56,
+      "objectKey": "class:ODS_PINVOICED",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PORDER|OWNER_MISSING|v1": {
+      "id": 57,
+      "objectKey": "class:ODS_PORDER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PORDERQ|OWNER_MISSING|v1": {
+      "id": 58,
+      "objectKey": "class:ODS_PORDERQ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PPRICCONF|OWNER_MISSING|v1": {
+      "id": 59,
+      "objectKey": "class:ODS_PPRICCONF",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PPRICFICH|OWNER_MISSING|v1": {
+      "id": 60,
+      "objectKey": "class:ODS_PPRICFICH",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PPRICLIST|OWNER_MISSING|v1": {
+      "id": 61,
+      "objectKey": "class:ODS_PPRICLIST",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PQUOTAT|OWNER_MISSING|v1": {
+      "id": 62,
+      "objectKey": "class:ODS_PQUOTAT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_RECONCILIATION_BILL_DTL|OWNER_MISSING|v1": {
+      "id": 63,
+      "objectKey": "class:DWD_RECONCILIATION_BILL_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_YPRECEIPT|OWNER_MISSING|v1": {
+      "id": 64,
+      "objectKey": "class:ODS_YPRECEIPT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_YPRECEIPTD|OWNER_MISSING|v1": {
+      "id": 65,
+      "objectKey": "class:ODS_YPRECEIPTD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_GOODS_RECEIPT_DTL|OWNER_MISSING|v1": {
+      "id": 66,
+      "objectKey": "class:DWD_GOODS_RECEIPT_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_ORDER_DTL|OWNER_MISSING|v1": {
+      "id": 67,
+      "objectKey": "class:DWD_PURCHASE_ORDER_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_AP_INVOICE_DTL|OWNER_MISSING|v1": {
+      "id": 68,
+      "objectKey": "class:DWD_AP_INVOICE_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_CUSTOMER|OWNER_MISSING|v1": {
+      "id": 69,
+      "objectKey": "class:DWD_CUSTOMER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_ARRIVAL_ORDER_DTL|OWNER_MISSING|v1": {
+      "id": 70,
+      "objectKey": "class:DWD_ARRIVAL_ORDER_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_QUOTATION_YEARLY_DTL|OWNER_MISSING|v1": {
+      "id": 71,
+      "objectKey": "class:DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_BOM|OWNER_MISSING|v1": {
+      "id": 72,
+      "objectKey": "class:DWD_BOM",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_BOM_DETAIL|OWNER_MISSING|v1": {
+      "id": 73,
+      "objectKey": "class:DWD_BOM_DETAIL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_SUPPLIER_PRICE_LIST_CONFIG|OWNER_MISSING|v1": {
+      "id": 74,
+      "objectKey": "class:DWD_SUPPLIER_PRICE_LIST_CONFIG",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_re_invoice|OWNER_MISSING|v1": {
+      "id": 75,
+      "objectKey": "class:bill_re_invoice",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_recon_info|OWNER_MISSING|v1": {
+      "id": 76,
+      "objectKey": "class:bill_recon_info",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:资产类别|OWNER_MISSING|v1": {
+      "id": 77,
+      "objectKey": "class:资产类别",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_BPARTNER|OWNER_MISSING|v1": {
+      "id": 78,
+      "objectKey": "class:ODS_BPARTNER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_BUSINESS_PARTNER|OWNER_MISSING|v1": {
+      "id": 79,
+      "objectKey": "class:DWD_BUSINESS_PARTNER",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:abarbeitung_order|OWNER_MISSING|v1": {
+      "id": 80,
+      "objectKey": "class:abarbeitung_order",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ai_chat_session|OWNER_MISSING|v1": {
+      "id": 81,
+      "objectKey": "class:ai_chat_session",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_invoice_confirm_detail|OWNER_MISSING|v1": {
+      "id": 82,
+      "objectKey": "class:bill_invoice_confirm_detail",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_payment_plan|OWNER_MISSING|v1": {
+      "id": 83,
+      "objectKey": "class:bill_payment_plan",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_payment_record|OWNER_MISSING|v1": {
+      "id": 84,
+      "objectKey": "class:bill_payment_record",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_re_additional_details|OWNER_MISSING|v1": {
+      "id": 85,
+      "objectKey": "class:bill_re_additional_details",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_standing_book|OWNER_MISSING|v1": {
+      "id": 86,
+      "objectKey": "class:bill_standing_book",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_standing_detail|OWNER_MISSING|v1": {
+      "id": 87,
+      "objectKey": "class:bill_standing_detail",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_strategy|OWNER_MISSING|v1": {
+      "id": 88,
+      "objectKey": "class:bill_strategy",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:bill_zero_reconciliation|OWNER_MISSING|v1": {
+      "id": 89,
+      "objectKey": "class:bill_zero_reconciliation",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:receipt_finance_bill|OWNER_MISSING|v1": {
+      "id": 90,
+      "objectKey": "class:receipt_finance_bill",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_BOM_ZHUANGTAI_YPD6|OWNER_MISSING|v1": {
+      "id": 91,
+      "objectKey": "class:ODS_MDM_MD_BOM_ZHUANGTAI_YPD6",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ADS_PO_COMPLETE_RATE_PROD|OWNER_MISSING|v1": {
+      "id": 92,
+      "objectKey": "class:ADS_PO_COMPLETE_RATE_PROD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ZZ_P422_CLS|OWNER_MISSING|v1": {
+      "id": 93,
+      "objectKey": "class:ZZ_P422_CLS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_COST_REDUCE_DTL|OWNER_MISSING|v1": {
+      "id": 94,
+      "objectKey": "class:DWD_COST_REDUCE_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL|OWNER_MISSING|v1": {
+      "id": 95,
+      "objectKey": "class:DWD_LOW_VALUE_PURCHASE_CLOSURE_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_INVOICE_DTL|OWNER_MISSING|v1": {
+      "id": 96,
+      "objectKey": "class:DWD_PURCHASE_INVOICE_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_ORDER_EXEC_DTL|OWNER_MISSING|v1": {
+      "id": 97,
+      "objectKey": "class:DWD_PURCHASE_ORDER_EXEC_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_RETURN_DTL|OWNER_MISSING|v1": {
+      "id": 98,
+      "objectKey": "class:DWD_PURCHASE_RETURN_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_COST_REDUCE_INVOICE_MONTHLY|OWNER_MISSING|v1": {
+      "id": 99,
+      "objectKey": "class:DWS_COST_REDUCE_INVOICE_MONTHLY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_NET_RECEIPT_MONTHLY|OWNER_MISSING|v1": {
+      "id": 100,
+      "objectKey": "class:DWS_NET_RECEIPT_MONTHLY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWS_PRICE_MONTHLY|OWNER_MISSING|v1": {
+      "id": 101,
+      "objectKey": "class:DWS_PRICE_MONTHLY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ETL_WATERMARK|OWNER_MISSING|v1": {
+      "id": 102,
+      "objectKey": "class:ETL_WATERMARK",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_AUTILIS|OWNER_MISSING|v1": {
+      "id": 103,
+      "objectKey": "class:ODS_ERP_AUTILIS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_GACCENTRY|OWNER_MISSING|v1": {
+      "id": 104,
+      "objectKey": "class:ODS_ERP_GACCENTRY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_ORDERS|OWNER_MISSING|v1": {
+      "id": 105,
+      "objectKey": "class:ODS_ERP_ORDERS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PINVOICE|OWNER_MISSING|v1": {
+      "id": 106,
+      "objectKey": "class:ODS_ERP_PINVOICE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PINVOICED|OWNER_MISSING|v1": {
+      "id": 107,
+      "objectKey": "class:ODS_ERP_PINVOICED",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PPRICCONF|OWNER_MISSING|v1": {
+      "id": 108,
+      "objectKey": "class:ODS_ERP_PPRICCONF",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PRECEIPT|OWNER_MISSING|v1": {
+      "id": 109,
+      "objectKey": "class:ODS_ERP_PRECEIPT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PRECEIPTD|OWNER_MISSING|v1": {
+      "id": 110,
+      "objectKey": "class:ODS_ERP_PRECEIPTD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PREQUISD|OWNER_MISSING|v1": {
+      "id": 111,
+      "objectKey": "class:ODS_ERP_PREQUISD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PREQUISO|OWNER_MISSING|v1": {
+      "id": 112,
+      "objectKey": "class:ODS_ERP_PREQUISO",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PRETURN|OWNER_MISSING|v1": {
+      "id": 113,
+      "objectKey": "class:ODS_ERP_PRETURN",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_PRETURND|OWNER_MISSING|v1": {
+      "id": 114,
+      "objectKey": "class:ODS_ERP_PRETURND",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_YPRECEIPT|OWNER_MISSING|v1": {
+      "id": 115,
+      "objectKey": "class:ODS_ERP_YPRECEIPT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ERP_YPRECEIPTD|OWNER_MISSING|v1": {
+      "id": 116,
+      "objectKey": "class:ODS_ERP_YPRECEIPTD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_ITEM|OWNER_MISSING|v1": {
+      "id": 117,
+      "objectKey": "class:ODS_MDM_ITEM",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_BAOZHUANG_DW_CK_99UG|OWNER_MISSING|v1": {
+      "id": 118,
+      "objectKey": "class:ODS_MDM_MD_BAOZHUANG_DW_CK_99UG",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_BOM_LEIXING_RSKP|OWNER_MISSING|v1": {
+      "id": 119,
+      "objectKey": "class:ODS_MDM_MD_BOM_LEIXING_RSKP",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_BOM_YONGTU_U96A|OWNER_MISSING|v1": {
+      "id": 120,
+      "objectKey": "class:ODS_MDM_MD_BOM_YONGTU_U96A",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_BUFEN_FAHUO_VIHO|OWNER_MISSING|v1": {
+      "id": 121,
+      "objectKey": "class:ODS_MDM_MD_BUFEN_FAHUO_VIHO",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_CAILIAO_XILIE_IHYF|OWNER_MISSING|v1": {
+      "id": 122,
+      "objectKey": "class:ODS_MDM_MD_CAILIAO_XILIE_IHYF",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_CHANPIN_LEIXING_QQDF|OWNER_MISSING|v1": {
+      "id": 123,
+      "objectKey": "class:ODS_MDM_MD_CHANPIN_LEIXING_QQDF",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_CHANPIN_ZHUANGTAI_MA16|OWNER_MISSING|v1": {
+      "id": 124,
+      "objectKey": "class:ODS_MDM_MD_CHANPIN_ZHUANGTAI_MA16",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_CHENGWEI_7N86|OWNER_MISSING|v1": {
+      "id": 125,
+      "objectKey": "class:ODS_MDM_MD_CHENGWEI_7N86",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ERP_LEIBIE_QPKP|OWNER_MISSING|v1": {
+      "id": 126,
+      "objectKey": "class:ODS_MDM_MD_ERP_LEIBIE_QPKP",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGHUO_JD_J_CG_Z_OUOZ|OWNER_MISSING|v1": {
+      "id": 127,
+      "objectKey": "class:ODS_MDM_MD_GONGHUO_JD_J_CG_Z_OUOZ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGSI_GEREN_FL_MHAM|OWNER_MISSING|v1": {
+      "id": 128,
+      "objectKey": "class:ODS_MDM_MD_GONGSI_GEREN_FL_MHAM",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_NL_AEZS|OWNER_MISSING|v1": {
+      "id": 129,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_NL_AEZS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_ZL_A66S|OWNER_MISSING|v1": {
+      "id": 130,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_ZL_A66S",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JIANYI_LEIXING_H4QS|OWNER_MISSING|v1": {
+      "id": 131,
+      "objectKey": "class:ODS_MDM_MD_JIANYI_LEIXING_H4QS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JISHU_RENYUAN_GW_BN7L|OWNER_MISSING|v1": {
+      "id": 132,
+      "objectKey": "class:ODS_MDM_MD_JISHU_RENYUAN_GW_BN7L",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_DIZHI_ZI_B_MFGS|OWNER_MISSING|v1": {
+      "id": 133,
+      "objectKey": "class:ODS_MDM_MD_KEHU_DIZHI_ZI_B_MFGS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_LEIXING_JTBU|OWNER_MISSING|v1": {
+      "id": 134,
+      "objectKey": "class:ODS_MDM_MD_KEHU_LEIXING_JTBU",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_ZD_GYS_BZ_RHDB|OWNER_MISSING|v1": {
+      "id": 135,
+      "objectKey": "class:ODS_MDM_MD_KEHU_ZD_GYS_BZ_RHDB",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_PPAP_DENGJI_B689|OWNER_MISSING|v1": {
+      "id": 136,
+      "objectKey": "class:ODS_MDM_MD_PPAP_DENGJI_B689",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_RECHULI_ZHUANGTAI_1GWU|OWNER_MISSING|v1": {
+      "id": 137,
+      "objectKey": "class:ODS_MDM_MD_RECHULI_ZHUANGTAI_1GWU",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHENGCHAN_RY_GW_02S3|OWNER_MISSING|v1": {
+      "id": 138,
+      "objectKey": "class:ODS_MDM_MD_SHENGCHAN_RY_GW_02S3",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHUIZE_CWLJ|OWNER_MISSING|v1": {
+      "id": 139,
+      "objectKey": "class:ODS_MDM_MD_SHUIZE_CWLJ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_CX_DY_Z_B_4OKE|OWNER_MISSING|v1": {
+      "id": 140,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_CX_DY_Z_B_4OKE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ZHILIANG_KZ_GL_HS0K|OWNER_MISSING|v1": {
+      "id": 141,
+      "objectKey": "class:ODS_MDM_MD_ZHILIANG_KZ_GL_HS0K",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:TEST1125|OWNER_MISSING|v1": {
+      "id": 142,
+      "objectKey": "class:TEST1125",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:V_ADS_PO_COMP_RATE_MONTHLY_ITEM|OWNER_MISSING|v1": {
+      "id": 143,
+      "objectKey": "class:V_ADS_PO_COMP_RATE_MONTHLY_ITEM",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_CUNHUO_GUANLI_FBMC|OWNER_MISSING|v1": {
+      "id": 144,
+      "objectKey": "class:ODS_MDM_MD_CUNHUO_GUANLI_FBMC",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_FUKUAN_FANGSHI_GZC2|OWNER_MISSING|v1": {
+      "id": 145,
+      "objectKey": "class:ODS_MDM_MD_FUKUAN_FANGSHI_GZC2",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_DJ_6SX0|OWNER_MISSING|v1": {
+      "id": 146,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_DJ_6SX0",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_HZ_O80B|OWNER_MISSING|v1": {
+      "id": 147,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_HZ_O80B",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GUANLI_RENYUAN_GW_GLHQ|OWNER_MISSING|v1": {
+      "id": 148,
+      "objectKey": "class:ODS_MDM_MD_GUANLI_RENYUAN_GW_GLHQ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_HUIJI_DAIMA_HI05|OWNER_MISSING|v1": {
+      "id": 149,
+      "objectKey": "class:ODS_MDM_MD_HUIJI_DAIMA_HI05",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JIJIA_86S1|OWNER_MISSING|v1": {
+      "id": 150,
+      "objectKey": "class:ODS_MDM_MD_JIJIA_86S1",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_CENGJI_61M0|OWNER_MISSING|v1": {
+      "id": 151,
+      "objectKey": "class:ODS_MDM_MD_KEHU_CENGJI_61M0",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_SF_WL_CK_Z_B_1IVS|OWNER_MISSING|v1": {
+      "id": 152,
+      "objectKey": "class:ODS_MDM_MD_KEHU_SF_WL_CK_Z_B_1IVS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_ZHU_BIAO_JHF0|OWNER_MISSING|v1": {
+      "id": 153,
+      "objectKey": "class:ODS_MDM_MD_KEHU_ZHU_BIAO_JHF0",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_NASHUIREN_ZIZHI_5D5O|OWNER_MISSING|v1": {
+      "id": 154,
+      "objectKey": "class:ODS_MDM_MD_NASHUIREN_ZIZHI_5D5O",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_QIYE_XINGZHI_QOL6|OWNER_MISSING|v1": {
+      "id": 155,
+      "objectKey": "class:ODS_MDM_MD_QIYE_XINGZHI_QOL6",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SANFANG_K_PS_ZCC_I32B|OWNER_MISSING|v1": {
+      "id": 156,
+      "objectKey": "class:ODS_MDM_MD_SANFANG_K_PS_ZCC_I32B",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHIFOU_RZWV|OWNER_MISSING|v1": {
+      "id": 157,
+      "objectKey": "class:ODS_MDM_MD_SHIFOU_RZWV",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_DD_S_XZ_B_OQWI|OWNER_MISSING|v1": {
+      "id": 158,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_DD_S_XZ_B_OQWI",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_XINGTAI_WWWX|OWNER_MISSING|v1": {
+      "id": 159,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_XINGTAI_WWWX",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ZIZHI_DENGJI_GWAF|OWNER_MISSING|v1": {
+      "id": 160,
+      "objectKey": "class:ODS_MDM_MD_ZIZHI_DENGJI_GWAF",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PQUOTATD|OWNER_MISSING|v1": {
+      "id": 161,
+      "objectKey": "class:ODS_PQUOTATD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PRECEIPTD|OWNER_MISSING|v1": {
+      "id": 162,
+      "objectKey": "class:ODS_PRECEIPTD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PREQUISD|OWNER_MISSING|v1": {
+      "id": 163,
+      "objectKey": "class:ODS_PREQUISD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_SRM_RECEIPT_FINANCE_ATTACHMENT|OWNER_MISSING|v1": {
+      "id": 164,
+      "objectKey": "class:ODS_SRM_RECEIPT_FINANCE_ATTACHMENT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:TEST_1121|OWNER_MISSING|v1": {
+      "id": 165,
+      "objectKey": "class:TEST_1121",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:TEST_COST_REDUCE_EXCEL|OWNER_MISSING|v1": {
+      "id": 166,
+      "objectKey": "class:TEST_COST_REDUCE_EXCEL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:T_SDELIVERYD_REPORT|OWNER_MISSING|v1": {
+      "id": 167,
+      "objectKey": "class:T_SDELIVERYD_REPORT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_DONGJIE_HR7L|OWNER_MISSING|v1": {
+      "id": 168,
+      "objectKey": "class:ODS_MDM_MD_DONGJIE_HR7L",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_FUKUAN_TIAOJIAN_GDJZ|OWNER_MISSING|v1": {
+      "id": 169,
+      "objectKey": "class:ODS_MDM_MD_FUKUAN_TIAOJIAN_GDJZ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_FX_G758|OWNER_MISSING|v1": {
+      "id": 170,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_FX_G758",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_JX_P224|OWNER_MISSING|v1": {
+      "id": 171,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_JX_P224",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_LB_22VS|OWNER_MISSING|v1": {
+      "id": 172,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_LB_22VS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GUANLI_MOSHI_CYPG|OWNER_MISSING|v1": {
+      "id": 173,
+      "objectKey": "class:ODS_MDM_MD_GUANLI_MOSHI_CYPG",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_HEZUO_HUOBAN_DM_B_37GY|OWNER_MISSING|v1": {
+      "id": 174,
+      "objectKey": "class:ODS_MDM_MD_HEZUO_HUOBAN_DM_B_37GY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JIHUA_CELVE_PG3Z|OWNER_MISSING|v1": {
+      "id": 175,
+      "objectKey": "class:ODS_MDM_MD_JIHUA_CELVE_PG3Z",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KAIFA_ZHUANGTAI_HD32|OWNER_MISSING|v1": {
+      "id": 176,
+      "objectKey": "class:ODS_MDM_MD_KAIFA_ZHUANGTAI_HD32",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_LXR_Z_B_8Z94|OWNER_MISSING|v1": {
+      "id": 177,
+      "objectKey": "class:ODS_MDM_MD_KEHU_LXR_Z_B_8Z94",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_QITA_RENYUAN_GW_DCRD|OWNER_MISSING|v1": {
+      "id": 178,
+      "objectKey": "class:ODS_MDM_MD_QITA_RENYUAN_GW_DCRD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_RUKU_FANGSHI_MF3E|OWNER_MISSING|v1": {
+      "id": 179,
+      "objectKey": "class:ODS_MDM_MD_RUKU_FANGSHI_MF3E",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHENHE_JIELUN_NO2D|OWNER_MISSING|v1": {
+      "id": 180,
+      "objectKey": "class:ODS_MDM_MD_SHENHE_JIELUN_NO2D",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHUI_FENLEI_D2EC|OWNER_MISSING|v1": {
+      "id": 181,
+      "objectKey": "class:ODS_MDM_MD_SHUI_FENLEI_D2EC",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_CAIGOU_Z_B_9EVU|OWNER_MISSING|v1": {
+      "id": 182,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_CAIGOU_Z_B_9EVU",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_XULIEHAO_GUANLI_A6ME|OWNER_MISSING|v1": {
+      "id": 183,
+      "objectKey": "class:ODS_MDM_MD_XULIEHAO_GUANLI_A6ME",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ZHUISU_PJIB|OWNER_MISSING|v1": {
+      "id": 184,
+      "objectKey": "class:ODS_MDM_MD_ZHUISU_PJIB",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_ROUOPE|OWNER_MISSING|v1": {
+      "id": 185,
+      "objectKey": "class:ODS_ROUOPE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_SRM_ORDER_PURCHASE_ORDER_INFO|OWNER_MISSING|v1": {
+      "id": 186,
+      "objectKey": "class:ODS_SRM_ORDER_PURCHASE_ORDER_INFO",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_SRM_RECEIPT_FINANCE_BILL|OWNER_MISSING|v1": {
+      "id": 187,
+      "objectKey": "class:ODS_SRM_RECEIPT_FINANCE_BILL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_EDI_BIAOZHUN_LX_DHEP|OWNER_MISSING|v1": {
+      "id": 188,
+      "objectKey": "class:ODS_MDM_MD_EDI_BIAOZHUN_LX_DHEP",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGHUO_FANWEI_VW9N|OWNER_MISSING|v1": {
+      "id": 189,
+      "objectKey": "class:ODS_MDM_MD_GONGHUO_FANWEI_VW9N",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGHUO_ZHUANGTAI_PDJE|OWNER_MISSING|v1": {
+      "id": 190,
+      "objectKey": "class:ODS_MDM_MD_GONGHUO_ZHUANGTAI_PDJE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_GC_RWF2|OWNER_MISSING|v1": {
+      "id": 191,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_GC_RWF2",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_LXR_0SQ7|OWNER_MISSING|v1": {
+      "id": 192,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_LXR_0SQ7",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_LX_WF25|OWNER_MISSING|v1": {
+      "id": 193,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_LX_WF25",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GUOJIA_H_DQ_SS_QX_D8VX|OWNER_MISSING|v1": {
+      "id": 194,
+      "objectKey": "class:ODS_MDM_MD_GUOJIA_H_DQ_SS_QX_D8VX",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JIAGE_HUO_JINE_LX_GWU0|OWNER_MISSING|v1": {
+      "id": 195,
+      "objectKey": "class:ODS_MDM_MD_JIAGE_HUO_JINE_LX_GWU0",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JILIANG_DANWEI_M68T|OWNER_MISSING|v1": {
+      "id": 196,
+      "objectKey": "class:ODS_MDM_MD_JILIANG_DANWEI_M68T",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_GC_Z_B_I1K7|OWNER_MISSING|v1": {
+      "id": 197,
+      "objectKey": "class:ODS_MDM_MD_KEHU_GC_Z_B_I1K7",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_PICI_GUANLI_EAWK|OWNER_MISSING|v1": {
+      "id": 198,
+      "objectKey": "class:ODS_MDM_MD_PICI_GUANLI_EAWK",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_QUEREN_D_SP_SJ_DW_R3VR|OWNER_MISSING|v1": {
+      "id": 199,
+      "objectKey": "class:ODS_MDM_MD_QUEREN_D_SP_SJ_DW_R3VR",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SANFANG_WL_CK_MC_XC6E|OWNER_MISSING|v1": {
+      "id": 200,
+      "objectKey": "class:ODS_MDM_MD_SANFANG_WL_CK_MC_XC6E",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHIXIAO_SJ_DW_O4OC|OWNER_MISSING|v1": {
+      "id": 201,
+      "objectKey": "class:ODS_MDM_MD_SHIXIAO_SJ_DW_O4OC",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SUOSHU_XINGYE_ZRH0|OWNER_MISSING|v1": {
+      "id": 202,
+      "objectKey": "class:ODS_MDM_MD_SUOSHU_XINGYE_ZRH0",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_GY_LX_DY_Z_Q8K7|OWNER_MISSING|v1": {
+      "id": 203,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_GY_LX_DY_Z_Q8K7",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_ZHUANGTAI_K5HY|OWNER_MISSING|v1": {
+      "id": 204,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_ZHUANGTAI_K5HY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_YANSE_DAIMA_92K4|OWNER_MISSING|v1": {
+      "id": 205,
+      "objectKey": "class:ODS_MDM_MD_YANSE_DAIMA_92K4",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ZU_HN1E|OWNER_MISSING|v1": {
+      "id": 206,
+      "objectKey": "class:ODS_MDM_MD_ZU_HN1E",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PRECEIPT|OWNER_MISSING|v1": {
+      "id": 207,
+      "objectKey": "class:ODS_PRECEIPT",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_SRM_PURCHASE_ORDER_INFO|OWNER_MISSING|v1": {
+      "id": 208,
+      "objectKey": "class:ODS_SRM_PURCHASE_ORDER_INFO",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_SRM_RECEIPT_FINANCE_DETAIL|OWNER_MISSING|v1": {
+      "id": 209,
+      "objectKey": "class:ODS_SRM_RECEIPT_FINANCE_DETAIL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:T_SDELIVERYD_DTL|OWNER_MISSING|v1": {
+      "id": 210,
+      "objectKey": "class:T_SDELIVERYD_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ERP_SHIFOU_30XY|OWNER_MISSING|v1": {
+      "id": 211,
+      "objectKey": "class:ODS_MDM_MD_ERP_SHIFOU_30XY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_CW_I5X3|OWNER_MISSING|v1": {
+      "id": 212,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_CW_I5X3",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_ZZ_EC8Y|OWNER_MISSING|v1": {
+      "id": 213,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_ZZ_EC8Y",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GONGYINGSHANG_Z_B_NKA8|OWNER_MISSING|v1": {
+      "id": 214,
+      "objectKey": "class:ODS_MDM_MD_GONGYINGSHANG_Z_B_NKA8",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_GUANLI_MNWY|OWNER_MISSING|v1": {
+      "id": 215,
+      "objectKey": "class:ODS_MDM_MD_GUANLI_MNWY",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_HEZUO_HUOBAN_Z_SJ_8L52|OWNER_MISSING|v1": {
+      "id": 216,
+      "objectKey": "class:ODS_MDM_MD_HEZUO_HUOBAN_Z_SJ_8L52",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JIESUAN_BIZHONG_3RWQ|OWNER_MISSING|v1": {
+      "id": 217,
+      "objectKey": "class:ODS_MDM_MD_JIESUAN_BIZHONG_3RWQ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_JITUAN_MA_BIAO_GEPE|OWNER_MISSING|v1": {
+      "id": 218,
+      "objectKey": "class:ODS_MDM_MD_JITUAN_MA_BIAO_GEPE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_DENGJI_TEL9|OWNER_MISSING|v1": {
+      "id": 219,
+      "objectKey": "class:ODS_MDM_MD_KEHU_DENGJI_TEL9",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_SF_WL_ZCC_CK_25NS|OWNER_MISSING|v1": {
+      "id": 220,
+      "objectKey": "class:ODS_MDM_MD_KEHU_SF_WL_ZCC_CK_25NS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_KEHU_SM_ZQ_ZT_WU94|OWNER_MISSING|v1": {
+      "id": 221,
+      "objectKey": "class:ODS_MDM_MD_KEHU_SM_ZQ_ZT_WU94",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_PILIANG_GUIZE_GHAA|OWNER_MISSING|v1": {
+      "id": 222,
+      "objectKey": "class:ODS_MDM_MD_PILIANG_GUIZE_GHAA",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHENGCHAN_LEIXING_ETSS|OWNER_MISSING|v1": {
+      "id": 223,
+      "objectKey": "class:ODS_MDM_MD_SHENGCHAN_LEIXING_ETSS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_SHOUHUO_JY_LX_FOX6|OWNER_MISSING|v1": {
+      "id": 224,
+      "objectKey": "class:ODS_MDM_MD_SHOUHUO_JY_LX_FOX6",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_BOM_GX_Z_B_8H0X|OWNER_MISSING|v1": {
+      "id": 225,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_BOM_GX_Z_B_8H0X",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_DZX_L_SJ_PRW7|OWNER_MISSING|v1": {
+      "id": 226,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_DZX_L_SJ_PRW7",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_XS_Z_B_95OI|OWNER_MISSING|v1": {
+      "id": 227,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_XS_Z_B_95OI",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_WULIAO_ZHU_SJ_Z_B_JDZQ|OWNER_MISSING|v1": {
+      "id": 228,
+      "objectKey": "class:ODS_MDM_MD_WULIAO_ZHU_SJ_Z_B_JDZQ",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_MDM_MD_ZHENGJIAN_LEIXING_54F7|OWNER_MISSING|v1": {
+      "id": 229,
+      "objectKey": "class:ODS_MDM_MD_ZHENGJIAN_LEIXING_54F7",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_OA_PURLOWVALUEPURCHASE|OWNER_MISSING|v1": {
+      "id": 230,
+      "objectKey": "class:ODS_OA_PURLOWVALUEPURCHASE",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_PREQUISO|OWNER_MISSING|v1": {
+      "id": 231,
+      "objectKey": "class:ODS_PREQUISO",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:ODS_UNDEFINED|OWNER_MISSING|v1": {
+      "id": 232,
+      "objectKey": "class:ODS_UNDEFINED",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:T_SDELIVERYD_ERROR|OWNER_MISSING|v1": {
+      "id": 233,
+      "objectKey": "class:T_SDELIVERYD_ERROR",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:V_ADS_PO_COMP_RATE_M_ITEM|OWNER_MISSING|v1": {
+      "id": 234,
+      "objectKey": "class:V_ADS_PO_COMP_RATE_M_ITEM",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:PRODUCTION_PLAN|OWNER_MISSING|v1": {
+      "id": 235,
+      "objectKey": "class:PRODUCTION_PLAN",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_PURCHASE_ORDER_DTL|OWNER_MISSING|v2": {
+      "id": 236,
+      "objectKey": "class:DWD_PURCHASE_ORDER_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v2",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:DWD_GOODS_RECEIPT_DTL|OWNER_MISSING|v2": {
+      "id": 237,
+      "objectKey": "class:DWD_GOODS_RECEIPT_DTL",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v2",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:D07-Q-BAD|OWNER_MISSING|v1": {
+      "id": 238,
+      "objectKey": "class:D07-Q-BAD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-Q-OK|OWNER_MISSING|v1": {
+      "id": 239,
+      "objectKey": "class:D07-Q-OK",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-Q-RECUR|OWNER_MISSING|v1": {
+      "id": 240,
+      "objectKey": "class:D07-Q-RECUR",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-OWNER-BAD|OWNER_MISSING|v1": {
+      "id": 241,
+      "objectKey": "class:D07-OWNER-BAD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:D07-ORPHAN-BAD|OWNER_MISSING|v1": {
+      "id": 242,
+      "objectKey": "class:D07-ORPHAN-BAD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-B-ORPHAN|OWNER_MISSING|v1": {
+      "id": 243,
+      "objectKey": "class:D07-B-ORPHAN",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "B",
+      "status": "OPEN"
+    },
+    "class:D07-ALIVE-1|OWNER_MISSING|v1": {
+      "id": 244,
+      "objectKey": "class:D07-ALIVE-1",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-JOIN-TARGET-OK|OWNER_MISSING|v1": {
+      "id": 245,
+      "objectKey": "class:D07-JOIN-TARGET-OK",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-RETEST-CLASS|OWNER_MISSING|v1": {
+      "id": 246,
+      "objectKey": "class:D07-RETEST-CLASS",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "category": "ASSET_OWNER",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:PRODUCTION_PLAN|ONTOLOGY_ORPHAN|v1": {
+      "id": 247,
+      "objectKey": "class:PRODUCTION_PLAN",
+      "ruleKey": "ONTOLOGY_ORPHAN",
+      "versionKey": "v1",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "class:D07-ORPHAN-BAD|ONTOLOGY_ORPHAN|v1": {
+      "id": 248,
+      "objectKey": "class:D07-ORPHAN-BAD",
+      "ruleKey": "ONTOLOGY_ORPHAN",
+      "versionKey": "v1",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "class:D07-B-ORPHAN|ONTOLOGY_ORPHAN|v1": {
+      "id": 249,
+      "objectKey": "class:D07-B-ORPHAN",
+      "ruleKey": "ONTOLOGY_ORPHAN",
+      "versionKey": "v1",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": "B",
+      "status": "OPEN"
+    },
+    "join:22|MATERIAL_CODE->2|ITMREF_0|MAPPING_INVALID|join:93": {
+      "id": 250,
+      "objectKey": "join:22|MATERIAL_CODE->2|ITMREF_0",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:93",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:12|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:1": {
+      "id": 251,
+      "objectKey": "join:12|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:1",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:13|PO_LINE_NO->20|PO_LINE_NO|MAPPING_INVALID|join:3": {
+      "id": 252,
+      "objectKey": "join:13|PO_LINE_NO->20|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:3",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:13|PO_NO->18|PO_NO|MAPPING_INVALID|join:5": {
+      "id": 253,
+      "objectKey": "join:13|PO_NO->18|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:5",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:13|PO_NO->20|PO_NO|MAPPING_INVALID|join:7": {
+      "id": 254,
+      "objectKey": "join:13|PO_NO->20|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:7",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|ARRIVAL_NOTICE_LINE_NO->5|ARRIVAL_NOTICE_LINE_NO|MAPPING_INVALID|join:9": {
+      "id": 255,
+      "objectKey": "join:14|ARRIVAL_NOTICE_LINE_NO->5|ARRIVAL_NOTICE_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:9",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|ARRIVAL_NOTICE_NO->4|ARRIVAL_NOTICE_NO|MAPPING_INVALID|join:10": {
+      "id": 256,
+      "objectKey": "join:14|ARRIVAL_NOTICE_NO->4|ARRIVAL_NOTICE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:10",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|ARRIVAL_NOTICE_NO->5|ARRIVAL_NOTICE_NO|MAPPING_INVALID|join:11": {
+      "id": 257,
+      "objectKey": "join:14|ARRIVAL_NOTICE_NO->5|ARRIVAL_NOTICE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:11",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:12": {
+      "id": 258,
+      "objectKey": "join:14|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:12",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:13": {
+      "id": 259,
+      "objectKey": "join:14|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:13",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_LINE_NO->19|PO_LINE_NO|MAPPING_INVALID|join:14": {
+      "id": 260,
+      "objectKey": "join:14|PO_LINE_NO->19|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:14",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_LINE_NO->20|PO_LINE_NO|MAPPING_INVALID|join:15": {
+      "id": 261,
+      "objectKey": "join:14|PO_LINE_NO->20|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:15",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_LINE_NO->25|PO_LINE_NO|MAPPING_INVALID|join:16": {
+      "id": 262,
+      "objectKey": "join:14|PO_LINE_NO->25|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:16",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_NO->18|PO_NO|MAPPING_INVALID|join:17": {
+      "id": 263,
+      "objectKey": "join:14|PO_NO->18|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:17",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_NO->19|PO_NO|MAPPING_INVALID|join:18": {
+      "id": 264,
+      "objectKey": "join:14|PO_NO->19|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:18",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_NO->20|PO_NO|MAPPING_INVALID|join:19": {
+      "id": 265,
+      "objectKey": "join:14|PO_NO->20|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:19",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|PO_NO->25|PO_NO|MAPPING_INVALID|join:20": {
+      "id": 266,
+      "objectKey": "join:14|PO_NO->25|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:20",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:16|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:21": {
+      "id": 267,
+      "objectKey": "join:16|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:21",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:22": {
+      "id": 268,
+      "objectKey": "join:17|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:22",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:23": {
+      "id": 269,
+      "objectKey": "join:17|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:23",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_LINE_NO->19|PO_LINE_NO|MAPPING_INVALID|join:24": {
+      "id": 270,
+      "objectKey": "join:17|PO_LINE_NO->19|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:24",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_LINE_NO->20|PO_LINE_NO|MAPPING_INVALID|join:25": {
+      "id": 271,
+      "objectKey": "join:17|PO_LINE_NO->20|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:25",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_LINE_NO->25|PO_LINE_NO|MAPPING_INVALID|join:26": {
+      "id": 272,
+      "objectKey": "join:17|PO_LINE_NO->25|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:26",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_NO->18|PO_NO|MAPPING_INVALID|join:27": {
+      "id": 273,
+      "objectKey": "join:17|PO_NO->18|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:27",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_NO->19|PO_NO|MAPPING_INVALID|join:28": {
+      "id": 274,
+      "objectKey": "join:17|PO_NO->19|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:28",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_NO->20|PO_NO|MAPPING_INVALID|join:29": {
+      "id": 275,
+      "objectKey": "join:17|PO_NO->20|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:29",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|PO_NO->25|PO_NO|MAPPING_INVALID|join:30": {
+      "id": 276,
+      "objectKey": "join:17|PO_NO->25|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:30",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|RECEIPT_LINE_NO->14|RECEIPT_LINE_NO|MAPPING_INVALID|join:31": {
+      "id": 277,
+      "objectKey": "join:17|RECEIPT_LINE_NO->14|RECEIPT_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:31",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|RECEIPT_NO->12|RECEIPT_NO|MAPPING_INVALID|join:32": {
+      "id": 278,
+      "objectKey": "join:17|RECEIPT_NO->12|RECEIPT_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:32",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:17|RECEIPT_NO->14|RECEIPT_NO|MAPPING_INVALID|join:33": {
+      "id": 279,
+      "objectKey": "join:17|RECEIPT_NO->14|RECEIPT_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:33",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:18|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:34": {
+      "id": 280,
+      "objectKey": "join:18|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:34",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:20|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:35": {
+      "id": 281,
+      "objectKey": "join:20|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:35",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:20|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:36": {
+      "id": 282,
+      "objectKey": "join:20|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:36",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:20|QUOTATION_LINE_NO->24|QUOTATION_LINE_NO|MAPPING_INVALID|join:37": {
+      "id": 283,
+      "objectKey": "join:20|QUOTATION_LINE_NO->24|QUOTATION_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:37",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:20|QUOTATION_NO->23|QUOTATION_NO|MAPPING_INVALID|join:38": {
+      "id": 284,
+      "objectKey": "join:20|QUOTATION_NO->23|QUOTATION_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:38",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:20|QUOTATION_NO->24|QUOTATION_NO|MAPPING_INVALID|join:39": {
+      "id": 285,
+      "objectKey": "join:20|QUOTATION_NO->24|QUOTATION_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:39",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:22|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:40": {
+      "id": 286,
+      "objectKey": "join:22|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:40",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:22|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:41": {
+      "id": 287,
+      "objectKey": "join:22|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:41",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:22|QUOTATION_NO->23|QUOTATION_NO|MAPPING_INVALID|join:42": {
+      "id": 288,
+      "objectKey": "join:22|QUOTATION_NO->23|QUOTATION_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:42",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:22|QUOTATION_NO->24|QUOTATION_NO|MAPPING_INVALID|join:43": {
+      "id": 289,
+      "objectKey": "join:22|QUOTATION_NO->24|QUOTATION_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:43",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:23|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:44": {
+      "id": 290,
+      "objectKey": "join:23|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:44",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:24|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:45": {
+      "id": 291,
+      "objectKey": "join:24|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:45",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:24|REQUISITION_LINE_NO->22|REQUISITION_LINE_NO|MAPPING_INVALID|join:46": {
+      "id": 292,
+      "objectKey": "join:24|REQUISITION_LINE_NO->22|REQUISITION_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:46",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:24|REQUISITION_LINE_NO->25|REQUISITION_LINE_NO|MAPPING_INVALID|join:47": {
+      "id": 293,
+      "objectKey": "join:24|REQUISITION_LINE_NO->25|REQUISITION_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:47",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:24|REQUISITION_NO->22|REQUISITION_NO|MAPPING_INVALID|join:48": {
+      "id": 294,
+      "objectKey": "join:24|REQUISITION_NO->22|REQUISITION_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:48",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:24|REQUISITION_NO->25|REQUISITION_NO|MAPPING_INVALID|join:49": {
+      "id": 295,
+      "objectKey": "join:24|REQUISITION_NO->25|REQUISITION_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:49",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:26|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:50": {
+      "id": 296,
+      "objectKey": "join:26|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:50",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:26|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:51": {
+      "id": 297,
+      "objectKey": "join:26|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:51",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:27|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:52": {
+      "id": 298,
+      "objectKey": "join:27|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:52",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:29|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:53": {
+      "id": 299,
+      "objectKey": "join:29|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:53",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:4|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:54": {
+      "id": 300,
+      "objectKey": "join:4|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:54",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|FACILITY_CODE->15|FACILITY_CODE|MAPPING_INVALID|join:55": {
+      "id": 301,
+      "objectKey": "join:5|FACILITY_CODE->15|FACILITY_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:55",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:56": {
+      "id": 302,
+      "objectKey": "join:5|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:56",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_LINE_NO->19|PO_LINE_NO|MAPPING_INVALID|join:57": {
+      "id": 303,
+      "objectKey": "join:5|PO_LINE_NO->19|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:57",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_LINE_NO->20|PO_LINE_NO|MAPPING_INVALID|join:58": {
+      "id": 304,
+      "objectKey": "join:5|PO_LINE_NO->20|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:58",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_LINE_NO->25|PO_LINE_NO|MAPPING_INVALID|join:59": {
+      "id": 305,
+      "objectKey": "join:5|PO_LINE_NO->25|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:59",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_NO->18|PO_NO|MAPPING_INVALID|join:60": {
+      "id": 306,
+      "objectKey": "join:5|PO_NO->18|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:60",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_NO->19|PO_NO|MAPPING_INVALID|join:61": {
+      "id": 307,
+      "objectKey": "join:5|PO_NO->19|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:61",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_NO->20|PO_NO|MAPPING_INVALID|join:62": {
+      "id": 308,
+      "objectKey": "join:5|PO_NO->20|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:62",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|PO_NO->25|PO_NO|MAPPING_INVALID|join:63": {
+      "id": 309,
+      "objectKey": "join:5|PO_NO->25|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:63",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:6|PO_LINE_NO->20|PO_LINE_NO|MAPPING_INVALID|join:65": {
+      "id": 310,
+      "objectKey": "join:6|PO_LINE_NO->20|PO_LINE_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:65",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:6|PO_NO->18|PO_NO|MAPPING_INVALID|join:67": {
+      "id": 311,
+      "objectKey": "join:6|PO_NO->18|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:67",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:6|PO_NO->20|PO_NO|MAPPING_INVALID|join:69": {
+      "id": 312,
+      "objectKey": "join:6|PO_NO->20|PO_NO",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:69",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:7|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:71": {
+      "id": 313,
+      "objectKey": "join:7|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:71",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:8|MATERIAL_CODE->15|MATERIAL_CODE|MAPPING_INVALID|join:72": {
+      "id": 314,
+      "objectKey": "join:8|MATERIAL_CODE->15|MATERIAL_CODE",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:72",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:20|MATERIAL_CODE->2|ITMREF_0|MAPPING_INVALID|join:73": {
+      "id": 315,
+      "objectKey": "join:20|MATERIAL_CODE->2|ITMREF_0",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:73",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:5|MATERIAL_CODE->2|ITMREF_0|MAPPING_INVALID|join:75": {
+      "id": 316,
+      "objectKey": "join:5|MATERIAL_CODE->2|ITMREF_0",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:75",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:14|MATERIAL_CODE->2|ITMREF_0|MAPPING_INVALID|join:76": {
+      "id": 317,
+      "objectKey": "join:14|MATERIAL_CODE->2|ITMREF_0",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:76",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:15|MATERIAL_CODE->2|ITMREF_0|MAPPING_INVALID|join:78": {
+      "id": 318,
+      "objectKey": "join:15|MATERIAL_CODE->2|ITMREF_0",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:78",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "join:D07-JOIN-BAD|MAPPING_INVALID|join:94": {
+      "id": 319,
+      "objectKey": "join:D07-JOIN-BAD",
+      "ruleKey": "MAPPING_INVALID",
+      "versionKey": "join:94",
+      "category": "ONTOLOGY_ISOLATION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:D07-DOC-EXPIRED|DOCUMENT_EXPIRED|v1.0": {
+      "id": 320,
+      "objectKey": "document:D07-DOC-EXPIRED",
+      "ruleKey": "DOCUMENT_EXPIRED",
+      "versionKey": "v1.0",
+      "category": "DOCUMENT_STALE",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "document:D07-DOC-PARSE-BAD|DOCUMENT_PARSE_FAILED|run:123": {
+      "id": 321,
+      "objectKey": "document:D07-DOC-PARSE-BAD",
+      "ruleKey": "DOCUMENT_PARSE_FAILED",
+      "versionKey": "run:123",
+      "category": "DOCUMENT_STALE",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "document:DOC-E1B9CCB8AADC|VECTOR_MODEL_STALE|v1.0": {
+      "id": 322,
+      "objectKey": "document:DOC-E1B9CCB8AADC",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-005|VECTOR_MODEL_STALE|v1.0": {
+      "id": 323,
+      "objectKey": "document:DOC-EVAL-005",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-026|VECTOR_MODEL_STALE|v1.0": {
+      "id": 324,
+      "objectKey": "document:DOC-EVAL-026",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-013|VECTOR_MODEL_STALE|v1.0": {
+      "id": 325,
+      "objectKey": "document:DOC-EVAL-013",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-006|VECTOR_MODEL_STALE|v1.0": {
+      "id": 326,
+      "objectKey": "document:DOC-EVAL-006",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-023|VECTOR_MODEL_STALE|v1.0": {
+      "id": 327,
+      "objectKey": "document:DOC-EVAL-023",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-007|VECTOR_MODEL_STALE|v1.0": {
+      "id": 328,
+      "objectKey": "document:DOC-EVAL-007",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-019|VECTOR_MODEL_STALE|v1.0": {
+      "id": 329,
+      "objectKey": "document:DOC-EVAL-019",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-014|VECTOR_MODEL_STALE|v1.0": {
+      "id": 330,
+      "objectKey": "document:DOC-EVAL-014",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-001|VECTOR_MODEL_STALE|v1.0": {
+      "id": 331,
+      "objectKey": "document:DOC-EVAL-001",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-008|VECTOR_MODEL_STALE|v1.0": {
+      "id": 332,
+      "objectKey": "document:DOC-EVAL-008",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-002|VECTOR_MODEL_STALE|v1.0": {
+      "id": 333,
+      "objectKey": "document:DOC-EVAL-002",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-003|VECTOR_MODEL_STALE|v1.0": {
+      "id": 334,
+      "objectKey": "document:DOC-EVAL-003",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-009|VECTOR_MODEL_STALE|v1.0": {
+      "id": 335,
+      "objectKey": "document:DOC-EVAL-009",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-004|VECTOR_MODEL_STALE|v1.0": {
+      "id": 336,
+      "objectKey": "document:DOC-EVAL-004",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-015|VECTOR_MODEL_STALE|v1.0": {
+      "id": 337,
+      "objectKey": "document:DOC-EVAL-015",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-010|VECTOR_MODEL_STALE|v1.0": {
+      "id": 338,
+      "objectKey": "document:DOC-EVAL-010",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-011|VECTOR_MODEL_STALE|v1.0": {
+      "id": 339,
+      "objectKey": "document:DOC-EVAL-011",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-020|VECTOR_MODEL_STALE|v1.0": {
+      "id": 340,
+      "objectKey": "document:DOC-EVAL-020",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-016|VECTOR_MODEL_STALE|v1.0": {
+      "id": 341,
+      "objectKey": "document:DOC-EVAL-016",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-012|VECTOR_MODEL_STALE|v1.0": {
+      "id": 342,
+      "objectKey": "document:DOC-EVAL-012",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-017|VECTOR_MODEL_STALE|v1.0": {
+      "id": 343,
+      "objectKey": "document:DOC-EVAL-017",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-024|VECTOR_MODEL_STALE|v1.0": {
+      "id": 344,
+      "objectKey": "document:DOC-EVAL-024",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-021|VECTOR_MODEL_STALE|v1.0": {
+      "id": 345,
+      "objectKey": "document:DOC-EVAL-021",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-018|VECTOR_MODEL_STALE|v1.0": {
+      "id": 346,
+      "objectKey": "document:DOC-EVAL-018",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-034|VECTOR_MODEL_STALE|v1.0": {
+      "id": 347,
+      "objectKey": "document:DOC-EVAL-034",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-022|VECTOR_MODEL_STALE|v1.0": {
+      "id": 348,
+      "objectKey": "document:DOC-EVAL-022",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-027|VECTOR_MODEL_STALE|v1.0": {
+      "id": 349,
+      "objectKey": "document:DOC-EVAL-027",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-025|VECTOR_MODEL_STALE|v1.0": {
+      "id": 350,
+      "objectKey": "document:DOC-EVAL-025",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-029|VECTOR_MODEL_STALE|v1.0": {
+      "id": 351,
+      "objectKey": "document:DOC-EVAL-029",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-032|VECTOR_MODEL_STALE|v1.0": {
+      "id": 352,
+      "objectKey": "document:DOC-EVAL-032",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-028|VECTOR_MODEL_STALE|v1.0": {
+      "id": 353,
+      "objectKey": "document:DOC-EVAL-028",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-031|VECTOR_MODEL_STALE|v1.0": {
+      "id": 354,
+      "objectKey": "document:DOC-EVAL-031",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-030|VECTOR_MODEL_STALE|v1.0": {
+      "id": 355,
+      "objectKey": "document:DOC-EVAL-030",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-033|VECTOR_MODEL_STALE|v1.0": {
+      "id": 356,
+      "objectKey": "document:DOC-EVAL-033",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-035|VECTOR_MODEL_STALE|v1.0": {
+      "id": 357,
+      "objectKey": "document:DOC-EVAL-035",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-451856B52ABD|VECTOR_MODEL_STALE|v1.0": {
+      "id": 358,
+      "objectKey": "document:DOC-451856B52ABD",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-047|VECTOR_MODEL_STALE|v1.0": {
+      "id": 359,
+      "objectKey": "document:DOC-EVAL-047",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-039|VECTOR_MODEL_STALE|v1.0": {
+      "id": 360,
+      "objectKey": "document:DOC-EVAL-039",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-053|VECTOR_MODEL_STALE|v1.0": {
+      "id": 361,
+      "objectKey": "document:DOC-EVAL-053",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-040|VECTOR_MODEL_STALE|v1.0": {
+      "id": 362,
+      "objectKey": "document:DOC-EVAL-040",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-048|VECTOR_MODEL_STALE|v1.0": {
+      "id": 363,
+      "objectKey": "document:DOC-EVAL-048",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-041|VECTOR_MODEL_STALE|v1.0": {
+      "id": 364,
+      "objectKey": "document:DOC-EVAL-041",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-042|VECTOR_MODEL_STALE|v1.0": {
+      "id": 365,
+      "objectKey": "document:DOC-EVAL-042",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-049|VECTOR_MODEL_STALE|v1.0": {
+      "id": 366,
+      "objectKey": "document:DOC-EVAL-049",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-043|VECTOR_MODEL_STALE|v1.0": {
+      "id": 367,
+      "objectKey": "document:DOC-EVAL-043",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-054|VECTOR_MODEL_STALE|v1.0": {
+      "id": 368,
+      "objectKey": "document:DOC-EVAL-054",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-044|VECTOR_MODEL_STALE|v1.0": {
+      "id": 369,
+      "objectKey": "document:DOC-EVAL-044",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-036|VECTOR_MODEL_STALE|v1.0": {
+      "id": 370,
+      "objectKey": "document:DOC-EVAL-036",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-3B9DEA39509F|VECTOR_MODEL_STALE|v1.0": {
+      "id": 371,
+      "objectKey": "document:DOC-3B9DEA39509F",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-050|VECTOR_MODEL_STALE|v1.0": {
+      "id": 372,
+      "objectKey": "document:DOC-EVAL-050",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-045|VECTOR_MODEL_STALE|v1.0": {
+      "id": 373,
+      "objectKey": "document:DOC-EVAL-045",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-037|VECTOR_MODEL_STALE|v1.0": {
+      "id": 374,
+      "objectKey": "document:DOC-EVAL-037",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-046|VECTOR_MODEL_STALE|v1.0": {
+      "id": 375,
+      "objectKey": "document:DOC-EVAL-046",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-038|VECTOR_MODEL_STALE|v1.0": {
+      "id": 376,
+      "objectKey": "document:DOC-EVAL-038",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-055|VECTOR_MODEL_STALE|v1.0": {
+      "id": 377,
+      "objectKey": "document:DOC-EVAL-055",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-051|VECTOR_MODEL_STALE|v1.0": {
+      "id": 378,
+      "objectKey": "document:DOC-EVAL-051",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-EVAL-052|VECTOR_MODEL_STALE|v1.0": {
+      "id": 379,
+      "objectKey": "document:DOC-EVAL-052",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:DOC-0FD34FCBC60F|VECTOR_MODEL_STALE|v1.0": {
+      "id": 380,
+      "objectKey": "document:DOC-0FD34FCBC60F",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "document:D07-DOC-VEC-BAD|VECTOR_MODEL_STALE|v1.0": {
+      "id": 381,
+      "objectKey": "document:D07-DOC-VEC-BAD",
+      "ruleKey": "VECTOR_MODEL_STALE",
+      "versionKey": "v1.0",
+      "category": "VECTOR_VERSION",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "metric:KPI_COST_SAVING 采购成本节约|METRIC_SOURCE_MISSING|PUBLISHED@2026-12-11T03:48:35+00:00": {
+      "id": 382,
+      "objectKey": "metric:KPI_COST_SAVING 采购成本节约",
+      "ruleKey": "METRIC_SOURCE_MISSING",
+      "versionKey": "PUBLISHED@2026-12-11T03:48:35+00:00",
+      "category": "METRIC_DEPENDENCY",
+      "owner": "孙启琳",
+      "status": "OPEN"
+    },
+    "metric:D07_M_BAD|METRIC_SOURCE_MISSING|PUBLISHED@2027-01-01T15:49:11+00:00": {
+      "id": 383,
+      "objectKey": "metric:D07_M_BAD",
+      "ruleKey": "METRIC_SOURCE_MISSING",
+      "versionKey": "PUBLISHED@2027-01-01T15:49:11+00:00",
+      "category": "METRIC_DEPENDENCY",
+      "owner": "A",
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#1|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#1": {
+      "id": 384,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#1",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#1",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#2|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#2": {
+      "id": 385,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#2",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#2",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#3|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#3": {
+      "id": 386,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#3",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#3",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#4|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#4": {
+      "id": 387,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#4",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#4",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#5|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#5": {
+      "id": 388,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#5",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#5",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#6|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#6": {
+      "id": 389,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#6",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#6",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#7|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#7": {
+      "id": 390,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#7",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#7",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#8|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#8": {
+      "id": 391,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#8",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#8",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#9|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#9": {
+      "id": 392,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#9",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#9",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#10|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#10": {
+      "id": 393,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#10",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#10",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#11|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#11": {
+      "id": 394,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#11",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#11",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#12|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#12": {
+      "id": 395,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#12",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#12",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#13|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#13": {
+      "id": 396,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#13",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#13",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#14|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#14": {
+      "id": 397,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#14",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#14",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#15|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#15": {
+      "id": 398,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#15",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#15",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#16|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#16": {
+      "id": 399,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#16",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#16",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#17|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#17": {
+      "id": 400,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#17",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#17",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#18|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#18": {
+      "id": 401,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#18",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#18",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#19|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#19": {
+      "id": 402,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#19",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#19",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-UNTITLED-6777F927#20|ANSWER_EVIDENCE_MISSING|exec:PAGE-UNTITLED-6777F927#20": {
+      "id": 403,
+      "objectKey": "answer:PAGE-UNTITLED-6777F927#20",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-UNTITLED-6777F927#20",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#21|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#21": {
+      "id": 404,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#21",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#21",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#22|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#22": {
+      "id": 405,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#22",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#22",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#23|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#23": {
+      "id": 406,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#23",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#23",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#24|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#24": {
+      "id": 407,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#24",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#24",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#25|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#25": {
+      "id": 408,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#25",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#25",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#26|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#26": {
+      "id": 409,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#26",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#26",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#27|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#27": {
+      "id": 410,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#27",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#27",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#28|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#28": {
+      "id": 411,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#28",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#28",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#29|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#29": {
+      "id": 412,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#29",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#29",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#30|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#30": {
+      "id": 413,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#30",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#30",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#31|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#31": {
+      "id": 414,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#31",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#31",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#32|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#32": {
+      "id": 415,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#32",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#32",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#33|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#33": {
+      "id": 416,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#33",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#33",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#34|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#34": {
+      "id": 417,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#34",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#34",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#35|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#35": {
+      "id": 418,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#35",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#35",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#36|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#36": {
+      "id": 419,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#36",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#36",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#37|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#37": {
+      "id": 420,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#37",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#37",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#38|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#38": {
+      "id": 421,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#38",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#38",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#39|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#39": {
+      "id": 422,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#39",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#39",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#40|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#40": {
+      "id": 423,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#40",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#40",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#41|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#41": {
+      "id": 424,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#41",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#41",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#42|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#42": {
+      "id": 425,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#42",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#42",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#43|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#43": {
+      "id": 426,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#43",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#43",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#44|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#44": {
+      "id": 427,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#44",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#44",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#45|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#45": {
+      "id": 428,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#45",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#45",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#46|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#46": {
+      "id": 429,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#46",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#46",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#47|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#47": {
+      "id": 430,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#47",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#47",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#48|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#48": {
+      "id": 431,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#48",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#48",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#49|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#49": {
+      "id": 432,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#49",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#49",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#50|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#50": {
+      "id": 433,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#50",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#50",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#51|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#51": {
+      "id": 434,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#51",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#51",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#52|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#52": {
+      "id": 435,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#52",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#52",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#53|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#53": {
+      "id": 436,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#53",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#53",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#54|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#54": {
+      "id": 437,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#54",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#54",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#55|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#55": {
+      "id": 438,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#55",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#55",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#56|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#56": {
+      "id": 439,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#56",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#56",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#57|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#57": {
+      "id": 440,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#57",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#57",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#58|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#58": {
+      "id": 441,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#58",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#58",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:PAGE-ICS35-240-0F75D91A#59|ANSWER_EVIDENCE_MISSING|exec:PAGE-ICS35-240-0F75D91A#59": {
+      "id": 442,
+      "objectKey": "answer:PAGE-ICS35-240-0F75D91A#59",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:PAGE-ICS35-240-0F75D91A#59",
+      "category": "ANSWER_EVIDENCE",
+      "owner": null,
+      "status": "OPEN"
+    },
+    "answer:D07-PAGE-A#60|ANSWER_EVIDENCE_MISSING|exec:D07-PAGE-A#60": {
+      "id": 443,
+      "objectKey": "answer:D07-PAGE-A#60",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:D07-PAGE-A#60",
+      "category": "ANSWER_EVIDENCE",
+      "owner": "A",
+      "status": "OPEN"
+    }
+  },
+  "ownerBadIssueId": 241,
+  "ownerBIssueIds": [
+    243,
+    249
+  ],
+  "ownerAIssueIds": [
+    1,
+    2,
+    3,
+    238,
+    239,
+    240,
+    242,
+    244,
+    245,
+    248,
+    320,
+    321,
+    383,
+    443
+  ],
+  "totalIssues": 443
+}

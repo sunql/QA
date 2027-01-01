@@ -1,0 +1,59 @@
+{
+  "environment": "localhost:5434/qa_metadata_test_q4d07 (alembic 0235; clone of 5433 + D07 isolated writes)",
+  "shared5433Unchanged": true,
+  "sanitizationClean": true,
+  "dbCounts": {
+    "answer_feedback": 5,
+    "ops_feedback_case": 2,
+    "ops_feedback_event": 5,
+    "gov_quality_issue": 444,
+    "gov_quality_issue_event": 453,
+    "gov_quality_scan_batch": 7,
+    "ai_application": 9,
+    "ai_application_version": 3,
+    "ai_application_run": 5,
+    "business_rule_set": 5,
+    "ontology_class": 264,
+    "users": 33,
+    "user_sessions": 912,
+    "audit_outbox": 668
+  },
+  "productChanges": [
+    "backend/app/api/v1/business_rules.py (D-Q4D07-02 参数名修复 + B008 noqa)",
+    "backend/app/tests/integration/test_v15_rule_01_rule_lifecycle.py (+C11 回归)"
+  ],
+  "totals": {
+    "pass": 11,
+    "fail": 3,
+    "pending": 0,
+    "blocked": 0
+  },
+  "caseIds": {
+    "wrongCase": 1,
+    "replayCase": 2
+  },
+  "executions": {
+    "wrong": {
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "runId": "043fc826-6569-4704-b11e-b14d292cb043"
+    },
+    "replay": {
+      "executionId": "ded2adcc-88be-42a1-84f2-afb3b54ad9ea",
+      "runId": "511d7936-6772-4e1c-914a-f4b68b62b51f"
+    }
+  },
+  "issueHighlights": {
+    "retest": 246,
+    "recurrence": 3,
+    "ownerless": 444,
+    "totalIssuesScanned": 443
+  },
+  "rule": {
+    "code": "D07_FEEDBACK_FIX_RULE",
+    "versions": [
+      "1",
+      "2",
+      "3"
+    ]
+  }
+}

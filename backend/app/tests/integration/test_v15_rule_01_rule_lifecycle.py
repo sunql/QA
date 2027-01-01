@@ -826,3 +826,40 @@ async def test_c10_taskbook_remaining_truth_scenarios(
         if trace["field"] == "openQty"
     ]
     assert Decimal(str(openQtyTraces[0])) == Decimal(60)
+
+
+# ---------------------------------------------------------------------------
+# C11 · 版本结构差异端点（GET /{code}/diff）—— D-Q4D07-02 回归
+# ---------------------------------------------------------------------------
+
+
+async def test_c11_version_diff_endpoint_returns_structure_diff(
+    client: AsyncClient,
+) -> None:
+    """版本对比端点可用：v1 与 v2 草稿的结构差异可查（不得因关键字参数名不匹配 500）。"""
+    code = "D07_DIFF_REGRESSION"
+    definition1 = copy.deepcopy(PROCUREMENT_RULE_TEMPLATE)
+    definition1["code"] = code
+    definition1["name"] = "D07 差异回归 v1"
+
+    published = await _publish(
+        client, code=code, definition=definition1, effective_from="2027-01-01"
+    )
+    assert published["version"] == 1 and published["status"] == "PUBLISHED"
+
+    definition2 = copy.deepcopy(definition1)
+    definition2["name"] = "D07 差异回归 v2"
+    draft2 = await _createDraft(client, definition2)
+    assert draft2.status_code == 201, draft2.text
+    assert draft2.json()["version"] == 2
+
+    diff = await client.get(
+        f"{BASE}/{code}/diff",
+        headers=READER,
+        params={"from_version": 1, "to_version": 2},
+    )
+    assert diff.status_code == 200, diff.text
+    body = diff.json()
+    assert body["code"] == code
+    assert body["fromVersion"] == 1 and body["toVersion"] == 2
+    assert isinstance(body["table"], dict) and body["table"], body

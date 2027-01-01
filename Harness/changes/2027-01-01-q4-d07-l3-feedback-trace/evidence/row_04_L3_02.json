@@ -1,0 +1,22 @@
+{
+  "row": 4,
+  "l3Id": "L3.02",
+  "result": "失败",
+  "failureDefect": "D-Q4D07-01",
+  "failureSummary": "同对象另一版本问题与人工确认正向路径（可核才写 CONFIRMED）无真实 answer 对象问题可测；负例（403/404/422 + 零写入）通过",
+  "negativeSamples": {
+    "nonAdmin": 403,
+    "missingCaseId": 422,
+    "caseNotFound": 404,
+    "executionMismatch": 422,
+    "objectMismatch": 422,
+    "objectMismatchCode": "LINK_OBJECT_MISMATCH",
+    "evidenceUnchanged": true,
+    "reviewEventsAdded": 0
+  },
+  "sameObjectOtherVersion": {
+    "expected": "POSSIBLE / versionMatch=false（未经人工确认不算 CONFIRMED）",
+    "actual": "无法产生（无 answer:<executionId> 问题生产者）",
+    "relatedDefect": "D-Q4D07-01"
+  }
+}

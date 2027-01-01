@@ -1,0 +1,47 @@
+{
+  "row": 5,
+  "l3Id": "L3.02",
+  "result": "通过",
+  "negativeSamples": {
+    "nonAdminTrace": {
+      "status": 403,
+      "leakedIdentifiers": false
+    },
+    "missingCaseTrace": {
+      "status": 404
+    },
+    "crossDeptFilteredList": {
+      "status": 200,
+      "body": []
+    },
+    "crossDeptSummary": {
+      "totalVisible": 2,
+      "visibleRows": 2,
+      "noTotalAll": true
+    },
+    "crossDeptDetail": {
+      "status": 404,
+      "leaks": []
+    },
+    "noDeptUser": {
+      "list": [],
+      "totalVisible": 0,
+      "detailStatus": 404
+    },
+    "ownerBHiddenFromUserA": 404
+  },
+  "visibleControl": {
+    "userA_visibleIssues": 14,
+    "userA_detailStatus": 200,
+    "backLink": {
+      "protocolVersion": "gov01-quality-link/v1",
+      "objectKey": "class:D07-ORPHAN-BAD",
+      "versionKey": "v1",
+      "executionId": null,
+      "caseId": null,
+      "issueId": 248,
+      "path": "/data-quality?tab=governanceQuality&objectKey=class%3AD07-ORPHAN-BAD&versionKey=v1&issueId=248"
+    },
+    "feedbackLinksForNonAdmin": []
+  }
+}

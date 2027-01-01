@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 import io
+import json
+from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -106,6 +108,31 @@ async def _post(
     client: AsyncClient, path: str, headers: dict[str, str], payload: dict
 ):
     return await client.post(f"{BASE}{path}", json=payload, headers=headers)
+
+
+def _stripTimestamps(value: Any) -> Any:
+    """递归去掉时间戳字段（``createdAt`` / ``updatedAt``）。
+
+    ⚠️ 断言「响应文本不含 140」不能直接扫原文本：时间戳的微秒小数位
+    （如 ``...T23:13:27.140109Z``）可能偶然含 ``140`` ⇒ 时间相关的假红
+    （2027-01-01 CI integration shard 0 实测）。去掉时间戳后再核数值不泄漏。
+    """
+    if isinstance(value, dict):
+        return {
+            key: _stripTimestamps(item)
+            for key, item in value.items()
+            if key not in ("createdAt", "updatedAt")
+        }
+    if isinstance(value, list):
+        return [_stripTimestamps(item) for item in value]
+    return value
+
+
+def _payloadText(response: Any) -> str:
+    """响应的载荷文本（已去时间戳，供「不含 140」类断言用）。"""
+    return json.dumps(
+        _stripTimestamps(response.json()), ensure_ascii=False, default=str
+    )
 
 
 async def _get(client: AsyncClient, path: str, headers: dict[str, str], **params):
@@ -287,12 +314,12 @@ async def test_c02_favorite_definition_only_and_reopen_after_revoke(
     drill = opened.json()["drilldown"]
     assert drill["total"] == 2
     assert float(drill["summary"]["overdueQty"]) == 60.0
-    assert "140" not in opened.text
+    assert "140" not in _payloadText(opened)
 
     # 列表里同样没有 140（收藏**只存定义**，不含旧汇总）
     listed = await _get(analysisClient, "/favorites", world.userABHeaders)
     assert listed.status_code == 200, listed.text
-    assert "140" not in listed.text
+    assert "140" not in _payloadText(listed)
 
     # 他人不可见（404，不泄露存在性）
     other = await _post(

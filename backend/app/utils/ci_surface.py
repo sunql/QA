@@ -93,6 +93,7 @@ import subprocess
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.utils import ci_gh
 from app.utils.ci_gh import (
     RunHeadInfo,
     fetchChangedFiles,
@@ -494,17 +495,20 @@ def _baseTrustError(repo: str, baseInfo: RunHeadInfo) -> str | None:
     实测 API 侧会原样返回 `Sunql/QA` 这类形态 ⇒ 严格相等会把**合法的基线**
     判成不可信 ⇒ 误判退出码 3 ⇒ 白拦）。
     """
-    if baseInfo.event != "push":
+    # ⚠️ 三条硬条件走**共享判定** `ci_gh.mainPushRunMismatch`（与被裁决 run 同一份
+    # 前提，2027-01-02 安全评审 M-3）⇒ 不会两处漂移；措辞仍按「基线」场景写。
+    mismatch = ci_gh.mainPushRunMismatch(repo, baseInfo)
+    if mismatch == "event":
         return (
             f"基线 run 的触发事件是 {sanitizeForReport(baseInfo.event)!r} 而不是 'push'"
             " ⇒ 它不是 main 上的 push run ⇒ 失败集合不可比"
         )
-    if baseInfo.headBranch != "main":
+    if mismatch == "head_branch":
         return (
             f"基线 run 的分支是 {sanitizeForReport(baseInfo.headBranch)!r} 而不是 'main'"
             " ⇒ 它不是 main 的快照 ⇒ 失败集合不可比"
         )
-    if baseInfo.headRepo.lower() != repo.lower():
+    if mismatch == "head_repository":
         return (
             f"基线 run 的分支在 {sanitizeForReport(baseInfo.headRepo)!r} 而不是 {repo!r}"
             " ⇒ 它可能是 fork 上一个同名的分支 ⇒ 失败集合不可比"

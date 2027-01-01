@@ -178,9 +178,16 @@ jobs:
           if [ "${RUN_EVENT}" = "push" ] && [ "${RUN_BRANCH}" = "main" ]; then
             JUDGED_KIND="main push"
             BASE_STRICT="1"
+            # 2027-01-01：把被裁决类型**传进工具**。main 直推的被裁决对象是 main 的
+            # 历史快照（由 workflow_run 事件钉死），基线已按 created_at 钉在更早的
+            # run ⇒ main 在闸门跑之前又前进（哪怕 [skip ci] 文档合入）**不**使对差
+            # 失效 ⇒ 工具对 main_push 不套 PR 的新鲜度守卫（实测 run #1192 假红）。
+            # 工具侧仍会独立核对「它确实是本仓 main 的 push run」⇒ 接线错误 fail-closed。
+            TOOL_JUDGED_KIND="main_push"
           else
             JUDGED_KIND="pull request"
             BASE_STRICT="0"
+            TOOL_JUDGED_KIND="pull_request"
           fi
           echo "judged_kind=${JUDGED_KIND}"
 
@@ -283,6 +290,8 @@ jobs:
             report="$(cd backend && python3 -m app.utils.ci_failure_set \
               --repo "${GITHUB_REPOSITORY}" \
               --base-run "${BASE_RUN_ID}" --pr-run "${JUDGED_RUN_ID}" \
+              --judged-kind "${TOOL_JUDGED_KIND}" \
+              --run-sha "${HEAD_SHA}" \
               --gate-title-file /tmp/gate_title.txt 2>&1)" || code=$?
             # ⚠️ 必须在核心集合检查可能覆盖 `code` **之前**记下工具自己的退出码
             # （标题采用条件要按「工具自己判了什么」决定 ⇒ 见下面的 TOOL_TITLE）。

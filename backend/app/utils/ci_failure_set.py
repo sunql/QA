@@ -132,7 +132,11 @@ from app.utils.ci_flakes import (
     loadFlakeWhitelist,
 )
 from app.utils.ci_gh import validateRepo, validateRunId
-from app.utils.ci_head import HeadFreshness, resolveHeadFreshness
+from app.utils.ci_head import (
+    HeadFreshness,
+    resolveHeadFreshness,
+    resolveMainPushFreshness,
+)
 from app.utils.ci_judge import (
     _REASON_COVERAGE,
     _REASON_NEEDS_REVIEW,
@@ -158,6 +162,15 @@ from app.utils.ci_text import sanitizeForReport
 # 结论码（判定侧的四个在 `ci_judge`；这两个只有 CLI 用得到）
 _REASON_CI_SURFACE = "CI_SURFACE_CHANGED"
 _REASON_STALE_RUN = "STALE_RUN"
+
+#: 被裁决对象的类型（``--judged-kind``）。
+#:
+#: - ``pull_request``：PR run（默认）⇒ 套 PR 新鲜度守卫（run 过期即拦）；
+#: - ``main_push``：main 直推 run ⇒ 按历史快照裁决，main 往前走**不**判过期
+#:   （见 :func:`app.utils.ci_head.resolveMainPushFreshness`）。
+JUDGED_KIND_PULL_REQUEST = "pull_request"
+JUDGED_KIND_MAIN_PUSH = "main_push"
+JUDGED_KINDS: tuple[str, ...] = (JUDGED_KIND_PULL_REQUEST, JUDGED_KIND_MAIN_PUSH)
 
 # 拉取 CI 数据时可能被抛出的异常类型（gh 调用 + JSON 解析）。
 _FETCH_ERRORS = (
@@ -342,6 +355,19 @@ def _parseArgs(argv: list[str] | None) -> argparse.Namespace:
         "⇒ 读不到 / 非法 ⇒ 失败关闭（退出码 3），绝不退化成空白名单",
     )
     parser.add_argument(
+        "--judged-kind",
+        choices=JUDGED_KINDS,
+        default=JUDGED_KIND_PULL_REQUEST,
+        help="被裁决对象的类型：pull_request（默认，套 PR 新鲜度守卫）"
+        "/ main_push（main 直推历史快照，main 前进不判过期）",
+    )
+    parser.add_argument(
+        "--run-sha",
+        default="",
+        help="触发闸门的 workflow_run 事件 payload 里的 head_sha（独立来源）"
+        "⇒ main_push 口径下与 run 的 API 记录交叉绑定；留空 ⇒ 不做该绑定",
+    )
+    parser.add_argument(
         "--gate-title-file",
         default=None,
         help="把 check 标题写进这个**独立文件**（闸门用它覆盖 check 的标题）"
@@ -361,13 +387,24 @@ def _collectBothRuns(
     return baseFailures, baseAssessments, prFailures, prAssessments
 
 
-def _resolveFreshness(repo: str, prRunId: str, prSha: str | None) -> HeadFreshness:
-    """PR run 新鲜度判定（取不到 run 的 head sha 时**不拦**，只留提示）。
+def _resolveFreshness(
+    repo: str,
+    prRunId: str,
+    prSha: str | None,
+    judgedKind: str = JUDGED_KIND_PULL_REQUEST,
+    eventSha: str | None = None,
+) -> HeadFreshness:
+    """被裁决 run 的新鲜度判定（按被裁决类型分流）。
+
+    - ``main_push`` ⇒ :func:`resolveMainPushFreshness`（历史快照，main 前进不拦）；
+    - ``pull_request`` ⇒ PR 侧守卫（取不到 run 的 head sha 时**不拦**，只留提示）。
 
     取不到 `prSha` 说明「CI 相关面」那一轮拉取就失败了 ⇒ 那一侧的守卫
     （`CI_SURFACE_CHANGED`，退出码 6）本来就会拦下 ⇒ 这里不必重复拦，
     只把「判不出来」这件事明示在报告里。
     """
+    if judgedKind == JUDGED_KIND_MAIN_PUSH:
+        return resolveMainPushFreshness(repo, prRunId, prSha, eventSha)
     if prSha is None:
         return HeadFreshness(
             isFresh=True,
@@ -685,6 +722,8 @@ def _decide(
     repo: str,
     prRunId: str,
     allowCiChanges: bool,
+    judgedKind: str = JUDGED_KIND_PULL_REQUEST,
+    eventSha: str | None = None,
 ) -> _Decision:
     """豁免 → 差集 → 结论 → 提示（纯逻辑，不碰 IO）。"""
     # ⚠️ 「CI 相关面」必须**先**判定：豁免要条件化在「该用例所在文件本次未被改动」
@@ -707,7 +746,7 @@ def _decide(
     )
     counted = replace(comparison, baseFailures=outcome.baseFailures, prFailures=outcome.prFailures)
 
-    freshness = _resolveFreshness(repo, prRunId, surface.prSha)
+    freshness = _resolveFreshness(repo, prRunId, surface.prSha, judgedKind, eventSha)
     diff = diffFailureSets(outcome.baseFailures, outcome.prFailures)
     verdict = verdictFor(diff, comparison.baseAssessments, comparison.prAssessments)
     verdict = _applyFreshnessGuard(verdict, freshness)
@@ -826,6 +865,8 @@ def _runMain(argv: list[str] | None = None) -> int:
         args.repo,
         args.pr_run,
         args.allow_ci_changes,
+        args.judged_kind,
+        args.run_sha or None,
     )
     return _reportAndFinish(decision, comparison, surface, args.gate_title_file)
 

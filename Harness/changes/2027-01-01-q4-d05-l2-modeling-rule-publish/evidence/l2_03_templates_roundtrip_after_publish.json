@@ -1,0 +1,84 @@
+{
+  "repreview": {
+    "status": 200,
+    "hasErrors": false,
+    "summary": {
+      "classes": {
+        "added": 0,
+        "modified": 0,
+        "conflict": 0,
+        "unchanged": 2,
+        "total": 2
+      },
+      "properties": {
+        "added": 0,
+        "modified": 0,
+        "conflict": 0,
+        "unchanged": 0,
+        "total": 0
+      },
+      "joins": {
+        "added": 0,
+        "modified": 0,
+        "conflict": 0,
+        "unchanged": 0,
+        "total": 0
+      },
+      "relations": {
+        "added": 0,
+        "modified": 0,
+        "conflict": 0,
+        "unchanged": 1,
+        "total": 1
+      }
+    },
+    "baseReleaseId": 26
+  },
+  "reapply": {
+    "status": 200,
+    "body": {
+      "protocolVersion": "v152-int02/1.0",
+      "draftKey": null,
+      "status": "NO_CHANGES",
+      "created": false,
+      "idempotent": false,
+      "baseReleaseId": 26,
+      "inputDigest": "aaea55c9059ac33418ea1b8d83f9a3e312fdd63804148937d277b92a51cb830c",
+      "previewDigest": "07bccf7dfd4d04c9d21462dc30fc205a713bec8cc14d511ff0fb41261b1b5943",
+      "itemCount": 0,
+      "itemsByKind": {},
+      "summary": {
+        "classes": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 2,
+          "total": 2
+        },
+        "properties": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "joins": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "relations": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 1,
+          "total": 1
+        }
+      },
+      "releaseId": null,
+      "message": "模板与现行生效版无差异，未创建草稿"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "generatedAt": "2027-01-01",
+  "shared5433": {
+    "rules": [
+      {
+        "id": 1,
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      }
+    ],
+    "semanticReleases": 9,
+    "activeReleases": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "domain": null
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "domain": "ASSET"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "domain": "PROCUREMENT"
+      }
+    ],
+    "modelingRuns": 1,
+    "candidates": 16,
+    "drafts": 0,
+    "classes": 249,
+    "relations": 10,
+    "apps": 7,
+    "datasetRows": 0
+  },
+  "isolated5434": {
+    "rules": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null,
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      },
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "ARCHIVED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "928428bac615fee021d92398f91de12a584e54f0941fc3b836468196a356dfe1"
+      },
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      },
+      {
+        "code": "Q4D05_ORDER_CHECK",
+        "version": 1,
+        "status": "APPROVED",
+        "approvedBy": "sunql",
+        "publishedBy": null,
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "digest": "c067106070fe3193ecea8a4b905107221a4d315fbd9b1946ad731e88a1f9a022"
+      }
+    ],
+    "activeGlobalRelease": [
+      {
+        "id": 29,
+        "version": "v2027-d05-rb-14",
+        "hash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+        "schema": "v2",
+        "base": 28
+      }
+    ],
+    "releases": 14,
+    "modelingRuns": 5,
+    "candidates": 55,
+    "drafts": 14,
+    "classesLive": 238,
+    "relations": 11,
+    "dupRelationTriples": 0,
+    "datasetRows": 7,
+    "apps": 2
+  },
+  "shared5433BaselineExpected": {
+    "rules": 1,
+    "semanticReleases": 9,
+    "modelingRuns": 1,
+    "candidates": 16,
+    "drafts": 0,
+    "classes": 249,
+    "relations": 10,
+    "apps": 7,
+    "datasetRows": 0
+  }
+}

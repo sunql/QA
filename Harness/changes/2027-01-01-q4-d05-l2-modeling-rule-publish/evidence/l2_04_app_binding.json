@@ -1,0 +1,1480 @@
+{
+  "seeded": {
+    "snapshotDigest": "b6de49b98098afa7989d99eac5a71446ee3e6dc6974da1067eb5f47542a2d137",
+    "orgA": 16
+  },
+  "rule": {
+    "approvedRules": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+        "hitReasons": [
+          {
+            "rowId": "R1",
+            "priority": 1,
+            "conclusion": "QTY_VALID",
+            "severity": "LOW",
+            "explanation": "订单数量与未交数量均在有效范围内。"
+          },
+          {
+            "rowId": "R2",
+            "priority": 2,
+            "conclusion": "QTY_ZERO",
+            "severity": "MEDIUM",
+            "explanation": "订单数量为零需关注订单录入是否完整。"
+          }
+        ]
+      },
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+        "hitReasons": [
+          {
+            "rowId": "closed-excluded",
+            "priority": 10,
+            "conclusion": "CLOSED_EXCLUDED",
+            "severity": "INFO",
+            "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+          },
+          {
+            "rowId": "missing-date-anomaly",
+            "priority": 20,
+            "conclusion": "MISSING_DATE",
+            "severity": "HIGH",
+            "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+          },
+          {
+            "rowId": "overdue",
+            "priority": 30,
+            "conclusion": "OVERDUE",
+            "severity": "HIGH",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+          },
+          {
+            "rowId": "due-today",
+            "priority": 40,
+            "conclusion": "DUE_TODAY",
+            "severity": "MEDIUM",
+            "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+          },
+          {
+            "rowId": "settled",
+            "priority": 50,
+            "conclusion": "SETTLED",
+            "severity": "INFO",
+            "explanation": "未交量 = 0 ⇒ 已收齐"
+          },
+          {
+            "rowId": "normal-open",
+            "priority": 60,
+            "conclusion": "NORMAL_OPEN",
+            "severity": "LOW",
+            "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+          }
+        ]
+      }
+    ],
+    "targetRule": {
+      "code": "PROCUREMENT_LINE_JUDGEMENT",
+      "version": 1,
+      "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+      "domain": "procurement",
+      "status": "PUBLISHED",
+      "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "approvedDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "approvedBy": "sunql",
+      "approvedAt": "2027-01-01T03:35:12.049011Z",
+      "publishedBy": "platuser",
+      "publishedAt": "2027-01-01T03:35:12.057852Z",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2028-01-01",
+      "reviewLink": null,
+      "candidateEvents": [],
+      "hitReasons": [
+        {
+          "rowId": "closed-excluded",
+          "priority": 10,
+          "conclusion": "CLOSED_EXCLUDED",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        },
+        {
+          "rowId": "missing-date-anomaly",
+          "priority": 20,
+          "conclusion": "MISSING_DATE",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowId": "overdue",
+          "priority": 30,
+          "conclusion": "OVERDUE",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowId": "due-today",
+          "priority": 40,
+          "conclusion": "DUE_TODAY",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowId": "settled",
+          "priority": 50,
+          "conclusion": "SETTLED",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowId": "normal-open",
+          "priority": 60,
+          "conclusion": "NORMAL_OPEN",
+          "severity": "LOW",
+          "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+        }
+      ]
+    }
+  },
+  "catalogRules": [
+    {
+      "code": "PO_TOTAL_QTY_CHECK",
+      "version": 1,
+      "status": "PUBLISHED",
+      "retired": false,
+      "expired": false,
+      "notYetEffective": false
+    },
+    {
+      "code": "PROCUREMENT_LINE_JUDGEMENT",
+      "version": 1,
+      "status": "PUBLISHED",
+      "retired": false,
+      "expired": false,
+      "notYetEffective": false
+    }
+  ],
+  "catalogStatus": 200,
+  "L2_04_row12_app": {
+    "ruleApp": {
+      "create": {
+        "status": 201,
+        "body": {
+          "appKey": "q4d05-isolated-procurement",
+          "name": "Q4-D05 隔离采购只读（绑定已批准规则）",
+          "description": null,
+          "organizationScope": null,
+          "owner": "admin",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "retiredReason": null,
+          "revision": 1,
+          "activeVersionNo": null,
+          "grayVersionNo": null,
+          "grayAudience": null,
+          "latestVersionNo": null,
+          "latestValidationStatus": null,
+          "createdTime": "2027-01-01T03:48:19.674243+00:00",
+          "updatedTime": null,
+          "versions": [],
+          "grants": []
+        }
+      },
+      "grant": {
+        "status": 201,
+        "body": {
+          "appKey": "q4d05-isolated-procurement",
+          "name": "Q4-D05 隔离采购只读（绑定已批准规则）",
+          "description": null,
+          "organizationScope": null,
+          "owner": "admin",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "retiredReason": null,
+          "revision": 2,
+          "activeVersionNo": null,
+          "grayVersionNo": null,
+          "grayAudience": null,
+          "latestVersionNo": null,
+          "latestValidationStatus": null,
+          "createdTime": "2027-01-01T03:48:19.674243+00:00",
+          "updatedTime": "2027-01-01T03:48:19.694353+00:00",
+          "versions": [],
+          "grants": [
+            {
+              "id": 1,
+              "subjectType": "ROLE",
+              "subjectKey": "user",
+              "permission": "READ",
+              "createdBy": "admin",
+              "createdTime": "2027-01-01T03:48:19.692826+00:00"
+            }
+          ]
+        }
+      },
+      "version": {
+        "status": 201,
+        "body": {
+          "id": 2,
+          "versionNo": 1,
+          "parentVersionId": null,
+          "status": "DRAFT",
+          "manifest": {
+            "schemaVersion": "ai-app-manifest/v1",
+            "appKey": "q4d05-isolated-procurement",
+            "organizationScope": null,
+            "semanticRelease": {
+              "items": [
+                {
+                  "releaseId": 26,
+                  "version": "v2027-d05-9",
+                  "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+                }
+              ],
+              "emptyReason": null
+            },
+            "objects": {
+              "items": [
+                {
+                  "objectCode": "PO",
+                  "version": 1
+                }
+              ],
+              "emptyReason": null
+            },
+            "metrics": {
+              "items": [
+                {
+                  "metricCode": "PROCUREMENT_OVERDUE_LINES",
+                  "version": "v1.0"
+                }
+              ],
+              "emptyReason": null
+            },
+            "knowledgeSnapshots": {
+              "items": [
+                {
+                  "snapshotId": "ont06-policy-v1",
+                  "snapshotDigest": "b6de49b98098afa7989d99eac5a71446ee3e6dc6974da1067eb5f47542a2d137"
+                }
+              ],
+              "emptyReason": null
+            },
+            "tools": {
+              "items": [
+                {
+                  "name": "pending_delivery_query",
+                  "version": 1
+                }
+              ],
+              "emptyReason": null,
+              "blockedCategories": [
+                "RFQ",
+                "CHASE",
+                "APPROVAL",
+                "SEND",
+                "WRITE"
+              ]
+            },
+            "modelConfigs": {
+              "items": [
+                {
+                  "modelConfigId": 1,
+                  "modelName": "deepseek-chat"
+                }
+              ],
+              "emptyReason": null
+            },
+            "promptTemplates": {
+              "items": [
+                {
+                  "templateId": "procurement-readonly",
+                  "version": 1,
+                  "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。"
+                }
+              ],
+              "emptyReason": null
+            },
+            "rolePolicy": {
+              "allowedRoles": [
+                "user"
+              ],
+              "deniedRoles": []
+            },
+            "evaluationReports": {
+              "items": [],
+              "emptyReason": "P1-09 正式批准题=0，未引用正式评测报告"
+            },
+            "actions": {
+              "items": [],
+              "emptyReason": "采购只读应用：动作集合为空（禁止询价/催交/审批/发送/写动作）"
+            },
+            "query": {
+              "kind": "OVERDUE_OPEN_LINES",
+              "dataset": "procurement_demo_v1",
+              "defaultAsOfDate": "2026-12-14",
+              "closedStatuses": [
+                "CLOSED",
+                "CLOSE",
+                "CANCELLED",
+                "CANCELED",
+                "已关闭"
+              ]
+            },
+            "rules": {
+              "items": [
+                {
+                  "code": "PROCUREMENT_LINE_JUDGEMENT",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          "manifestDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+          "validationStatus": "UNVALIDATED",
+          "validatedDigest": null,
+          "validationResult": null,
+          "changeReason": "D05 隔离应用绑定",
+          "createdBy": "admin",
+          "createdTime": "2027-01-01T03:48:19.710709+00:00",
+          "publishedBy": null,
+          "publishedTime": null,
+          "retiredBy": null,
+          "retiredTime": null,
+          "revision": 1
+        }
+      },
+      "validate": {
+        "status": 200,
+        "body": {
+          "valid": true,
+          "manifestDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+          "candidateDigest": "e49affbccbc8c1b063226889aa506d847b380d058619aa042af07a8b78322680",
+          "checkedAt": "2027-01-01T03:48:19.751513+00:00",
+          "errors": [],
+          "warnings": [
+            {
+              "field": "evaluationReports",
+              "reason": "EVAL_REPORT_EMPTY",
+              "message": "未引用评测报告：正式评分/G3 结论待 P1-09 批准后补充",
+              "fixEntry": "修正该字段",
+              "severity": "INVALID"
+            }
+          ]
+        }
+      },
+      "publish": {
+        "status": 200,
+        "body": {
+          "appKey": "q4d05-isolated-procurement",
+          "name": "Q4-D05 隔离采购只读（绑定已批准规则）",
+          "description": null,
+          "organizationScope": null,
+          "owner": "admin",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "retiredReason": null,
+          "revision": 3,
+          "activeVersionNo": 1,
+          "grayVersionNo": null,
+          "grayAudience": null,
+          "latestVersionNo": 1,
+          "latestValidationStatus": "VALID",
+          "createdTime": "2027-01-01T03:48:19.674243+00:00",
+          "updatedTime": "2027-01-01T03:48:19.921744+00:00",
+          "versions": [
+            {
+              "id": 2,
+              "versionNo": 1,
+              "parentVersionId": null,
+              "status": "PUBLISHED",
+              "manifest": {
+                "query": {
+                  "kind": "OVERDUE_OPEN_LINES",
+                  "dataset": "procurement_demo_v1",
+                  "closedStatuses": [
+                    "CLOSED",
+                    "CLOSE",
+                    "CANCELLED",
+                    "CANCELED",
+                    "已关闭"
+                  ],
+                  "defaultAsOfDate": "2026-12-14"
+                },
+                "rules": {
+                  "items": [
+                    {
+                      "code": "PROCUREMENT_LINE_JUDGEMENT",
+                      "version": 1
+                    }
+                  ]
+                },
+                "tools": {
+                  "items": [
+                    {
+                      "name": "pending_delivery_query",
+                      "version": 1
+                    }
+                  ],
+                  "emptyReason": null,
+                  "blockedCategories": [
+                    "RFQ",
+                    "CHASE",
+                    "APPROVAL",
+                    "SEND",
+                    "WRITE"
+                  ]
+                },
+                "appKey": "q4d05-isolated-procurement",
+                "actions": {
+                  "items": [],
+                  "emptyReason": "采购只读应用：动作集合为空（禁止询价/催交/审批/发送/写动作）"
+                },
+                "metrics": {
+                  "items": [
+                    {
+                      "version": "v1.0",
+                      "metricCode": "PROCUREMENT_OVERDUE_LINES"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "objects": {
+                  "items": [
+                    {
+                      "version": 1,
+                      "objectCode": "PO"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "rolePolicy": {
+                  "deniedRoles": [],
+                  "allowedRoles": [
+                    "user"
+                  ]
+                },
+                "modelConfigs": {
+                  "items": [
+                    {
+                      "modelName": "deepseek-chat",
+                      "modelConfigId": 1
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "schemaVersion": "ai-app-manifest/v1",
+                "promptTemplates": {
+                  "items": [
+                    {
+                      "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。",
+                      "version": 1,
+                      "templateId": "procurement-readonly"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "semanticRelease": {
+                  "items": [
+                    {
+                      "version": "v2027-d05-9",
+                      "releaseId": 26,
+                      "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "evaluationReports": {
+                  "items": [],
+                  "emptyReason": "P1-09 正式批准题=0，未引用正式评测报告"
+                },
+                "organizationScope": null,
+                "knowledgeSnapshots": {
+                  "items": [
+                    {
+                      "snapshotId": "ont06-policy-v1",
+                      "snapshotDigest": "b6de49b98098afa7989d99eac5a71446ee3e6dc6974da1067eb5f47542a2d137"
+                    }
+                  ],
+                  "emptyReason": null
+                }
+              },
+              "manifestDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+              "validationStatus": "VALID",
+              "validatedDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+              "validationResult": {
+                "valid": true,
+                "errors": [],
+                "warnings": [
+                  {
+                    "field": "evaluationReports",
+                    "reason": "EVAL_REPORT_EMPTY",
+                    "message": "未引用评测报告：正式评分/G3 结论待 P1-09 批准后补充",
+                    "fixEntry": "修正该字段",
+                    "severity": "INVALID"
+                  }
+                ],
+                "checkedAt": "2027-01-01T03:48:19.751513+00:00",
+                "manifestDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+                "candidateDigest": "e49affbccbc8c1b063226889aa506d847b380d058619aa042af07a8b78322680"
+              },
+              "changeReason": "D05 隔离应用绑定",
+              "createdBy": "admin",
+              "createdTime": "2027-01-01T03:48:19.710709+00:00",
+              "publishedBy": "admin",
+              "publishedTime": "2027-01-01T03:48:19.921740+00:00",
+              "retiredBy": null,
+              "retiredTime": null,
+              "revision": 2
+            }
+          ],
+          "grants": [
+            {
+              "id": 1,
+              "subjectType": "ROLE",
+              "subjectKey": "user",
+              "permission": "READ",
+              "createdBy": "admin",
+              "createdTime": "2027-01-01T03:48:19.692826+00:00"
+            }
+          ]
+        }
+      }
+    },
+    "noRuleApp": {
+      "create": {
+        "status": 201,
+        "body": {
+          "appKey": "q4d05-isolated-procurement-norule",
+          "name": "Q4-D05 隔离采购只读（无规则对照）",
+          "description": null,
+          "organizationScope": null,
+          "owner": "admin",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "retiredReason": null,
+          "revision": 1,
+          "activeVersionNo": null,
+          "grayVersionNo": null,
+          "grayAudience": null,
+          "latestVersionNo": null,
+          "latestValidationStatus": null,
+          "createdTime": "2027-01-01T03:48:19.938507+00:00",
+          "updatedTime": null,
+          "versions": [],
+          "grants": []
+        }
+      },
+      "grant": {
+        "status": 201,
+        "body": {
+          "appKey": "q4d05-isolated-procurement-norule",
+          "name": "Q4-D05 隔离采购只读（无规则对照）",
+          "description": null,
+          "organizationScope": null,
+          "owner": "admin",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "retiredReason": null,
+          "revision": 2,
+          "activeVersionNo": null,
+          "grayVersionNo": null,
+          "grayAudience": null,
+          "latestVersionNo": null,
+          "latestValidationStatus": null,
+          "createdTime": "2027-01-01T03:48:19.938507+00:00",
+          "updatedTime": "2027-01-01T03:48:19.952687+00:00",
+          "versions": [],
+          "grants": [
+            {
+              "id": 2,
+              "subjectType": "ROLE",
+              "subjectKey": "user",
+              "permission": "READ",
+              "createdBy": "admin",
+              "createdTime": "2027-01-01T03:48:19.952245+00:00"
+            }
+          ]
+        }
+      },
+      "version": {
+        "status": 201,
+        "body": {
+          "id": 3,
+          "versionNo": 1,
+          "parentVersionId": null,
+          "status": "DRAFT",
+          "manifest": {
+            "schemaVersion": "ai-app-manifest/v1",
+            "appKey": "q4d05-isolated-procurement-norule",
+            "organizationScope": null,
+            "semanticRelease": {
+              "items": [
+                {
+                  "releaseId": 26,
+                  "version": "v2027-d05-9",
+                  "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+                }
+              ],
+              "emptyReason": null
+            },
+            "objects": {
+              "items": [
+                {
+                  "objectCode": "PO",
+                  "version": 1
+                }
+              ],
+              "emptyReason": null
+            },
+            "metrics": {
+              "items": [
+                {
+                  "metricCode": "PROCUREMENT_OVERDUE_LINES",
+                  "version": "v1.0"
+                }
+              ],
+              "emptyReason": null
+            },
+            "knowledgeSnapshots": {
+              "items": [
+                {
+                  "snapshotId": "ont06-policy-v1",
+                  "snapshotDigest": "b6de49b98098afa7989d99eac5a71446ee3e6dc6974da1067eb5f47542a2d137"
+                }
+              ],
+              "emptyReason": null
+            },
+            "tools": {
+              "items": [
+                {
+                  "name": "pending_delivery_query",
+                  "version": 1
+                }
+              ],
+              "emptyReason": null,
+              "blockedCategories": [
+                "RFQ",
+                "CHASE",
+                "APPROVAL",
+                "SEND",
+                "WRITE"
+              ]
+            },
+            "modelConfigs": {
+              "items": [
+                {
+                  "modelConfigId": 1,
+                  "modelName": "deepseek-chat"
+                }
+              ],
+              "emptyReason": null
+            },
+            "promptTemplates": {
+              "items": [
+                {
+                  "templateId": "procurement-readonly",
+                  "version": 1,
+                  "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。"
+                }
+              ],
+              "emptyReason": null
+            },
+            "rolePolicy": {
+              "allowedRoles": [
+                "user"
+              ],
+              "deniedRoles": []
+            },
+            "evaluationReports": {
+              "items": [],
+              "emptyReason": "P1-09 正式批准题=0，未引用正式评测报告"
+            },
+            "actions": {
+              "items": [],
+              "emptyReason": "采购只读应用：动作集合为空（禁止询价/催交/审批/发送/写动作）"
+            },
+            "query": {
+              "kind": "OVERDUE_OPEN_LINES",
+              "dataset": "procurement_demo_v1",
+              "defaultAsOfDate": "2026-12-14",
+              "closedStatuses": [
+                "CLOSED",
+                "CLOSE",
+                "CANCELLED",
+                "CANCELED",
+                "已关闭"
+              ]
+            }
+          },
+          "manifestDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+          "validationStatus": "UNVALIDATED",
+          "validatedDigest": null,
+          "validationResult": null,
+          "changeReason": "D05 隔离应用绑定",
+          "createdBy": "admin",
+          "createdTime": "2027-01-01T03:48:19.966625+00:00",
+          "publishedBy": null,
+          "publishedTime": null,
+          "retiredBy": null,
+          "retiredTime": null,
+          "revision": 1
+        }
+      },
+      "validate": {
+        "status": 200,
+        "body": {
+          "valid": true,
+          "manifestDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+          "candidateDigest": "2057ecc4b59b4b22369ac9f2ec6405accae07134cbb4b49241cd5fe8201fc32f",
+          "checkedAt": "2027-01-01T03:48:20.002475+00:00",
+          "errors": [],
+          "warnings": [
+            {
+              "field": "evaluationReports",
+              "reason": "EVAL_REPORT_EMPTY",
+              "message": "未引用评测报告：正式评分/G3 结论待 P1-09 批准后补充",
+              "fixEntry": "修正该字段",
+              "severity": "INVALID"
+            }
+          ]
+        }
+      },
+      "publish": {
+        "status": 200,
+        "body": {
+          "appKey": "q4d05-isolated-procurement-norule",
+          "name": "Q4-D05 隔离采购只读（无规则对照）",
+          "description": null,
+          "organizationScope": null,
+          "owner": "admin",
+          "status": "ACTIVE",
+          "disabledReason": null,
+          "retiredReason": null,
+          "revision": 3,
+          "activeVersionNo": 1,
+          "grayVersionNo": null,
+          "grayAudience": null,
+          "latestVersionNo": 1,
+          "latestValidationStatus": "VALID",
+          "createdTime": "2027-01-01T03:48:19.938507+00:00",
+          "updatedTime": "2027-01-01T03:48:20.047797+00:00",
+          "versions": [
+            {
+              "id": 3,
+              "versionNo": 1,
+              "parentVersionId": null,
+              "status": "PUBLISHED",
+              "manifest": {
+                "query": {
+                  "kind": "OVERDUE_OPEN_LINES",
+                  "dataset": "procurement_demo_v1",
+                  "closedStatuses": [
+                    "CLOSED",
+                    "CLOSE",
+                    "CANCELLED",
+                    "CANCELED",
+                    "已关闭"
+                  ],
+                  "defaultAsOfDate": "2026-12-14"
+                },
+                "tools": {
+                  "items": [
+                    {
+                      "name": "pending_delivery_query",
+                      "version": 1
+                    }
+                  ],
+                  "emptyReason": null,
+                  "blockedCategories": [
+                    "RFQ",
+                    "CHASE",
+                    "APPROVAL",
+                    "SEND",
+                    "WRITE"
+                  ]
+                },
+                "appKey": "q4d05-isolated-procurement-norule",
+                "actions": {
+                  "items": [],
+                  "emptyReason": "采购只读应用：动作集合为空（禁止询价/催交/审批/发送/写动作）"
+                },
+                "metrics": {
+                  "items": [
+                    {
+                      "version": "v1.0",
+                      "metricCode": "PROCUREMENT_OVERDUE_LINES"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "objects": {
+                  "items": [
+                    {
+                      "version": 1,
+                      "objectCode": "PO"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "rolePolicy": {
+                  "deniedRoles": [],
+                  "allowedRoles": [
+                    "user"
+                  ]
+                },
+                "modelConfigs": {
+                  "items": [
+                    {
+                      "modelName": "deepseek-chat",
+                      "modelConfigId": 1
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "schemaVersion": "ai-app-manifest/v1",
+                "promptTemplates": {
+                  "items": [
+                    {
+                      "content": "你是采购只读分析助手：只引用授权订单行与现行条款，不执行任何写动作。",
+                      "version": 1,
+                      "templateId": "procurement-readonly"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "semanticRelease": {
+                  "items": [
+                    {
+                      "version": "v2027-d05-9",
+                      "releaseId": 26,
+                      "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+                    }
+                  ],
+                  "emptyReason": null
+                },
+                "evaluationReports": {
+                  "items": [],
+                  "emptyReason": "P1-09 正式批准题=0，未引用正式评测报告"
+                },
+                "organizationScope": null,
+                "knowledgeSnapshots": {
+                  "items": [
+                    {
+                      "snapshotId": "ont06-policy-v1",
+                      "snapshotDigest": "b6de49b98098afa7989d99eac5a71446ee3e6dc6974da1067eb5f47542a2d137"
+                    }
+                  ],
+                  "emptyReason": null
+                }
+              },
+              "manifestDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+              "validationStatus": "VALID",
+              "validatedDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+              "validationResult": {
+                "valid": true,
+                "errors": [],
+                "warnings": [
+                  {
+                    "field": "evaluationReports",
+                    "reason": "EVAL_REPORT_EMPTY",
+                    "message": "未引用评测报告：正式评分/G3 结论待 P1-09 批准后补充",
+                    "fixEntry": "修正该字段",
+                    "severity": "INVALID"
+                  }
+                ],
+                "checkedAt": "2027-01-01T03:48:20.002475+00:00",
+                "manifestDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+                "candidateDigest": "2057ecc4b59b4b22369ac9f2ec6405accae07134cbb4b49241cd5fe8201fc32f"
+              },
+              "changeReason": "D05 隔离应用绑定",
+              "createdBy": "admin",
+              "createdTime": "2027-01-01T03:48:19.966625+00:00",
+              "publishedBy": "admin",
+              "publishedTime": "2027-01-01T03:48:20.047794+00:00",
+              "retiredBy": null,
+              "retiredTime": null,
+              "revision": 2
+            }
+          ],
+          "grants": [
+            {
+              "id": 2,
+              "subjectType": "ROLE",
+              "subjectKey": "user",
+              "permission": "READ",
+              "createdBy": "admin",
+              "createdTime": "2027-01-01T03:48:19.952245+00:00"
+            }
+          ]
+        }
+      }
+    },
+    "queryRuleApp": {
+      "status": 200,
+      "body": {
+        "runId": "f93b098b-50df-40a1-8bb3-c113c69578a4",
+        "executionId": "279e84b9-e10c-4f73-b365-bcb3bdbeb23b",
+        "sessionId": "75a90114-a849-4c39-a8e5-cf948f1c175b",
+        "appKey": "q4d05-isolated-procurement",
+        "versionNo": 1,
+        "manifestDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+        "status": "SUCCEEDED",
+        "question": "A 组织当前逾期未交行",
+        "result": {
+          "kind": "OVERDUE_OPEN_LINES",
+          "status": "OK",
+          "asOfDate": "2026-12-14",
+          "organizationCodes": [
+            "A"
+          ],
+          "filters": {
+            "supplierKeys": [],
+            "organizationCodes": [
+              "A"
+            ]
+          },
+          "rows": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO01:10",
+              "sample": "D1",
+              "poNo": "PO01",
+              "poLine": "10",
+              "supplierCode": "甲",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "expectedDate": "2026-12-13",
+              "orderQty": 100,
+              "receivedQty": 70,
+              "openQty": 30,
+              "overdueDays": 1,
+              "ruleConclusion": "OVERDUE",
+              "ruleHitRowId": "overdue",
+              "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+            },
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO04:10",
+              "sample": "D6",
+              "poNo": "PO04",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "expectedDate": "2026-12-11",
+              "orderQty": 80,
+              "receivedQty": 50,
+              "openQty": 30,
+              "overdueDays": 3,
+              "ruleConclusion": "OVERDUE",
+              "ruleHitRowId": "overdue",
+              "ruleExplanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+            }
+          ],
+          "overdueLines": 2,
+          "overdueQty": 60,
+          "overdueByUnit": [
+            {
+              "unit": "件",
+              "lines": 2,
+              "qty": 60
+            }
+          ],
+          "anomaliesNoDate": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO03:10",
+              "sample": "D4",
+              "poNo": "PO03",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "openQty": 20,
+              "reason": "MISSING_DATE"
+            }
+          ],
+          "excludedClosed": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO05:10",
+              "sample": "D7",
+              "poNo": "PO05",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "CLOSED",
+              "reason": "CLOSED"
+            }
+          ],
+          "settled": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO02:10",
+              "sample": "D3",
+              "poNo": "PO02",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "openQty": 0
+            }
+          ],
+          "citations": [
+            {
+              "citationId": "appendix-v1-overdue",
+              "snapshotId": "ont06-policy-v1",
+              "documentId": "ont06_appendix_v1.xlsx",
+              "versionId": "v1",
+              "locator": "sheet:逾期明细;cell:B2"
+            },
+            {
+              "citationId": "policy-v1-art2",
+              "snapshotId": "ont06-policy-v1",
+              "documentId": "ont06_policy_v1.pdf",
+              "versionId": "v1",
+              "locator": "page:1;section:第二条"
+            }
+          ],
+          "dataset": "procurement_demo_v1",
+          "datasetProvenance": null,
+          "appKey": "q4d05-isolated-procurement",
+          "versionNo": 1,
+          "manifestDigest": "e5244d93f4e9c148475fcc7f977d4c42c15c1a298710dc55f13baf429e1c0caf",
+          "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+          "ruleVersion": 1,
+          "ruleEvaluation": {
+            "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+            "ruleVersion": 1,
+            "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+            "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+            "asOfDate": "2026-12-14",
+            "factCount": 6,
+            "overdueRowKeys": [
+              "A:PO01:10",
+              "A:PO04:10"
+            ],
+            "conclusions": [
+              {
+                "rowKey": "A:PO01:10",
+                "conclusion": "OVERDUE",
+                "matchedRowId": "overdue",
+                "severity": "HIGH",
+                "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+              },
+              {
+                "rowKey": "A:PO01:20",
+                "conclusion": "DUE_TODAY",
+                "matchedRowId": "due-today",
+                "severity": "MEDIUM",
+                "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+              },
+              {
+                "rowKey": "A:PO02:10",
+                "conclusion": "SETTLED",
+                "matchedRowId": "settled",
+                "severity": "INFO",
+                "explanation": "未交量 = 0 ⇒ 已收齐"
+              },
+              {
+                "rowKey": "A:PO03:10",
+                "conclusion": "MISSING_DATE",
+                "matchedRowId": "missing-date-anomaly",
+                "severity": "HIGH",
+                "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+              },
+              {
+                "rowKey": "A:PO04:10",
+                "conclusion": "OVERDUE",
+                "matchedRowId": "overdue",
+                "severity": "HIGH",
+                "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+              },
+              {
+                "rowKey": "A:PO05:10",
+                "conclusion": "CLOSED_EXCLUDED",
+                "matchedRowId": "closed-excluded",
+                "severity": "INFO",
+                "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+              }
+            ]
+          },
+          "answer": {
+            "answerStatus": "OK",
+            "answer": "依据只读查询结果（asOfDate：2026-12-14），A 组织当前有 **2 条逾期未交订单行，未交数量合计 60 件**，单位均为“件”。\n\n| 订单行 | 供应商 | 承诺到货日 | 订单状态 | 订单数量 | 已收数量 | 未交数量 | 逾期天数 |\n|---|---|---|---:|---:|---:|---:|---:|\n| PO01 / 第10行 | 甲 | 2026-12-13 | OPEN | 100 | 70 | 30 件 | 1 天 |\n| PO04 / 第10行 | 乙 | 2026-12-11 | OPEN | 80 | 50 | 30 件 | 3 天 |\n\n两行均符合条款证据中的逾期判定条件：承诺到货日期早于当天、订单未关闭且未交数量大于 0（policy-v1-art2）。其中 PO01-10 的逾期明细也与所给证据一致（appendix-v1-overdue）。",
+            "usage": {
+              "promptTokens": 573,
+              "completionTokens": 229,
+              "totalTokens": 802,
+              "cost": 0.001443,
+              "costSource": "measured"
+            },
+            "usageRecorded": true,
+            "retrieval": {
+              "method": "knowledge_snapshot_keyword",
+              "snapshotIds": [
+                "ont06-policy-v1"
+              ],
+              "candidateCount": 2,
+              "retrieved": [
+                {
+                  "citationId": "policy-v1-art2",
+                  "snapshotId": "ont06-policy-v1",
+                  "documentId": "ont06_policy_v1.pdf",
+                  "versionId": "v1",
+                  "locator": "page:1;section:第二条",
+                  "score": 3
+                },
+                {
+                  "citationId": "appendix-v1-overdue",
+                  "snapshotId": "ont06-policy-v1",
+                  "documentId": "ont06_appendix_v1.xlsx",
+                  "versionId": "v1",
+                  "locator": "sheet:逾期明细;cell:B2",
+                  "score": 2
+                }
+              ]
+            },
+            "templateId": "procurement-readonly",
+            "templateVersion": 1,
+            "modelConfigId": 1,
+            "modelName": "deepseek-chat"
+          },
+          "toolCalls": [],
+          "writeToolCalls": 0,
+          "runContract": {
+            "contractVersion": "int04-run-contract-v1",
+            "unknown": false,
+            "objectCode": "PO",
+            "metricKey": "PROCUREMENT_OVERDUE_LINES",
+            "metricVersion": "v1.0",
+            "businessTime": {
+              "asOfDate": "2026-12-14",
+              "period": null,
+              "timezone": null
+            },
+            "authorizationScope": {
+              "organizations": [
+                "A",
+                "procurement"
+              ],
+              "effectiveRoles": [
+                "user"
+              ],
+              "organizationScope": null
+            },
+            "sourceVersions": [
+              {
+                "citationId": "appendix-v1-overdue",
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "snapshotId": "ont06-policy-v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "citationId": "policy-v1-art2",
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "snapshotId": "ont06-policy-v1",
+                "locator": "page:1;section:第二条"
+              }
+            ],
+            "snapshotIds": [
+              "ont06-policy-v1"
+            ],
+            "datasetSnapshot": null,
+            "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+            "rowCount": 2,
+            "semanticReleaseVersion": "v2027-d05-9",
+            "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+            "ruleVersion": 1,
+            "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+            "ruleFactsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+            "resultStatus": "OK",
+            "degradation": {
+              "degraded": true,
+              "reasons": [
+                "UNIFIED_QUERY_NOT_BOUND",
+                "STATIC_DATASET_NO_REFRESH"
+              ],
+              "known": true
+            }
+          }
+        },
+        "evidenceLocator": {
+          "runId": "f93b098b-50df-40a1-8bb3-c113c69578a4",
+          "dataset": "procurement_demo_v1",
+          "citationIds": [
+            "appendix-v1-overdue",
+            "policy-v1-art2"
+          ],
+          "resultDigest": "b65ffa89ca7dcd4041f76a9698f22e43933e05266e24626130f4fca873e4bd45",
+          "generatedAt": "2027-01-01T03:48:21.624268+00:00"
+        },
+        "errorCode": null,
+        "errorMessage": null,
+        "createdTime": "2027-01-01T03:48:21.624054+00:00",
+        "finishedTime": "2027-01-01T03:48:21.624054+00:00",
+        "resumed": false
+      }
+    },
+    "queryNoRuleApp": {
+      "status": 200,
+      "body": {
+        "runId": "7e4f195a-283c-4e84-867b-a14b96bd0514",
+        "executionId": "d2a0f7ef-b7b8-41b9-94cf-5df971b3232b",
+        "sessionId": "b39a75ad-19d7-4a28-836b-2459f748d4b6",
+        "appKey": "q4d05-isolated-procurement-norule",
+        "versionNo": 1,
+        "manifestDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+        "status": "SUCCEEDED",
+        "question": "A 组织当前逾期未交行",
+        "result": {
+          "kind": "OVERDUE_OPEN_LINES",
+          "status": "OK",
+          "asOfDate": "2026-12-14",
+          "organizationCodes": [
+            "A"
+          ],
+          "filters": {
+            "supplierKeys": [],
+            "organizationCodes": [
+              "A"
+            ]
+          },
+          "rows": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO01:10",
+              "sample": "D1",
+              "poNo": "PO01",
+              "poLine": "10",
+              "supplierCode": "甲",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "expectedDate": "2026-12-13",
+              "orderQty": 100,
+              "receivedQty": 70,
+              "openQty": 30,
+              "overdueDays": 1
+            },
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO04:10",
+              "sample": "D6",
+              "poNo": "PO04",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "expectedDate": "2026-12-11",
+              "orderQty": 80,
+              "receivedQty": 50,
+              "openQty": 30,
+              "overdueDays": 3
+            }
+          ],
+          "overdueLines": 2,
+          "overdueQty": 60,
+          "overdueByUnit": [
+            {
+              "unit": "件",
+              "lines": 2,
+              "qty": 60
+            }
+          ],
+          "anomaliesNoDate": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO03:10",
+              "sample": "D4",
+              "poNo": "PO03",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "openQty": 20,
+              "reason": "MISSING_DATE"
+            }
+          ],
+          "excludedClosed": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO05:10",
+              "sample": "D7",
+              "poNo": "PO05",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "CLOSED",
+              "reason": "CLOSED"
+            }
+          ],
+          "settled": [
+            {
+              "orgCode": "A",
+              "rowKey": "A:PO02:10",
+              "sample": "D3",
+              "poNo": "PO02",
+              "poLine": "10",
+              "supplierCode": "乙",
+              "unit": "件",
+              "orderStatus": "OPEN",
+              "openQty": 0
+            }
+          ],
+          "citations": [
+            {
+              "citationId": "appendix-v1-overdue",
+              "snapshotId": "ont06-policy-v1",
+              "documentId": "ont06_appendix_v1.xlsx",
+              "versionId": "v1",
+              "locator": "sheet:逾期明细;cell:B2"
+            },
+            {
+              "citationId": "policy-v1-art2",
+              "snapshotId": "ont06-policy-v1",
+              "documentId": "ont06_policy_v1.pdf",
+              "versionId": "v1",
+              "locator": "page:1;section:第二条"
+            }
+          ],
+          "dataset": "procurement_demo_v1",
+          "datasetProvenance": null,
+          "appKey": "q4d05-isolated-procurement-norule",
+          "versionNo": 1,
+          "manifestDigest": "48f615ed78cd050959c37281404e4c0213531e76b25da715379bc81704579319",
+          "answer": {
+            "answerStatus": "OK",
+            "answer": "依据授权查询结果（截至 2026-12-14）及条款证据：\n\n**A 组织当前逾期未交行共 2 行，逾期未交数量合计 60 件。**\n\n明细如下：\n\n| 订单行 | 供应商 | 单位 | 承诺到货日期 | 订单数量 | 已收数量 | 未交数量 | 逾期天数 |\n|---|---|---|---|---|---|---|---|\n| PO01 / 行 10 | 甲 | 件 | 2026-12-13 | 100 | 70 | 30 | 1 |\n| PO04 / 行 10 | 乙 | 件 | 2026-12-11 | 80 | 50 | 30 | 3 |\n\n判定依据：\n- [policy-v1-art2]：承诺到货日期早于工厂当地当天，且未交数量大于 0 的订单行，判定为逾期。上述两行状态均为 OPEN，未交数量均为 30 件，承诺到货日期分别为 2026-12-13 和 2026-12-11，均早于查询基准日 2026-12-14。\n- [appendix-v1-overdue] cell:B2 亦列明 A / PO01-10 / 2026-12-13 / 30，与查询结果一致。\n\n按单位汇总：件 — 2 行，60 件。\n\n说明：以上仅为只读分析，未执行任何写操作。",
+            "usage": {
+              "promptTokens": 489,
+              "completionTokens": 314,
+              "totalTokens": 803,
+              "cost": 0.001564,
+              "costSource": "measured"
+            },
+            "usageRecorded": true,
+            "retrieval": {
+              "method": "knowledge_snapshot_keyword",
+              "snapshotIds": [
+                "ont06-policy-v1"
+              ],
+              "candidateCount": 2,
+              "retrieved": [
+                {
+                  "citationId": "policy-v1-art2",
+                  "snapshotId": "ont06-policy-v1",
+                  "documentId": "ont06_policy_v1.pdf",
+                  "versionId": "v1",
+                  "locator": "page:1;section:第二条",
+                  "score": 3
+                },
+                {
+                  "citationId": "appendix-v1-overdue",
+                  "snapshotId": "ont06-policy-v1",
+                  "documentId": "ont06_appendix_v1.xlsx",
+                  "versionId": "v1",
+                  "locator": "sheet:逾期明细;cell:B2",
+                  "score": 2
+                }
+              ]
+            },
+            "templateId": "procurement-readonly",
+            "templateVersion": 1,
+            "modelConfigId": 1,
+            "modelName": "deepseek-chat"
+          },
+          "toolCalls": [],
+          "writeToolCalls": 0,
+          "runContract": {
+            "contractVersion": "int04-run-contract-v1",
+            "unknown": false,
+            "objectCode": "PO",
+            "metricKey": "PROCUREMENT_OVERDUE_LINES",
+            "metricVersion": "v1.0",
+            "businessTime": {
+              "asOfDate": "2026-12-14",
+              "period": null,
+              "timezone": null
+            },
+            "authorizationScope": {
+              "organizations": [
+                "A",
+                "procurement"
+              ],
+              "effectiveRoles": [
+                "user"
+              ],
+              "organizationScope": null
+            },
+            "sourceVersions": [
+              {
+                "citationId": "appendix-v1-overdue",
+                "documentId": "ont06_appendix_v1.xlsx",
+                "versionId": "v1",
+                "snapshotId": "ont06-policy-v1",
+                "locator": "sheet:逾期明细;cell:B2"
+              },
+              {
+                "citationId": "policy-v1-art2",
+                "documentId": "ont06_policy_v1.pdf",
+                "versionId": "v1",
+                "snapshotId": "ont06-policy-v1",
+                "locator": "page:1;section:第二条"
+              }
+            ],
+            "snapshotIds": [
+              "ont06-policy-v1"
+            ],
+            "datasetSnapshot": null,
+            "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+            "rowCount": 2,
+            "semanticReleaseVersion": "v2027-d05-9",
+            "ruleCode": null,
+            "ruleVersion": null,
+            "ruleDigest": null,
+            "ruleFactsDigest": null,
+            "resultStatus": "OK",
+            "degradation": {
+              "degraded": true,
+              "reasons": [
+                "UNIFIED_QUERY_NOT_BOUND",
+                "STATIC_DATASET_NO_REFRESH"
+              ],
+              "known": true
+            }
+          }
+        },
+        "evidenceLocator": {
+          "runId": "7e4f195a-283c-4e84-867b-a14b96bd0514",
+          "dataset": "procurement_demo_v1",
+          "citationIds": [
+            "appendix-v1-overdue",
+            "policy-v1-art2"
+          ],
+          "resultDigest": "578f4bf8d1de27275f7f6cca3ac5b330938aa7df17ef820711e8beb7e9d568be",
+          "generatedAt": "2027-01-01T03:48:22.969130+00:00"
+        },
+        "errorCode": null,
+        "errorMessage": null,
+        "createdTime": "2027-01-01T03:48:22.968963+00:00",
+        "finishedTime": "2027-01-01T03:48:22.968963+00:00",
+        "resumed": false
+      }
+    }
+  }
+}

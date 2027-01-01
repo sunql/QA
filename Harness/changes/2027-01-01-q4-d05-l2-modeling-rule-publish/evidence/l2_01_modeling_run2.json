@@ -1,0 +1,1193 @@
+{
+  "run": {
+    "id": 5,
+    "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+    "status": "SUCCEEDED",
+    "sourceIds": [
+      1
+    ],
+    "tableNames": [
+      "DIM_SUPPLIER",
+      "DWD_ARRIVAL_NOTICE",
+      "DWD_ARRIVAL_NOTICE_LINE",
+      "DWD_GOODS_RECEIPT",
+      "DWD_PURCHASE_ORDER",
+      "DWD_PURCHASE_ORDER_DTL"
+    ],
+    "documentIds": [],
+    "modelVersion": "deepseek-chat",
+    "promptVersion": "ont08-modeling-v4",
+    "promptTokens": 8276,
+    "completionTokens": 7223,
+    "cost": 0.031811,
+    "elapsedMs": 13531,
+    "errorDetail": null,
+    "createdBy": "admin",
+    "createdTime": "2027-01-01T03:43:48.870054Z"
+  },
+  "candidates": [
+    {
+      "id": 55,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RULE",
+      "targetKey": "rule:PO_TOTAL_QTY_CHECK",
+      "payload": {
+        "domain": "procurement",
+        "ruleCode": "PO_TOTAL_QTY_CHECK",
+        "ruleName": "采购订单总数量一致性检查",
+        "definition": {
+          "code": "PO_TOTAL_QTY_CHECK",
+          "name": "采购订单总数量一致性检查",
+          "rows": [
+            {
+              "rowId": "R1",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "gt",
+                  "nullPolicy": "skip"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "ge",
+                  "nullPolicy": "skip"
+                }
+              ],
+              "priority": 1,
+              "severity": "LOW",
+              "conclusion": "QTY_VALID",
+              "explanation": "订单数量与未交数量均在有效范围内。"
+            },
+            {
+              "rowId": "R2",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "eq",
+                  "nullPolicy": "match"
+                }
+              ],
+              "priority": 2,
+              "severity": "MEDIUM",
+              "conclusion": "QTY_ZERO",
+              "explanation": "订单数量为零需关注订单录入是否完整。"
+            }
+          ],
+          "domain": "procurement",
+          "fields": [
+            "openQty",
+            "orderQty",
+            "poLine",
+            "poNo"
+          ],
+          "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+          "defaultConclusion": "PENDING_CHECK"
+        },
+        "description": "采购订单头总数量应与明细行订单数量汇总一致，不一致时标记待核查。"
+      },
+      "reason": "采购订单头与行均含数量字段，提出总量一致性检查规则以支撑数据质量治理。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "TOTAL_QTY"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_QTY"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.7,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 54,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "DESCRIPTION",
+      "targetKey": "description:采购订单总额",
+      "payload": {
+        "className": "PurchaseOrder",
+        "description": "采购订单总金额，包含不含税金额 TOTAL_AMOUNT_EXCL_TAX、含税金额 TOTAL_AMOUNT_INCL_TAX 与税额 TOTAL_TAX_AMOUNT。",
+        "propertyName": "TOTAL_AMOUNT_INCL_TAX"
+      },
+      "reason": "采购订单头表汇总了几个金额字段，需给出统一口径描述以避免指标歧义。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "TOTAL_AMOUNT_EXCL_TAX"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "TOTAL_AMOUNT_INCL_TAX"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "TOTAL_TAX_AMOUNT"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.8,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 53,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "TERM",
+      "targetKey": "term:采购订单号",
+      "payload": {
+        "term": "采购订单号",
+        "definition": "采购订单的唯一编号，在采购订单头表 DWD_PURCHASE_ORDER 中为主键 PO_NO，在采购订单行与到货通知行中作为关联引用出现。",
+        "mappedClassName": "PurchaseOrder",
+        "mappedPropertyName": "poNo"
+      },
+      "reason": "PO_NO 在多个表中作为采购订单标识出现，需统一定义为采购订单号术语。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 52,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "TERM",
+      "targetKey": "term:供应商编码",
+      "payload": {
+        "term": "供应商编码",
+        "definition": "用于唯一标识供应商的编码，在采购订单、到货通知、收货单等多张表中以 SUPPLIER_CODE 出现，并对应供应商维度 DIM_SUPPLIER 的主标识。",
+        "mappedClassName": "Supplier",
+        "mappedPropertyName": "supplierCode"
+      },
+      "reason": "多张业务表共享 SUPPLIER_CODE 语义，需统一定义为供应商编码术语并映射到供应商类。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 51,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RELATION",
+      "targetKey": "relation:GoodsReceipt#INSPECTED_BY#ArrivalNotice",
+      "payload": {
+        "description": "收货单依据到货通知进行收货与检验。",
+        "sourceClass": "GoodsReceipt",
+        "targetClass": "ArrivalNotice",
+        "relationType": "INSPECTED_BY",
+        "sourceColumn": "RECEIPT_NO",
+        "targetColumn": "ARRIVAL_NOTICE_NO"
+      },
+      "reason": "收货单与到货通知在业务上存在检验/核对关系，但表中无直接外键列，需关注关联口径。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "RECEIPT_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [
+        {
+          "code": "MISSING_DIRECT_FK",
+          "message": "DWD_GOODS_RECEIPT 与 DWD_ARRIVAL_NOTICE 之间无直接外键列，关系需业务确认。"
+        }
+      ],
+      "similarObjects": [],
+      "confidence": 0.6,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 50,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RELATION",
+      "targetKey": "relation:PurchaseOrder#SUPPLIES#Supplier",
+      "payload": {
+        "description": "供应商供应采购订单所涉及货物。",
+        "sourceClass": "PurchaseOrder",
+        "targetClass": "Supplier",
+        "relationType": "SUPPLIES",
+        "sourceColumn": "SUPPLIER_CODE",
+        "targetColumn": "BPSNUM_0"
+      },
+      "reason": "采购订单的 SUPPLIER_CODE 与供应商维度的 BPSNUM_0 语义对应，体现供应关系。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DIM_SUPPLIER",
+          "columnName": "BPSNUM_0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.78,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 49,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RELATION",
+      "targetKey": "relation:ArrivalNotice#SUPPLIES#Supplier",
+      "payload": {
+        "description": "供应商供应到货通知所涉及货物。",
+        "sourceClass": "ArrivalNotice",
+        "targetClass": "Supplier",
+        "relationType": "SUPPLIES",
+        "sourceColumn": "SUPPLIER_CODE",
+        "targetColumn": "BPSNUM_0"
+      },
+      "reason": "到货通知的 SUPPLIER_CODE 与供应商维度的 BPSNUM_0 语义对应，体现供应关系。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DIM_SUPPLIER",
+          "columnName": "BPSNUM_0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.78,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 48,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RELATION",
+      "targetKey": "relation:PurchaseOrder#CONTAINS#PurchaseOrderLine",
+      "payload": {
+        "description": "采购订单头包含其明细行。",
+        "sourceClass": "PurchaseOrder",
+        "targetClass": "PurchaseOrderLine",
+        "relationType": "CONTAINS",
+        "sourceColumn": "PO_NO",
+        "targetColumn": "PO_NO"
+      },
+      "reason": "采购订单行通过 PO_NO 关联采购订单头，体现包含关系。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 47,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RELATION",
+      "targetKey": "relation:ArrivalNotice#CONTAINS#ArrivalNoticeLine",
+      "payload": {
+        "description": "到货通知头包含其明细行。",
+        "sourceClass": "ArrivalNotice",
+        "targetClass": "ArrivalNoticeLine",
+        "relationType": "CONTAINS",
+        "sourceColumn": "ARRIVAL_NOTICE_NO",
+        "targetColumn": "ARRIVAL_NOTICE_NO"
+      },
+      "reason": "到货通知行通过 ARRIVAL_NOTICE_NO 关联到货通知头，体现包含关系。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 46,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderLine.poSeqNo",
+      "payload": {
+        "dataType": "NUMBER",
+        "className": "PurchaseOrderLine",
+        "description": "采购订单行的序号，联合主键之一。",
+        "isForeignKey": false,
+        "isPrimaryKey": true,
+        "propertyName": "poSeqNo",
+        "sourceColumn": "PO_SEQ_NO",
+        "propertyAlias": "采购订单序号"
+      },
+      "reason": "PO_SEQ_NO 是采购订单行的联合主键组成，应作为标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_SEQ_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 45,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderLine.poLineNo",
+      "payload": {
+        "dataType": "NUMBER",
+        "className": "PurchaseOrderLine",
+        "description": "采购订单的行号，联合主键之一。",
+        "isForeignKey": false,
+        "isPrimaryKey": true,
+        "propertyName": "poLineNo",
+        "sourceColumn": "PO_LINE_NO",
+        "propertyAlias": "采购订单行号"
+      },
+      "reason": "PO_LINE_NO 是采购订单行的联合主键组成，应作为标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_LINE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 44,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrderLine.poNo",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "PurchaseOrderLine",
+        "description": "采购订单行所属的采购订单号，联合主键之一。",
+        "isForeignKey": true,
+        "isPrimaryKey": true,
+        "propertyName": "poNo",
+        "refClassName": "PurchaseOrder",
+        "sourceColumn": "PO_NO",
+        "propertyAlias": "采购订单号"
+      },
+      "reason": "PO_NO 是采购订单行的联合主键组成并指向采购订单头，应作为外键属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 43,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.supplierCode",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "PurchaseOrder",
+        "description": "采购订单关联的供应商编码。",
+        "isForeignKey": true,
+        "isPrimaryKey": false,
+        "propertyName": "supplierCode",
+        "refClassName": "Supplier",
+        "sourceColumn": "SUPPLIER_CODE",
+        "propertyAlias": "供应商编码"
+      },
+      "reason": "SUPPLIER_CODE 在采购订单头表中标识供应商，应作为外键属性指向供应商类。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "供应商编码",
+          "note": "同为供应商编码外键属性",
+          "objectKey": "property:ArrivalNotice.supplierCode"
+        }
+      ],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 42,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:PurchaseOrder.poNo",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "PurchaseOrder",
+        "description": "采购订单主键编号。",
+        "isForeignKey": false,
+        "isPrimaryKey": true,
+        "propertyName": "poNo",
+        "sourceColumn": "PO_NO",
+        "propertyAlias": "采购订单号"
+      },
+      "reason": "PO_NO 是 DWD_PURCHASE_ORDER 的主键，应作为采购订单类的标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.92,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 41,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:GoodsReceipt.receiptNo",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "GoodsReceipt",
+        "description": "收货单主键编号。",
+        "isForeignKey": false,
+        "isPrimaryKey": true,
+        "propertyName": "receiptNo",
+        "sourceColumn": "RECEIPT_NO",
+        "propertyAlias": "收货单号"
+      },
+      "reason": "RECEIPT_NO 是 DWD_GOODS_RECEIPT 的主键，应作为收货单类的标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "RECEIPT_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.92,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 40,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:ArrivalNoticeLine.materialCode",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "ArrivalNoticeLine",
+        "description": "到货通知行对应的物料编码。",
+        "isForeignKey": false,
+        "isPrimaryKey": false,
+        "propertyName": "materialCode",
+        "sourceColumn": "MATERIAL_CODE",
+        "propertyAlias": "物料编码"
+      },
+      "reason": "MATERIAL_CODE 描述到货通知行的物料，是到货通知行的业务属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "MATERIAL_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.82,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 39,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:ArrivalNoticeLine.arrivalNoticeLineNo",
+      "payload": {
+        "dataType": "NUMBER",
+        "className": "ArrivalNoticeLine",
+        "description": "到货通知行行号，联合主键之一。",
+        "isForeignKey": false,
+        "isPrimaryKey": true,
+        "propertyName": "arrivalNoticeLineNo",
+        "sourceColumn": "ARRIVAL_NOTICE_LINE_NO",
+        "propertyAlias": "到货通知行号"
+      },
+      "reason": "ARRIVAL_NOTICE_LINE_NO 是到货通知行联合主键组成，应作为标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_LINE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 38,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:ArrivalNoticeLine.arrivalNoticeNo",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "ArrivalNoticeLine",
+        "description": "到货通知行所属的到货通知单号，联合主键之一。",
+        "isForeignKey": true,
+        "isPrimaryKey": true,
+        "propertyName": "arrivalNoticeNo",
+        "refClassName": "ArrivalNotice",
+        "sourceColumn": "ARRIVAL_NOTICE_NO",
+        "propertyAlias": "到货通知单号"
+      },
+      "reason": "ARRIVAL_NOTICE_NO 是到货通知行的联合主键组成并指向到货通知头，应作为外键属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 37,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:ArrivalNotice.supplierCode",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "ArrivalNotice",
+        "description": "到货通知关联的供应商编码。",
+        "isForeignKey": true,
+        "isPrimaryKey": false,
+        "propertyName": "supplierCode",
+        "refClassName": "Supplier",
+        "sourceColumn": "SUPPLIER_CODE",
+        "propertyAlias": "供应商编码"
+      },
+      "reason": "SUPPLIER_CODE 在到货通知表中标识供应商，应作为外键属性指向供应商类。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [
+        {
+          "name": "供应商编码",
+          "note": "同为供应商编码外键属性",
+          "objectKey": "property:PurchaseOrder.supplierCode"
+        }
+      ],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 36,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:ArrivalNotice.arrivalNoticeNo",
+      "payload": {
+        "dataType": "VARCHAR2",
+        "className": "ArrivalNotice",
+        "description": "到货通知单主键编号。",
+        "isForeignKey": false,
+        "isPrimaryKey": true,
+        "propertyName": "arrivalNoticeNo",
+        "sourceColumn": "ARRIVAL_NOTICE_NO",
+        "propertyAlias": "到货通知单号"
+      },
+      "reason": "ARRIVAL_NOTICE_NO 是 DWD_ARRIVAL_NOTICE 的主键，应作为到货通知类的标识属性。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.92,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 35,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "OBJECT",
+      "targetKey": "class:PurchaseOrderLine",
+      "payload": {
+        "className": "PurchaseOrderLine",
+        "classAlias": "采购订单行",
+        "objectType": "ENTITY",
+        "description": "采购订单明细行，对应 DWD_PURCHASE_ORDER_DTL，主键为 PO_NO、PO_LINE_NO 与 PO_SEQ_NO 的组合。",
+        "sourceTable": "DWD_PURCHASE_ORDER_DTL"
+      },
+      "reason": "DWD_PURCHASE_ORDER_DTL 以 PO_NO、PO_LINE_NO、PO_SEQ_NO 为联合主键，是采购订单的行项目实体。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_LINE_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_SEQ_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 34,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "OBJECT",
+      "targetKey": "class:PurchaseOrder",
+      "payload": {
+        "className": "PurchaseOrder",
+        "classAlias": "采购订单",
+        "objectType": "ENTITY",
+        "description": "采购订单头，对应 DWD_PURCHASE_ORDER，主键 PO_NO，记录订单日期、供应商、总数量与总金额等。",
+        "sourceTable": "DWD_PURCHASE_ORDER"
+      },
+      "reason": "DWD_PURCHASE_ORDER 以 PO_NO 为主键，是采购订单业务实体，应建模为采购订单类。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "PO_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "ORDER_DATE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 33,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "OBJECT",
+      "targetKey": "class:GoodsReceipt",
+      "payload": {
+        "className": "GoodsReceipt",
+        "classAlias": "收货单",
+        "objectType": "ENTITY",
+        "description": "收货单头，对应 DWD_GOODS_RECEIPT，主键 RECEIPT_NO，记录收货日期、过账日期、总数量与总金额等。",
+        "sourceTable": "DWD_GOODS_RECEIPT"
+      },
+      "reason": "DWD_GOODS_RECEIPT 以 RECEIPT_NO 为主键，是货物收货业务实体，应建模为收货单类。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "RECEIPT_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "RECEIPT_DATE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "SUPPLIER_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 32,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "OBJECT",
+      "targetKey": "class:ArrivalNoticeLine",
+      "payload": {
+        "className": "ArrivalNoticeLine",
+        "classAlias": "到货通知行",
+        "objectType": "ENTITY",
+        "description": "到货通知明细行，对应 DWD_ARRIVAL_NOTICE_LINE，主键为 ARRIVAL_NOTICE_NO 与 ARRIVAL_NOTICE_LINE_NO 的组合。",
+        "sourceTable": "DWD_ARRIVAL_NOTICE_LINE"
+      },
+      "reason": "DWD_ARRIVAL_NOTICE_LINE 以 ARRIVAL_NOTICE_NO 和 ARRIVAL_NOTICE_LINE_NO 为联合主键，是到货通知的行项目实体。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_LINE_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "MATERIAL_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 31,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "OBJECT",
+      "targetKey": "class:ArrivalNotice",
+      "payload": {
+        "className": "ArrivalNotice",
+        "classAlias": "到货通知",
+        "objectType": "ENTITY",
+        "description": "到货通知单头，对应 DWD_ARRIVAL_NOTICE，主键 ARRIVAL_NOTICE_NO，记录供应商、销售订单、计划到货日期等。",
+        "sourceTable": "DWD_ARRIVAL_NOTICE"
+      },
+      "reason": "DWD_ARRIVAL_NOTICE 以 ARRIVAL_NOTICE_NO 为主键，是到货通知业务实体，应建模为到货通知类。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "SUPPLIER_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "PLANNED_RECEIPT_DATE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 30,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "OBJECT",
+      "targetKey": "class:Supplier",
+      "payload": {
+        "className": "Supplier",
+        "classAlias": "供应商",
+        "objectType": "DIMENSION",
+        "description": "供应商主数据，对应维度表 DIM_SUPPLIER，以 BPSNUM_0 等编码标识供应商。",
+        "sourceTable": "DIM_SUPPLIER"
+      },
+      "reason": "DIM_SUPPLIER 是供应商维度表，应建模为供应商类以承载供应商属性并作为采购相关事实的外键参照。",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DIM_SUPPLIER"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DIM_SUPPLIER",
+          "columnName": "BPSNUM_0"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DIM_SUPPLIER",
+          "columnName": "BPSNAM_0"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    }
+  ]
+}

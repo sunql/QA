@@ -1,0 +1,7 @@
+$ backend/.venv/bin/python ../Harness/changes/2027-01-01-q4-d05-l2-modeling-rule-publish/tools/run_l2_03_templates.py
+EXIT_CODE=0
+EVIDENCE=evidence/l2_03_templates.json
+SUMMARY=preview 200 base=25 classes+2 relations+1；apply 201 3 项 TEMPLATE_IMPORT+previewDigest；repeat idempotent；换 key 409；独立样本 201；partial wouldDelete=0；publish 200 release#26；投影 OK/OK/PENDING/PENDING；drafts?releaseId=26 反查；再预览/再 apply 见 l2_03_templates_roundtrip_after_publish.json
+
+> 说明：该脚本运行时 stdout 原应写入本文件；后处理滤除 SQLAlchemy SQL echo 时被误删（本文件为事后按 evidence JSON 归档的摘要，非原始 stdout）。
+> 原始 HTTP 请求/响应逐条保存在 logs/requests.jsonl；完整结构化读数见 evidence/ 下对应 JSON。

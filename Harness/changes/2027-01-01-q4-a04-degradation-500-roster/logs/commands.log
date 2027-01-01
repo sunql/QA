@@ -1,0 +1,43 @@
+### Q4-A04 · 命令与结果记录（2027-01-01/02，worktree .worktrees/q4-a04）
+branch=feat/q4-a04-regression-500-roster
+base_main=e3047a5773802cda529e23bf1436a03d514b0cdf (merged into branch)
+
+1) 扩容构建器自检（backend/）
+   .venv/bin/python -m scripts.eval.build_fusion_expansion --check
+   => exit 0：expansionCases=60 / roster500=500 / fusionTotal=100 / 配额全部命中 / 重复 0
+
+2) 名册准备件
+   backend/.venv/bin/python Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tools/q4a04_roster_prepare.py --candidate-sha <HEAD>
+   => exit 0：rows=500；已批28/待批60/冲突12/过期0/缺依据400；dedupe 500 唯一 / 五键齐全 240 / 缺 260
+
+3) 退化审查件/判据/输入摘要
+   backend/.venv/bin/python .../tools/q4a04_degradation_judge.py review --candidate-sha <HEAD>
+   => exit 0：基线 6（可评估 3）；review 32 / 28x4 112 / 40x4 160
+
+4) 小样本负例
+   backend/.venv/bin/python .../tools/q4a04_degradation_judge.py small-sample
+   => exit 0：11/11 passed
+
+5) 退化判定自测（A01 32 键）
+   ... judge --baseline A01_CURRENT --candidate evidence/05-judge-selftest-candidate.csv
+   => exit 1（预期有退化）：keys_degraded=3（correct_to_wrong / over_privilege_leak / stale_citation）；baseline_unchanged=true
+
+6) 退化判定自测（A05 112 键）
+   ... judge --baseline a05 per-row-results --candidate evidence/07-a05-judge-selftest-candidate.csv
+   => exit 1（预期有退化）：keys_degraded=3（同三类）；baseline_unchanged=true
+
+7) 既有 CLI 门禁（backend/）
+   validate_cases 40 题 => exit 0；validate_cases 100 融合题 => exit 0
+   p1_09_review precheck => exit 0（28 已批）
+   p1_09_review manifest => exit 0
+   p1_09_review sets => exit 0（预跑 40 / 正式 28 / 排除 12 not_approved）
+   p1_09_review score（空结果）=> exit 1（evaluated 28 / missing 112）
+
+8) 测试（backend/）
+   pytest test_q4_a04_roster_expansion.py test_p1_09_cases.py test_p1_09_review_gate.py test_v152_a02_formal_plan.py test_v14_a04_recompute.py -q -p no:randomly
+   => 152 passed
+   pytest test_v15_int03_degradation.py -q -p no:randomly => 17 passed
+
+9) 静态检查（backend/）
+   ruff check build_fusion_expansion.py sources.py test_q4_a04_roster_expansion.py tools/*.py => All checks passed
+   git diff --check => CLEAN

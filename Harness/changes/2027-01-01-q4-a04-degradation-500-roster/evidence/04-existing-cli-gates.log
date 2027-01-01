@@ -1,0 +1,46 @@
+### CMD 1: validate_cases (40 cases)
+题库契约版本：fusion-case-v1
+题目总数：40；结构有效：40
+按审核状态：{'approved': 28, 'rejected': 12}
+按域：{'采购数据': 12, '采购条款': 8, '数据冲突': 6, '权限撤权': 6, '数据异常': 4, '追问继承': 4}
+结论：通过
+exit=0
+### CMD 1b: validate_cases (100 fusion cases = 40 + 60 expansion)
+题库契约版本：fusion-case-v1
+题目总数：100；结构有效：100
+按审核状态：{'approved': 28, 'rejected': 12, 'candidate': 60}
+按域：{'采购数据': 32, '采购条款': 8, '数据冲突': 14, '权限撤权': 10, '数据异常': 6, '追问继承': 4, '生产数据': 20, '历史引用': 6}
+结论：通过
+exit=0
+### CMD 2: p1_09_review precheck
+题目总数：40；结构有效：40
+按审核状态：{'approved': 28, 'rejected': 12}
+业务已批准：28（候选 0 / 驳回 12）
+口径争议登记：12 项（Q1～Q12）
+缺件条数：301；按原因码：{'NO_BUSINESS_APPROVAL': 12, 'MODEL_REF_UNBOUND': 12, 'ANCHOR_NOT_VERIFIABLE': 6, 'TRUTH_PLACEHOLDER': 11}
+结构缺陷：0
+缺件表：/tmp/q4a04_cli/approval-gap.csv
+exit=0
+### CMD 3: p1_09_review manifest
+业务已批准题数：28
+已批准集合哈希：8f5e3047ebc8fd703071a3166bbd95521b0583f2bb8957632d5588edd29af733
+清单哈希：9f6059139c721d628f313fca2c4ade6456465a29888edf3ab51ae45c6dec22e8
+待补候选题数：260
+已批准但仍带缺件：[]
+批次号：v14-a04-batch-01；评分器版本：fusion-scorer-v1.5.0
+预跑集：40 题（official=false）；正式计分集：28 题
+输出：/tmp/q4a04_cli/approved-manifest.json
+exit=0
+### CMD 4: p1_09_review sets
+预跑集：40 题（official=false）；输出：/tmp/q4a04_cli/prerun-set.csv
+正式计分集：28 题；排除 12 题
+排除原因分布：{'not_approved': 12}
+正式集输出：/tmp/q4a04_cli/official-set.json
+exit=0
+### CMD 5: p1_09_review score (empty results)
+官方集合：True；题目数：28；主记录：0
+通过 0 / 失败 0 / 安全失败 0 / 缺记录 112
+正确率：None；引用准确率：None
+阻塞问题：113；安全问题：0
+门禁：不通过；输出：/tmp/q4a04_cli/score-empty.json
+exit=1

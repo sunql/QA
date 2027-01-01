@@ -1,0 +1,93 @@
+{
+  "out_dir": "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a04/Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts",
+  "rows": 500,
+  "roster_file": "roster-500.jsonl",
+  "plans_file": "plans-500.jsonl",
+  "counts": {
+    "cases_40": 40,
+    "cases_expansion_60": 60,
+    "cases_total": 100,
+    "roster_300": 300,
+    "roster_500": 500,
+    "roster_rows_with_cases": 100,
+    "cases_not_in_roster": [],
+    "roster_candidates_only": 400,
+    "union_unique_case_ids": 500,
+    "plans_rows": 400,
+    "plans_unique_case_ids": 100,
+    "plans_unique_case_mode_keys": 400,
+    "plans_modes_per_question": 4.0,
+    "effective_unique_question_count": 500,
+    "approved_count": 28,
+    "fusion_structured_total": 100,
+    "fusion_approved": 28,
+    "fusion_rejected": 12,
+    "fusion_candidate_pending_approval": 60,
+    "fusion_non_rejected": 88,
+    "fusion_with_evidence_refs": 93,
+    "fusion_deny_no_evidence_by_contract": 7,
+    "candidates_with_evidence_refs": 0,
+    "expansion_total": 200,
+    "expansion_fusion": 60,
+    "expansion_stems": 140
+  },
+  "categories": {
+    "已批": 28,
+    "待批": 60,
+    "冲突": 12,
+    "过期": 0,
+    "缺依据": 400
+  },
+  "dedupe": {
+    "total_rows": 500,
+    "unique_case_ids": 500,
+    "duplicate_case_ids": [],
+    "unique_semantic_keys": 500,
+    "duplicate_semantic_keys": [],
+    "complete_five_dimension_keys": 240,
+    "duplicate_five_dimension_keys": [],
+    "missing_five_dimension_keys": 260
+  },
+  "gaps": {
+    "to_500": 0,
+    "fusion_gap_to_100_total": 0,
+    "fusion_gap_to_100_non_rejected": 12,
+    "fusion_gap_to_100_with_evidence_refs": 7,
+    "d10_expansion_quota": {
+      "生产": 100,
+      "采购": 36,
+      "历史引用": 27,
+      "越权拒答": 25,
+      "规则冲突": 12
+    },
+    "stratum_gaps_d10": {
+      "采购": 0,
+      "生产": 0,
+      "规则冲突": 0,
+      "历史引用": 0,
+      "越权拒答": 0
+    },
+    "stratum_gaps_proposed": {
+      "采购": 0,
+      "生产": 0,
+      "规则冲突": 0,
+      "历史引用": 0,
+      "越权拒答": 0
+    },
+    "fusion_gaps_proposed": {
+      "采购": 0,
+      "生产": 0,
+      "规则冲突": 0,
+      "历史引用": 0,
+      "越权拒答": 0
+    }
+  },
+  "g5_blockers": [
+    "500 题名册已具备（唯一 500 行，去重 0 重复），但 400 行缺期望真值（候选题干）",
+    "融合题 100（旧 40 + 新 60）；非驳回 88（28 已批 + 60 待批）< 100（驳回 12 另账，若不复评/不替换仍缺 12）⇒ 阻断 G5",
+    "新融合题 60 道为 candidate（待业务签核 + 模型绑定）；候选题干 400 道缺期望真值/证据 ⇒ 不可进入正式计分",
+    "12 道驳回题（D-11/D-17）已从正式题集剔除、未替换",
+    "A05 正式 112 键基线已跑但 G2 不通过（通过 2/112 = 1.79%，引用 4.00%）⇒ 正式基线需修复后重锁重跑",
+    "B06 300 题语义集 unknown（空集）"
+  ]
+}

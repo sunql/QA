@@ -1,0 +1,226 @@
+{
+  "candidate_sha": "fc59a0f20a4a9abe4bee39f7675eabae8a314b9f",
+  "categories": {
+    "flag_tally": {
+      "冲突": 12,
+      "已批": 28,
+      "待批": 60,
+      "缺依据": 412
+    },
+    "primary_tally": {
+      "冲突": 12,
+      "已批": 28,
+      "待批": 60,
+      "缺依据": 400,
+      "过期": 0
+    },
+    "rules": {
+      "冲突": "review_status=rejected（已驳回、从正式题集剔除，待替换）或存在未裁定口径争议/真值冲突",
+      "已批": "review_status=approved 且 reviewer_ref 非空且凭据有效、无缺件",
+      "待批": "结构齐备（真值/证据/身份/快照/口径版本）且无争议/缺依据，仅缺业务签核与模型绑定",
+      "缺依据": "缺期望真值/证据引用/结构字段（候选题干）",
+      "过期": "签核凭据过期或样本指纹变更使原签核失效"
+    }
+  },
+  "counts": {
+    "approved_count": 28,
+    "candidates_with_evidence_refs": 0,
+    "cases_40": 40,
+    "cases_expansion_60": 60,
+    "cases_not_in_roster": [],
+    "cases_total": 100,
+    "effective_unique_question_count": 500,
+    "expansion_fusion": 60,
+    "expansion_stems": 140,
+    "expansion_total": 200,
+    "fusion_approved": 28,
+    "fusion_candidate_pending_approval": 60,
+    "fusion_deny_no_evidence_by_contract": 7,
+    "fusion_non_rejected": 88,
+    "fusion_rejected": 12,
+    "fusion_structured_total": 100,
+    "fusion_with_evidence_refs": 93,
+    "plans_modes_per_question": 4.0,
+    "plans_rows": 400,
+    "plans_unique_case_ids": 100,
+    "plans_unique_case_mode_keys": 400,
+    "roster_300": 300,
+    "roster_500": 500,
+    "roster_candidates_only": 400,
+    "roster_rows_with_cases": 100,
+    "union_unique_case_ids": 500
+  },
+  "dedupe": {
+    "complete_five_dimension_keys": 240,
+    "duplicate_case_ids": [],
+    "duplicate_five_dimension_keys": [],
+    "duplicate_semantic_keys": [],
+    "missing_five_dimension_keys": 260,
+    "total_rows": 500,
+    "unique_case_ids": 500,
+    "unique_semantic_keys": 500
+  },
+  "executability": {
+    "env_account_only": 0,
+    "formal_executable": 28,
+    "global_env_account_blockers": [
+      "获准模型端点与凭据登记（D03-MODEL）",
+      "评测身份口径书面指定（B03-CAND-VIS）",
+      "五类业务签核角色平台身份（B03-ROLE）"
+    ],
+    "note": "正式可执行 = 已批 28（A05 已跑 112 键但 G2 不通过）；新 60 融合题为待批（candidate）",
+    "prerun_executable": 100,
+    "primary_tally": {
+      "缺业务批准": 94,
+      "缺真实素材": 406
+    },
+    "rules": {
+      "只差环境/账号": "仅缺环境或账号即可释放的题（全局项，不单独释放任何题）",
+      "现在就能跑": "可作候选预跑（official=false）的融合题 100；正式可执行=已批且无缺件 28",
+      "缺业务批准": "结构化且证据链可核，但未获批（candidate 待签核）",
+      "缺真实素材": "候选题干（无期望真值/证据）+ 锚点不可核的驳回题"
+    }
+  },
+  "five_hundred_roster": {
+    "existing_max_roster": "backend/scripts/eval/fixtures/fusion/roster.jsonl（300 行，只读保留）",
+    "path": "backend/scripts/eval/fixtures/fusion/roster-500.jsonl",
+    "rows": 500,
+    "status": "PRESENT（D-10 扩容版：旧 300 只读照录 + 新 200 = 500；含融合题 100）",
+    "version": "expansion-2027-01-01"
+  },
+  "g5_blockers": [
+    "500 题名册已具备（唯一 500 行，去重 0 重复），但 400 行缺期望真值（候选题干）",
+    "融合题 100（旧 40 + 新 60）；非驳回 88（28 已批 + 60 待批）< 100（驳回 12 另账，若不复评/不替换仍缺 12）⇒ 阻断 G5",
+    "新融合题 60 道为 candidate（待业务签核 + 模型绑定）；候选题干 400 道缺期望真值/证据 ⇒ 不可进入正式计分",
+    "12 道驳回题（D-11/D-17）已从正式题集剔除、未替换",
+    "A05 正式 112 键基线已跑但 G2 不通过（通过 2/112 = 1.79%，引用 4.00%）⇒ 正式基线需修复后重锁重跑",
+    "B06 300 题语义集 unknown（空集）"
+  ],
+  "gaps": {
+    "d10_expansion_quota": {
+      "历史引用": 27,
+      "生产": 100,
+      "规则冲突": 12,
+      "越权拒答": 25,
+      "采购": 36
+    },
+    "fusion_gap_to_100_non_rejected": 12,
+    "fusion_gap_to_100_total": 0,
+    "fusion_gap_to_100_with_evidence_refs": 7,
+    "fusion_gaps_proposed": {
+      "历史引用": 0,
+      "生产": 0,
+      "规则冲突": 0,
+      "越权拒答": 0,
+      "采购": 0
+    },
+    "stratum_gaps_d10": {
+      "历史引用": 0,
+      "生产": 0,
+      "规则冲突": 0,
+      "越权拒答": 0,
+      "采购": 0
+    },
+    "stratum_gaps_proposed": {
+      "历史引用": 0,
+      "生产": 0,
+      "规则冲突": 0,
+      "越权拒答": 0,
+      "采购": 0
+    },
+    "to_500": 0
+  },
+  "generated_at": "2027-01-01",
+  "generated_for": "Q4-A04",
+  "inputs": {
+    "a02_roster_matrix_sha256": "543d8361c4684b4a391f913713fb97f394d9e2a93040ea54aa51c135e351440c",
+    "cases_expansion_jsonl_sha256": "1e092bb964c6d142d4292be3ef8d09beb806e68814296d49a460cb9bccf868d5",
+    "cases_jsonl_sha256": "cf85693623476f9e0f961078f28b1c7366d1870b0999c6aa4dba47b630e93229",
+    "pending_signatures_sha256": "a3e27daf67341d4b2e433fe0351983a1d8e7ed1c5eca9cef97507a5e204d336d",
+    "plans_500_jsonl_sha256": "28ddb1bff58cd158a52e4e392fb221ff327fecdcdd210dc1de17c6d73024d7f3",
+    "plans_jsonl_sha256": "147945fb004a081fe58f4ebe13f441e0106b708d10448a7875f857011a195f44",
+    "roster_500_jsonl_sha256": "7c0ef32ec65e22f3033c73b075dfc8eec4a79d408fa41e1441000a811d3ba0a7",
+    "roster_jsonl_sha256": "6c13662887020a68c2ce8d7bec1f1efcc098a218cbaf46677987d90ae2b9034a"
+  },
+  "signoff": {
+    "authorization": "D-10（2027-01-01 孙启琳）：接受 A04 扩容建议——补 200 题 + 融合题补 60（40 → 100）",
+    "record_ref": "Harness/changes/2026-12-31-q4-authz-decisions/decision-authorization-batch.md#D-10",
+    "signed_at": "2027-01-01",
+    "signer": "sunql 孙启琳"
+  },
+  "strata": {
+    "mapping": {
+      "历史引用": "历史引用",
+      "数据冲突": "规则冲突",
+      "数据异常": "规则冲突",
+      "权限撤权": "越权拒答",
+      "生产数据": "生产",
+      "追问继承": "历史引用",
+      "采购数据": "采购",
+      "采购条款": "采购"
+    },
+    "mapping_note": "D-10 采纳五分层配额：采购/生产/规则冲突/历史引用/越权拒答",
+    "proposal_status": "ADOPTED_BY_D10（2027-01-01 孙启琳）",
+    "proposed_fusion_target": {
+      "历史引用": 10,
+      "生产": 20,
+      "规则冲突": 20,
+      "越权拒答": 10,
+      "采购": 40
+    },
+    "proposed_stratum_target": {
+      "历史引用": 65,
+      "生产": 100,
+      "规则冲突": 90,
+      "越权拒答": 65,
+      "采购": 180
+    },
+    "tally": {
+      "历史引用": {
+        "existing_total": 65,
+        "expansion_fusion": 6,
+        "expansion_stems": 21,
+        "expansion_total": 27,
+        "fusion_total": 10,
+        "old_structured_gold": 4
+      },
+      "生产": {
+        "existing_total": 100,
+        "expansion_fusion": 20,
+        "expansion_stems": 80,
+        "expansion_total": 100,
+        "fusion_total": 20,
+        "old_structured_gold": 0
+      },
+      "规则冲突": {
+        "existing_total": 90,
+        "expansion_fusion": 10,
+        "expansion_stems": 2,
+        "expansion_total": 12,
+        "fusion_total": 20,
+        "old_structured_gold": 10
+      },
+      "越权拒答": {
+        "existing_total": 65,
+        "expansion_fusion": 4,
+        "expansion_stems": 21,
+        "expansion_total": 25,
+        "fusion_total": 10,
+        "old_structured_gold": 6
+      },
+      "采购": {
+        "existing_total": 180,
+        "expansion_fusion": 20,
+        "expansion_stems": 16,
+        "expansion_total": 36,
+        "fusion_total": 40,
+        "old_structured_gold": 20
+      }
+    }
+  },
+  "three_layer_readiness_tally": {
+    "EVIDENCE_CHAIN_OK_BUT_NOT_APPROVED": 6,
+    "INCOMPLETE": 434,
+    "UNKNOWN": 60
+  }
+}

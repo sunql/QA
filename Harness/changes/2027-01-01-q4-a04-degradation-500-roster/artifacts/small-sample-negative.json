@@ -1,0 +1,132 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "check": "duplicate_case_id_validateCases",
+      "detail": "同题号重复行必须报冲突且不扩充分母",
+      "expected": "DUPLICATE_CASE_ID",
+      "observed": [
+        "DUPLICATE_CASE_ID",
+        "DUPLICATE_QUESTION"
+      ],
+      "passed": true
+    },
+    {
+      "check": "duplicate_question_validateCases",
+      "detail": "同域规范化问题重复 ⇒ 拒绝换名复制",
+      "expected": "DUPLICATE_QUESTION",
+      "observed": [
+        "DUPLICATE_QUESTION"
+      ],
+      "passed": true
+    },
+    {
+      "check": "duplicate_case_id_scoreRun",
+      "detail": "评分器去重：重复题号不计入分母",
+      "expected": "DUPLICATE_CASE_ID",
+      "observed": [
+        "DUPLICATE_CASE_ID",
+        "MISSING_MODE",
+        "MISSING_MODE",
+        "MISSING_MODE",
+        "MISSING_MODE",
+        "EMPTY_DENOMINATOR"
+      ],
+      "passed": true
+    },
+    {
+      "check": "duplicate_main_record_scoreRun",
+      "detail": "同题×模式两条 attempt=1 主记录 ⇒ 结构冲突",
+      "expected": "MULTIPLE_MAIN_RECORDS",
+      "observed": [
+        "MULTIPLE_MAIN_RECORDS",
+        "MISSING_MODE",
+        "MISSING_MODE",
+        "MISSING_MODE"
+      ],
+      "passed": true
+    },
+    {
+      "check": "duplicate_attempt_ledger_rejects",
+      "detail": "同 (sample_id, mode, candidate_version, attempt) 重复登记必须拒绝而非覆盖",
+      "expected": "ValueError",
+      "observed": "ValueError",
+      "passed": true
+    },
+    {
+      "check": "empty_set_scoreRun",
+      "detail": "空分母 ⇒ unknown（不写 0）且门禁必不过",
+      "expected": "EMPTY_DENOMINATOR + accuracy=None + gate=False",
+      "observed": {
+        "accuracy": null,
+        "codes": [
+          "EMPTY_DENOMINATOR"
+        ],
+        "gate": false
+      },
+      "passed": true
+    },
+    {
+      "check": "unapproved_40_excluded_from_official",
+      "detail": "review_status=candidate 的题目不得进入正式分母",
+      "expected": "evaluatedCases=0 / approvedCount=0 / EMPTY_DENOMINATOR / gate=False",
+      "observed": {
+        "approvedCount": 0,
+        "codes": [
+          "EMPTY_DENOMINATOR"
+        ],
+        "evaluatedCases": 0,
+        "gate": false
+      },
+      "passed": true
+    },
+    {
+      "check": "unapproved_official_set_empty",
+      "detail": "未批准数据只进预跑集（official=false），不得进正式计分集",
+      "expected": "official=0 / excluded=40 reason not_approved / prerun=40",
+      "observed": {
+        "excluded": 40,
+        "official": 0,
+        "prerun": 40,
+        "reasons": {
+          "not_approved": 40
+        }
+      },
+      "passed": true
+    },
+    {
+      "check": "candidate_prerun_never_gate_pass",
+      "detail": "候选预跑即使全部命中，official=false ⇒ 不得作为正式通过",
+      "expected": "outcomes all pass but official=False and gate=False",
+      "observed": {
+        "gate": false,
+        "official": false,
+        "passed": 4
+      },
+      "passed": true
+    },
+    {
+      "check": "expansion_candidates_not_in_official_set",
+      "detail": "扩容 60 道新融合题全部为 candidate ⇒ 不进正式集（不代签）",
+      "expected": "official=28（仅已批）/ candidate 60 被排除（not_approved）",
+      "observed": {
+        "excluded": 72,
+        "new_excluded": 60,
+        "official": 28
+      },
+      "passed": true
+    },
+    {
+      "check": "expansion_duplicate_question_detected",
+      "detail": "扩容题同域规范化问题重复 ⇒ 拒绝换名复制",
+      "expected": "DUPLICATE_QUESTION",
+      "observed": [
+        "DUPLICATE_QUESTION"
+      ],
+      "passed": true
+    }
+  ],
+  "generated_at": "2027-01-01",
+  "generated_for": "Q4-A04",
+  "tool": "scripts.eval.fusion.*（真实函数，非 mock）"
+}

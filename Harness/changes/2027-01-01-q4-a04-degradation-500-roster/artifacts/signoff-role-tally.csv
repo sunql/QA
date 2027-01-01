@@ -1,0 +1,7 @@
+signer_role,rows_total,approved,pending,status,qa_accounting
+采购业务负责人,126,16,110,APPROVED_PARTIAL（28 已批；其余待签核/待补真值）,QA 评测负责人（落账 500）
+法务 / 合同负责人,87,2,85,APPROVED_PARTIAL（28 已批；其余待签核/待补真值）,QA 评测负责人（落账 500）
+安全 / 权限负责人,65,3,62,APPROVED_PARTIAL（28 已批；其余待签核/待补真值）,QA 评测负责人（落账 500）
+数据 / 口径负责人,184,3,181,APPROVED_PARTIAL（28 已批；其余待签核/待补真值）,QA 评测负责人（落账 500）
+会话 / 追问产品负责人,38,4,34,APPROVED_PARTIAL（28 已批；其余待签核/待补真值）,QA 评测负责人（落账 500）
+合计,500,28,472,MIXED,QA 评测负责人（落账 500）

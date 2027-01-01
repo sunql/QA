@@ -1,0 +1,12 @@
+# Q4-B06 evidence 02 · PG 腿 15 例正式验收（隔离库 qa_metadata_test_q4b06 @ localhost:5434，PG 16.14）
+date: 2027-01-01 08:36:37 +0800
+候选代码 K: e3255fdb；执行 HEAD: f004db42b7ff478c099be8904f272cadd24f5e35
+脚本: backend/scripts/int06_crossdb_drill.py（与 K 候选零差异，见 evidence/01）
+参照摘要: Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+
+$ cd backend && .venv/bin/python scripts/int06_crossdb_drill.py --dialect postgresql --dsn postgresql://qa_user:<redacted>@localhost:5434/qa_metadata_test_q4b06 --load --emit-csv /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b06/Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/int06-pg-run.csv --compare ../Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+记录表已写出：/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-b06/Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/int06-pg-run.csv
+场景数：15；与参照不一致：0
+EXIT=0
+
+EXIT_CODE=0

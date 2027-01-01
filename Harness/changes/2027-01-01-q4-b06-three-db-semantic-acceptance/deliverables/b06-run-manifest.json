@@ -1,0 +1,92 @@
+{
+  "task": "Q4-B06 三库45例与300题正式语义验收（PG 腿授权实测）",
+  "date": "2027-01-01",
+  "headSha": "f004db42b7ff478c099be8904f272cadd24f5e35",
+  "kCandidateSha": "e3255fdb880e106651b32f470e050e16d93bdef5",
+  "branch": "feat/q4-b06-three-db-semantic-acceptance",
+  "pgLeg": {
+    "dialect": "postgresql",
+    "dsnRedacted": "postgresql://qa_user:<redacted>@localhost:5434/qa_metadata_test_q4b06",
+    "serverVersion": "16.14",
+    "alembic": "0235",
+    "publicTablesBefore": 187,
+    "publicTablesAfter": 187,
+    "fixtureRows": {
+      "int06.dwd_purchase_order_dtl": 18,
+      "int06.dwd_goods_receipt_dtl": 9,
+      "int06_other.dwd_purchase_order_dtl": 1,
+      "int06_other.dwd_goods_receipt_dtl": 1
+    },
+    "reference": "Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json",
+    "referenceSha256": "568dcc5c8378633ec59598a3bdd3f69e69b45831354f9f3400989a2179a00fb5",
+    "exitCode": 0,
+    "scenarios": 15,
+    "mismatched": 0,
+    "matched": 15,
+    "emitCsv": "deliverables/int06-pg-run.csv"
+  },
+  "oracle": {
+    "status": "blocked_not_executed",
+    "executed": 0,
+    "total": 15,
+    "dryRunExitCode": 0,
+    "reason": "无获准隔离实例/只读与装载账号/INT06+INT06_OTHER owner；11g 未裁定"
+  },
+  "mysql": {
+    "status": "blocked_not_executed",
+    "executed": 0,
+    "total": 15,
+    "dryRunExitCode": 0,
+    "reason": "无获准隔离实例/int06+int06_other 库/具备 CREATE·DROP 的装载账号"
+  },
+  "semantic300": {
+    "status": "unknown",
+    "exitCode": 3,
+    "semanticSet": "Harness/changes/2026-12-27-v152-r19/deliverables/semantic-set-empty-inventory.csv",
+    "uniqueQuestions": 0,
+    "emitCsv": "deliverables/semantic-accuracy-300-unknown.csv",
+    "missingPathExitCode": 2,
+    "blockedReason": "缺 A5 / 业务负责人确认并冻结的 300 题批准语义集（A-07 / B4/B05-300）"
+  },
+  "formalScore": {
+    "threeDb45": "15/45（仅 PG 腿 15/15；Oracle 0/15 not_executed；MySQL 0/15 not_executed）",
+    "semantic300": "unknown（分母 unknown；exit 3；不得算 0 或通过）",
+    "g3Verdict": "不可判（不得签通过）"
+  },
+  "a03CrossCheck": {
+    "reference": "Harness/changes/2026-12-31-q4-a03-model-gateway-metering/",
+    "llmConfigTotal": 7,
+    "llmConfigActive": 4,
+    "agentToolConfigTotal": 17,
+    "agentToolEnabled": 13,
+    "agentToolDisabled": 4,
+    "toolDisableCrossProcessRuntimeTest": "待验（A03 W-7，本包未执行）"
+  },
+  "artifacts": {
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/b06-acceptance-evidence.csv": "3bdc90d6cd210d5edd87179fb8cdb1a9befd5e45de9be1e1e628cb645d1ef3f1",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/dialect-execution-record-b06.csv": "6b94822817698a60af9882467b672c2037b02cbbf65d2cbd3225d68dacffdf1c",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/handoff-a06-d08-g3-judgment.md": "110b5f48bd2dfe7d9f607ae2726f7346b6a0640d064fc9e24e78597c075d7b5f",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/int06-pg-run.csv": "6c3db8ef8fad64b65d283b2358d4701c834dfbb77506f3b7de965cc1ea14b1ed",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/semantic-accuracy-300-unknown.csv": "6db1fe6603b10744fede8ed6c45e9d26bfd933c03b4980f33c65072f7aab9036",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/01-env-baseline.log": "a332c464a748c6ab0df575d960e3563caa0c746b2161b6605e37af35b9d6b49c",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/02-pg-leg-run.log": "85d87f6c269eb6c403f6ab495fe269c99021f3530f0adaadb651b8aa3388890b",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/03-semantic-300-unknown.log": "1aca1eaf045a49cd7a4cea623b16de5b2f111689a49b9408f1a3452eb637e859",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/04-oracle-mysql-blocked.log": "d29d1448deb3779efee98897189ee038d8d96eff088789ef62a70b221974b9b9",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/05-a03-model-tool-crosscheck.log": "c86e7337b31a80ae18194aa57c2190083f09667022a249fd42b70c196ad3a564",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/06-post-run-state.log": "64981a5ce69cd39f5c9d53208dc7401f943f1c40e6f6e5a0d59c5fbdfa8c3cde",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/07-negative-cases.log": "f04be3c52009fd9be2dc2647396105c91cdeba678d24b6911f90b8a79d06c039",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/logs/commands.log": "705df26c8fb1ec02d3b671c24106303c8070ee9093281775f973b737fc183c2e",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/tools/build_acceptance_records.py": "5b33e7d5cf6eb5ee970a570e2c8348b441871d68849d122a5dca3e1a2a6a2710",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/tools/run_pg_leg.py": "c7363010722da666550006a15b38bfc2641b2f23e96faa6094d16ff105bd0ed0"
+  },
+  "commandsLog": "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/logs/commands.log",
+  "evidence": [
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/01-env-baseline.log",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/02-pg-leg-run.log",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/03-semantic-300-unknown.log",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/04-oracle-mysql-blocked.log",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/05-a03-model-tool-crosscheck.log",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/06-post-run-state.log",
+    "Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/evidence/07-negative-cases.log"
+  ]
+}

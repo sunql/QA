@@ -1,0 +1,381 @@
+{
+  "candidates": {
+    "class": 34,
+    "property": 25,
+    "relation": 22,
+    "modify": 26,
+    "reject": 17,
+    "merge": 19,
+    "term": 28
+  },
+  "pre": {
+    "classes": 249,
+    "classDigest": "5d426f77194ca01123693b05951690f8",
+    "relations": 10,
+    "relationRows": [
+      {
+        "id": 1,
+        "type": "GENERATES",
+        "s": 3,
+        "t": 2
+      },
+      {
+        "id": 2,
+        "type": "GENERATES",
+        "s": 3,
+        "t": 19
+      },
+      {
+        "id": 3,
+        "type": "CONTAINS",
+        "s": 19,
+        "t": 2
+      },
+      {
+        "id": 4,
+        "type": "CONTAINS",
+        "s": 19,
+        "t": 3
+      },
+      {
+        "id": 5,
+        "type": "CONTAINS",
+        "s": 6,
+        "t": 2
+      },
+      {
+        "id": 6,
+        "type": "CONTAINS",
+        "s": 6,
+        "t": 3
+      },
+      {
+        "id": 7,
+        "type": "CONTAINS",
+        "s": 13,
+        "t": 2
+      },
+      {
+        "id": 8,
+        "type": "RELATED_TO",
+        "s": 1,
+        "t": 13
+      },
+      {
+        "id": 9,
+        "type": "RELATED_TO",
+        "s": 1,
+        "t": 19
+      },
+      {
+        "id": 10,
+        "type": "RELATED_TO",
+        "s": 3,
+        "t": 54
+      }
+    ],
+    "releases": 9,
+    "activeReleases": [
+      1,
+      2,
+      21
+    ],
+    "draftRows": 0,
+    "termRows": 14
+  },
+  "L2_02_row3": {
+    "accept_class": {
+      "candidateId": 34,
+      "status": 200,
+      "body": {
+        "candidateId": 34,
+        "status": "ACCEPTED",
+        "draftRef": "ont08-34",
+        "note": "L2.02 分组接受-class"
+      }
+    },
+    "accept_property": {
+      "candidateId": 25,
+      "status": 422,
+      "body": {
+        "success": false,
+        "error": "本体类 DWD_ARRIVAL_NOTICE_LINE 不存在或已删除",
+        "detail": null,
+        "details": {
+          "code": "UNKNOWN_CLASS"
+        }
+      }
+    },
+    "accept_relation": {
+      "candidateId": 22,
+      "status": 422,
+      "body": {
+        "success": false,
+        "error": "语义关系起点类 'DWD_ARRIVAL_NOTICE' 不存在或已删除",
+        "detail": null,
+        "details": {
+          "code": "UNKNOWN_CLASS"
+        }
+      }
+    },
+    "modify_property": {
+      "candidateId": 26,
+      "status": 422,
+      "body": {
+        "success": false,
+        "error": "本体类 DWD_ARRIVAL_NOTICE_LINE 不存在或已删除",
+        "detail": null,
+        "details": {
+          "code": "UNKNOWN_CLASS"
+        }
+      }
+    },
+    "reject_class": {
+      "candidateId": 17,
+      "status": 200,
+      "body": {
+        "candidateId": 17,
+        "status": "REJECTED",
+        "draftRef": null,
+        "note": "L2.02 驳回样本"
+      }
+    },
+    "merge_class": {
+      "candidateId": 19,
+      "status": 200,
+      "body": {
+        "candidateId": 19,
+        "status": "MERGED",
+        "draftRef": null,
+        "note": "合并到 GoodsReceipt"
+      }
+    },
+    "accept_term": {
+      "candidateId": 28,
+      "status": 200,
+      "body": {
+        "candidateId": 28,
+        "status": "ACCEPTED",
+        "draftRef": "term:20",
+        "note": "术语候选接受"
+      }
+    },
+    "duplicate_accept": {
+      "candidateId": 25,
+      "status": 422,
+      "body": {
+        "success": false,
+        "error": "本体类 DWD_ARRIVAL_NOTICE_LINE 不存在或已删除",
+        "detail": null,
+        "details": {
+          "code": "UNKNOWN_CLASS"
+        }
+      }
+    },
+    "candidateReads": {
+      "34": {
+        "httpStatus": 200,
+        "status": "ACCEPTED",
+        "draftRef": "ont08-34",
+        "mergedInto": null,
+        "decisionNote": "L2.02 分组接受-class",
+        "decidedBy": "admin",
+        "revisionCount": 1
+      },
+      "25": {
+        "httpStatus": 200,
+        "status": "PROPOSED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decisionNote": null,
+        "decidedBy": null,
+        "revisionCount": 1
+      },
+      "22": {
+        "httpStatus": 200,
+        "status": "PROPOSED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decisionNote": null,
+        "decidedBy": null,
+        "revisionCount": 1
+      },
+      "26": {
+        "httpStatus": 200,
+        "status": "PROPOSED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decisionNote": null,
+        "decidedBy": null,
+        "revisionCount": 1
+      },
+      "17": {
+        "httpStatus": 200,
+        "status": "REJECTED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decisionNote": "L2.02 驳回样本",
+        "decidedBy": "admin",
+        "revisionCount": 1
+      },
+      "19": {
+        "httpStatus": 200,
+        "status": "MERGED",
+        "draftRef": null,
+        "mergedInto": "class:GoodsReceipt",
+        "decisionNote": "合并到 GoodsReceipt",
+        "decidedBy": "admin",
+        "revisionCount": 1
+      },
+      "28": {
+        "httpStatus": 200,
+        "status": "ACCEPTED",
+        "draftRef": "term:20",
+        "mergedInto": null,
+        "decisionNote": "术语候选接受",
+        "decidedBy": "admin",
+        "revisionCount": 1
+      },
+      "33": {
+        "httpStatus": 200,
+        "status": "PROPOSED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decisionNote": null,
+        "decidedBy": null,
+        "revisionCount": 1
+      }
+    },
+    "draftsListStatus": 200,
+    "draftKeys": [
+      {
+        "draftKey": "ont08-34",
+        "status": "DRAFT",
+        "createdBy": "admin",
+        "sourceType": "AI_MODELING",
+        "sourceRef": "candidate:34",
+        "releaseId": null,
+        "items": 1
+      }
+    ],
+    "draftDetail": {
+      "ont08-34": {
+        "draftKey": "ont08-34",
+        "status": "DRAFT",
+        "baseReleaseId": 1,
+        "createdBy": "admin",
+        "items": [
+          {
+            "id": 1,
+            "itemOrder": 1,
+            "kind": "CLASS",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "className": "PurchaseOrder",
+              "classAlias": "采购订单",
+              "objectType": "ENTITY",
+              "description": "采购订单头，对应 DWD_PURCHASE_ORDER，主键 PO_NO，记录订单日期、供应商、总数量与总金额等。",
+              "sourceTable": "DWD_PURCHASE_ORDER"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": 1,
+            "candidateDigest": null,
+            "status": "DRAFT",
+            "createdBy": "admin",
+            "reviewedBy": null,
+            "publishedAt": null
+          }
+        ],
+        "releaseId": null,
+        "releaseIdConflict": false,
+        "createdTime": "2027-01-01T03:45:08.355658Z",
+        "sourceType": "AI_MODELING",
+        "sourceRef": "candidate:34"
+      }
+    }
+  },
+  "post": {
+    "classes": 249,
+    "classDigest": "5d426f77194ca01123693b05951690f8",
+    "relations": 10,
+    "relationRows": [
+      {
+        "id": 1,
+        "type": "GENERATES",
+        "s": 3,
+        "t": 2
+      },
+      {
+        "id": 2,
+        "type": "GENERATES",
+        "s": 3,
+        "t": 19
+      },
+      {
+        "id": 3,
+        "type": "CONTAINS",
+        "s": 19,
+        "t": 2
+      },
+      {
+        "id": 4,
+        "type": "CONTAINS",
+        "s": 19,
+        "t": 3
+      },
+      {
+        "id": 5,
+        "type": "CONTAINS",
+        "s": 6,
+        "t": 2
+      },
+      {
+        "id": 6,
+        "type": "CONTAINS",
+        "s": 6,
+        "t": 3
+      },
+      {
+        "id": 7,
+        "type": "CONTAINS",
+        "s": 13,
+        "t": 2
+      },
+      {
+        "id": 8,
+        "type": "RELATED_TO",
+        "s": 1,
+        "t": 13
+      },
+      {
+        "id": 9,
+        "type": "RELATED_TO",
+        "s": 1,
+        "t": 19
+      },
+      {
+        "id": 10,
+        "type": "RELATED_TO",
+        "s": 3,
+        "t": 54
+      }
+    ],
+    "releases": 9,
+    "activeReleases": [
+      1,
+      2,
+      21
+    ],
+    "draftRows": 1,
+    "termRows": 15
+  },
+  "effectiveUnchanged": {
+    "classes": true,
+    "classDigest": true,
+    "relations": true,
+    "relationRows": true,
+    "releases": true,
+    "activeReleases": true
+  }
+}

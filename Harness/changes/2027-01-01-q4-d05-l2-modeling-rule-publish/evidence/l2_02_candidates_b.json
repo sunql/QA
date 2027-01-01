@@ -1,0 +1,231 @@
+{
+  "pre": {
+    "classes": 249,
+    "liveClasses": 234,
+    "relations": 10,
+    "releases": 9,
+    "activeReleases": [
+      1,
+      2,
+      21
+    ],
+    "draftRows": 1,
+    "draftsKeys": [
+      "ont08-34"
+    ]
+  },
+  "L2_02_row3b": {
+    "accept_relation_23": {
+      "status": 200,
+      "body": {
+        "candidateId": 23,
+        "status": "ACCEPTED",
+        "draftRef": "ont08-23",
+        "note": "关系分组接受"
+      }
+    },
+    "modify_property_42": {
+      "status": 200,
+      "body": {
+        "candidateId": 42,
+        "status": "MODIFIED",
+        "draftRef": "ont08-42",
+        "note": "修改 className/propertyName 后接受（原目标类不在生）"
+      }
+    },
+    "reject_property_46": {
+      "status": 200,
+      "body": {
+        "candidateId": 46,
+        "status": "REJECTED",
+        "draftRef": null,
+        "note": "属性分组驳回"
+      }
+    },
+    "reject_relation_24": {
+      "status": 200,
+      "body": {
+        "candidateId": 24,
+        "status": "REJECTED",
+        "draftRef": null,
+        "note": "关系分组驳回"
+      }
+    },
+    "duplicate_accept_23": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "候选状态为 ACCEPTED，不可再次处置",
+        "detail": null,
+        "details": {
+          "code": "ONT08_CANDIDATE_NOT_PENDING"
+        }
+      }
+    },
+    "candidateReads": {
+      "34": {
+        "status": "ACCEPTED",
+        "draftRef": "ont08-34",
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "L2.02 分组接受-class"
+      },
+      "23": {
+        "status": "ACCEPTED",
+        "draftRef": "ont08-23",
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "关系分组接受"
+      },
+      "42": {
+        "status": "MODIFIED",
+        "draftRef": "ont08-42",
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "修改 className/propertyName 后接受（原目标类不在生）"
+      },
+      "46": {
+        "status": "REJECTED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "属性分组驳回"
+      },
+      "24": {
+        "status": "REJECTED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "关系分组驳回"
+      },
+      "17": {
+        "status": "REJECTED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "L2.02 驳回样本"
+      },
+      "19": {
+        "status": "MERGED",
+        "draftRef": null,
+        "mergedInto": "class:GoodsReceipt",
+        "decidedBy": "admin",
+        "decisionNote": "合并到 GoodsReceipt"
+      },
+      "28": {
+        "status": "ACCEPTED",
+        "draftRef": "term:20",
+        "mergedInto": null,
+        "decidedBy": "admin",
+        "decisionNote": "术语候选接受"
+      },
+      "33": {
+        "status": "PROPOSED",
+        "draftRef": null,
+        "mergedInto": null,
+        "decidedBy": null,
+        "decisionNote": null
+      }
+    },
+    "draftList": [
+      {
+        "draftKey": "ont08-42",
+        "status": "DRAFT",
+        "sourceType": "AI_MODELING",
+        "sourceRef": "candidate:42",
+        "releaseId": null,
+        "createdBy": "admin",
+        "items": [
+          {
+            "kind": "PROPERTY",
+            "operation": "CREATE",
+            "payload": {
+              "dataType": "VARCHAR2",
+              "className": "DWD_BOM",
+              "description": "采购订单主键编号。",
+              "isForeignKey": false,
+              "isPrimaryKey": true,
+              "propertyName": "L2D05_PO_NO_ALIAS",
+              "sourceColumn": "PO_NO",
+              "propertyAlias": "订单号（L2.02 修改后接受）"
+            },
+            "status": "DRAFT",
+            "baseReleaseId": 1,
+            "candidateDigest": null
+          }
+        ]
+      },
+      {
+        "draftKey": "ont08-34",
+        "status": "DRAFT",
+        "sourceType": "AI_MODELING",
+        "sourceRef": "candidate:34",
+        "releaseId": null,
+        "createdBy": "admin",
+        "items": [
+          {
+            "kind": "CLASS",
+            "operation": "CREATE",
+            "payload": {
+              "className": "PurchaseOrder",
+              "classAlias": "采购订单",
+              "objectType": "ENTITY",
+              "description": "采购订单头，对应 DWD_PURCHASE_ORDER，主键 PO_NO，记录订单日期、供应商、总数量与总金额等。",
+              "sourceTable": "DWD_PURCHASE_ORDER"
+            },
+            "status": "DRAFT",
+            "baseReleaseId": 1,
+            "candidateDigest": null
+          }
+        ]
+      },
+      {
+        "draftKey": "ont08-23",
+        "status": "DRAFT",
+        "sourceType": "AI_MODELING",
+        "sourceRef": "candidate:23",
+        "releaseId": null,
+        "createdBy": "admin",
+        "items": [
+          {
+            "kind": "SEMANTIC_RELATION",
+            "operation": "CREATE",
+            "payload": {
+              "description": "物料BOM头包含其组件明细",
+              "relationType": "CONTAINS",
+              "sourceClassName": "DWD_BOM",
+              "targetClassName": "DWD_BOM_DETAIL"
+            },
+            "status": "DRAFT",
+            "baseReleaseId": 1,
+            "candidateDigest": null
+          }
+        ]
+      }
+    ]
+  },
+  "post": {
+    "classes": 249,
+    "liveClasses": 234,
+    "relations": 10,
+    "releases": 9,
+    "activeReleases": [
+      1,
+      2,
+      21
+    ],
+    "draftRows": 3,
+    "draftsKeys": [
+      "ont08-23",
+      "ont08-34",
+      "ont08-42"
+    ]
+  },
+  "effectiveUnchanged": {
+    "classes": true,
+    "liveClasses": true,
+    "relations": true,
+    "releases": true,
+    "activeReleases": true
+  }
+}

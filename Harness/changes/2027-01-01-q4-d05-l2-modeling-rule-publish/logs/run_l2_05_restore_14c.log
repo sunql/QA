@@ -1,0 +1,7 @@
+$ backend/.venv/bin/python ../Harness/changes/2027-01-01-q4-d05-l2-modeling-rule-publish/tools/run_l2_05_restore_14c.py
+EXIT_CODE=0
+EVIDENCE=evidence/l2_05_restore_14c.json
+SUMMARY=activate#23 200；#27/#28 发布 200（v2, baseD=27）；跨批回滚#23 409 ROLLBACK_BLOCKED_BY_NEWER_RELEASE；回滚#27→副本#29 hash 同#27；#28 ARCHIVED；重放两次 attempts 1→2 OK；类 B 软删
+
+> 说明：该脚本运行时 stdout 原应写入本文件；后处理滤除 SQLAlchemy SQL echo 时被误删（本文件为事后按 evidence JSON 归档的摘要，非原始 stdout）。
+> 原始 HTTP 请求/响应逐条保存在 logs/requests.jsonl；完整结构化读数见 evidence/ 下对应 JSON。

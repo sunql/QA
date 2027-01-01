@@ -1,0 +1,7 @@
+$ backend/.venv/bin/python ../Harness/changes/2027-01-01-q4-d05-l2-modeling-rule-publish/tools/run_l2_05_13_recheck.py
+EXIT_CODE=0
+EVIDENCE=evidence/l2_05_13_final.json
+SUMMARY=PDF/Excel locators+versions 起终一致（全 true）；DWD_BOM baseDigest 同；ordinary 403；恢复版#29==#27；重复边 0；active=29
+
+> 说明：该脚本运行时 stdout 原应写入本文件；后处理滤除 SQLAlchemy SQL echo 时被误删（本文件为事后按 evidence JSON 归档的摘要，非原始 stdout）。
+> 原始 HTTP 请求/响应逐条保存在 logs/requests.jsonl；完整结构化读数见 evidence/ 下对应 JSON。

@@ -1,0 +1,191 @@
+{
+  "sourceId": 1,
+  "tables": [
+    "DWD_ARRIVAL_NOTICE",
+    "DWD_ARRIVAL_NOTICE_LINE",
+    "DWD_BOM",
+    "DWD_BOM_DETAIL",
+    "DWD_GOODS_RECEIPT",
+    "DIM_SUPPLIER",
+    "DIM_IMATERIAL",
+    "DIM_FACILITY"
+  ],
+  "pre": {
+    "runsCount": 1,
+    "latestRunId": 1
+  },
+  "L2_01_row2": {
+    "postRun": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      },
+      "leaks": []
+    },
+    "listRuns": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "listCandidates": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "getCandidate": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "getRun": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "runsCountUnchanged": true
+  },
+  "L2_01_row1": {
+    "firstAttemptUnavailableModel": {
+      "status": 201,
+      "run": {
+        "id": 2,
+        "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+        "status": "FAILED",
+        "sourceIds": [
+          1
+        ],
+        "tableNames": [
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_ARRIVAL_NOTICE_LINE",
+          "DWD_BOM",
+          "DWD_BOM_DETAIL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "documentIds": [],
+        "modelVersion": "Qwen3.8-27B-4bit",
+        "promptVersion": "ont08-modeling-v4",
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "cost": 0.0,
+        "elapsedMs": 584,
+        "errorDetail": "建模抽取调用模型失败：Qwen3.8-27B-4bit",
+        "createdBy": "admin",
+        "createdTime": "2027-01-01T03:40:58.028324Z"
+      },
+      "reread": {
+        "id": 2,
+        "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+        "status": "FAILED",
+        "sourceIds": [
+          1
+        ],
+        "tableNames": [
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_ARRIVAL_NOTICE_LINE",
+          "DWD_BOM",
+          "DWD_BOM_DETAIL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "documentIds": [],
+        "modelVersion": "Qwen3.8-27B-4bit",
+        "promptVersion": "ont08-modeling-v4",
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "cost": 0.0,
+        "elapsedMs": 584,
+        "errorDetail": "建模抽取调用模型失败：Qwen3.8-27B-4bit",
+        "createdBy": "admin",
+        "createdTime": "2027-01-01T03:40:58.028324Z"
+      }
+    },
+    "retry": {
+      "status": 201,
+      "run": {
+        "id": 3,
+        "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+        "status": "FAILED",
+        "sourceIds": [
+          1
+        ],
+        "tableNames": [
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_ARRIVAL_NOTICE_LINE",
+          "DWD_BOM",
+          "DWD_BOM_DETAIL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "documentIds": [],
+        "modelVersion": "MiniMax-M3",
+        "promptVersion": "ont08-modeling-v4",
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "cost": 0.0,
+        "elapsedMs": 120111,
+        "errorDetail": "建模抽取调用模型失败：MiniMax-M3",
+        "createdBy": "admin",
+        "createdTime": "2027-01-01T03:42:58.195227Z"
+      }
+    },
+    "runRead": {
+      "status": 200,
+      "run": {
+        "id": 3,
+        "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+        "status": "FAILED",
+        "sourceIds": [
+          1
+        ],
+        "tableNames": [
+          "DIM_FACILITY",
+          "DIM_IMATERIAL",
+          "DIM_SUPPLIER",
+          "DWD_ARRIVAL_NOTICE",
+          "DWD_ARRIVAL_NOTICE_LINE",
+          "DWD_BOM",
+          "DWD_BOM_DETAIL",
+          "DWD_GOODS_RECEIPT"
+        ],
+        "documentIds": [],
+        "modelVersion": "MiniMax-M3",
+        "promptVersion": "ont08-modeling-v4",
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "cost": 0.0,
+        "elapsedMs": 120111,
+        "errorDetail": "建模抽取调用模型失败：MiniMax-M3",
+        "createdBy": "admin",
+        "createdTime": "2027-01-01T03:42:58.195227Z"
+      }
+    },
+    "candidatesCount": 0,
+    "candidatesSummary": []
+  }
+}

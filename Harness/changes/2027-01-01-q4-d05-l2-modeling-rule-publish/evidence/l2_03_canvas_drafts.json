@@ -1,0 +1,499 @@
+{
+  "pre": {
+    "classes": 234,
+    "relations": 10,
+    "releases": 9,
+    "activeReleases": [
+      {
+        "id": 1,
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a"
+      },
+      {
+        "id": 2,
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      }
+    ],
+    "draftRows": 3,
+    "draftKeys": [
+      "ont08-23",
+      "ont08-34",
+      "ont08-42"
+    ],
+    "relTriples": [
+      "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+      "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+      "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+      "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+      "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL"
+    ]
+  },
+  "L2_03_row8": {
+    "viewsStatus": {
+      "graph": 200,
+      "list": 200,
+      "cards": 200,
+      "tree": 200,
+      "nodeDetail": 200
+    },
+    "nodeDetail": {
+      "objectKey": "class:DIM_FACILITY",
+      "code": "DIM_FACILITY",
+      "baseDigest": "85b1030d34b551d547e5707293d5b0b89017046e21d13208348cb655020946fc",
+      "validityAt": null,
+      "parentCode": null
+    },
+    "validate": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "issues": [],
+        "affectedClassCodes": [
+          "DIM_FACILITY",
+          "DIM_SUPPLIER"
+        ],
+        "affectedEdgeKeys": [
+          "relation:DIM_SUPPLIER#GENERATES#DIM_IMATERIAL",
+          "relation:DIM_SUPPLIER#GENERATES#DWD_PURCHASE_ORDER_DTL",
+          "relation:DWD_PURCHASE_ORDER_DTL#CONTAINS#DIM_SUPPLIER",
+          "relation:DWD_ARRIVAL_ORDER_DTL#CONTAINS#DIM_SUPPLIER",
+          "relation:DIM_FACILITY#RELATED_TO#DWD_GOODS_RECEIPT_DTL",
+          "relation:DIM_FACILITY#RELATED_TO#DWD_PURCHASE_ORDER_DTL",
+          "relation:DIM_SUPPLIER#RELATED_TO#DWD_AP_INVOICE_DTL",
+          "join:13|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:19|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:6|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:1|FCY_0->19|PUR_SITE_CODE",
+          "join:1|FCY_0->13|RCV_SITE_CODE",
+          "join:54|SUPPLIER_CODE->3|SUPPLIER_CODE",
+          "join:16|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:27|SUPPLIER_CODE->3|BPSNUM_0",
+          "binding:SUPPLIER"
+        ]
+      }
+    },
+    "invalidEntry": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "ONT07_EDIT_REJECTED:UNKNOWN_CLASS",
+        "detail": null,
+        "details": {
+          "code": "ONT07_EDIT_REJECTED",
+          "issues": [
+            {
+              "code": "UNKNOWN_CLASS",
+              "message": "连线两端必须都是当前存在的本体类",
+              "field": "sourceCode"
+            }
+          ]
+        }
+      }
+    },
+    "create": {
+      "status": 201,
+      "body": {
+        "draftKey": "ont08-canvas-d05-1",
+        "status": "DRAFT",
+        "baseReleaseId": 1,
+        "createdBy": "admin",
+        "items": [
+          {
+            "id": 4,
+            "itemOrder": 1,
+            "kind": "SEMANTIC_RELATION",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "relationType": "SUPPLIES",
+              "sourceClassName": "DIM_FACILITY",
+              "targetClassName": "DIM_SUPPLIER"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": 1,
+            "candidateDigest": null,
+            "status": "DRAFT",
+            "createdBy": "admin",
+            "reviewedBy": null,
+            "publishedAt": null
+          }
+        ]
+      }
+    },
+    "readback": {
+      "status": 200,
+      "draftKey": "ont08-canvas-d05-1",
+      "statusField": "DRAFT",
+      "sourceType": null,
+      "sourceRef": null,
+      "baseReleaseId": 1,
+      "releaseId": null,
+      "items": [
+        {
+          "kind": "SEMANTIC_RELATION",
+          "operation": "CREATE",
+          "payload": {
+            "relationType": "SUPPLIES",
+            "sourceClassName": "DIM_FACILITY",
+            "targetClassName": "DIM_SUPPLIER"
+          },
+          "status": "DRAFT",
+          "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "candidateDigest": null
+        }
+      ]
+    },
+    "ordinaryDenied": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "noWriteAfterOrdinary": {
+      "classes": 234,
+      "relations": 10,
+      "releases": 9,
+      "activeReleases": [
+        {
+          "id": 1,
+          "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a"
+        },
+        {
+          "id": 2,
+          "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+        },
+        {
+          "id": 21,
+          "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+        }
+      ],
+      "draftRows": 4,
+      "draftKeys": [
+        "ont08-23",
+        "ont08-34",
+        "ont08-42",
+        "ont08-canvas-d05-1"
+      ],
+      "relTriples": [
+        "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+        "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+        "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+        "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+        "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+        "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+        "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+        "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+        "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL"
+      ]
+    }
+  },
+  "L2_03_row10": {
+    "preflightPropOk": {
+      "status": 200,
+      "body": {
+        "protocolVersion": "v152-int02/1.0",
+        "ok": true,
+        "issues": []
+      }
+    },
+    "preflightStale": {
+      "status": 200,
+      "body": {
+        "protocolVersion": "v152-int02/1.0",
+        "ok": false,
+        "issues": [
+          {
+            "code": "STALE_REVISION",
+            "message": "草稿标注的基线摘要与当前生效行不一致（打开后已被改动）",
+            "severity": "error",
+            "field": "baseDigest",
+            "fixHint": "刷新后重新编辑",
+            "itemOrder": 1,
+            "targetKind": "CLASS",
+            "details": null
+          }
+        ]
+      }
+    },
+    "openDraftA": {
+      "status": 201,
+      "body": {
+        "draftKey": "q4d05-open-a",
+        "status": "DRAFT",
+        "baseReleaseId": 1,
+        "createdBy": "admin",
+        "items": [
+          {
+            "id": 5,
+            "itemOrder": 1,
+            "kind": "CLASS",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "className": "Q4D05_CROSS_CLASS"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": 1,
+            "candidateDigest": null,
+            "status": "DRAFT",
+            "createdBy": "admin",
+            "reviewedBy": null,
+            "publishedAt": null
+          }
+        ],
+        "releaseId": null,
+        "releaseIdConflict": false,
+        "createdTime": "2027-01-01T03:46:22.501400Z",
+        "sourceType": null,
+        "sourceRef": null
+      }
+    },
+    "preflightCross": {
+      "status": 200,
+      "body": {
+        "protocolVersion": "v152-int02/1.0",
+        "ok": false,
+        "issues": [
+          {
+            "code": "CROSS_DOMAIN_REFERENCE",
+            "message": "类编码 'Q4D05_CROSS_CLASS' 已被另一未发布草稿（draftKey=q4d05-open-a）占用 ⇒ 跨批次/跨域冲突",
+            "severity": "error",
+            "field": "className",
+            "fixHint": "先发布或撤销该草稿后再使用该编码",
+            "itemOrder": null,
+            "targetKind": "CLASS",
+            "details": {
+              "otherDraftKey": "q4d05-open-a"
+            }
+          }
+        ]
+      }
+    },
+    "preflightDuplicate": {
+      "status": 200,
+      "body": {
+        "protocolVersion": "v152-int02/1.0",
+        "ok": false,
+        "issues": [
+          {
+            "code": "DUPLICATE_CODE",
+            "message": "同批新建类编码 'Q4D05_DUP_ROW_CLASS' 重复出现（2 次）",
+            "severity": "error",
+            "field": "className",
+            "fixHint": "同一批内类编码必须唯一：合并或删除重复项",
+            "itemOrder": null,
+            "targetKind": "CLASS",
+            "details": null
+          }
+        ]
+      }
+    },
+    "joinPreview": {
+      "status": 200,
+      "hasErrors": false,
+      "summary": {
+        "classes": {
+          "added": 2,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 2
+        },
+        "properties": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "joins": {
+          "added": 1,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 1
+        },
+        "relations": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        }
+      },
+      "unsupported": null,
+      "issues": []
+    },
+    "joinApply": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "有 1 项差异无法用统一草稿（INT-02）表达，未创建草稿",
+        "detail": null,
+        "details": {
+          "code": "ONT09_DRAFT_NOT_SUPPORTED",
+          "unsupported": [
+            {
+              "code": "ONT09_JOIN_NOT_DRAFTABLE",
+              "entityType": "join",
+              "entityCode": "Q4D05_JOIN_A(ID)->Q4D05_JOIN_B(ID)",
+              "message": "JOIN Q4D05_JOIN_A(ID)->Q4D05_JOIN_B(ID) 的策略为 added，但 INT-02 草稿类型不含 JOIN",
+              "fixHint": "JOIN 请先在关联页或既有 /ontology/joins 入口维护；待 C1 扩展草稿类型后再导入"
+            }
+          ],
+          "writesPerformed": 0
+        }
+      }
+    },
+    "revoke": {
+      "status": 200,
+      "body": {
+        "draftKey": "q4d05-open-a",
+        "status": "REVOKED",
+        "baseReleaseId": 1,
+        "createdBy": "admin",
+        "items": [
+          {
+            "id": 5,
+            "itemOrder": 1,
+            "kind": "CLASS",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "className": "Q4D05_CROSS_CLASS"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": 1,
+            "candidateDigest": null,
+            "status": "REVOKED",
+            "createdBy": "admin",
+            "reviewedBy": "admin",
+            "publishedAt": null
+          }
+        ],
+        "releaseId": null,
+        "releaseIdConflict": false,
+        "createdTime": "2027-01-01T03:46:22.501400Z",
+        "sourceType": null,
+        "sourceRef": null
+      }
+    },
+    "revokeRepeat": {
+      "status": 200,
+      "statusField": "REVOKED"
+    },
+    "revokeReadback": {
+      "status": 200,
+      "groupStatus": "REVOKED",
+      "itemStatuses": [
+        "REVOKED"
+      ]
+    },
+    "ordinaryDenied": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "post": {
+      "classes": 234,
+      "relations": 10,
+      "releases": 9,
+      "activeReleases": [
+        {
+          "id": 1,
+          "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a"
+        },
+        {
+          "id": 2,
+          "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+        },
+        {
+          "id": 21,
+          "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+        }
+      ],
+      "draftRows": 5,
+      "draftKeys": [
+        "ont08-23",
+        "ont08-34",
+        "ont08-42",
+        "ont08-canvas-d05-1",
+        "q4d05-open-a"
+      ],
+      "relTriples": [
+        "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+        "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+        "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+        "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+        "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+        "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+        "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+        "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+        "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL"
+      ]
+    }
+  },
+  "post": {
+    "classes": 234,
+    "relations": 10,
+    "releases": 9,
+    "activeReleases": [
+      {
+        "id": 1,
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a"
+      },
+      {
+        "id": 2,
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      }
+    ],
+    "draftRows": 5,
+    "draftKeys": [
+      "ont08-23",
+      "ont08-34",
+      "ont08-42",
+      "ont08-canvas-d05-1",
+      "q4d05-open-a"
+    ],
+    "relTriples": [
+      "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+      "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+      "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+      "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+      "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL"
+    ]
+  },
+  "effectiveUnchanged": {
+    "classes": true,
+    "relations": true,
+    "releases": true,
+    "activeReleases": true,
+    "relTriples": true
+  }
+}

@@ -1,0 +1,643 @@
+{
+  "pre": {
+    "classesLive": 235,
+    "relations": 10,
+    "releases": 10,
+    "active": [
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      },
+      {
+        "id": 25,
+        "version": "v2027-d05-11",
+        "hash": "528be5ce44ba596f3f0a7b0f4e36b887a4610daa848ca24fc5940568d33ccf75"
+      }
+    ],
+    "draftRows": 6,
+    "auditImportRows": 0
+  },
+  "L2_03_row9": {
+    "builtinTemplates": {
+      "status": 200,
+      "codes": [
+        "procurement",
+        "supplier",
+        "material"
+      ]
+    },
+    "builtinProcurementReadback": {
+      "status": 200,
+      "templateCode": "procurement",
+      "classes": 6
+    },
+    "preview": {
+      "status": 200,
+      "hasErrors": false,
+      "errorCount": 0,
+      "issues": [],
+      "summary": {
+        "classes": {
+          "added": 2,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 2
+        },
+        "properties": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "joins": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "relations": {
+          "added": 1,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 1
+        }
+      },
+      "baseReleaseId": 25,
+      "inputDigest": "aaea55c9059ac33418ea1b8d83f9a3e312fdd63804148937d277b92a51cb830c",
+      "previewDigest": "1ee262b3f0d5e0124d680cb118559964fe3372aa9336c10068cd9be9d7dc4584",
+      "deletion": {
+        "policy": "none",
+        "wouldDelete": 0,
+        "existingNotInTemplate": {
+          "classes": 235,
+          "properties": 9982,
+          "joins": 21,
+          "relations": 10
+        }
+      }
+    },
+    "applyFirst": {
+      "status": 201,
+      "body": {
+        "protocolVersion": "v152-int02/1.0",
+        "draftKey": "q4d05-tpl-9-a",
+        "status": "DRAFT",
+        "created": true,
+        "idempotent": false,
+        "baseReleaseId": 25,
+        "inputDigest": "aaea55c9059ac33418ea1b8d83f9a3e312fdd63804148937d277b92a51cb830c",
+        "previewDigest": "1ee262b3f0d5e0124d680cb118559964fe3372aa9336c10068cd9be9d7dc4584",
+        "itemCount": 3,
+        "itemsByKind": {
+          "CLASS": 2,
+          "SEMANTIC_RELATION": 1
+        },
+        "summary": {
+          "classes": {
+            "added": 2,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 2
+          },
+          "properties": {
+            "added": 0,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 0
+          },
+          "joins": {
+            "added": 0,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 0
+          },
+          "relations": {
+            "added": 1,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 1
+          }
+        },
+        "releaseId": null,
+        "message": "草稿已创建（生效版在审批发布前不变）"
+      }
+    },
+    "draftReadback": {
+      "status": 200,
+      "draftKey": "q4d05-tpl-9-a",
+      "statusField": "DRAFT",
+      "baseReleaseId": 25,
+      "sourceType": "TEMPLATE_IMPORT",
+      "sourceRef": "1ee262b3f0d5e0124d680cb118559964fe3372aa9336c10068cd9be9d7dc4584",
+      "previewDigestMatches": true,
+      "items": [
+        {
+          "kind": "CLASS",
+          "operation": "CREATE",
+          "status": "DRAFT",
+          "payload": {
+            "className": "Q4D05_TPL_CLASS_A",
+            "classAlias": "模板导入类A",
+            "objectType": "Master",
+            "description": "Q4-D05 模板样本类 A",
+            "sourceTable": "Q4D05_TPL_CLASS_A"
+          }
+        },
+        {
+          "kind": "CLASS",
+          "operation": "CREATE",
+          "status": "DRAFT",
+          "payload": {
+            "className": "Q4D05_TPL_CLASS_B",
+            "classAlias": "模板导入类B",
+            "objectType": "Master",
+            "description": "Q4-D05 模板样本类 B",
+            "sourceTable": "Q4D05_TPL_CLASS_B"
+          }
+        },
+        {
+          "kind": "SEMANTIC_RELATION",
+          "operation": "CREATE",
+          "status": "DRAFT",
+          "payload": {
+            "description": "模板样本：工厂供应供应商（D05 样本）",
+            "relationType": "SUPPLIES",
+            "sourceClassName": "DIM_FACILITY",
+            "targetClassName": "DIM_SUPPLIER"
+          }
+        }
+      ]
+    },
+    "auditImport": [
+      {
+        "id": 27132,
+        "action": "CREATE",
+        "draftKey": "q4d05-tpl-9-a",
+        "previewDigest": "1ee262b3f0d5e0124d680cb118559964fe3372aa9336c10068cd9be9d7dc4584"
+      }
+    ],
+    "applyRepeat": {
+      "status": 200,
+      "created": false,
+      "idempotent": true,
+      "draftKey": "q4d05-tpl-9-a",
+      "statusField": "DRAFT",
+      "draftRowsBefore": 9,
+      "draftRowsAfter": 9
+    },
+    "applySameContentOtherKey": {
+      "status": 409,
+      "created": null,
+      "idempotent": null,
+      "draftKey": null
+    },
+    "applyIndependentSample": {
+      "status": 201,
+      "body": {
+        "protocolVersion": "v152-int02/1.0",
+        "draftKey": "q4d05-tpl-9-b",
+        "status": "DRAFT",
+        "created": true,
+        "idempotent": false,
+        "baseReleaseId": 25,
+        "inputDigest": "ff27b72f0fab042eacad5d5172fc1eedd6454491453bcda94575805108af7710",
+        "previewDigest": "41823b25fbc1b2e626a3fc4afa068f279cb279dce06a62805311cbcd0b79a922",
+        "itemCount": 3,
+        "itemsByKind": {
+          "CLASS": 2,
+          "SEMANTIC_RELATION": 1
+        },
+        "summary": {
+          "classes": {
+            "added": 2,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 2
+          },
+          "properties": {
+            "added": 0,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 0
+          },
+          "joins": {
+            "added": 0,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 0
+          },
+          "relations": {
+            "added": 1,
+            "modified": 0,
+            "conflict": 0,
+            "unchanged": 0,
+            "total": 1
+          }
+        },
+        "releaseId": null,
+        "message": "草稿已创建（生效版在审批发布前不变）"
+      },
+      "firstDraftStillDraft": "DRAFT"
+    },
+    "partialPreview": {
+      "status": 200,
+      "hasErrors": false,
+      "deletion": {
+        "policy": "none",
+        "wouldDelete": 0,
+        "existingNotInTemplate": {
+          "classes": 235,
+          "properties": 9982,
+          "joins": 21,
+          "relations": 10
+        }
+      },
+      "summary": {
+        "classes": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "properties": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "joins": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "relations": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        }
+      },
+      "deletedChanges": []
+    },
+    "approve": {
+      "status": 200,
+      "groupStatus": "APPROVED"
+    },
+    "publish": {
+      "status": 200,
+      "body": {
+        "draftKey": "q4d05-tpl-9-a",
+        "releaseId": 26,
+        "version": "v2027-d05-9",
+        "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "previousReleaseId": 25,
+        "projections": [
+          {
+            "target": "DOCUMENT_RELATION",
+            "status": "OK",
+            "attempts": 0,
+            "lastError": null,
+            "sourceDigest": null,
+            "objectKeys": []
+          },
+          {
+            "target": "SEMANTIC_RELATION",
+            "status": "OK",
+            "attempts": 0,
+            "lastError": null,
+            "sourceDigest": null,
+            "objectKeys": []
+          },
+          {
+            "target": "GRAPH",
+            "status": "PENDING",
+            "attempts": 0,
+            "lastError": null,
+            "sourceDigest": null,
+            "objectKeys": []
+          },
+          {
+            "target": "VECTOR",
+            "status": "PENDING",
+            "attempts": 0,
+            "lastError": null,
+            "sourceDigest": null,
+            "objectKeys": []
+          }
+        ]
+      },
+      "activeBeforeId": 25
+    },
+    "release": {
+      "status": 200,
+      "id": 26,
+      "version": "v2027-d05-9",
+      "statusField": "ACTIVE",
+      "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+      "hasTplClasses": [
+        "Q4D05_TPL_CLASS_A",
+        "Q4D05_TPL_CLASS_B"
+      ]
+    },
+    "projections": [
+      {
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "objectKeys": []
+      },
+      {
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "objectKeys": [
+          "class:DIM_FACILITY",
+          "class:DIM_IMATERIAL",
+          "class:DIM_SUPPLIER",
+          "class:DWD_AP_INVOICE_DTL",
+          "class:DWD_ARRIVAL_ORDER_DTL",
+          "class:DWD_BOM",
+          "class:DWD_BOM_DETAIL",
+          "class:DWD_BUSINESS_PARTNER",
+          "class:DWD_CUSTOMER",
+          "class:DWD_GOODS_RECEIPT_DTL",
+          "class:DWD_PURCHASE_ORDER_DTL",
+          "class:DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+          "class:DWD_RECONCILIATION_BILL_DTL",
+          "class:DWD_SUPPLIER_PRICE_LIST",
+          "class:DWD_SUPPLIER_PRICE_LIST_CONFIG",
+          "class:DWD_SUPPLIER_PRICE_LIST_DEL",
+          "class:DWD_SUPPLIER_PRICE_LIST_HEADER",
+          "class:ODS_BOM",
+          "class:ODS_BOMD",
+          "class:ODS_BPARTNER",
+          "class:ODS_BPCUSTOMER",
+          "class:ODS_BPSUPPLIER",
+          "class:ODS_FACILITY",
+          "class:ODS_ITMFACILIT",
+          "class:ODS_ITMMASTER",
+          "class:ODS_PAYMENTD",
+          "class:ODS_PAYMENTH",
+          "class:ODS_PINVOICE",
+          "class:ODS_PINVOICED",
+          "class:ODS_PORDER",
+          "class:ODS_PORDERQ",
+          "class:ODS_PPRICCONF",
+          "class:ODS_PPRICFICH",
+          "class:ODS_PPRICLIST",
+          "class:ODS_PQUOTAT",
+          "class:ODS_YPRECEIPT",
+          "class:ODS_YPRECEIPTD",
+          "class:PurchaseOrderLine",
+          "class:Q4D05_TPL_CLASS_A",
+          "class:Q4D05_TPL_CLASS_B",
+          "join:13|ITEM_CODE->2|ITMREF_0",
+          "join:13|PO_LINE_NO->19|PO_LINE_NO",
+          "join:13|PO_NO->19|PO_NO",
+          "join:13|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:19|ITEM_CODE->2|ITMREF_0",
+          "join:19|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:1|FCY_0->13|RCV_SITE_CODE",
+          "join:1|FCY_0->19|PUR_SITE_CODE",
+          "join:54|BILL_NO->53|BILL_NO",
+          "join:54|SUPPLIER_CODE->3|SUPPLIER_CODE",
+          "join:6|PO_LINE_NO->19|PO_LINE_NO",
+          "join:6|PO_NO->19|PO_NO",
+          "join:6|SUPPLIER_CODE->3|BPSNUM_0",
+          "kpi:KPI_COST_SAVING",
+          "kpi:KPI_INVOICE_MATCH_RATE",
+          "kpi:KPI_PAYMENT_ON_TIME",
+          "kpi:KPI_PURCHASE_CYCLE_TIME",
+          "kpi:KPI_PURCHASE_PRICE_VARIANCE",
+          "kpi:KPI_SUPPLIER_DEFECT_RATE",
+          "kpi:KPI_SUPPLIER_DELAY_DAYS",
+          "kpi:KPI_SUPPLIER_FPY",
+          "kpi:KPI_SUPPLIER_MAINTENANCE_RATIO",
+          "kpi:KPI_SUPPLIER_NCR_RATE",
+          "kpi:KPI_SUPPLIER_OTD",
+          "kpi:KPI_SUPPLIER_OVERDUE_RATIO",
+          "metric:KPI_COST_SAVING 采购成本节约",
+          "metric:KPI_INVOICE_MATCH_RATE 发票三单匹配率",
+          "metric:KPI_PAYMENT_ON_TIME 付款及时率",
+          "metric:KPI_PURCHASE_CYCLE_TIME 采购周期",
+          "metric:KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率",
+          "metric:KPI_SUPPLIER_DEFECT_RATE 供应商来料不良率",
+          "metric:KPI_SUPPLIER_DELAY_DAYS 供应商平均延误天数",
+          "metric:KPI_SUPPLIER_FPY 供应商一次合格率",
+          "metric:KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率",
+          "metric:KPI_SUPPLIER_NCR_RATE 供应商 NCR 率",
+          "metric:KPI_SUPPLIER_OTD 供应商准时交付率",
+          "metric:KPI_SUPPLIER_OVERDUE_RATIO 供应商逾期率"
+        ]
+      },
+      {
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": "afc0a1442166b5df55ef356a3c8ac08756e7bfb57a42d0ec79d5d175cb4cca56",
+        "objectKeys": [
+          "semantic_relation:DIM_FACILITY->DIM_SUPPLIER:SUPPLIES"
+        ]
+      },
+      {
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0,
+        "lastError": null,
+        "sourceDigest": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "objectKeys": [
+          "class:DIM_FACILITY",
+          "class:DIM_IMATERIAL",
+          "class:DIM_SUPPLIER",
+          "class:DWD_AP_INVOICE_DTL",
+          "class:DWD_ARRIVAL_ORDER_DTL",
+          "class:DWD_BOM",
+          "class:DWD_BOM_DETAIL",
+          "class:DWD_BUSINESS_PARTNER",
+          "class:DWD_CUSTOMER",
+          "class:DWD_GOODS_RECEIPT_DTL",
+          "class:DWD_PURCHASE_ORDER_DTL",
+          "class:DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+          "class:DWD_RECONCILIATION_BILL_DTL",
+          "class:DWD_SUPPLIER_PRICE_LIST",
+          "class:DWD_SUPPLIER_PRICE_LIST_CONFIG",
+          "class:DWD_SUPPLIER_PRICE_LIST_DEL",
+          "class:DWD_SUPPLIER_PRICE_LIST_HEADER",
+          "class:ODS_BOM",
+          "class:ODS_BOMD",
+          "class:ODS_BPARTNER",
+          "class:ODS_BPCUSTOMER",
+          "class:ODS_BPSUPPLIER",
+          "class:ODS_FACILITY",
+          "class:ODS_ITMFACILIT",
+          "class:ODS_ITMMASTER",
+          "class:ODS_PAYMENTD",
+          "class:ODS_PAYMENTH",
+          "class:ODS_PINVOICE",
+          "class:ODS_PINVOICED",
+          "class:ODS_PORDER",
+          "class:ODS_PORDERQ",
+          "class:ODS_PPRICCONF",
+          "class:ODS_PPRICFICH",
+          "class:ODS_PPRICLIST",
+          "class:ODS_PQUOTAT",
+          "class:ODS_YPRECEIPT",
+          "class:ODS_YPRECEIPTD",
+          "class:PurchaseOrderLine",
+          "class:Q4D05_TPL_CLASS_A",
+          "class:Q4D05_TPL_CLASS_B",
+          "join:13|ITEM_CODE->2|ITMREF_0",
+          "join:13|PO_LINE_NO->19|PO_LINE_NO",
+          "join:13|PO_NO->19|PO_NO",
+          "join:13|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:19|ITEM_CODE->2|ITMREF_0",
+          "join:19|SUPPLIER_CODE->3|BPSNUM_0",
+          "join:1|FCY_0->13|RCV_SITE_CODE",
+          "join:1|FCY_0->19|PUR_SITE_CODE",
+          "join:54|BILL_NO->53|BILL_NO",
+          "join:54|SUPPLIER_CODE->3|SUPPLIER_CODE",
+          "join:6|PO_LINE_NO->19|PO_LINE_NO",
+          "join:6|PO_NO->19|PO_NO",
+          "join:6|SUPPLIER_CODE->3|BPSNUM_0",
+          "kpi:KPI_COST_SAVING",
+          "kpi:KPI_INVOICE_MATCH_RATE",
+          "kpi:KPI_PAYMENT_ON_TIME",
+          "kpi:KPI_PURCHASE_CYCLE_TIME",
+          "kpi:KPI_PURCHASE_PRICE_VARIANCE",
+          "kpi:KPI_SUPPLIER_DEFECT_RATE",
+          "kpi:KPI_SUPPLIER_DELAY_DAYS",
+          "kpi:KPI_SUPPLIER_FPY",
+          "kpi:KPI_SUPPLIER_MAINTENANCE_RATIO",
+          "kpi:KPI_SUPPLIER_NCR_RATE",
+          "kpi:KPI_SUPPLIER_OTD",
+          "kpi:KPI_SUPPLIER_OVERDUE_RATIO",
+          "metric:KPI_COST_SAVING 采购成本节约",
+          "metric:KPI_INVOICE_MATCH_RATE 发票三单匹配率",
+          "metric:KPI_PAYMENT_ON_TIME 付款及时率",
+          "metric:KPI_PURCHASE_CYCLE_TIME 采购周期",
+          "metric:KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率",
+          "metric:KPI_SUPPLIER_DEFECT_RATE 供应商来料不良率",
+          "metric:KPI_SUPPLIER_DELAY_DAYS 供应商平均延误天数",
+          "metric:KPI_SUPPLIER_FPY 供应商一次合格率",
+          "metric:KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率",
+          "metric:KPI_SUPPLIER_NCR_RATE 供应商 NCR 率",
+          "metric:KPI_SUPPLIER_OTD 供应商准时交付率",
+          "metric:KPI_SUPPLIER_OVERDUE_RATIO 供应商逾期率"
+        ]
+      }
+    ],
+    "draftsByRelease": [
+      [
+        "q4d05-tpl-9-a",
+        "PUBLISHED",
+        26,
+        "TEMPLATE_IMPORT",
+        "1ee262b3f0d5e0124d680cb118559964fe3372aa9336c10068cd9be9d7dc4584"
+      ]
+    ],
+    "draftAfterPublish": {
+      "status": "PUBLISHED",
+      "releaseId": 26,
+      "sourceType": "TEMPLATE_IMPORT",
+      "sourceRef": "1ee262b3f0d5e0124d680cb118559964fe3372aa9336c10068cd9be9d7dc4584"
+    },
+    "export": {
+      "status": 200,
+      "hasTplClasses": [
+        "Q4D05_TPL_CLASS_A",
+        "Q4D05_TPL_CLASS_B"
+      ],
+      "relationCount": 1
+    },
+    "exportPreview": {
+      "status": 200,
+      "hasErrors": true,
+      "summary": {
+        "classes": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "properties": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "joins": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        },
+        "relations": {
+          "added": 0,
+          "modified": 0,
+          "conflict": 0,
+          "unchanged": 0,
+          "total": 0
+        }
+      }
+    },
+    "applyNoChange": {
+      "status": 422,
+      "statusField": null,
+      "created": null
+    }
+  },
+  "post": {
+    "classesLive": 237,
+    "relations": 11,
+    "releases": 11,
+    "active": [
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+      }
+    ],
+    "draftRows": 12,
+    "auditImportRows": 2
+  }
+}

@@ -1,0 +1,582 @@
+{
+  "pre": {
+    "releases": 11,
+    "releaseRows": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a",
+        "base": null
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "domain": "ASSET",
+        "status": "ACTIVE",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc",
+        "base": null
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "09ace1af2dcde42b9aa8b3acd2749d24840dbb905128e9aab7eed79efb3d3405",
+        "base": null
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "424aa99a21197152be9d34dcc0c7de7d7101887cc7fa90e0d50c5464ae2cadf6",
+        "base": null
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "domain": "PROCUREMENT",
+        "status": "ACTIVE",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b",
+        "base": null
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "08bdee8f7fc4eeeae74339ad43d2ac98349e5d5b1d5d2c9a5e9e6ff4c2136faf",
+        "base": null
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "domain": null,
+        "status": "VALIDATED",
+        "hash": "58508b21ba4569e154454426456e7f024eb1ccf6e75a34410461dbbac3cd444b",
+        "base": null
+      },
+      {
+        "id": 25,
+        "version": "v2027-d05-11",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "528be5ce44ba596f3f0a7b0f4e36b887a4610daa848ca24fc5940568d33ccf75",
+        "base": 1
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "domain": null,
+        "status": "ACTIVE",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "base": 25
+      }
+    ],
+    "active": [
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+      }
+    ],
+    "classesLive": 237,
+    "relations": 11,
+    "relTriples": [
+      "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+      "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+      "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+      "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+      "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL",
+      "DIM_FACILITY>SUPPLIES>DIM_SUPPLIER"
+    ],
+    "dupRelTriples": 0,
+    "projectionRows": [
+      {
+        "releaseId": 25,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      }
+    ],
+    "tplClassRows": [
+      {
+        "id": 251,
+        "name": "Q4D05_TPL_CLASS_A",
+        "validFrom": "2027-01-01T03:47:45.013427+00:00",
+        "validTo": null
+      },
+      {
+        "id": 252,
+        "name": "Q4D05_TPL_CLASS_B",
+        "validFrom": "2027-01-01T03:47:45.015545+00:00",
+        "validTo": null
+      }
+    ],
+    "purchaseOrderLineRows": [
+      {
+        "id": 250,
+        "name": "PurchaseOrderLine",
+        "validFrom": "2027-01-01T03:47:21.443988+00:00",
+        "validTo": null
+      }
+    ],
+    "auditRollback": 24
+  },
+  "L2_05_row14": {
+    "rollbackOldRefused": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "语义发布 1 的 manifest 版本为 v1，当前为 v2 ⇒ 跨版本回滚会让读路径拿到旧契约的快照，拒绝",
+        "detail": null,
+        "details": null
+      }
+    },
+    "rollback": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "语义发布 25 的 manifest 版本为 v1，当前为 v2 ⇒ 跨版本回滚会让读路径拿到旧契约的快照，拒绝",
+        "detail": null,
+        "details": null
+      }
+    },
+    "restoredReleaseId": null,
+    "activeAfterRollback": {
+      "status": 200,
+      "id": 26,
+      "version": "v2027-d05-9",
+      "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+    }
+  },
+  "post": {
+    "releases": 11,
+    "releaseRows": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a",
+        "base": null
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "domain": "ASSET",
+        "status": "ACTIVE",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc",
+        "base": null
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "09ace1af2dcde42b9aa8b3acd2749d24840dbb905128e9aab7eed79efb3d3405",
+        "base": null
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "424aa99a21197152be9d34dcc0c7de7d7101887cc7fa90e0d50c5464ae2cadf6",
+        "base": null
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "domain": "PROCUREMENT",
+        "status": "ACTIVE",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b",
+        "base": null
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "08bdee8f7fc4eeeae74339ad43d2ac98349e5d5b1d5d2c9a5e9e6ff4c2136faf",
+        "base": null
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "domain": null,
+        "status": "VALIDATED",
+        "hash": "58508b21ba4569e154454426456e7f024eb1ccf6e75a34410461dbbac3cd444b",
+        "base": null
+      },
+      {
+        "id": 25,
+        "version": "v2027-d05-11",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "528be5ce44ba596f3f0a7b0f4e36b887a4610daa848ca24fc5940568d33ccf75",
+        "base": 1
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "domain": null,
+        "status": "ACTIVE",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "base": 25
+      }
+    ],
+    "active": [
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a"
+      }
+    ],
+    "classesLive": 237,
+    "relations": 11,
+    "relTriples": [
+      "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+      "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+      "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+      "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+      "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL",
+      "DIM_FACILITY>SUPPLIES>DIM_SUPPLIER"
+    ],
+    "dupRelTriples": 0,
+    "projectionRows": [
+      {
+        "releaseId": 25,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      }
+    ],
+    "tplClassRows": [
+      {
+        "id": 251,
+        "name": "Q4D05_TPL_CLASS_A",
+        "validFrom": "2027-01-01T03:47:45.013427+00:00",
+        "validTo": null
+      },
+      {
+        "id": 252,
+        "name": "Q4D05_TPL_CLASS_B",
+        "validFrom": "2027-01-01T03:47:45.015545+00:00",
+        "validTo": null
+      }
+    ],
+    "purchaseOrderLineRows": [
+      {
+        "id": 250,
+        "name": "PurchaseOrderLine",
+        "validFrom": "2027-01-01T03:47:21.443988+00:00",
+        "validTo": null
+      }
+    ],
+    "auditRollback": 24
+  },
+  "L2_05_row13_end": {
+    "pdf": {
+      "catalogId": 288,
+      "detailStatus": 200,
+      "documentId": "DOC-EVAL-002",
+      "versionsStatus": 200,
+      "versions": [
+        {
+          "id": 31,
+          "versionNo": 1,
+          "status": "PUBLISHED"
+        }
+      ],
+      "versionId": 31,
+      "blocksStatus": 200,
+      "run": {
+        "id": 16,
+        "runNo": 1,
+        "blockCount": 1,
+        "pageCount": 1,
+        "qualityStatus": "READY"
+      },
+      "locators": [
+        {
+          "blockNo": 1,
+          "blockId": "b_1_0001",
+          "locator": {
+            "page": 1,
+            "paragraphNo": 1,
+            "sectionName": null
+          }
+        }
+      ]
+    },
+    "excel": {
+      "catalogId": 375,
+      "detailStatus": 200,
+      "documentId": "DOC-EVAL-047",
+      "versionsStatus": 200,
+      "versions": [
+        {
+          "id": 126,
+          "versionNo": 1,
+          "status": "PUBLISHED"
+        }
+      ],
+      "versionId": 126,
+      "blocksStatus": 200,
+      "run": {
+        "id": 110,
+        "runNo": 1,
+        "blockCount": 5,
+        "pageCount": null,
+        "qualityStatus": "READY"
+      },
+      "locators": [
+        {
+          "blockNo": 1,
+          "blockId": "b_1_0001",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 3,
+            "visible": true,
+            "rowStart": 1,
+            "cellRange": "A1:E3",
+            "paragraphNo": 1,
+            "sectionName": "报价明细"
+          }
+        },
+        {
+          "blockNo": 2,
+          "blockId": "b_1_0002",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 2,
+            "cellRange": "A2:E2",
+            "paragraphNo": 2,
+            "sectionName": "报价明细"
+          }
+        },
+        {
+          "blockNo": 3,
+          "blockId": "b_1_0003",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 3,
+            "visible": true,
+            "rowStart": 3,
+            "cellRange": "A3:E3",
+            "paragraphNo": 3,
+            "sectionName": "报价明细"
+          }
+        }
+      ]
+    },
+    "canvasNodeDwdBom": {
+      "status": 200,
+      "objectKey": "class:DWD_BOM",
+      "baseDigest": "beb230edb910961dac7d98649f683b9521ec40b64c3a5b1c161fd7704a0cb5fc",
+      "validityAt": null
+    },
+    "canvasList": {
+      "status": 200,
+      "total": 237
+    },
+    "compareWithStart": {
+      "pdfLocatorsSame": true,
+      "excelLocatorsSame": false,
+      "pdfVersionsSame": false,
+      "excelVersionsSame": false,
+      "dwdBomBaseDigestSame": true,
+      "startCanvasListTotal": 234,
+      "endCanvasListTotal": 237,
+      "ordinaryDoc288StartDenied": 403
+    },
+    "relations": {
+      "count": 11,
+      "triples": [
+        "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+        "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+        "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+        "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+        "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+        "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+        "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+        "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+        "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+        "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL",
+        "DIM_FACILITY>SUPPLIES>DIM_SUPPLIER"
+      ],
+      "duplicateTriples": 0
+    },
+    "draft9bState": [
+      {
+        "draftKey": "q4d05-tpl-9-b",
+        "status": "DRAFT",
+        "releaseId": null
+      },
+      {
+        "draftKey": "q4d05-tpl-9-b",
+        "status": "DRAFT",
+        "releaseId": null
+      },
+      {
+        "draftKey": "q4d05-tpl-9-b",
+        "status": "DRAFT",
+        "releaseId": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "preIsolated": {
+    "rows": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      },
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      },
+      {
+        "code": "Q4D05_ORDER_CHECK",
+        "version": 1,
+        "status": "APPROVED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": null,
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "digest": "c067106070fe3193ecea8a4b905107221a4d315fbd9b1946ad731e88a1f9a022"
+      }
+    ],
+    "drafts": 14
+  },
+  "preShared5433": {
+    "ruleRows": [
+      {
+        "id": 1,
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      }
+    ],
+    "modelingRun": 1,
+    "candidates": 16,
+    "candidateStatuses": {
+      "PROPOSED": 16
+    },
+    "drafts": 0,
+    "semrel": 9,
+    "classes": 249,
+    "relations": 10,
+    "apps": 7,
+    "datasets": 0
+  },
+  "ruleRollback": {
+    "v1Before": [
+      [
+        1,
+        "PUBLISHED",
+        "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+        "2027-01-01",
+        "2028-01-01"
+      ]
+    ],
+    "retire": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "ARCHIVED",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01"
+      }
+    },
+    "createV2": {
+      "status": 201,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "DRAFT",
+        "digest": "928428bac615fee021d92398f91de12a584e54f0941fc3b836468196a356dfe1"
+      }
+    },
+    "approveV2": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "APPROVED",
+        "approvedBy": "sunql"
+      }
+    },
+    "publishV2": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "PUBLISHED",
+        "publishedBy": "platuser",
+        "digest": "928428bac615fee021d92398f91de12a584e54f0941fc3b836468196a356dfe1",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01"
+      }
+    },
+    "evaluateDefaultAfterV2": {
+      "status": 200,
+      "ruleVersion": 2,
+      "conclusion": "QTY_VALID"
+    },
+    "rollback": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "publishedBy": "platuser",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null
+      }
+    },
+    "evaluateDefaultAfterRollback": {
+      "status": 200,
+      "ruleVersion": 1,
+      "conclusion": "QTY_VALID"
+    },
+    "versionsAfter": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "ARCHIVED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "928428bac615fee021d92398f91de12a584e54f0941fc3b836468196a356dfe1"
+      },
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null,
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      }
+    ],
+    "approvedAfter": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null,
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      },
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      }
+    ],
+    "formalRule": [
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+        "approvedDigest": null
+      }
+    ],
+    "evaluateExplicitV2": {
+      "status": 200,
+      "ruleVersion": 2,
+      "note": "显式 version 读取历史版本属审阅回放面；默认执行路径只取 PUBLISHED"
+    }
+  },
+  "postIsolated": {
+    "rows": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null,
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      },
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "ARCHIVED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "928428bac615fee021d92398f91de12a584e54f0941fc3b836468196a356dfe1"
+      },
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      },
+      {
+        "code": "Q4D05_ORDER_CHECK",
+        "version": 1,
+        "status": "APPROVED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": null,
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "digest": "c067106070fe3193ecea8a4b905107221a4d315fbd9b1946ad731e88a1f9a022"
+      }
+    ],
+    "drafts": 14
+  },
+  "postShared5433": {
+    "ruleRows": [
+      {
+        "id": 1,
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      }
+    ],
+    "modelingRun": 1,
+    "candidates": 16,
+    "candidateStatuses": {
+      "PROPOSED": 16
+    },
+    "drafts": 0,
+    "semrel": 9,
+    "classes": 249,
+    "relations": 10,
+    "apps": 7,
+    "datasets": 0
+  },
+  "sharedUnchanged": true,
+  "finalEffectiveRules": {
+    "formalEffectiveSet_from_5433": [
+      {
+        "id": 1,
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      }
+    ],
+    "formalDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+    "isolatedOnlyDrillRule": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null,
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      },
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 2,
+        "status": "ARCHIVED",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "928428bac615fee021d92398f91de12a584e54f0941fc3b836468196a356dfe1"
+      }
+    ],
+    "note": "下游 A05 / D06 / D08 应使用 PROCUREMENT_LINE_JUDGEMENT v1（digest d51192c9…）；PO_TOTAL_QTY_CHECK 仅存在于本包隔离库，属 L2 实测演练规则，不进 5433 / approved-rules.json"
+  }
+}

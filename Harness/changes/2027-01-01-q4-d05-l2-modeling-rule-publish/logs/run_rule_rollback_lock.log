@@ -1,0 +1,7 @@
+$ backend/.venv/bin/python ../Harness/changes/2027-01-01-q4-d05-l2-modeling-rule-publish/tools/run_rule_rollback_lock.py
+EXIT_CODE=0
+EVIDENCE=evidence/rule_rollback_and_lock.json
+SUMMARY=PO_TOTAL_QTY_CHECK v1 retire→v2 publish→rollback→v1 PUBLISHED（v2 ARCHIVED；默认求值 v1）；sharedUnchanged=true；正式规则 PROCUREMENT_LINE_JUDGEMENT v1 digest d51192c9…
+
+> 说明：该脚本运行时 stdout 原应写入本文件；后处理滤除 SQLAlchemy SQL echo 时被误删（本文件为事后按 evidence JSON 归档的摘要，非原始 stdout）。
+> 原始 HTTP 请求/响应逐条保存在 logs/requests.jsonl；完整结构化读数见 evidence/ 下对应 JSON。

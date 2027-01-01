@@ -1,0 +1,1172 @@
+{
+  "pre": {
+    "releases": 11,
+    "releaseRows": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a",
+        "base": null,
+        "schema": "v1"
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "domain": "ASSET",
+        "status": "ACTIVE",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc",
+        "base": null,
+        "schema": "v1"
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "09ace1af2dcde42b9aa8b3acd2749d24840dbb905128e9aab7eed79efb3d3405",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "424aa99a21197152be9d34dcc0c7de7d7101887cc7fa90e0d50c5464ae2cadf6",
+        "base": null,
+        "schema": "v1"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "domain": "PROCUREMENT",
+        "status": "ACTIVE",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "08bdee8f7fc4eeeae74339ad43d2ac98349e5d5b1d5d2c9a5e9e6ff4c2136faf",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "domain": null,
+        "status": "VALIDATED",
+        "hash": "58508b21ba4569e154454426456e7f024eb1ccf6e75a34410461dbbac3cd444b",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 25,
+        "version": "v2027-d05-11",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "528be5ce44ba596f3f0a7b0f4e36b887a4610daa848ca24fc5940568d33ccf75",
+        "base": 1,
+        "schema": "v1"
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "domain": null,
+        "status": "ACTIVE",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "base": 25,
+        "schema": "v1"
+      }
+    ],
+    "activeGlobal": [
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "schema": "v1"
+      }
+    ],
+    "classesLive": 237,
+    "relations": 11,
+    "r14Classes": [],
+    "dupRelTriples": 0,
+    "projectionRows": [
+      {
+        "releaseId": 25,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      }
+    ]
+  },
+  "L2_05_row14c": {
+    "activate23": {
+      "status": 200,
+      "body": {
+        "release": {
+          "id": 23,
+          "version": "2026.11.22-1",
+          "domainCode": null,
+          "status": "ACTIVE",
+          "schemaVersion": "v2",
+          "manifestHash": "58508b21ba4569e154454426456e7f024eb1ccf6e75a34410461dbbac3cd444b",
+          "createdBy": "admin",
+          "createdTime": "2026-11-22T10:06:05.561667Z",
+          "activatedTime": "2027-01-01T03:49:42.307073Z",
+          "note": null
+        },
+        "blockers": [],
+        "warnings": [
+          "指标 KPI_COST_SAVING 采购成本节约 的分子度量没有落点类（className 为空）",
+          "指标 KPI_PURCHASE_CYCLE_TIME 采购周期 的分子度量没有落点类（className 为空）",
+          "指标 KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率 的分母度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_DELAY_DAYS 供应商平均延误天数 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_FPY 供应商一次合格率 没有任何源类引用（sources 为空）",
+          "指标 KPI_SUPPLIER_FPY 供应商一次合格率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_FPY 供应商一次合格率 的分母度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率 的分母度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_NCR_RATE 供应商 NCR 率 没有任何源类引用（sources 为空）",
+          "指标 KPI_SUPPLIER_NCR_RATE 供应商 NCR 率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_NCR_RATE 供应商 NCR 率 的分母度量没有落点类（className 为空）",
+          "业务对象 AR 的图 label DWD_ARRIVAL_ORDER_DTL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 ASSET_MGMT 的图 label 资产台账 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 GR 的图 label DWD_GOODS_RECEIPT_DTL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 INVOICE 的图 label DWD_PURCHASE_INVOICE 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 MATERIAL 的图 label DIM_IMATERIAL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 MATERIAL 的头类无主键属性 ⇒ 图节点无法稳定定位；业务对象 PAY 的图 label DWD_SUPPLIER_PAYMENT 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 PO 的图 label DWD_PURCHASE_ORDER_DTL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 POL 的图 label DWD_PURCHASE_ORDER_LINE 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 PR 的图 label DWD_PURCHASE_REQUISITION_LINE 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；等共 13 项",
+          "关联指标 KPI_COST_SAVING 采购成本节约 仍为 DRAFT",
+          "关联指标 KPI_INVOICE_MATCH_RATE 发票三单匹配率 仍为 DRAFT",
+          "关联指标 KPI_PAYMENT_ON_TIME 付款及时率 仍为 DRAFT",
+          "关联指标 KPI_PURCHASE_CYCLE_TIME 采购周期 仍为 DRAFT",
+          "关联指标 KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率 仍为 DRAFT",
+          "关联指标 KPI_SUPPLIER_DEFECT_RATE 供应商来料不良率 仍为 DRAFT"
+        ]
+      }
+    },
+    "batchC": {
+      "create": {
+        "status": 201,
+        "body": {
+          "draftKey": "q4d05-r14c-c",
+          "status": "DRAFT",
+          "baseReleaseId": 23,
+          "createdBy": "admin",
+          "items": [
+            {
+              "id": 13,
+              "itemOrder": 1,
+              "kind": "CLASS",
+              "operation": "CREATE",
+              "targetId": null,
+              "payload": {
+                "className": "Q4D05_R14_CLASS_A",
+                "classAlias": "Q4D05_R14_CLASS_A 恢复演练类",
+                "objectType": "Master",
+                "sourceTable": "Q4D05_R14_CLASS_A"
+              },
+              "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "baseReleaseId": 23,
+              "candidateDigest": null,
+              "status": "DRAFT",
+              "createdBy": "admin",
+              "reviewedBy": null,
+              "publishedAt": null
+            }
+          ],
+          "releaseId": null,
+          "releaseIdConflict": false,
+          "createdTime": "2027-01-01T03:49:42.374257Z",
+          "sourceType": null,
+          "sourceRef": null
+        }
+      },
+      "approve": {
+        "status": 200
+      },
+      "publish": {
+        "status": 200,
+        "body": {
+          "draftKey": "q4d05-r14c-c",
+          "releaseId": 27,
+          "version": "v2027-d05-14-c",
+          "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+          "previousReleaseId": 23,
+          "projections": [
+            {
+              "target": "DOCUMENT_RELATION",
+              "status": "OK",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            },
+            {
+              "target": "SEMANTIC_RELATION",
+              "status": "OK",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            },
+            {
+              "target": "GRAPH",
+              "status": "PENDING",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            },
+            {
+              "target": "VECTOR",
+              "status": "PENDING",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            }
+          ]
+        }
+      }
+    },
+    "batchD": {
+      "create": {
+        "status": 201,
+        "body": {
+          "draftKey": "q4d05-r14c-d",
+          "status": "DRAFT",
+          "baseReleaseId": 27,
+          "createdBy": "admin",
+          "items": [
+            {
+              "id": 14,
+              "itemOrder": 1,
+              "kind": "CLASS",
+              "operation": "CREATE",
+              "targetId": null,
+              "payload": {
+                "className": "Q4D05_R14_CLASS_B",
+                "classAlias": "Q4D05_R14_CLASS_B 恢复演练类",
+                "objectType": "Master",
+                "sourceTable": "Q4D05_R14_CLASS_B"
+              },
+              "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "baseReleaseId": 27,
+              "candidateDigest": null,
+              "status": "DRAFT",
+              "createdBy": "admin",
+              "reviewedBy": null,
+              "publishedAt": null
+            }
+          ],
+          "releaseId": null,
+          "releaseIdConflict": false,
+          "createdTime": "2027-01-01T03:49:43.895131Z",
+          "sourceType": null,
+          "sourceRef": null
+        }
+      },
+      "approve": {
+        "status": 200
+      },
+      "publish": {
+        "status": 200,
+        "body": {
+          "draftKey": "q4d05-r14c-d",
+          "releaseId": 28,
+          "version": "v2027-d05-14-d",
+          "manifestHash": "535e2d7502372eb01736e77f504bd452578000d15a423a6cdd0bf8100b31083f",
+          "previousReleaseId": 27,
+          "projections": [
+            {
+              "target": "DOCUMENT_RELATION",
+              "status": "OK",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            },
+            {
+              "target": "SEMANTIC_RELATION",
+              "status": "OK",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            },
+            {
+              "target": "GRAPH",
+              "status": "PENDING",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            },
+            {
+              "target": "VECTOR",
+              "status": "PENDING",
+              "attempts": 0,
+              "lastError": null,
+              "sourceDigest": null,
+              "objectKeys": []
+            }
+          ]
+        }
+      }
+    },
+    "relCId": 27,
+    "relDId": 28,
+    "schemaAfterC": {
+      "schemaC": "v2",
+      "schemaD": "v2",
+      "baseD": 27
+    },
+    "rollbackNonDirect": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "当前生效版本存在其他批次的后续变更（不是目标版本的直接后继），禁止覆盖",
+        "detail": null,
+        "details": {
+          "code": "ROLLBACK_BLOCKED_BY_NEWER_RELEASE",
+          "sourceReleaseId": 23,
+          "currentActiveReleaseId": 28,
+          "currentBaseReleaseId": 27
+        }
+      }
+    },
+    "rollback": {
+      "status": 200,
+      "body": {
+        "release": {
+          "id": 29,
+          "version": "v2027-d05-rb-14",
+          "domainCode": null,
+          "status": "ACTIVE",
+          "schemaVersion": "v2",
+          "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+          "createdBy": "admin",
+          "createdTime": "2027-01-01T03:49:45.724195Z",
+          "activatedTime": "2027-01-01T03:49:45.945891Z",
+          "note": "D05 L2.05 恢复演练"
+        },
+        "blockers": [],
+        "warnings": [
+          "指标 KPI_COST_SAVING 采购成本节约 的分子度量没有落点类（className 为空）",
+          "指标 KPI_PURCHASE_CYCLE_TIME 采购周期 的分子度量没有落点类（className 为空）",
+          "指标 KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率 的分母度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_DELAY_DAYS 供应商平均延误天数 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_FPY 供应商一次合格率 没有任何源类引用（sources 为空）",
+          "指标 KPI_SUPPLIER_FPY 供应商一次合格率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_FPY 供应商一次合格率 的分母度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率 的分母度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_NCR_RATE 供应商 NCR 率 没有任何源类引用（sources 为空）",
+          "指标 KPI_SUPPLIER_NCR_RATE 供应商 NCR 率 的分子度量没有落点类（className 为空）",
+          "指标 KPI_SUPPLIER_NCR_RATE 供应商 NCR 率 的分母度量没有落点类（className 为空）",
+          "业务对象 AR 的图 label DWD_ARRIVAL_ORDER_DTL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 ASSET_MGMT 的图 label 资产台账 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 GR 的图 label DWD_GOODS_RECEIPT_DTL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 INVOICE 的图 label DWD_PURCHASE_INVOICE 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 MATERIAL 的图 label DIM_IMATERIAL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 MATERIAL 的头类无主键属性 ⇒ 图节点无法稳定定位；业务对象 PAY 的图 label DWD_SUPPLIER_PAYMENT 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 PO 的图 label DWD_PURCHASE_ORDER_DTL 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 POL 的图 label DWD_PURCHASE_ORDER_LINE 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；业务对象 PR 的图 label DWD_PURCHASE_REQUISITION_LINE 不在 Neo4j 业务实体白名单（Clause、Contract、IncomingInspection、ItemMaster、PurchaseOrder、Receipt、Supplier）；等共 13 项",
+          "关联指标 KPI_COST_SAVING 采购成本节约 仍为 DRAFT",
+          "关联指标 KPI_INVOICE_MATCH_RATE 发票三单匹配率 仍为 DRAFT",
+          "关联指标 KPI_PAYMENT_ON_TIME 付款及时率 仍为 DRAFT",
+          "关联指标 KPI_PURCHASE_CYCLE_TIME 采购周期 仍为 DRAFT",
+          "关联指标 KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率 仍为 DRAFT",
+          "关联指标 KPI_SUPPLIER_DEFECT_RATE 供应商来料不良率 仍为 DRAFT"
+        ]
+      }
+    },
+    "restoredId": 29,
+    "activeAfterRollback": {
+      "status": 200,
+      "id": 29,
+      "version": "v2027-d05-rb-14",
+      "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb"
+    },
+    "restored": {
+      "id": 29,
+      "version": "v2027-d05-rb-14",
+      "statusField": "ACTIVE",
+      "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+      "activatedTime": "2027-01-01T03:49:45.945891Z"
+    },
+    "hashRelations": {
+      "restoredEqC": true,
+      "cHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+      "dHash": "535e2d7502372eb01736e77f504bd452578000d15a423a6cdd0bf8100b31083f",
+      "restoredHasA": true,
+      "restoredHasB": false,
+      "dHasB": true
+    },
+    "replay1": {
+      "status": 200,
+      "body": [
+        {
+          "target": "DOCUMENT_RELATION",
+          "status": "OK",
+          "attempts": 1,
+          "lastError": null,
+          "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "objectKeys": []
+        },
+        {
+          "target": "SEMANTIC_RELATION",
+          "status": "OK",
+          "attempts": 1,
+          "lastError": null,
+          "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "objectKeys": []
+        }
+      ]
+    },
+    "replay2": {
+      "status": 200,
+      "body": [
+        {
+          "target": "DOCUMENT_RELATION",
+          "status": "OK",
+          "attempts": 2,
+          "lastError": null,
+          "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "objectKeys": []
+        },
+        {
+          "target": "SEMANTIC_RELATION",
+          "status": "OK",
+          "attempts": 2,
+          "lastError": null,
+          "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "objectKeys": []
+        }
+      ]
+    },
+    "projectionsRestored": {
+      "status": 200,
+      "body": [
+        {
+          "target": "DOCUMENT_RELATION",
+          "status": "OK",
+          "attempts": 2,
+          "lastError": null,
+          "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "objectKeys": []
+        },
+        {
+          "target": "GRAPH",
+          "status": "PENDING",
+          "attempts": 0,
+          "lastError": null,
+          "sourceDigest": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+          "objectKeys": [
+            "class:DIM_FACILITY",
+            "class:DIM_IMATERIAL",
+            "class:DIM_SUPPLIER",
+            "class:DWD_AP_INVOICE_DTL",
+            "class:DWD_ARRIVAL_ORDER_DTL",
+            "class:DWD_BOM",
+            "class:DWD_BOM_DETAIL",
+            "class:DWD_BUSINESS_PARTNER",
+            "class:DWD_CUSTOMER",
+            "class:DWD_GOODS_RECEIPT_DTL",
+            "class:DWD_GOODS_RECEIPT_LINE",
+            "class:DWD_PURCHASE_INVOICE",
+            "class:DWD_PURCHASE_INVOICE_LINE",
+            "class:DWD_PURCHASE_ORDER_DTL",
+            "class:DWD_PURCHASE_ORDER_LINE",
+            "class:DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+            "class:DWD_PURCHASE_REQUISITION_LINE",
+            "class:DWD_RECONCILIATION_BILL_DTL",
+            "class:DWD_REQUISITION_ORDER_LINK",
+            "class:DWD_SUPPLIER_PAYMENT",
+            "class:DWD_SUPPLIER_PRICE_LIST",
+            "class:DWD_SUPPLIER_PRICE_LIST_CONFIG",
+            "class:DWD_SUPPLIER_PRICE_LIST_DEL",
+            "class:DWD_SUPPLIER_PRICE_LIST_HEADER",
+            "class:ODS_BOM",
+            "class:ODS_BOMD",
+            "class:ODS_BPARTNER",
+            "class:ODS_BPCUSTOMER",
+            "class:ODS_BPSUPPLIER",
+            "class:ODS_FACILITY",
+            "class:ODS_ITMFACILIT",
+            "class:ODS_ITMMASTER",
+            "class:ODS_PAYMENTD",
+            "class:ODS_PAYMENTH",
+            "class:ODS_PINVOICE",
+            "class:ODS_PINVOICED",
+            "class:ODS_PORDER",
+            "class:ODS_PORDERQ",
+            "class:ODS_PPRICCONF",
+            "class:ODS_PPRICFICH",
+            "class:ODS_PPRICLIST",
+            "class:ODS_PQUOTAT",
+            "class:ODS_YPRECEIPT",
+            "class:ODS_YPRECEIPTD",
+            "class:Q4D05_R14_CLASS_A",
+            "class:abarbeitung_order",
+            "class:ai_chat_message",
+            "class:ai_chat_session",
+            "class:bill_deduction_info",
+            "class:bill_invoice_confirm",
+            "class:bill_invoice_confirm_attachment",
+            "class:bill_invoice_confirm_detail",
+            "class:bill_payment_plan",
+            "class:bill_payment_record",
+            "class:bill_payment_request",
+            "class:bill_re_additional_details",
+            "class:bill_re_invoice",
+            "class:bill_recon_info",
+            "class:bill_reconciliation",
+            "class:bill_standing_book",
+            "class:bill_standing_detail",
+            "class:bill_strategy",
+            "class:bill_zero_reconciliation",
+            "class:bill_zero_reconciliation_detail",
+            "class:receipt_finance_bill",
+            "class:资产台账",
+            "class:资产类别",
+            "join:13|ITEM_CODE->2|ITMREF_0",
+            "join:13|PO_LINE_NO->19|PO_LINE_NO",
+            "join:13|PO_LINE_NO->20|PO_LINE_NO",
+            "join:13|PO_LINE_NO->25|PO_LINE_NO",
+            "join:13|PO_NO->19|PO_NO",
+            "join:13|PO_NO->20|PO_NO",
+            "join:13|PO_NO->25|PO_NO",
+            "join:13|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:14|MATERIAL_CODE->2|ITMREF_0",
+            "join:14|PO_LINE_NO->19|PO_LINE_NO",
+            "join:14|PO_LINE_NO->20|PO_LINE_NO",
+            "join:14|PO_LINE_NO->25|PO_LINE_NO",
+            "join:14|PO_NO->19|PO_NO",
+            "join:14|PO_NO->20|PO_NO",
+            "join:14|PO_NO->25|PO_NO",
+            "join:16|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:17|PO_LINE_NO->19|PO_LINE_NO",
+            "join:17|PO_LINE_NO->20|PO_LINE_NO",
+            "join:17|PO_LINE_NO->25|PO_LINE_NO",
+            "join:17|PO_NO->19|PO_NO",
+            "join:17|PO_NO->20|PO_NO",
+            "join:17|PO_NO->25|PO_NO",
+            "join:17|RECEIPT_LINE_NO->14|RECEIPT_LINE_NO",
+            "join:17|RECEIPT_NO->14|RECEIPT_NO",
+            "join:19|ITEM_CODE->2|ITMREF_0",
+            "join:19|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:1|FCY_0->13|RCV_SITE_CODE",
+            "join:1|FCY_0->19|PUR_SITE_CODE",
+            "join:20|MATERIAL_CODE->2|ITMREF_0",
+            "join:22|MATERIAL_CODE->2|ITMREF_0",
+            "join:27|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:31|PRICE_LIST_CODE->55|PRICE_LIST_CODE",
+            "join:54|BILL_NO->53|BILL_NO",
+            "join:54|SUPPLIER_CODE->3|SUPPLIER_CODE",
+            "join:56|CATEGORY_CODE->57|CATEGORY_CODE",
+            "join:6|PO_LINE_NO->19|PO_LINE_NO",
+            "join:6|PO_LINE_NO->20|PO_LINE_NO",
+            "join:6|PO_LINE_NO->25|PO_LINE_NO",
+            "join:6|PO_NO->19|PO_NO",
+            "join:6|PO_NO->20|PO_NO",
+            "join:6|PO_NO->25|PO_NO",
+            "join:6|SUPPLIER_CODE->3|BPSNUM_0",
+            "kpi:KPI_COST_SAVING",
+            "kpi:KPI_INVOICE_MATCH_RATE",
+            "kpi:KPI_PAYMENT_ON_TIME",
+            "kpi:KPI_PURCHASE_CYCLE_TIME",
+            "kpi:KPI_PURCHASE_PRICE_VARIANCE",
+            "kpi:KPI_SUPPLIER_DEFECT_RATE",
+            "kpi:KPI_SUPPLIER_DELAY_DAYS",
+            "kpi:KPI_SUPPLIER_FPY",
+            "kpi:KPI_SUPPLIER_MAINTENANCE_RATIO",
+            "kpi:KPI_SUPPLIER_NCR_RATE",
+            "kpi:KPI_SUPPLIER_OTD",
+            "kpi:KPI_SUPPLIER_OVERDUE_RATIO",
+            "metric:KPI_COST_SAVING 采购成本节约",
+            "metric:KPI_INVOICE_MATCH_RATE 发票三单匹配率",
+            "metric:KPI_PAYMENT_ON_TIME 付款及时率",
+            "metric:KPI_PURCHASE_CYCLE_TIME 采购周期",
+            "metric:KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率",
+            "metric:KPI_SUPPLIER_DEFECT_RATE 供应商来料不良率",
+            "metric:KPI_SUPPLIER_DELAY_DAYS 供应商平均延误天数",
+            "metric:KPI_SUPPLIER_FPY 供应商一次合格率",
+            "metric:KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率",
+            "metric:KPI_SUPPLIER_NCR_RATE 供应商 NCR 率",
+            "metric:KPI_SUPPLIER_OTD 供应商准时交付率",
+            "metric:KPI_SUPPLIER_OVERDUE_RATIO 供应商逾期率"
+          ]
+        },
+        {
+          "target": "SEMANTIC_RELATION",
+          "status": "OK",
+          "attempts": 2,
+          "lastError": null,
+          "sourceDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "objectKeys": []
+        },
+        {
+          "target": "VECTOR",
+          "status": "PENDING",
+          "attempts": 0,
+          "lastError": null,
+          "sourceDigest": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+          "objectKeys": [
+            "class:DIM_FACILITY",
+            "class:DIM_IMATERIAL",
+            "class:DIM_SUPPLIER",
+            "class:DWD_AP_INVOICE_DTL",
+            "class:DWD_ARRIVAL_ORDER_DTL",
+            "class:DWD_BOM",
+            "class:DWD_BOM_DETAIL",
+            "class:DWD_BUSINESS_PARTNER",
+            "class:DWD_CUSTOMER",
+            "class:DWD_GOODS_RECEIPT_DTL",
+            "class:DWD_GOODS_RECEIPT_LINE",
+            "class:DWD_PURCHASE_INVOICE",
+            "class:DWD_PURCHASE_INVOICE_LINE",
+            "class:DWD_PURCHASE_ORDER_DTL",
+            "class:DWD_PURCHASE_ORDER_LINE",
+            "class:DWD_PURCHASE_QUOTATION_YEARLY_DTL",
+            "class:DWD_PURCHASE_REQUISITION_LINE",
+            "class:DWD_RECONCILIATION_BILL_DTL",
+            "class:DWD_REQUISITION_ORDER_LINK",
+            "class:DWD_SUPPLIER_PAYMENT",
+            "class:DWD_SUPPLIER_PRICE_LIST",
+            "class:DWD_SUPPLIER_PRICE_LIST_CONFIG",
+            "class:DWD_SUPPLIER_PRICE_LIST_DEL",
+            "class:DWD_SUPPLIER_PRICE_LIST_HEADER",
+            "class:ODS_BOM",
+            "class:ODS_BOMD",
+            "class:ODS_BPARTNER",
+            "class:ODS_BPCUSTOMER",
+            "class:ODS_BPSUPPLIER",
+            "class:ODS_FACILITY",
+            "class:ODS_ITMFACILIT",
+            "class:ODS_ITMMASTER",
+            "class:ODS_PAYMENTD",
+            "class:ODS_PAYMENTH",
+            "class:ODS_PINVOICE",
+            "class:ODS_PINVOICED",
+            "class:ODS_PORDER",
+            "class:ODS_PORDERQ",
+            "class:ODS_PPRICCONF",
+            "class:ODS_PPRICFICH",
+            "class:ODS_PPRICLIST",
+            "class:ODS_PQUOTAT",
+            "class:ODS_YPRECEIPT",
+            "class:ODS_YPRECEIPTD",
+            "class:Q4D05_R14_CLASS_A",
+            "class:abarbeitung_order",
+            "class:ai_chat_message",
+            "class:ai_chat_session",
+            "class:bill_deduction_info",
+            "class:bill_invoice_confirm",
+            "class:bill_invoice_confirm_attachment",
+            "class:bill_invoice_confirm_detail",
+            "class:bill_payment_plan",
+            "class:bill_payment_record",
+            "class:bill_payment_request",
+            "class:bill_re_additional_details",
+            "class:bill_re_invoice",
+            "class:bill_recon_info",
+            "class:bill_reconciliation",
+            "class:bill_standing_book",
+            "class:bill_standing_detail",
+            "class:bill_strategy",
+            "class:bill_zero_reconciliation",
+            "class:bill_zero_reconciliation_detail",
+            "class:receipt_finance_bill",
+            "class:资产台账",
+            "class:资产类别",
+            "join:13|ITEM_CODE->2|ITMREF_0",
+            "join:13|PO_LINE_NO->19|PO_LINE_NO",
+            "join:13|PO_LINE_NO->20|PO_LINE_NO",
+            "join:13|PO_LINE_NO->25|PO_LINE_NO",
+            "join:13|PO_NO->19|PO_NO",
+            "join:13|PO_NO->20|PO_NO",
+            "join:13|PO_NO->25|PO_NO",
+            "join:13|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:14|MATERIAL_CODE->2|ITMREF_0",
+            "join:14|PO_LINE_NO->19|PO_LINE_NO",
+            "join:14|PO_LINE_NO->20|PO_LINE_NO",
+            "join:14|PO_LINE_NO->25|PO_LINE_NO",
+            "join:14|PO_NO->19|PO_NO",
+            "join:14|PO_NO->20|PO_NO",
+            "join:14|PO_NO->25|PO_NO",
+            "join:16|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:17|PO_LINE_NO->19|PO_LINE_NO",
+            "join:17|PO_LINE_NO->20|PO_LINE_NO",
+            "join:17|PO_LINE_NO->25|PO_LINE_NO",
+            "join:17|PO_NO->19|PO_NO",
+            "join:17|PO_NO->20|PO_NO",
+            "join:17|PO_NO->25|PO_NO",
+            "join:17|RECEIPT_LINE_NO->14|RECEIPT_LINE_NO",
+            "join:17|RECEIPT_NO->14|RECEIPT_NO",
+            "join:19|ITEM_CODE->2|ITMREF_0",
+            "join:19|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:1|FCY_0->13|RCV_SITE_CODE",
+            "join:1|FCY_0->19|PUR_SITE_CODE",
+            "join:20|MATERIAL_CODE->2|ITMREF_0",
+            "join:22|MATERIAL_CODE->2|ITMREF_0",
+            "join:27|SUPPLIER_CODE->3|BPSNUM_0",
+            "join:31|PRICE_LIST_CODE->55|PRICE_LIST_CODE",
+            "join:54|BILL_NO->53|BILL_NO",
+            "join:54|SUPPLIER_CODE->3|SUPPLIER_CODE",
+            "join:56|CATEGORY_CODE->57|CATEGORY_CODE",
+            "join:6|PO_LINE_NO->19|PO_LINE_NO",
+            "join:6|PO_LINE_NO->20|PO_LINE_NO",
+            "join:6|PO_LINE_NO->25|PO_LINE_NO",
+            "join:6|PO_NO->19|PO_NO",
+            "join:6|PO_NO->20|PO_NO",
+            "join:6|PO_NO->25|PO_NO",
+            "join:6|SUPPLIER_CODE->3|BPSNUM_0",
+            "kpi:KPI_COST_SAVING",
+            "kpi:KPI_INVOICE_MATCH_RATE",
+            "kpi:KPI_PAYMENT_ON_TIME",
+            "kpi:KPI_PURCHASE_CYCLE_TIME",
+            "kpi:KPI_PURCHASE_PRICE_VARIANCE",
+            "kpi:KPI_SUPPLIER_DEFECT_RATE",
+            "kpi:KPI_SUPPLIER_DELAY_DAYS",
+            "kpi:KPI_SUPPLIER_FPY",
+            "kpi:KPI_SUPPLIER_MAINTENANCE_RATIO",
+            "kpi:KPI_SUPPLIER_NCR_RATE",
+            "kpi:KPI_SUPPLIER_OTD",
+            "kpi:KPI_SUPPLIER_OVERDUE_RATIO",
+            "metric:KPI_COST_SAVING 采购成本节约",
+            "metric:KPI_INVOICE_MATCH_RATE 发票三单匹配率",
+            "metric:KPI_PAYMENT_ON_TIME 付款及时率",
+            "metric:KPI_PURCHASE_CYCLE_TIME 采购周期",
+            "metric:KPI_PURCHASE_PRICE_VARIANCE 采购价格偏差率",
+            "metric:KPI_SUPPLIER_DEFECT_RATE 供应商来料不良率",
+            "metric:KPI_SUPPLIER_DELAY_DAYS 供应商平均延误天数",
+            "metric:KPI_SUPPLIER_FPY 供应商一次合格率",
+            "metric:KPI_SUPPLIER_MAINTENANCE_RATIO 供应商资质合规率",
+            "metric:KPI_SUPPLIER_NCR_RATE 供应商 NCR 率",
+            "metric:KPI_SUPPLIER_OTD 供应商准时交付率",
+            "metric:KPI_SUPPLIER_OVERDUE_RATIO 供应商逾期率"
+          ]
+        }
+      ]
+    },
+    "history": [
+      {
+        "id": 29,
+        "version": "v2027-d05-rb-14",
+        "status": "ACTIVE",
+        "domain": null
+      },
+      {
+        "id": 28,
+        "version": "v2027-d05-14-d",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 27,
+        "version": "v2027-d05-14-c",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 25,
+        "version": "v2027-d05-11",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "status": "DRAFT",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "status": "ACTIVE",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "status": "DRAFT",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "status": "ACTIVE",
+        "domain": "ASSET"
+      },
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "status": "ARCHIVED",
+        "domain": null
+      }
+    ]
+  },
+  "post": {
+    "releases": 14,
+    "releaseRows": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a",
+        "base": null,
+        "schema": "v1"
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "domain": "ASSET",
+        "status": "ACTIVE",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc",
+        "base": null,
+        "schema": "v1"
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "09ace1af2dcde42b9aa8b3acd2749d24840dbb905128e9aab7eed79efb3d3405",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "5f2c5e275bd33e2d710cc07fc4bbd53d774ec3bd9933418269067acd092e2304",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "domain": "PROCUREMENT",
+        "status": "ARCHIVED",
+        "hash": "424aa99a21197152be9d34dcc0c7de7d7101887cc7fa90e0d50c5464ae2cadf6",
+        "base": null,
+        "schema": "v1"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "domain": "PROCUREMENT",
+        "status": "ACTIVE",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "domain": "PROCUREMENT",
+        "status": "DRAFT",
+        "hash": "08bdee8f7fc4eeeae74339ad43d2ac98349e5d5b1d5d2c9a5e9e6ff4c2136faf",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "58508b21ba4569e154454426456e7f024eb1ccf6e75a34410461dbbac3cd444b",
+        "base": null,
+        "schema": "v2"
+      },
+      {
+        "id": 25,
+        "version": "v2027-d05-11",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "528be5ce44ba596f3f0a7b0f4e36b887a4610daa848ca24fc5940568d33ccf75",
+        "base": 1,
+        "schema": "v1"
+      },
+      {
+        "id": 26,
+        "version": "v2027-d05-9",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+        "base": 25,
+        "schema": "v1"
+      },
+      {
+        "id": 27,
+        "version": "v2027-d05-14-c",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+        "base": 23,
+        "schema": "v2"
+      },
+      {
+        "id": 28,
+        "version": "v2027-d05-14-d",
+        "domain": null,
+        "status": "ARCHIVED",
+        "hash": "535e2d7502372eb01736e77f504bd452578000d15a423a6cdd0bf8100b31083f",
+        "base": 27,
+        "schema": "v2"
+      },
+      {
+        "id": 29,
+        "version": "v2027-d05-rb-14",
+        "domain": null,
+        "status": "ACTIVE",
+        "hash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+        "base": 28,
+        "schema": "v2"
+      }
+    ],
+    "activeGlobal": [
+      {
+        "id": 29,
+        "version": "v2027-d05-rb-14",
+        "hash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+        "schema": "v2"
+      }
+    ],
+    "classesLive": 238,
+    "relations": 11,
+    "r14Classes": [
+      {
+        "name": "Q4D05_R14_CLASS_A",
+        "validFrom": "2027-01-01T03:49:43.539576+00:00",
+        "validTo": null
+      },
+      {
+        "name": "Q4D05_R14_CLASS_B",
+        "validFrom": "2027-01-01T03:49:45.046438+00:00",
+        "validTo": "2027-01-01T03:49:45.948806+00:00"
+      }
+    ],
+    "dupRelTriples": 0,
+    "projectionRows": [
+      {
+        "releaseId": 25,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 25,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 26,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 27,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 27,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 27,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 27,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 28,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 28,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 28,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 0
+      },
+      {
+        "releaseId": 28,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 29,
+        "target": "DOCUMENT_RELATION",
+        "status": "OK",
+        "attempts": 2
+      },
+      {
+        "releaseId": 29,
+        "target": "GRAPH",
+        "status": "PENDING",
+        "attempts": 0
+      },
+      {
+        "releaseId": 29,
+        "target": "SEMANTIC_RELATION",
+        "status": "OK",
+        "attempts": 2
+      },
+      {
+        "releaseId": 29,
+        "target": "VECTOR",
+        "status": "PENDING",
+        "attempts": 0
+      }
+    ]
+  }
+}

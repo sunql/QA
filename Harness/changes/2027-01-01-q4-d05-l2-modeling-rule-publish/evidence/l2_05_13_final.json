@@ -1,0 +1,330 @@
+{
+  "L2_05_row13_final": {
+    "pdf": {
+      "catalogId": 288,
+      "detailStatus": 200,
+      "documentId": "DOC-EVAL-002",
+      "versionsStatus": 200,
+      "versions": [
+        {
+          "id": 31,
+          "versionNo": 1,
+          "status": "PUBLISHED"
+        }
+      ],
+      "versionId": 31,
+      "blocksStatus": 200,
+      "run": {
+        "id": 16,
+        "runNo": 1,
+        "blockCount": 1,
+        "pageCount": 1,
+        "qualityStatus": "READY"
+      },
+      "locators": [
+        {
+          "blockNo": 1,
+          "blockId": "b_1_0001",
+          "locator": {
+            "page": 1,
+            "paragraphNo": 1,
+            "sectionName": null
+          }
+        }
+      ]
+    },
+    "excel": {
+      "catalogId": 375,
+      "detailStatus": 200,
+      "documentId": "DOC-EVAL-047",
+      "versionsStatus": 200,
+      "versions": [
+        {
+          "id": 126,
+          "versionNo": 1,
+          "status": "PUBLISHED"
+        }
+      ],
+      "versionId": 126,
+      "blocksStatus": 200,
+      "run": {
+        "id": 110,
+        "runNo": 1,
+        "blockCount": 5,
+        "pageCount": null,
+        "qualityStatus": "READY"
+      },
+      "locators": [
+        {
+          "blockNo": 1,
+          "blockId": "b_1_0001",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 3,
+            "visible": true,
+            "rowStart": 1,
+            "cellRange": "A1:E3",
+            "paragraphNo": 1,
+            "sectionName": "报价明细"
+          }
+        },
+        {
+          "blockNo": 2,
+          "blockId": "b_1_0002",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 2,
+            "cellRange": "A2:E2",
+            "paragraphNo": 2,
+            "sectionName": "报价明细"
+          }
+        },
+        {
+          "blockNo": 3,
+          "blockId": "b_1_0003",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 3,
+            "visible": true,
+            "rowStart": 3,
+            "cellRange": "A3:E3",
+            "paragraphNo": 3,
+            "sectionName": "报价明细"
+          }
+        },
+        {
+          "blockNo": 4,
+          "blockId": "b_1_0004",
+          "locator": {
+            "page": null,
+            "sheet": "对账记录",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 1,
+            "cellRange": "A1:E2",
+            "paragraphNo": 4,
+            "sectionName": "对账记录"
+          }
+        },
+        {
+          "blockNo": 5,
+          "blockId": "b_1_0005",
+          "locator": {
+            "page": null,
+            "sheet": "对账记录",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 2,
+            "cellRange": "A2:E2",
+            "paragraphNo": 5,
+            "sectionName": "对账记录"
+          }
+        }
+      ]
+    },
+    "canvasNodeDwdBom": {
+      "status": 200,
+      "objectKey": "class:DWD_BOM",
+      "baseDigest": "beb230edb910961dac7d98649f683b9521ec40b64c3a5b1c161fd7704a0cb5fc"
+    },
+    "canvasList": {
+      "status": 200,
+      "total": 238
+    },
+    "ordinaryDoc288": 403,
+    "compareWithStart": {
+      "pdfLocatorsSame": true,
+      "excelLocatorsSame": true,
+      "pdfVersionsSame": true,
+      "excelVersionsSame": true,
+      "pdfBlocks": [
+        1,
+        1
+      ],
+      "excelBlocks": [
+        5,
+        5
+      ],
+      "dwdBomBaseDigestSame": true,
+      "startCanvasListTotal": 234,
+      "endCanvasListTotal": 238,
+      "ordinaryDoc288Start": 403,
+      "ordinaryDoc288End": 403
+    }
+  },
+  "versionRowKeys": {
+    "1": {
+      "id": 1,
+      "version": "v-p2-d12",
+      "status": "ARCHIVED",
+      "manifestHash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a",
+      "classCount": 37,
+      "classKeysHead": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER"
+      ],
+      "hasPurchaseOrderLine": false,
+      "tplClasses": [],
+      "r14Classes": [],
+      "kpiCount": 12,
+      "joinCount": 13
+    },
+    "25": {
+      "id": 25,
+      "version": "v2027-d05-11",
+      "status": "ARCHIVED",
+      "manifestHash": "528be5ce44ba596f3f0a7b0f4e36b887a4610daa848ca24fc5940568d33ccf75",
+      "classCount": 38,
+      "classKeysHead": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER"
+      ],
+      "hasPurchaseOrderLine": true,
+      "tplClasses": [],
+      "r14Classes": [],
+      "kpiCount": 12,
+      "joinCount": 13
+    },
+    "26": {
+      "id": 26,
+      "version": "v2027-d05-9",
+      "status": "ARCHIVED",
+      "manifestHash": "f63a7f02169fc80fa0ba6f3a6b6b8167b40bdae80cb1439267ed62806d5b2a8a",
+      "classCount": 40,
+      "classKeysHead": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER"
+      ],
+      "hasPurchaseOrderLine": true,
+      "tplClasses": [
+        "Q4D05_TPL_CLASS_A",
+        "Q4D05_TPL_CLASS_B"
+      ],
+      "r14Classes": [],
+      "kpiCount": 12,
+      "joinCount": 13
+    },
+    "27": {
+      "id": 27,
+      "version": "v2027-d05-14-c",
+      "status": "ARCHIVED",
+      "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+      "classCount": 67,
+      "classKeysHead": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER"
+      ],
+      "hasPurchaseOrderLine": false,
+      "tplClasses": [],
+      "r14Classes": [
+        "Q4D05_R14_CLASS_A"
+      ],
+      "kpiCount": 12,
+      "joinCount": 42
+    },
+    "28": {
+      "id": 28,
+      "version": "v2027-d05-14-d",
+      "status": "ARCHIVED",
+      "manifestHash": "535e2d7502372eb01736e77f504bd452578000d15a423a6cdd0bf8100b31083f",
+      "classCount": 68,
+      "classKeysHead": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER"
+      ],
+      "hasPurchaseOrderLine": false,
+      "tplClasses": [],
+      "r14Classes": [
+        "Q4D05_R14_CLASS_A",
+        "Q4D05_R14_CLASS_B"
+      ],
+      "kpiCount": 12,
+      "joinCount": 42
+    },
+    "29": {
+      "id": 29,
+      "version": "v2027-d05-rb-14",
+      "status": "ACTIVE",
+      "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb",
+      "classCount": 67,
+      "classKeysHead": [
+        "DIM_FACILITY",
+        "DIM_IMATERIAL",
+        "DIM_SUPPLIER"
+      ],
+      "hasPurchaseOrderLine": false,
+      "tplClasses": [],
+      "r14Classes": [
+        "Q4D05_R14_CLASS_A"
+      ],
+      "kpiCount": 12,
+      "joinCount": 42
+    }
+  },
+  "versionRelations": {
+    "restored29_eq_27": true,
+    "restored29_eq_25": false,
+    "changed_25_vs_1": true,
+    "changed_26_vs_25": true,
+    "changed_28_vs_27": true
+  },
+  "activeNow": {
+    "status": 200,
+    "id": 29,
+    "version": "v2027-d05-rb-14",
+    "manifestHash": "f769cfe084860f898f5fbd4279497c2f58899bf89e9d19ce4ebcac32d4a1a5fb"
+  },
+  "dbState": {
+    "classesLive": 238,
+    "relations": 11,
+    "relTriples": [
+      "DIM_SUPPLIER>GENERATES>DIM_IMATERIAL",
+      "DIM_SUPPLIER>GENERATES>DWD_PURCHASE_ORDER_DTL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_PURCHASE_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_IMATERIAL",
+      "DWD_ARRIVAL_ORDER_DTL>CONTAINS>DIM_SUPPLIER",
+      "DWD_GOODS_RECEIPT_DTL>CONTAINS>DIM_IMATERIAL",
+      "DIM_FACILITY>RELATED_TO>DWD_GOODS_RECEIPT_DTL",
+      "DIM_FACILITY>RELATED_TO>DWD_PURCHASE_ORDER_DTL",
+      "DIM_SUPPLIER>RELATED_TO>DWD_AP_INVOICE_DTL",
+      "DIM_FACILITY>SUPPLIES>DIM_SUPPLIER"
+    ],
+    "dupRelTriples": 0,
+    "docEntityRelations": 5,
+    "evidenceRows": 6519,
+    "releases": 14,
+    "r14ClassStates": [
+      {
+        "name": "Q4D05_R14_CLASS_A",
+        "validTo": null
+      },
+      {
+        "name": "Q4D05_R14_CLASS_B",
+        "validTo": "2027-01-01T03:49:45.948806+00:00"
+      }
+    ],
+    "tplClassStates": [
+      {
+        "name": "Q4D05_TPL_CLASS_A",
+        "validFrom": "2027-01-01T03:47:45.013427+00:00",
+        "validTo": null
+      },
+      {
+        "name": "Q4D05_TPL_CLASS_B",
+        "validFrom": "2027-01-01T03:47:45.015545+00:00",
+        "validTo": null
+      }
+    ]
+  }
+}

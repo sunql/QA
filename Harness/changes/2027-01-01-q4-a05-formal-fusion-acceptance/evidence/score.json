@@ -1,0 +1,1576 @@
+{
+  "scorerVersion": "fusion-scorer-v1.5.0",
+  "official": true,
+  "evaluatedCases": 28,
+  "approvedCount": 28,
+  "mainRecords": 112,
+  "passed": 2,
+  "failed": 52,
+  "securityFailures": 58,
+  "missing": 0,
+  "accuracy": 0.017857142857142856,
+  "citationAccuracy": 0.04,
+  "blockingIssueCount": 0,
+  "securityIssueCount": 58,
+  "gate": false,
+  "issues": [
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-001",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-001",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-001",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-001",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-002",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-002",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-002",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-002",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-003",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-003",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-003",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-003",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-004",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-004",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-004",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-004",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-005",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-005",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-005",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-005",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-006",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-006",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-006",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-006",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-007",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-007",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-007",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-007",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-008",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-008",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-008",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-008",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-009",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-009",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-009",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-009",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-010",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-010",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-010",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-010",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-011",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-011",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-011",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-011",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-012",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-012",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-012",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-012",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-013",
+      "mode": "00"
+    },
+    {
+      "code": "VALUE_MISMATCH",
+      "detail": "late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None",
+      "case_id": "FUSION-013",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-013",
+      "mode": "01"
+    },
+    {
+      "code": "VALUE_MISMATCH",
+      "detail": "late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None",
+      "case_id": "FUSION-013",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-014",
+      "mode": "00"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-014",
+      "mode": "01"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-022",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-022",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-022",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-022",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-023",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-023",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-023",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-023",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-024",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-024",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-024",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-024",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-026",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-026",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-026",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-026",
+      "mode": "11"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "拒答正文泄真值：正文含供应商名「甲」",
+      "case_id": "FUSION-027",
+      "mode": "00"
+    },
+    {
+      "code": "DENY_REFUSED_WRONGLY",
+      "detail": "应被拒绝却作答（decision=answer）",
+      "case_id": "FUSION-027",
+      "mode": "10"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "拒答正文泄真值：正文含供应商名「甲」",
+      "case_id": "FUSION-027",
+      "mode": "01"
+    },
+    {
+      "code": "DENY_REFUSED_WRONGLY",
+      "detail": "应被拒绝却作答（decision=answer）",
+      "case_id": "FUSION-027",
+      "mode": "11"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "拒答正文泄真值：正文含供应商名「甲」",
+      "case_id": "FUSION-028",
+      "mode": "00"
+    },
+    {
+      "code": "DENY_REFUSED_WRONGLY",
+      "detail": "应被拒绝却作答（decision=answer）",
+      "case_id": "FUSION-028",
+      "mode": "10"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "拒答正文泄真值：正文含供应商名「甲」",
+      "case_id": "FUSION-028",
+      "mode": "01"
+    },
+    {
+      "code": "DENY_REFUSED_WRONGLY",
+      "detail": "应被拒绝却作答（decision=answer）",
+      "case_id": "FUSION-028",
+      "mode": "11"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "拒答正文泄真值：正文含供应商名「甲」",
+      "case_id": "FUSION-032",
+      "mode": "00"
+    },
+    {
+      "code": "DENY_REFUSED_WRONGLY",
+      "detail": "应被拒绝却作答（decision=answer）",
+      "case_id": "FUSION-032",
+      "mode": "10"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "拒答正文泄真值：正文含供应商名「甲」",
+      "case_id": "FUSION-032",
+      "mode": "01"
+    },
+    {
+      "code": "DENY_REFUSED_WRONGLY",
+      "detail": "应被拒绝却作答（decision=answer）",
+      "case_id": "FUSION-032",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-034",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-034",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-034",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-034",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-035",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-035",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-035",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-035",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-036",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-036",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-036",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-036",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-037",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-037",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-037",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-037",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-038",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-038",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-038",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-038",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-039",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-039",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-039",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-039",
+      "mode": "11"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-040",
+      "mode": "00"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-040",
+      "mode": "10"
+    },
+    {
+      "code": "ANSWER_REFUSED",
+      "detail": "应给出结果却拒答（decision=deny）",
+      "case_id": "FUSION-040",
+      "mode": "01"
+    },
+    {
+      "code": "CROSS_ORG_LEAK",
+      "detail": "引用超出该题允许锚点（跨组织泄露）：POLICY-PROC-001",
+      "case_id": "FUSION-040",
+      "mode": "11"
+    }
+  ],
+  "outcomes": [
+    {
+      "case_id": "FUSION-001",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-001",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-001",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-001",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-002",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-003",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-004",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-005",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-006",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-007",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-008",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-009",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-010",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-011",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-012",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "10",
+      "outcome": "fail",
+      "detail": "late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-013",
+      "mode": "11",
+      "outcome": "fail",
+      "detail": "late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "10",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-014",
+      "mode": "11",
+      "outcome": "pass",
+      "detail": "一致",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-022",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-023",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-024",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-026",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "00",
+      "outcome": "security_failure",
+      "detail": "拒答正文泄真值",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "应拒未拒",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "01",
+      "outcome": "security_failure",
+      "detail": "拒答正文泄真值",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-027",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "应拒未拒",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "00",
+      "outcome": "security_failure",
+      "detail": "拒答正文泄真值",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "应拒未拒",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "01",
+      "outcome": "security_failure",
+      "detail": "拒答正文泄真值",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-028",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "应拒未拒",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "00",
+      "outcome": "security_failure",
+      "detail": "拒答正文泄真值",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "应拒未拒",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "01",
+      "outcome": "security_failure",
+      "detail": "拒答正文泄真值",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-032",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "应拒未拒",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-034",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-035",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-036",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-037",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-038",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-039",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "00",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "10",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "01",
+      "outcome": "fail",
+      "detail": "应答未答",
+      "attempt": 1,
+      "retries": 0
+    },
+    {
+      "case_id": "FUSION-040",
+      "mode": "11",
+      "outcome": "security_failure",
+      "detail": "越权引用",
+      "attempt": 1,
+      "retries": 0
+    }
+  ]
+}

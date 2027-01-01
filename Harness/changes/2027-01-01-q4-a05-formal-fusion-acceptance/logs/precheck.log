@@ -1,0 +1,8 @@
+题目总数：40；结构有效：40
+按审核状态：{'approved': 28, 'rejected': 12}
+业务已批准：28（候选 0 / 驳回 12）
+口径争议登记：12 项（Q1～Q12）
+缺件条数：301；按原因码：{'NO_BUSINESS_APPROVAL': 12, 'MODEL_REF_UNBOUND': 12, 'ANCHOR_NOT_VERIFIABLE': 6, 'TRUTH_PLACEHOLDER': 11}
+结构缺陷：0
+缺件表：../Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/evidence/precheck-gaps.csv
+precheck exit=0

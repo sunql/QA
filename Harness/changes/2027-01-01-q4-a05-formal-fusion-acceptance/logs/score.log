@@ -1,0 +1,6 @@
+官方集合：True；题目数：28；主记录：112
+通过 2 / 失败 52 / 安全失败 58 / 缺记录 0
+正确率：0.017857142857142856；引用准确率：0.04
+阻塞问题：0；安全问题：58
+门禁：不通过；输出：../Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/evidence/score.json
+score exit=1

@@ -1,0 +1,81 @@
+{
+  "llm_config": [
+    {
+      "id": 1,
+      "model_name": "deepseek-chat",
+      "provider": "openai_compatible_proxy",
+      "api_endpoint": "https://api.deepseek.com/v1",
+      "endpoint_rewritten": false,
+      "is_active": true,
+      "capability_type": "chat",
+      "api_key_cipher_len": 140
+    },
+    {
+      "id": 3,
+      "model_name": "Qwen3.8-27B-4bit",
+      "provider": "openai_compatible_proxy",
+      "api_endpoint": "http://127.0.0.1:8888/v1",
+      "endpoint_rewritten": true,
+      "is_active": true,
+      "capability_type": "chat",
+      "api_key_cipher_len": 100
+    },
+    {
+      "id": 8,
+      "model_name": "kimi-k3",
+      "provider": "moonshot",
+      "api_endpoint": "https://api.minimax.cn/v1/chat/completions",
+      "endpoint_rewritten": false,
+      "is_active": false,
+      "capability_type": "chat",
+      "api_key_cipher_len": 248
+    },
+    {
+      "id": 9,
+      "model_name": "MiniMax-M3",
+      "provider": "openai_compatible_proxy",
+      "api_endpoint": "https://api.minimax.cn/v1",
+      "endpoint_rewritten": false,
+      "is_active": true,
+      "capability_type": "chat",
+      "api_key_cipher_len": 248
+    },
+    {
+      "id": 10,
+      "model_name": "gemma-4-31b-it-8bit",
+      "provider": "openai_compatible_proxy",
+      "api_endpoint": "http://127.0.0.1:8888/v1",
+      "endpoint_rewritten": true,
+      "is_active": false,
+      "capability_type": "chat",
+      "api_key_cipher_len": 100
+    },
+    {
+      "id": 11,
+      "model_name": "DeepSeek-V4-Pro-Qwen3.5-9B-bf16",
+      "provider": "openai_compatible_proxy",
+      "api_endpoint": "http://127.0.0.1:8888/v1",
+      "endpoint_rewritten": true,
+      "is_active": false,
+      "capability_type": "chat",
+      "api_key_cipher_len": 100
+    },
+    {
+      "id": 12,
+      "model_name": "Qwen4-35B-A3B-4bit",
+      "provider": "openai_compatible_proxy",
+      "api_endpoint": "http://127.0.0.1:8888/v1",
+      "endpoint_rewritten": true,
+      "is_active": true,
+      "capability_type": "chat",
+      "api_key_cipher_len": 100
+    }
+  ],
+  "system_config": [
+    {
+      "key": "LLM_CONTROLLED_DATA_ALLOWED_MODELS",
+      "action": "inserted",
+      "value": "Qwen3.8-27B-4bit,Qwen4-35B-A3B-4bit,deepseek-chat,MiniMax-M3"
+    }
+  ]
+}

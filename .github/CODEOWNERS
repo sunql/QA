@@ -191,6 +191,7 @@ backend/scripts/ci_mutation_evidence.py    @sunql
 backend/app/tests/unit/test_ci_failure_set.py     @sunql
 backend/app/tests/unit/test_ci_failure_set_flakes.py @sunql
 backend/app/tests/unit/test_ci_failure_set_surface.py @sunql
+backend/app/tests/unit/test_ci_failure_set_judged_kind.py @sunql
 backend/app/tests/unit/test_ci_text.py            @sunql
 backend/app/tests/unit/test_ci_gh.py              @sunql
 backend/app/tests/unit/test_ci_surface.py         @sunql

@@ -216,6 +216,38 @@ def fetchRunHeadSha(repo: str, runId: str) -> str:
     return sha
 
 
+#: main 分支名 / main 直推 run 的触发事件（「本仓库 main 上的 push run」这一前提的 SSOT）。
+MAIN_BRANCH = "main"
+MAIN_PUSH_EVENT = "push"
+
+
+def mainPushRunMismatch(repo: str, info: RunHeadInfo) -> str | None:
+    """``info`` 描述的 run 是不是「**本仓库 main 分支上的 push run**」？
+
+    不是 ⇒ 返回**首个**不满足的条件（``"event"`` / ``"head_branch"`` /
+    ``"head_repository"``）；是 ⇒ ``None``。
+
+    ⚠️ 为什么必须是**一个**共享判定（2027-01-02 安全评审 M-3）：被裁决 run
+    （`ci_head.resolveMainPushFreshness`）与基线 run（`ci_surface._baseTrustError`）
+    核对的是**同一条安全前提** ⇒ 两处各写一份，未来给一处加条件时另一处必然漂移
+    （漂移方向可能是 fail-open）。
+
+    三条硬条件（缺一不可）：
+
+    1. ``event == "push"``（排除 `pull_request` / `workflow_dispatch` / `schedule`）；
+    2. ``head_branch == "main"``（**大小写敏感** ⇒ 方向偏严，不会 fail-open）；
+    3. ``head_repository == repo``（**大小写不敏感**：GitHub 仓库名大小写不敏感，
+       API 侧会原样返回 `Sunql/QA` 这类形态 ⇒ 严格相等会把合法 run 误判成 fork）。
+    """
+    if info.event != MAIN_PUSH_EVENT:
+        return "event"
+    if info.headBranch != MAIN_BRANCH:
+        return "head_branch"
+    if info.headRepo.lower() != repo.lower():
+        return "head_repository"
+    return None
+
+
 def fetchRunHeadInfo(repo: str, runId: str) -> RunHeadInfo:
     """取一轮 run 的 head commit / 分支名 / 分支所在仓库 / 触发事件。
 

@@ -470,3 +470,41 @@ def test_gate_job_name_constant_matches_the_workflow() -> None:
         f"闸门的 CHECK_NAME={checkNameMatch.group(1)!r} 与 GATE_JOB_NAME 不一致"
         " ⇒ 必需检查的名字与被剔除的 job 名会漂移"
     )
+
+
+def test_merge_gate_passes_the_judged_kind_to_the_tool() -> None:
+    """闸门必须把**被裁决类型**传给工具（2027-01-01）。
+
+    main 直推的被裁决对象是 main 的历史快照（由 `workflow_run` 事件钉死），
+    基线已按 `created_at` 钉在更早的 run ⇒ main 在闸门跑之前又前进（哪怕
+    `[skip ci]` 的文档合入）**不**使对差失效。实测 run #1192 因此假红
+    （`STALE_RUN` / 退出码 3，两侧 run 均 0 失败）。
+
+    ⇒ workflow 必须按 `RUN_EVENT=push && RUN_BRANCH=main` 分流：
+    main 直推传 `main_push`、其余传 `pull_request`；**不得**写死成任一常量
+    （写死 `main_push` 会让 PR 跳过新鲜度守卫；写死 `pull_request` 等于没修）。
+    """
+    script = _executableScript()
+
+    assert '--judged-kind "${TOOL_JUDGED_KIND}"' in script, (
+        "闸门没有把 --judged-kind 传给工具 ⇒ main 直推仍会套 PR 的新鲜度守卫"
+    )
+    assert '--run-sha "${HEAD_SHA}"' in script, (
+        "闸门没有把事件 payload 的 head_sha（--run-sha）传给工具 ⇒ "
+        "main_push 口径缺少「裁决的就是触发闸门的那一轮 run」的独立绑定"
+    )
+    assert 'TOOL_JUDGED_KIND="main_push"' in script, (
+        "main 直推分支没有传 main_push ⇒ main 前进仍会判 STALE_RUN"
+    )
+    assert 'TOOL_JUDGED_KIND="pull_request"' in script, (
+        "PR 分支没有传 pull_request ⇒ PR 的新鲜度守卫会被静默跳过（fail-open）"
+    )
+    # 两个分支必须落在同一个 if/else 里（同一条件：push + main）
+    assert re.search(
+        r'if \[ "\$\{RUN_EVENT\}" = "push" \] && \[ "\$\{RUN_BRANCH\}" = "main" \]; then'
+        r"(?:.|\n)*?TOOL_JUDGED_KIND=\"main_push\""
+        r"(?:.|\n)*?else(?:.|\n)*?TOOL_JUDGED_KIND=\"pull_request\"",
+        script,
+    ) is not None, (
+        "main_push / pull_request 没有落在同一个 `RUN_EVENT=push && RUN_BRANCH=main` 的 if/else 里"
+    )

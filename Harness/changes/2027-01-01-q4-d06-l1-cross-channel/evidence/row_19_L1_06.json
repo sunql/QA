@@ -1,0 +1,46 @@
+{
+  "row": 19,
+  "l1Id": "L1.06",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "登出重登恢复原应用会话/历史；恢复只读不新增运行；版本摘要/权限一致；无重复会话",
+  "result": "通过",
+  "ids": {
+    "sessionId": "77b3950f-6733-4ec1-9e9b-834865ec99e7",
+    "runId": "e4f0bcd5-d681-4fa8-ac99-1589eb79330f",
+    "executionId": "172cbf6c-c953-436c-941b-39b528801313"
+  },
+  "evidence": {
+    "sessionId": "77b3950f-6733-4ec1-9e9b-834865ec99e7",
+    "runId": "e4f0bcd5-d681-4fa8-ac99-1589eb79330f",
+    "logoutStatus": 204,
+    "oldTokenAfterLogout": 401,
+    "loginStatus": 200,
+    "reloginMustChangePassword": false,
+    "restoredSession": {
+      "status": 200,
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "organizations": [
+        "A"
+      ],
+      "roles": [
+        "D06_PROC_VIEWER"
+      ]
+    },
+    "resolve": {
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2"
+    },
+    "restoredRun": {
+      "status": 200,
+      "overdueQty": 60
+    },
+    "resumed": true,
+    "sessionsBefore": 44,
+    "sessionsAfter": 44,
+    "runsBefore": 47,
+    "runsAfter": 47,
+    "readOnlyNoNewRun": true
+  },
+  "note": null
+}

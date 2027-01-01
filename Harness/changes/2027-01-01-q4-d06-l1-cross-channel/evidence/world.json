@@ -1,0 +1,233 @@
+{
+  "fakeLlmCalls": 3,
+  "rule": {
+    "code": "PROCUREMENT_LINE_JUDGEMENT",
+    "version": 1,
+    "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+    "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+    "effectiveFrom": "2027-01-01",
+    "effectiveTo": "2028-01-01",
+    "approvedBy": "sunql",
+    "publishedBy": "platuser"
+  },
+  "procurement": {
+    "appKey": "procurement-readonly",
+    "log": [
+      {
+        "step": "catalog",
+        "status": 200,
+        "rules": [
+          {
+            "code": "PROCUREMENT_LINE_JUDGEMENT",
+            "version": 1,
+            "status": "PUBLISHED",
+            "expired": false,
+            "notYetEffective": false,
+            "retired": false
+          }
+        ],
+        "datasets": [
+          "procurement_demo_v1",
+          "production_plan_demo_v1"
+        ],
+        "objects": [
+          "AR",
+          "GR",
+          "INVOICE",
+          "MATERIAL",
+          "PAY",
+          "PO",
+          "PR",
+          "PRODUCTION_PLAN",
+          "PUR_ORDER_DETAIL",
+          "QUOT",
+          "SUPPLIER",
+          "ZZ_DEMO_OBJ"
+        ],
+        "metrics": [
+          [
+            "OVERDUE_LINES",
+            "v1"
+          ],
+          [
+            "PRODUCTION_PLAN_ATTAINMENT",
+            "v1.0"
+          ]
+        ]
+      },
+      {
+        "step": "flow",
+        "versionNo": 1,
+        "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+        "candidateDigest": "a45f8c8578d22b2b869d5190200701c4839f0581387814b02e6d4b7867cfd441",
+        "resavedVersionNo": 1,
+        "versionCount": 1,
+        "publishedStatus": "ACTIVE",
+        "activeVersionNo": 1,
+        "revision": 3
+      }
+    ],
+    "negatives": {
+      "illegalFieldPreview": {
+        "status": 422,
+        "body": "{\"detail\":[{\"type\":\"extra_forbidden\",\"loc\":[\"body\",\"selections\",\"sql\"],\"msg\":\"Extra inputs are not permitted\",\"input\":\"SELECT * FROM secret\"}]}"
+      },
+      "illegalAppField": {
+        "status": 422,
+        "body": "{\"detail\":[{\"type\":\"extra_forbidden\",\"loc\":[\"body\",\"illegalField\"],\"msg\":\"Extra inputs are not permitted\",\"input\":\"y\"}]}"
+      },
+      "draftRulePreview": {
+        "status": 422,
+        "body": "{\"success\":false,\"error\":\"设计器配置不合法\",\"detail\":null,\"details\":{\"errors\":[{\"field\":\"rules.code\",\"reason\":\"RULE_NOT_PUBLISHED\",\"message\":\"决策表 Q4D06_DRAFT_RULE@1 当前状态 DRAFT 未发布\",\"fixEntry\":\"改选目录中当前已发布且在有效期内的决策表\",\"severity\":\"INVALID\"}]}}"
+      }
+    },
+    "trialRun": {
+      "resolveStatus": 200,
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "hitType": "STABLE",
+      "sessionId": "f945f520-9c7b-4280-a959-6cab6e1573b2",
+      "runId": "d4020159-f6cd-4a2f-a97e-6e0d6456110f",
+      "executionId": "7dd188b6-01b9-47a2-af68-52bd01619931",
+      "overdueQty": 60,
+      "overdueLines": 2,
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleEvaluation": {
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+        "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+        "asOfDate": "2026-12-14",
+        "factCount": 6,
+        "overdueRowKeys": [
+          "A:PO01:10",
+          "A:PO04:10"
+        ],
+        "conclusions": [
+          {
+            "rowKey": "A:PO01:10",
+            "conclusion": "OVERDUE",
+            "matchedRowId": "overdue",
+            "severity": "HIGH",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+          },
+          {
+            "rowKey": "A:PO01:20",
+            "conclusion": "DUE_TODAY",
+            "matchedRowId": "due-today",
+            "severity": "MEDIUM",
+            "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+          },
+          {
+            "rowKey": "A:PO02:10",
+            "conclusion": "SETTLED",
+            "matchedRowId": "settled",
+            "severity": "INFO",
+            "explanation": "未交量 = 0 ⇒ 已收齐"
+          },
+          {
+            "rowKey": "A:PO03:10",
+            "conclusion": "MISSING_DATE",
+            "matchedRowId": "missing-date-anomaly",
+            "severity": "HIGH",
+            "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+          },
+          {
+            "rowKey": "A:PO04:10",
+            "conclusion": "OVERDUE",
+            "matchedRowId": "overdue",
+            "severity": "HIGH",
+            "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+          },
+          {
+            "rowKey": "A:PO05:10",
+            "conclusion": "CLOSED_EXCLUDED",
+            "matchedRowId": "closed-excluded",
+            "severity": "INFO",
+            "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+          }
+        ]
+      },
+      "rowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ]
+    }
+  },
+  "production": {
+    "appKey": "production-plan-attainment",
+    "log": [
+      {
+        "step": "catalog",
+        "status": 200,
+        "rules": [
+          {
+            "code": "PROCUREMENT_LINE_JUDGEMENT",
+            "version": 1,
+            "status": "PUBLISHED",
+            "expired": false,
+            "notYetEffective": false,
+            "retired": false
+          }
+        ],
+        "datasets": [
+          "procurement_demo_v1",
+          "production_plan_demo_v1"
+        ],
+        "objects": [
+          "AR",
+          "GR",
+          "INVOICE",
+          "MATERIAL",
+          "PAY",
+          "PO",
+          "PR",
+          "PRODUCTION_PLAN",
+          "PUR_ORDER_DETAIL",
+          "QUOT",
+          "SUPPLIER",
+          "ZZ_DEMO_OBJ"
+        ],
+        "metrics": [
+          [
+            "OVERDUE_LINES",
+            "v1"
+          ],
+          [
+            "PRODUCTION_PLAN_ATTAINMENT",
+            "v1.0"
+          ]
+        ]
+      },
+      {
+        "step": "flow",
+        "versionNo": 1,
+        "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+        "candidateDigest": "768d889a18d66c6e1cd399aff4f4d8404cc6460c715c90e60beb512ee8e55b19",
+        "resavedVersionNo": 1,
+        "versionCount": 1,
+        "publishedStatus": "ACTIVE",
+        "activeVersionNo": 1,
+        "revision": 3
+      }
+    ],
+    "trialRun": {
+      "resolveStatus": 200,
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "sessionId": "14f6bdcc-7595-4bbe-a91b-2422f7bd7c6d",
+      "runId": "200a4ab1-10f6-4157-aee8-62422e83f9e0",
+      "executionId": "89f02a46-882f-48b2-8c67-2d9fabb62040",
+      "numerator": 110,
+      "denominator": 150,
+      "value": 73.33,
+      "displayText": "73.33%",
+      "status": "OK",
+      "zeroPlan": {
+        "status": "NO_DATA",
+        "displayText": "无数据"
+      }
+    }
+  }
+}

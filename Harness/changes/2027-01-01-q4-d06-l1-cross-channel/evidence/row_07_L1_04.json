@@ -1,0 +1,35 @@
+{
+  "row": 7,
+  "l1Id": "L1.04",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "筛供应商甲 ⇒ 1 行 30 件（D1）；筛选服务端口径且保留授权交集；不泄露 D5",
+  "result": "通过",
+  "ids": {
+    "runId": "1db40816-1032-4c43-bedf-03df412b1269",
+    "executionId": "ddd81b88-6a07-4cb7-82d2-64b1187fd44b",
+    "rowKeys": [
+      "A:PO01:10"
+    ]
+  },
+  "evidence": {
+    "rows": [
+      {
+        "rowKey": "A:PO01:10",
+        "openQty": 30,
+        "supplierCode": "甲"
+      }
+    ],
+    "overdueQty": 30,
+    "overdueLines": 1,
+    "ruleOverdueRowKeys": [
+      "A:PO01:10"
+    ],
+    "outOfScopeB": {
+      "status": 403,
+      "code": "ORGANIZATION_OUT_OF_SCOPE"
+    },
+    "D5Visible": false,
+    "runId": "1db40816-1032-4c43-bedf-03df412b1269"
+  },
+  "note": null
+}

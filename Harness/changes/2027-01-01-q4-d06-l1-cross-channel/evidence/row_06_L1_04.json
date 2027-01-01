@@ -1,0 +1,82 @@
+{
+  "row": 6,
+  "l1Id": "L1.04",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "A 2 行 60 件（D1 30 + D6 30）；D2 当天不逾期；D4 缺日期单列；D7 已关闭排除；D5 不可见；可追行键/规则/引用/runId",
+  "result": "通过",
+  "ids": {
+    "runId": "d50b8dad-bb4c-47f5-ad25-a1f1ec8348ee",
+    "executionId": "7464e540-9570-4409-80e7-ed7fb5aba830",
+    "sessionId": "68d72f44-6e08-4363-bebc-b072ae212976",
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ]
+  },
+  "evidence": {
+    "rows": [
+      {
+        "rowKey": "A:PO01:10",
+        "openQty": 30,
+        "sample": "D1"
+      },
+      {
+        "rowKey": "A:PO04:10",
+        "openQty": 30,
+        "sample": "D6"
+      }
+    ],
+    "overdueQty": 60,
+    "overdueLines": 2,
+    "anomaliesNoDate": [
+      {
+        "rowKey": "A:PO03:10",
+        "reason": "MISSING_DATE",
+        "openQty": 20
+      }
+    ],
+    "excludedClosed": [
+      {
+        "rowKey": "A:PO05:10",
+        "reason": "CLOSED"
+      }
+    ],
+    "settled": [
+      {
+        "rowKey": "A:PO02:10"
+      }
+    ],
+    "ruleConclusions": {
+      "A:PO01:10": "OVERDUE",
+      "A:PO01:20": "DUE_TODAY",
+      "A:PO02:10": "SETTLED",
+      "A:PO03:10": "MISSING_DATE",
+      "A:PO04:10": "OVERDUE",
+      "A:PO05:10": "CLOSED_EXCLUDED"
+    },
+    "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+    "ruleVersion": 1,
+    "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+    "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+    "citations": [
+      {
+        "documentId": "ont06_appendix_v1.xlsx",
+        "versionId": "v1",
+        "locator": "sheet:逾期明细;cell:B2"
+      },
+      {
+        "documentId": "ont06_policy_v1.pdf",
+        "versionId": "v1",
+        "locator": "page:1;section:第二条"
+      }
+    ],
+    "evidenceCitations": [
+      "appendix-v1-overdue",
+      "policy-v1-art2"
+    ],
+    "D5Visible": false,
+    "runId": "d50b8dad-bb4c-47f5-ad25-a1f1ec8348ee",
+    "executionId": "7464e540-9570-4409-80e7-ed7fb5aba830"
+  },
+  "note": null
+}

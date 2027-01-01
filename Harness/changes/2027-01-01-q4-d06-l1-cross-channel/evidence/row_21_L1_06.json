@@ -1,0 +1,61 @@
+{
+  "row": 21,
+  "l1Id": "L1.06",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "撤应用授权后拒绝受限内容（403/404）；不降级到通用问答；旧链接/引用/报告/复制均拒；目录不泄露应用或数量",
+  "result": "失败",
+  "ids": {
+    "sessionId": "927f922f-1df0-471f-8f07-95b691e2dbec",
+    "runId": "1b69bec5-9d8c-4107-a672-5412d83a7cd6",
+    "favoriteId": 9,
+    "exportId": 10,
+    "grantId": 1
+  },
+  "evidence": {
+    "appGrantRevoked": {
+      "grantId": 1,
+      "subjectKey": "D06_PROC_VIEWER"
+    },
+    "checks": {
+      "resolve": 403,
+      "query": {
+        "status": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "meCatalog": {
+        "items": [],
+        "total": 0,
+        "limit": 20,
+        "offset": 0
+      },
+      "sessionsList": 403,
+      "sessionGet": 403,
+      "sessionRuns": 403,
+      "runGet": 403,
+      "runResume": 403,
+      "runEvidence": 403,
+      "oldDrilldown": {
+        "status": 200,
+        "state": "READY",
+        "total": 2
+      },
+      "oldFavoriteOpen": {
+        "status": 200,
+        "total": 2
+      },
+      "oldExportDownload": {
+        "status": 200,
+        "len": 652
+      },
+      "oldExportCopy": {
+        "status": 200
+      }
+    },
+    "appScopedAllRejected": true,
+    "analysisSurfaceLeakAfterGrantRevoke": true,
+    "grantRestoredAfterRow": 9,
+    "resolveAfterRestore": 200,
+    "generalChatFallback": false
+  },
+  "note": "撤应用授权后分析面（下钻/收藏/报告/复制）仍按数据权限返回内容；已登记缺陷/待确认边界"
+}

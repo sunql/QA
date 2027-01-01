@@ -1,0 +1,55 @@
+{
+  "row": 17,
+  "l1Id": "L1.05",
+  "caseId": "R18-CH-L1-PROD",
+  "title": "零总计划显示无数据（非 0%/0）；跨期排除；不被行比例平均；口径与正式核定一致",
+  "result": "通过",
+  "ids": {
+    "normalRunId": "703b9ca6-8330-42eb-a0d3-324c68698493",
+    "zeroRunId": "30e31e7e-210f-4f67-bfee-cf93ec8d6742",
+    "crossRunId": "448f6cf5-5ada-4008-9a9d-f1bcbd6ae406"
+  },
+  "evidence": {
+    "normal": {
+      "numerator": 110,
+      "denominator": 150,
+      "value": 73.33,
+      "displayText": "73.33%",
+      "evidenceRows": [
+        "line1",
+        "line2"
+      ],
+      "runId": "703b9ca6-8330-42eb-a0d3-324c68698493"
+    },
+    "crossPeriod": {
+      "evidenceRows": [
+        "line-cross-period"
+      ],
+      "numerator": 0,
+      "denominator": 999
+    },
+    "otherUnit": {
+      "evidenceRows": [
+        "line-other-unit"
+      ],
+      "numerator": 1000,
+      "denominator": 1000
+    },
+    "zeroPlan": {
+      "status": "NO_DATA",
+      "displayText": "无数据",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "reason": "ZERO_TOTAL_PLAN"
+    },
+    "missingParams": {
+      "status": 422,
+      "body": "{\"success\":false,\"error\":\"缺少维度参数 period\",\"detail\":null,\"details\":{\"field\":\"period\"}}"
+    },
+    "rowRatioAverage": 70.0,
+    "notRowRatioAverage": true,
+    "approvedTruth": "110/150 = 73.33%（D1–D7 正式口径；非行比例平均 70%）"
+  },
+  "note": null
+}

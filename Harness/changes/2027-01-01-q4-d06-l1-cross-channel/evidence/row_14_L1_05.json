@@ -1,0 +1,185 @@
+{
+  "row": 14,
+  "l1Id": "L1.05",
+  "caseId": "R18-CH-L1-PROD",
+  "title": "生产 REST 端独立回执：110/150=73.33%；零总计划无数据；三端一致；未授权 403",
+  "result": "通过",
+  "ids": {
+    "appKey": "production-plan-attainment",
+    "uiRunId": "e48f9912-a77d-4ca4-bfb4-3516ccbe9ddd",
+    "restRunId": "4e4b2f44-ddb6-415a-b390-c45ae4b39acf",
+    "mcpRunId": "e630642c-9d3e-4f5a-ae97-356883a004d2",
+    "uiExecutionId": "dc92cd45-77e2-4c19-993c-6074590cd48c",
+    "restExecutionId": "1c442acd-6256-486b-b7c5-8e89ac2fee3a",
+    "mcpExecutionId": "7edc47a0-8e90-45c7-80b8-d63a990b1da1"
+  },
+  "evidence": {
+    "appKey": "production-plan-attainment",
+    "identity": "d06-prod",
+    "question": "计划达成率是多少？",
+    "ui": {
+      "runId": "e48f9912-a77d-4ca4-bfb4-3516ccbe9ddd",
+      "executionId": "dc92cd45-77e2-4c19-993c-6074590cd48c",
+      "sessionId": "a74f5d4e-6860-47b3-8433-30bc06cf31a1",
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "status": "OK",
+      "overdueQty": null,
+      "overdueLines": null,
+      "numerator": 110,
+      "denominator": 150,
+      "value": 73.33,
+      "displayText": "73.33%",
+      "ruleCode": null,
+      "ruleVersion": null,
+      "ruleDigest": null,
+      "facts": [
+        {
+          "rowKey": "aggregate:line1,line2",
+          "metric": "PRODUCTION_PLAN_ATTAINMENT",
+          "value": 73.33,
+          "unit": "%"
+        }
+      ]
+    },
+    "rest": {
+      "runId": "4e4b2f44-ddb6-415a-b390-c45ae4b39acf",
+      "executionId": "1c442acd-6256-486b-b7c5-8e89ac2fee3a",
+      "appVersion": "1",
+      "outcome": "ok",
+      "facts": [
+        [
+          "aggregate:line1,line2",
+          "PRODUCTION_PLAN_ATTAINMENT",
+          "73.33",
+          "%"
+        ]
+      ],
+      "citations": [
+        {
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ]
+    },
+    "mcp": {
+      "runId": "e630642c-9d3e-4f5a-ae97-356883a004d2",
+      "executionId": "7edc47a0-8e90-45c7-80b8-d63a990b1da1",
+      "appVersion": "1",
+      "outcome": "ok",
+      "facts": [
+        [
+          "aggregate:line1,line2",
+          "PRODUCTION_PLAN_ATTAINMENT",
+          "73.33",
+          "%"
+        ]
+      ],
+      "citations": [
+        {
+          "documentId": "production_plan_definition.md",
+          "versionId": "v1",
+          "locator": "section:计划达成率"
+        }
+      ]
+    },
+    "factsEqual": true,
+    "distinctRunIds": true,
+    "distinctExecutionIds": true,
+    "sameIdentityAndSnapshot": true,
+    "dbRuns": {
+      "ui": {
+        "appKey": "production-plan-attainment",
+        "versionNo": 1,
+        "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+        "principal": "d06-prod",
+        "roles": [
+          "D06_PROD_VIEWER"
+        ],
+        "orgScope": [
+          "PLANT"
+        ]
+      },
+      "rest": {
+        "appKey": "production-plan-attainment",
+        "versionNo": 1,
+        "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+        "principal": "d06-prod",
+        "roles": [
+          "D06_PROD_VIEWER"
+        ],
+        "orgScope": [
+          "PLANT"
+        ]
+      },
+      "mcp": {
+        "appKey": "production-plan-attainment",
+        "versionNo": 1,
+        "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+        "principal": "d06-prod",
+        "roles": [
+          "D06_PROD_VIEWER"
+        ],
+        "orgScope": [
+          "PLANT"
+        ]
+      }
+    },
+    "errorCodes": {
+      "applicationNotAuthorized": {
+        "ui": {
+          "status": 403,
+          "code": "APPLICATION_NOT_AUTHORIZED"
+        },
+        "rest": {
+          "status": 403,
+          "code": "APPLICATION_NOT_AUTHORIZED"
+        },
+        "mcp": {
+          "isError": true,
+          "text": "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问"
+        }
+      },
+      "organizationOutOfScope": {
+        "ui": {
+          "status": 403,
+          "code": "ORGANIZATION_OUT_OF_SCOPE"
+        },
+        "rest": {
+          "status": 403,
+          "code": "SCOPE_INSUFFICIENT"
+        },
+        "mcp": {
+          "isError": true,
+          "text": "[SCOPE_INSUFFICIENT] 授权范围不足"
+        }
+      },
+      "missingDimensionParam": {
+        "ui": {
+          "status": 422,
+          "code": null
+        },
+        "rest": {
+          "status": 422,
+          "code": "INVALID_ARGUMENT"
+        },
+        "mcp": {
+          "isError": true,
+          "text": "[INVALID_ARGUMENT] 缺少维度参数 period"
+        }
+      }
+    },
+    "audit": {
+      "total": 20,
+      "allow": 15,
+      "deny": 5,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    }
+  },
+  "note": null
+}

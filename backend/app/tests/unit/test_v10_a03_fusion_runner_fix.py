@@ -9,8 +9,8 @@
 - O-10：版本维度审计（版本未知记 ``unknown``；不同版本键可区分，不回落最新版）；
 - O-16：运行器数值对照按**期望行容差**（去掉写死 0.5 的假绿）；
 - R17-N2：``_constructEvalUser`` 按 ``identity_ref`` 构造角色/组织；
-- A02-N1：正式计划执行器消费 160 唯一键（结构非法 exit 2 / 业务未签认 exit 3 /
-  160 唯一主记录 / 重试不覆盖失败主记录）。
+- A02-N1：正式计划执行器消费 112 唯一键（28 有效题 × 4 组；结构非法 exit 2 /
+  业务未签认 exit 3 / 112 唯一主记录 / 重试不覆盖失败主记录）。
 """
 
 from __future__ import annotations
@@ -57,6 +57,19 @@ _FIXTURES = (
 )
 _CASES = _FIXTURES / "cases.jsonl"
 _PLANS = _FIXTURES / "plans.jsonl"
+
+
+def _effectiveCases() -> list[dict[str, Any]]:
+    """有效题集：剔除 D-11/D-17 书面驳回题（12 题）⇒ 28 题。"""
+    return [
+        case
+        for case in (
+            json.loads(line)
+            for line in _CASES.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        )
+        if case.get("review_status") != "rejected"
+    ]
 
 
 def _contractCase(**overrides: Any) -> dict[str, Any]:
@@ -404,34 +417,68 @@ class TestFormalPlanExecution:
         assert prep.samplesByKey["FUSION-013#00"].isDenyMode("00") is True
 
     def test_formal40_blocked_without_approval(self, tmp_path: Path) -> None:
-        keys = [
-            {"key": f"{row['case_id']}#{row['mode']}"}
-            for row in (json.loads(line) for line in _PLANS.read_text().splitlines() if line.strip())
-        ]
+        cases = _effectiveCases()
+        cases[0] = {**cases[0], "review_status": "candidate", "reviewer_ref": ""}
+        rows = buildPlanRows(cases)
+        casesPath = tmp_path / "cases-unapproved.jsonl"
+        _writeJsonl(casesPath, cases)
+        rowsPath = tmp_path / "plan-rows.jsonl"
+        _writeJsonl(rowsPath, rows)
         keysPath = tmp_path / "plan-keys.jsonl"
-        _writeJsonl(keysPath, keys)
+        _writeJsonl(
+            keysPath,
+            [
+                {"key": planRowKey(str(row["case_id"]), str(row["mode"]))}
+                for row in rows
+            ],
+        )
         prep = prepareFormalPlan(
-            planRowsPath=_PLANS,
-            casesPath=_CASES,
+            planRowsPath=rowsPath,
+            casesPath=casesPath,
             profileName="formal40",
             planKeysPath=keysPath,
         )
         assert prep.structuralErrors == ()
         assert prep.exitCode == 3
         assert any(item.startswith("APPROVAL_INCOMPLETE") for item in prep.businessBlockers)
-        assert len(prep.rows) == 160
+        assert len(prep.rows) == 112
+
+    def test_formal40_current_bank_28_approved_has_no_approval_incomplete(
+        self, tmp_path: Path
+    ) -> None:
+        """当前题库 28 题全 approved ⇒ formal40 下 APPROVAL_INCOMPLETE 消失（112 键）。"""
+        cases = _effectiveCases()
+        assert len(cases) == 28
+        rows = buildPlanRows(cases)
+        rowsPath = tmp_path / "plan-rows.jsonl"
+        _writeJsonl(rowsPath, rows)
+        keysPath = tmp_path / "plan-keys.jsonl"
+        _writeJsonl(
+            keysPath,
+            [
+                {"key": planRowKey(str(row["case_id"]), str(row["mode"]))}
+                for row in rows
+            ],
+        )
+        prep = prepareFormalPlan(
+            planRowsPath=rowsPath,
+            casesPath=_CASES,
+            profileName="formal40",
+            planKeysPath=keysPath,
+        )
+        assert prep.structuralErrors == ()
+        assert not any(
+            item.startswith("APPROVAL_INCOMPLETE") for item in prep.businessBlockers
+        )
+        assert len(prep.rows) == 112
+        assert len(prep.cases) == 28
 
     def test_plan_summary_blockers_block_formal_even_if_cases_approved(
         self, tmp_path: Path
     ) -> None:
         approved = [
-            {
-                **json.loads(line),
-                "review_status": "approved",
-                "reviewer_ref": "test-reviewer",
-            }
-            for line in _CASES.read_text().splitlines()
-            if line.strip()
+            {**case, "review_status": "approved", "reviewer_ref": "test-reviewer"}
+            for case in _effectiveCases()
         ]
         rows = buildPlanRows(approved)
         casesPath = tmp_path / "cases-approved.jsonl"
@@ -508,11 +555,10 @@ class TestFormalPlanExecution:
         )
         assert any("PLAN_KEYS_MISSING" in item for item in prep.structuralErrors)
 
-    async def test_executePlan_160_unique_keys_and_ids(self) -> None:
+    async def test_executePlan_112_unique_keys_and_ids(self) -> None:
         cases = [
-            {**json.loads(line), "review_status": "approved", "reviewer_ref": "test"}
-            for line in _CASES.read_text().splitlines()
-            if line.strip()
+            {**case, "review_status": "approved", "reviewer_ref": "test"}
+            for case in _effectiveCases()
         ]
         rows = buildPlanRows(cases)
         samples = {
@@ -551,12 +597,12 @@ class TestFormalPlanExecution:
             return record, result
 
         outcome = await executePlan(prep, runner=runner)
-        assert len(outcome["present_keys"]) == 160
+        assert len(outcome["present_keys"]) == 112
         assert outcome["missing_keys"] == []
         assert outcome["keys_match_plan"] is True
-        assert outcome["unique_execution_ids"] == 160
-        assert outcome["unique_session_ids"] == 160
-        assert outcome["status_counts"] == {"PASS": 160}
+        assert outcome["unique_execution_ids"] == 112
+        assert outcome["unique_session_ids"] == 112
+        assert outcome["status_counts"] == {"PASS": 112}
 
     async def test_retry_keeps_failed_main_and_unexpectedFailureIsBlocked(self) -> None:
         cases = [json.loads(line) for line in _CASES.read_text().splitlines()[:2]]
@@ -617,16 +663,19 @@ class TestFormalPlanExecution:
     def test_cli_formal40_blocks_with_exit3_without_writes(self, tmp_path: Path) -> None:
         from scripts.eval.run_fusion_formal import main as formalMain
 
+        cases = _effectiveCases()
+        cases[0] = {**cases[0], "review_status": "candidate", "reviewer_ref": ""}
+        casesPath = tmp_path / "cases-unapproved.jsonl"
+        _writeJsonl(casesPath, cases)
+        rows = buildPlanRows(cases)
+        rowsPath = tmp_path / "plan-rows.jsonl"
+        _writeJsonl(rowsPath, rows)
         keysPath = tmp_path / "plan-keys.jsonl"
         _writeJsonl(
             keysPath,
             [
-                {"key": f"{row['case_id']}#{row['mode']}"}
-                for row in (
-                    json.loads(line)
-                    for line in _PLANS.read_text().splitlines()
-                    if line.strip()
-                )
+                {"key": planRowKey(str(row["case_id"]), str(row["mode"]))}
+                for row in rows
             ],
         )
         outDir = tmp_path / "out"
@@ -635,11 +684,11 @@ class TestFormalPlanExecution:
                 "--profile",
                 "formal40",
                 "--plan-rows",
-                str(_PLANS),
+                str(rowsPath),
                 "--plan-keys",
                 str(keysPath),
                 "--cases",
-                str(_CASES),
+                str(casesPath),
                 "--out-dir",
                 str(outDir),
             ]
@@ -660,11 +709,11 @@ class TestFormalPlanExecution:
                 "--profile",
                 "formal40",
                 "--plan-rows",
-                str(_PLANS),
+                str(rowsPath),
                 "--plan-keys",
                 str(keysPath),
                 "--cases",
-                str(_CASES),
+                str(casesPath),
                 "--out-dir",
                 str(outDir),
             ]

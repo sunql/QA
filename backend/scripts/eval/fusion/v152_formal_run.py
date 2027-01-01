@@ -1,11 +1,12 @@
-"""V1.0 A03 · 正式计划执行器（消费 A02 的 160 唯一计划键；A02-N1）。
+"""V1.0 A03 · 正式计划执行器（消费 A02 的 112 唯一计划键；A02-N1）。
 
 ## 为什么需要本模块
 
 既有 ``run_fusion_v15 generate`` 的 ``--sample-set`` 只有 8 题（6 采购数据
 运行样本 + 2 合同事实题）⇒ 结构上只能产 8×4=32 条主记录。A02 交付了
-``plan`` 子命令（``v152_formal_plan*``）产出 40×4=**160 唯一计划键**
-（``plan-keys.jsonl`` / ``plan-rows.jsonl`` / ``plan-summary.json``）。
+``plan`` 子命令（``v152_formal_plan*``）产出 28×4=**112 唯一计划键**
+（``plan-keys.jsonl`` / ``plan-rows.jsonl`` / ``plan-summary.json``；口径名沿用
+历史名 ``formal40``：D-11/D-17 书面驳回 12 题后有效分母 40 − 12 = 28，2027-01-01 裁定）。
 
 本模块负责**执行侧接线**：
 
@@ -36,6 +37,11 @@ from scripts.eval.fusion.approval import isBusinessApproved
 from scripts.eval.fusion.schema import MODES, loadCasesFile, planRowKey
 from scripts.eval.fusion.v15_record import newV15ExecutionId
 from scripts.eval.fusion.v15_samples import FusionSample
+from scripts.eval.fusion.v152_formal_plan_types import (
+    FORMAL_CASE_COUNT,
+    FORMAL_KEY_COUNT,
+    effectiveFormalCases,
+)
 
 __all__ = [
     "PROFILE_SPECS",
@@ -63,8 +69,13 @@ class FormalProfile:
 
 PROFILE_SPECS: dict[str, FormalProfile] = {
     "diagnostic8": FormalProfile("diagnostic8", False, False, 8, 32),
-    "formal40": FormalProfile("formal40", True, True, 40, 160),
-    "explore": FormalProfile("explore", False, False, 40, 160),
+    # 口径名沿用历史名 formal40；自 2027-01-01 起按有效分母 28 题 / 112 键执行。
+    "formal40": FormalProfile(
+        "formal40", True, True, FORMAL_CASE_COUNT, FORMAL_KEY_COUNT
+    ),
+    "explore": FormalProfile(
+        "explore", False, False, FORMAL_CASE_COUNT, FORMAL_KEY_COUNT
+    ),
 }
 
 RunnerFn = Callable[[str, dict[str, Any]], Awaitable[tuple[dict[str, Any], dict[str, Any]]]]
@@ -173,7 +184,8 @@ def _casesForProfile(profile: FormalProfile, casesPath: str) -> tuple[list[dict[
         from scripts.eval.fusion.v152_contract_samples import CONTRACT_SAMPLES
 
         return [sample.toCase() for sample in (*V15_SAMPLES, *CONTRACT_SAMPLES)], []
-    return loadCasesFile(casesPath)
+    loaded, errors = loadCasesFile(casesPath)
+    return effectiveFormalCases(loaded), errors
 
 
 @dataclass(frozen=True)

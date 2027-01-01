@@ -1,4 +1,4 @@
-"""V1.5.2 A02 · 正式 40×4 计划的**命令实现**（CLI 壳见 ``scripts.eval.run_fusion_v15``）。
+"""V1.5.2 A02 · 正式 28×4 计划的**命令实现**（CLI 壳见 ``scripts.eval.run_fusion_v15``）。
 
 ## 产物（三类口径**分别出目录、分别出统计**）
 
@@ -63,7 +63,7 @@ def _loadCases(profile: PlanProfile, casesPath: str) -> tuple[list[dict[str, Any
 
 
 def commandFormalPlan(args: argparse.Namespace) -> int:
-    """A02：构建并校验 40×4 正式计划（**执行前的闸门**）。"""
+    """A02：构建并校验 28×4 正式计划（**执行前的闸门**；有效题集过滤在 buildFormalPlan）。"""
     try:
         profile = resolveProfile(getattr(args, "profile", "formal40") or "formal40")
     except KeyError as exc:

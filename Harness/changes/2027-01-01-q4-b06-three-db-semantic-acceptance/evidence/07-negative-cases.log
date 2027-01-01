@@ -1,0 +1,18 @@
+# Q4-B06 evidence 07 · 负面用例（配置错误与不可达；不把失败当通过）
+date: 2027-01-01 08:37:55 +0800
+
+## N1 缺 DSN（--dialect oracle --load 无 DSN）
+$ cd backend && unset INT06_DSN; .venv/bin/python scripts/int06_crossdb_drill.py --dialect oracle --load --emit-csv /tmp/q4b06_n1.csv
+缺少 DSN：请用 --dsn 或环境变量 INT06_DSN 提供目标隔离实例
+EXIT_CODE=2
+CSV 不存在（符合预期）
+
+## N2 未知方言（INT06_DIALECT=sqlite）
+$ cd backend && INT06_DIALECT=sqlite .venv/bin/python scripts/int06_crossdb_drill.py --load --emit-csv /tmp/q4b06_n2.csv
+配置错误：未知方言：sqlite（允许：oracle, mysql, postgresql）
+EXIT_CODE=2
+CSV 不存在（符合预期）
+
+## N3 不可达（本地 127.0.0.1:1521；已见 evidence/04 §3）→ EXIT=1 且无 CSV
+## N4 300 题空集 → EXIT=3 / unknown（已见 evidence/03 §1）
+## N5 300 题语义集缺失路径 → EXIT=2（已见 evidence/03 §2）

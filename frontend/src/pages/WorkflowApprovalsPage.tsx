@@ -24,6 +24,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import { useTablePagination } from "../utils/useTablePagination";
+import PageHeader from "../components/layout/PageHeader";
 import { decideWorkflowApproval, listMyApprovals } from "../api/workflow";
 import type { AppError } from "../api/client";
 import type { WorkflowApprovalListItem, WorkflowDecision } from "../types/workflow";
@@ -176,8 +177,8 @@ export default function WorkflowApprovalsPage() {
 
   if (authBlocked) {
     return (
-      <div style={{ padding: 24 }}>
-        <h2 style={{ marginBottom: 16 }}>{t("workflow.approvalsTitle")}</h2>
+      <div>
+        <PageHeader title={t("workflow.approvalsTitle")} />
         <Descriptions column={1} bordered size="small">
           <Descriptions.Item label={t("workflow.approvals.authRequiredLabel")}>
             {t("workflow.messages.realAuthRequired")}
@@ -188,17 +189,20 @@ export default function WorkflowApprovalsPage() {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 16 }}>{t("workflow.approvalsTitle")}</h2>
-      <Space style={{ marginBottom: 16 }}>
-        <Button onClick={() => void load()}>{t("workflow.refresh")}</Button>
-      </Space>
+    <div>
+      <PageHeader
+        title={t("workflow.approvalsTitle")}
+        actions={
+          <Button onClick={() => void load()}>{t("workflow.refresh")}</Button>
+        }
+      />
       <Table
         loading={loading}
         dataSource={rows}
         pagination={pagination}
         rowKey="id"
         columns={columns}
+        scroll={{ x: "max-content" }}
       />
       <Modal
         open={pending !== null}

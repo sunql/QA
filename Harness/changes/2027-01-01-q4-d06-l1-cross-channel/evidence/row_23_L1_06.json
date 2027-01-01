@@ -1,0 +1,46 @@
+{
+  "row": 23,
+  "l1Id": "L1.06",
+  "caseId": "R18-CH-L3-FEEDBACK",
+  "title": "将一份获准运行的脱敏标识（原题/真值/runId/executionId/行键/版本）交 D07 供 L3 使用；不含令牌/连接串/个人信息/受限原文",
+  "result": "通过",
+  "ids": {
+    "receiptRuns": {
+      "proc-ui": "c2d643ab-9e5e-4ebf-b33c-dff9850f6dd2",
+      "proc-rest": "1dfebe11-4c48-4032-8321-45591fe0bc75",
+      "proc-mcp": "da5a6799-76be-4495-b600-da8585f50c63",
+      "prod-ui": "4fe88a8e-995e-4a2c-87d4-6f180c943983",
+      "prod-rest": "e48f9912-a77d-4ca4-bfb4-3516ccbe9ddd",
+      "prod-mcp": "692fda2c-2014-4953-90a1-9b4af20df659"
+    }
+  },
+  "evidence": {
+    "deliverableJson": "deliverables/d07-l3-handoff-identifiers.json",
+    "deliverableMd": "deliverables/d07-l3-handoff-identifiers.md",
+    "sanitizationScan": {
+      "patterns": [
+        "Bearer\\s+",
+        "eyJ[A-Za-z0-9_-]{6,}",
+        "\\bsk-[A-Za-z0-9]{8,}",
+        "(postgres(?:ql)?|mysql|oracle|mongodb|redis)://",
+        "\\b(password|passwd|secret|api[_ -]?key)\\s*[:=]",
+        "孙启琳",
+        "\\bsunql\\b",
+        "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+        "<isolated-db-password escaped>"
+      ],
+      "hits": [],
+      "passed": true,
+      "textLength": 7671
+    },
+    "contains": [
+      "原题",
+      "真值",
+      "runId",
+      "executionId",
+      "行键",
+      "版本"
+    ]
+  },
+  "note": null
+}

@@ -1,0 +1,55 @@
+{
+  "row": 4,
+  "l1Id": "L1.03",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "从 /home「我的 AI 应用」进入；刷新保持应用模式；resolve/sessions/query 与版本摘要一致；无兜底/无重复会话",
+  "result": "通过",
+  "ids": {
+    "appKey": "procurement-readonly",
+    "sessionId": "839dbc8f-9b18-4b39-99b2-1c3993712ce6",
+    "runId": "bf1fce3c-1814-4c7b-9aee-edc6599e97ba",
+    "executionId": "623e3630-29a6-4e64-829d-8e32470c79b5",
+    "versionNo": 1,
+    "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2"
+  },
+  "evidence": {
+    "homeList": {
+      "total": 1,
+      "items": [
+        {
+          "appKey": "procurement-readonly",
+          "versionNo": 1,
+          "name": null
+        }
+      ]
+    },
+    "resolveFirst": {
+      "status": 200,
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "hitType": "STABLE"
+    },
+    "resolveRefresh": {
+      "status": 200,
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2"
+    },
+    "sessionId": "839dbc8f-9b18-4b39-99b2-1c3993712ce6",
+    "run1": {
+      "runId": "bf1fce3c-1814-4c7b-9aee-edc6599e97ba",
+      "executionId": "623e3630-29a6-4e64-829d-8e32470c79b5",
+      "overdueQty": 60,
+      "overdueLines": 2
+    },
+    "sessionsIndexTotal": 2,
+    "generalChatFallbackCalls": 0,
+    "calls": [
+      "GET /api/v1/me/ai-applications",
+      "GET resolve",
+      "GET resolve (refresh deep link)",
+      "POST sessions"
+    ],
+    "homeAndSelectorConsistent": true
+  },
+  "note": null
+}

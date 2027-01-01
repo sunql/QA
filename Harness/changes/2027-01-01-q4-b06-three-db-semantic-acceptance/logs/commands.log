@@ -1,0 +1,62 @@
+# Q4-B06 · 命令与退出码清单（2027-01-01）
+# 全部在 worktree `.worktrees/q4-b06`（分支 feat/q4-b06-three-db-semantic-acceptance，HEAD f004db42）执行。
+# 脱敏：所有 DSN 口令一律 <redacted>；实际口令只由工具从 backend/.env 读取并在进程内使用，不落盘。
+
+[1] git rev-parse --abbrev-ref HEAD
+    -> feat/q4-b06-three-db-semantic-acceptance ; EXIT=0
+
+[2] git rev-parse HEAD origin/main
+    -> 均为 f004db42b7ff478c099be8904f272cadd24f5e35 ; EXIT=0
+
+[3] git diff --stat e3255fdb..HEAD -- backend/app/tests/int06 backend/scripts/int06_crossdb_drill.py backend/scripts/int06_semantic_accuracy.py
+    -> 空（INT-06 脚本/夹具与 K 候选 e3255fdb 逐字相同） ; EXIT=0
+
+[4] shasum -a 256 Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+    -> 568dcc5c8378633ec59598a3bdd3f69e69b45831354f9f3400989a2179a00fb5 ; EXIT=0
+
+[5] 隔离库/共享库只读基线核对（SELECT；详见 evidence/01）
+    -> 5434 q4b06: server 16.14 / alembic 0235 / public 187 / schemas_before=public ; EXIT=0
+    -> 5433 qa_metadata: server 16.15 / alembic 0235 ; EXIT=0
+    -> 5433 llm_config 7 (active 4) / agent_tool_config 17 (enabled 13, disabled 4) ; EXIT=0
+
+[6] python3 tools/run_pg_leg.py deliverables/int06-pg-run.csv
+    (内部: cd backend && .venv/bin/python scripts/int06_crossdb_drill.py --dialect postgresql
+      --dsn postgresql://qa_user:<redacted>@localhost:5434/qa_metadata_test_q4b06
+      --load --emit-csv <...>/deliverables/int06-pg-run.csv
+      --compare ../Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json)
+    -> 记录表已写出；场景数：15；与参照不一致：0 ; EXIT=0 ; CSV 15 行 status 全 match
+    (注：本运行器首次调用因 compare 路径相对化写法报 ValueError（脚本自身 bug，未触库），修正后执行正式运行；正式结果见 evidence/02)
+
+[7] 夹具行数与运行后状态核对（psql SELECT；详见 evidence/06）
+    -> order=18 / receipt=9 / other_order=1 / other_receipt=1 ; public_tables=187 ; schemas_after=int06,int06_other,public ; EXIT=0
+
+[8] cd backend && .venv/bin/python scripts/int06_semantic_accuracy.py
+      --semantic-set ../Harness/changes/2026-12-27-v152-r19/deliverables/semantic-set-empty-inventory.csv
+      --emit-csv ../Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/semantic-accuracy-300-unknown.csv
+    -> 分母=unknown；识别题数=unknown；错误题数=unknown；识别率=unknown；与95%差距=unknown；结论=unknown ; EXIT=3
+
+[9] cd backend && .venv/bin/python scripts/int06_semantic_accuracy.py --semantic-set <不存在路径>
+    -> 配置错误：语义集文件不存在 ; EXIT=2
+
+[10] cd backend && .venv/bin/python scripts/int06_semantic_accuracy.py --semantic-set <R19 synthetic 样例>（仅反例说明，不记成绩）
+    -> 分母=4；识别题数=3；错误题数=2；识别率=50.00%；与95%差距=45.00pp；结论=fail ; EXIT=1
+
+[11] 端口探针（TCP socket 握手，未登录未发 SQL；详见 evidence/04）
+    -> Oracle THBI 192.168.205.70:1521 OPEN ; LQ-Supply 10.179.1.81:1522 TIMEOUT ; 本机 127.0.0.1:1521 CLOSED(61)
+    -> MySQL SRM-TH-01 10.10.101.55:3306 OPEN ; 本地 demo 127.0.0.1:3306 OPEN ; EXIT=0
+
+[12] 两方言 --dry-run（编译级，不连库；详见 evidence/04）
+    -> oracle EXIT=0 ; mysql EXIT=0
+
+[13] 本机不可达负例（oracle 127.0.0.1:1521，仅本地地址）
+    -> 执行失败：DPY-6005 Connection refused ; CSV 不存在 ; EXIT=1
+
+[14] python3 tools/build_acceptance_records.py
+    -> deliverables/dialect-execution-record-b06.csv 45 行（15 PG + 15 Oracle 占位 + 15 MySQL 占位）
+    -> deliverables/b06-acceptance-evidence.csv 54 行（45 三库 + 9 行 300 题 unknown） ; EXIT=0
+
+[15] 5433 零写入核对（SELECT；详见 evidence/06）
+    -> 5433 qa_metadata 与 qa_business 均无 int06* schema；qa_business PORDER=19/PORDERQ=14/BPSUPPLIER=5 ; EXIT=0
+
+[16] git diff --check（提交前）
+    -> EXIT=0

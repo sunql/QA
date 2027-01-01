@@ -1,0 +1,600 @@
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,915 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,916 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,916 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,916 INFO sqlalchemy.engine.Engine SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,916 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,916 INFO sqlalchemy.engine.Engine SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,916 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,917 INFO sqlalchemy.engine.Engine SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+INFO:sqlalchemy.engine.Engine:SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+2027-01-01 04:35:28,917 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 917059, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 917059, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:28,917 INFO sqlalchemy.engine.Engine SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+INFO:sqlalchemy.engine.Engine:SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+2027-01-01 04:35:28,917 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 917471, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 917471, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:28,917 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,917 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,918 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,918 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,918 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,918 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,919 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,919 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,919 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,919 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,919 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,919 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+2027-01-01 04:35:28,920 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] (1003,)
+2027-01-01 04:35:28,921 INFO sqlalchemy.engine.Engine SELECT data_source.id, data_source.name, data_source.type, data_source.host, data_source.port, data_source.database_name, data_source.username, data_source.password_encrypted, data_source.description, data_source.is_active, data_source.is_default, data_source.created_by, data_source.oracle_version, data_source.visible_roles, data_source.table_acl_enabled, data_source.table_acl_asset_mode, data_source.created_time, data_source.updated_time
+FROM data_source ORDER BY data_source.is_default DESC, data_source.id
+INFO:sqlalchemy.engine.Engine:SELECT data_source.id, data_source.name, data_source.type, data_source.host, data_source.port, data_source.database_name, data_source.username, data_source.password_encrypted, data_source.description, data_source.is_active, data_source.is_default, data_source.created_by, data_source.oracle_version, data_source.visible_roles, data_source.table_acl_enabled, data_source.table_acl_asset_mode, data_source.created_time, data_source.updated_time
+FROM data_source ORDER BY data_source.is_default DESC, data_source.id
+2027-01-01 04:35:28,921 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] ()
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] ()
+2027-01-01 04:35:28,921 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1
+FROM in_app_message
+WHERE in_app_message.recipient = $1::VARCHAR AND in_app_message.read_at IS NULL
+INFO:sqlalchemy.engine.Engine:SELECT count(*) AS count_1
+FROM in_app_message
+WHERE in_app_message.recipient = $1::VARCHAR AND in_app_message.read_at IS NULL
+2027-01-01 04:35:28,921 INFO sqlalchemy.engine.Engine [cached since 252s ago] ('q4c06_admin',)
+INFO:sqlalchemy.engine.Engine:[cached since 252s ago] ('q4c06_admin',)
+INFO:     127.0.0.1:58052 - "GET /api/v1/datasources?activeOnly=false HTTP/1.1" 200 OK
+2027-01-01 04:35:28,922 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:     127.0.0.1:58034 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+2027-01-01 04:35:28,922 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:28,926 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:28,926 INFO sqlalchemy.engine.Engine SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+INFO:sqlalchemy.engine.Engine:SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+2027-01-01 04:35:28,926 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 923333, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 923333, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:28,927 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:28,927 INFO sqlalchemy.engine.Engine SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+INFO:sqlalchemy.engine.Engine:SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+2027-01-01 04:35:28,927 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 925212, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 925212, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,928 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,929 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,929 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,929 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,929 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,929 INFO sqlalchemy.engine.Engine SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,929 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.must_change_password
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+INFO:sqlalchemy.engine.Engine:SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 930414, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 930414, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+INFO:sqlalchemy.engine.Engine:SELECT user_sessions.id, user_sessions.jti, user_sessions.user_id, user_sessions.issued_at, user_sessions.expires_at, user_sessions.revoked_at, user_sessions.revoked_reason, user_sessions.ip, user_sessions.user_agent, user_sessions.created_time
+FROM user_sessions
+WHERE user_sessions.jti = $1::VARCHAR AND user_sessions.revoked_at IS NULL AND user_sessions.expires_at > $2::TIMESTAMP WITH TIME ZONE
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 930618, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] ('5824e63c-406a-42df-a63e-be8f9d905e3c', datetime.datetime(2026, 12, 31, 20, 35, 28, 930618, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,930 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT users.id AS users_id, users.username AS users_username, users.display_name AS users_display_name, users.email AS users_email, users.enabled AS users_enabled, users.password_hash AS users_password_hash, users.must_change_password AS users_must_change_password, users.last_login_at AS users_last_login_at, users.last_login_ip AS users_last_login_ip, users.restricted_access AS users_restricted_access, users.created_time AS users_created_time, users.updated_time AS users_updated_time
+FROM users
+WHERE users.id = $1::BIGINT
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+INFO:sqlalchemy.engine.Engine:SELECT roles.code
+FROM roles JOIN user_roles ON user_roles.role_id = roles.id
+WHERE user_roles.user_id = $1::BIGINT ORDER BY roles.id
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+INFO:sqlalchemy.engine.Engine:SELECT organizations.code
+FROM organizations JOIN user_organizations ON user_organizations.organization_id = organizations.id
+WHERE user_organizations.user_id = $1::BIGINT ORDER BY organizations.id
+2027-01-01 04:35:28,931 INFO sqlalchemy.engine.Engine [cached since 257.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.7s ago] (1003,)
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_roles.role_id
+FROM user_roles
+WHERE user_roles.user_id = $1::BIGINT
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_organizations.organization_id
+FROM user_organizations
+WHERE user_organizations.user_id = $1::BIGINT
+2027-01-01 04:35:28,932 INFO sqlalchemy.engine.Engine [cached since 257.4s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 257.4s ago] (1003,)
+2027-01-01 04:35:28,933 INFO sqlalchemy.engine.Engine SELECT data_source.id, data_source.name, data_source.type, data_source.host, data_source.port, data_source.database_name, data_source.username, data_source.password_encrypted, data_source.description, data_source.is_active, data_source.is_default, data_source.created_by, data_source.oracle_version, data_source.visible_roles, data_source.table_acl_enabled, data_source.table_acl_asset_mode, data_source.created_time, data_source.updated_time
+FROM data_source ORDER BY data_source.is_default DESC, data_source.id
+INFO:sqlalchemy.engine.Engine:SELECT data_source.id, data_source.name, data_source.type, data_source.host, data_source.port, data_source.database_name, data_source.username, data_source.password_encrypted, data_source.description, data_source.is_active, data_source.is_default, data_source.created_by, data_source.oracle_version, data_source.visible_roles, data_source.table_acl_enabled, data_source.table_acl_asset_mode, data_source.created_time, data_source.updated_time
+FROM data_source ORDER BY data_source.is_default DESC, data_source.id
+2027-01-01 04:35:28,933 INFO sqlalchemy.engine.Engine [cached since 257.3s ago] ()
+INFO:sqlalchemy.engine.Engine:[cached since 257.3s ago] ()
+2027-01-01 04:35:28,933 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1
+FROM in_app_message
+WHERE in_app_message.recipient = $1::VARCHAR AND in_app_message.read_at IS NULL
+INFO:sqlalchemy.engine.Engine:SELECT count(*) AS count_1
+FROM in_app_message
+WHERE in_app_message.recipient = $1::VARCHAR AND in_app_message.read_at IS NULL
+2027-01-01 04:35:28,933 INFO sqlalchemy.engine.Engine [cached since 252s ago] ('q4c06_admin',)
+INFO:sqlalchemy.engine.Engine:[cached since 252s ago] ('q4c06_admin',)
+INFO:     127.0.0.1:58035 - "GET /api/v1/datasources?activeOnly=false HTTP/1.1" 200 OK
+2027-01-01 04:35:28,933 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:     127.0.0.1:58052 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+2027-01-01 04:35:28,934 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:29,238 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:29,239 INFO sqlalchemy.engine.Engine SELECT data_source.id, data_source.name, data_source.type, data_source.host, data_source.port, data_source.database_name, data_source.username, data_source.password_encrypted, data_source.description, data_source.is_active, data_source.is_default, data_source.created_by, data_source.oracle_version, data_source.visible_roles, data_source.table_acl_enabled, data_source.table_acl_asset_mode, data_source.created_time, data_source.updated_time
+FROM data_source
+WHERE data_source.id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT data_source.id, data_source.name, data_source.type, data_source.host, data_source.port, data_source.database_name, data_source.username, data_source.password_encrypted, data_source.description, data_source.is_active, data_source.is_default, data_source.created_by, data_source.oracle_version, data_source.visible_roles, data_source.table_acl_enabled, data_source.table_acl_asset_mode, data_source.created_time, data_source.updated_time
+FROM data_source
+WHERE data_source.id = $1::BIGINT
+2027-01-01 04:35:29,239 INFO sqlalchemy.engine.Engine [cached since 21.94s ago] (1,)
+INFO:sqlalchemy.engine.Engine:[cached since 21.94s ago] (1,)
+2027-01-01 04:35:29,239 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:29,239 INFO sqlalchemy.engine.Engine INSERT INTO evidence (claim_id, source_type, source_id, page_number, section_name, paragraph_no, content_hash, confidence, content, payload, session_id, execution_id, asset_id, version_id, segment_id, original_pointer, step_id, locator, created_time) VALUES ($1::BIGINT, $2::VARCHAR, $3::VARCHAR, $4::INTEGER, $5::VARCHAR, $6::INTEGER, $7::VARCHAR, $8::NUMERIC(5, 4), $9::VARCHAR, $10::JSONB, $11::VARCHAR, $12::UUID, $13::VARCHAR, $14::INTEGER, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::JSONB, $19::TIMESTAMP WITH TIME ZONE) RETURNING evidence.id
+INFO:sqlalchemy.engine.Engine:INSERT INTO evidence (claim_id, source_type, source_id, page_number, section_name, paragraph_no, content_hash, confidence, content, payload, session_id, execution_id, asset_id, version_id, segment_id, original_pointer, step_id, locator, created_time) VALUES ($1::BIGINT, $2::VARCHAR, $3::VARCHAR, $4::INTEGER, $5::VARCHAR, $6::INTEGER, $7::VARCHAR, $8::NUMERIC(5, 4), $9::VARCHAR, $10::JSONB, $11::VARCHAR, $12::UUID, $13::VARCHAR, $14::INTEGER, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::JSONB, $19::TIMESTAMP WITH TIME ZONE) RETURNING evidence.id
+2027-01-01 04:35:29,239 INFO sqlalchemy.engine.Engine [cached since 20.16s ago] (None, 'SQL_QUERY', None, None, None, None, None, None, None, '{"sql": "SELECT\\n  SUM(CASE WHEN T.LINE_COUNT > 0 THEN T.LINE_COUNT ELSE 0 END) AS TOTAL_LINES,\\n  SUM(CASE WHEN T.LINE_COUNT > 0 THEN 1 ELSE 0 END ... (1853 characters truncated) ... {}, "result_hash": "55e09d1a53ae1c76692d3613c1cd6a778c5552af08e81d135e8aeefd70d6fb59", "row_count": 1, "execution_time_ms": 1696, "datasource_id": 1}', None, None, None, None, None, None, None, None, datetime.datetime(2026, 12, 31, 20, 35, 29, 239518, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 20.16s ago] (None, 'SQL_QUERY', None, None, None, None, None, None, None, '{"sql": "SELECT\\n  SUM(CASE WHEN T.LINE_COUNT > 0 THEN T.LINE_COUNT ELSE 0 END) AS TOTAL_LINES,\\n  SUM(CASE WHEN T.LINE_COUNT > 0 THEN 1 ELSE 0 END ... (1853 characters truncated) ... {}, "result_hash": "55e09d1a53ae1c76692d3613c1cd6a778c5552af08e81d135e8aeefd70d6fb59", "row_count": 1, "execution_time_ms": 1696, "datasource_id": 1}', None, None, None, None, None, None, None, None, datetime.datetime(2026, 12, 31, 20, 35, 29, 239518, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:29,241 INFO sqlalchemy.engine.Engine SELECT user_roles.role_id, roles.code
+FROM user_roles JOIN roles ON roles.id = user_roles.role_id
+WHERE user_roles.user_id = $1::BIGINT
+INFO:sqlalchemy.engine.Engine:SELECT user_roles.role_id, roles.code
+FROM user_roles JOIN roles ON roles.id = user_roles.role_id
+WHERE user_roles.user_id = $1::BIGINT
+2027-01-01 04:35:29,241 INFO sqlalchemy.engine.Engine [cached since 209.7s ago] (1003,)
+INFO:sqlalchemy.engine.Engine:[cached since 209.7s ago] (1003,)
+2027-01-01 04:35:29,241 INFO sqlalchemy.engine.Engine COMMIT
+INFO:sqlalchemy.engine.Engine:COMMIT
+2027-01-01 04:35:29,242 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:29,909 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:29,910 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:29,910 INFO sqlalchemy.engine.Engine [cached since 316.7s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 316.7s ago] ('global',)
+2027-01-01 04:35:29,912 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:30,914 INFO sqlalchemy.engine.Engine SELECT entity_mapping.enterprise_code, entity_mapping.name, entity_mapping.enterprise_key
+FROM entity_mapping
+WHERE entity_mapping.entity_type = $1::VARCHAR AND entity_mapping.enterprise_code IN ($2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::VARCHAR, $10::VARCHAR, $11::VARCHAR, $12::VARCHAR, $13::VARCHAR, $14::VARCHAR, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::VARCHAR, $19::VARCHAR, $20::VARCHAR, $21::VARCHAR) ORDER BY entity_mapping.name ASC NULLS LAST
+INFO:sqlalchemy.engine.Engine:SELECT entity_mapping.enterprise_code, entity_mapping.name, entity_mapping.enterprise_key
+FROM entity_mapping
+WHERE entity_mapping.entity_type = $1::VARCHAR AND entity_mapping.enterprise_code IN ($2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::VARCHAR, $10::VARCHAR, $11::VARCHAR, $12::VARCHAR, $13::VARCHAR, $14::VARCHAR, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::VARCHAR, $19::VARCHAR, $20::VARCHAR, $21::VARCHAR) ORDER BY entity_mapping.name ASC NULLS LAST
+2027-01-01 04:35:30,914 INFO sqlalchemy.engine.Engine [cached since 20.13s ago] ('SUPPLIER', 'H1', 'Q1787', 'C221', 'D1', 'Q1788', 'Q630', 'B125', 'A119', 'B019', 'A039', 'C125', 'B003', 'J1', 'A013', 'B161', 'A081', 'F105', 'A083', 'C1', 'Q262')
+INFO:sqlalchemy.engine.Engine:[cached since 20.13s ago] ('SUPPLIER', 'H1', 'Q1787', 'C221', 'D1', 'Q1788', 'Q630', 'B125', 'A119', 'B019', 'A039', 'C125', 'B003', 'J1', 'A013', 'B161', 'A081', 'F105', 'A083', 'C1', 'Q262')
+2027-01-01 04:35:30,918 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:30,918 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:30,918 INFO sqlalchemy.engine.Engine [cached since 317.7s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 317.7s ago] ('global',)
+2027-01-01 04:35:30,918 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:30,919 INFO sqlalchemy.engine.Engine INSERT INTO evidence (claim_id, source_type, source_id, page_number, section_name, paragraph_no, content_hash, confidence, content, payload, session_id, execution_id, asset_id, version_id, segment_id, original_pointer, step_id, locator, created_time) VALUES ($1::BIGINT, $2::VARCHAR, $3::VARCHAR, $4::INTEGER, $5::VARCHAR, $6::INTEGER, $7::VARCHAR, $8::NUMERIC(5, 4), $9::VARCHAR, $10::JSONB, $11::VARCHAR, $12::UUID, $13::VARCHAR, $14::INTEGER, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::JSONB, $19::TIMESTAMP WITH TIME ZONE) RETURNING evidence.id
+INFO:sqlalchemy.engine.Engine:INSERT INTO evidence (claim_id, source_type, source_id, page_number, section_name, paragraph_no, content_hash, confidence, content, payload, session_id, execution_id, asset_id, version_id, segment_id, original_pointer, step_id, locator, created_time) VALUES ($1::BIGINT, $2::VARCHAR, $3::VARCHAR, $4::INTEGER, $5::VARCHAR, $6::INTEGER, $7::VARCHAR, $8::NUMERIC(5, 4), $9::VARCHAR, $10::JSONB, $11::VARCHAR, $12::UUID, $13::VARCHAR, $14::INTEGER, $15::VARCHAR, $16::VARCHAR, $17::VARCHAR, $18::JSONB, $19::TIMESTAMP WITH TIME ZONE) RETURNING evidence.id
+2027-01-01 04:35:30,919 INFO sqlalchemy.engine.Engine [cached since 21.84s ago] (None, 'SQL_QUERY', None, None, None, None, None, None, None, '{"sql": "SELECT\\n  S.SUPPLIER_CODE AS SUPPLIER_CODE,\\n  MAX(S.ERP_SUPPLIER_NAME) AS ERP_SUPPLIER_NAME,\\n  SUM(CASE WHEN S.LINE_COUNT > 0 THEN 1 EL ... (2053 characters truncated) ... }, "result_hash": "c7326b294840a0a9926c6fcbd7a9b3e8e8ec838c47b06f9dd219fb4616a0fea3", "row_count": 20, "execution_time_ms": 1693, "datasource_id": 1}', None, None, None, None, None, None, None, None, datetime.datetime(2026, 12, 31, 20, 35, 30, 919078, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:[cached since 21.84s ago] (None, 'SQL_QUERY', None, None, None, None, None, None, None, '{"sql": "SELECT\\n  S.SUPPLIER_CODE AS SUPPLIER_CODE,\\n  MAX(S.ERP_SUPPLIER_NAME) AS ERP_SUPPLIER_NAME,\\n  SUM(CASE WHEN S.LINE_COUNT > 0 THEN 1 EL ... (2053 characters truncated) ... }, "result_hash": "c7326b294840a0a9926c6fcbd7a9b3e8e8ec838c47b06f9dd219fb4616a0fea3", "row_count": 20, "execution_time_ms": 1693, "datasource_id": 1}', None, None, None, None, None, None, None, None, datetime.datetime(2026, 12, 31, 20, 35, 30, 919078, tzinfo=datetime.timezone.utc))
+2027-01-01 04:35:30,920 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:30,921 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:30,924 INFO sqlalchemy.engine.Engine COMMIT
+INFO:sqlalchemy.engine.Engine:COMMIT
+2027-01-01 04:35:31,925 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:31,926 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:31,926 INFO sqlalchemy.engine.Engine [cached since 318.7s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 318.7s ago] ('global',)
+2027-01-01 04:35:31,928 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:32,933 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:32,934 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:32,934 INFO sqlalchemy.engine.Engine [cached since 319.7s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 319.7s ago] ('global',)
+2027-01-01 04:35:32,936 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:33,942 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:33,942 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:33,942 INFO sqlalchemy.engine.Engine [cached since 320.7s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 320.7s ago] ('global',)
+2027-01-01 04:35:33,944 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:34,950 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:34,951 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:34,951 INFO sqlalchemy.engine.Engine [cached since 321.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 321.8s ago] ('global',)
+2027-01-01 04:35:34,953 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:35,954 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:35,955 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:35,955 INFO sqlalchemy.engine.Engine [cached since 322.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 322.8s ago] ('global',)
+2027-01-01 04:35:35,955 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:36,961 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:36,961 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:36,962 INFO sqlalchemy.engine.Engine [cached since 323.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 323.8s ago] ('global',)
+2027-01-01 04:35:36,963 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:37,966 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:37,967 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:37,967 INFO sqlalchemy.engine.Engine [cached since 324.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 324.8s ago] ('global',)
+2027-01-01 04:35:37,968 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:38,972 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:38,972 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:38,972 INFO sqlalchemy.engine.Engine [cached since 325.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 325.8s ago] ('global',)
+2027-01-01 04:35:38,973 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:39,979 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:39,979 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:39,979 INFO sqlalchemy.engine.Engine [cached since 326.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 326.8s ago] ('global',)
+2027-01-01 04:35:39,981 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:40,986 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:40,986 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:40,986 INFO sqlalchemy.engine.Engine [cached since 327.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 327.8s ago] ('global',)
+2027-01-01 04:35:40,988 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:41,996 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:41,996 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:41,996 INFO sqlalchemy.engine.Engine [cached since 328.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 328.8s ago] ('global',)
+2027-01-01 04:35:41,998 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:43,003 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:43,003 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:43,003 INFO sqlalchemy.engine.Engine [cached since 329.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 329.8s ago] ('global',)
+2027-01-01 04:35:43,004 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:44,009 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:44,009 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:44,009 INFO sqlalchemy.engine.Engine [cached since 330.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 330.8s ago] ('global',)
+2027-01-01 04:35:44,011 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:45,015 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:45,016 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:45,016 INFO sqlalchemy.engine.Engine [cached since 331.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 331.8s ago] ('global',)
+2027-01-01 04:35:45,018 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:46,021 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:46,022 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:46,022 INFO sqlalchemy.engine.Engine [cached since 332.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 332.8s ago] ('global',)
+2027-01-01 04:35:46,023 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:47,030 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:47,030 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:47,030 INFO sqlalchemy.engine.Engine [cached since 333.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 333.8s ago] ('global',)
+2027-01-01 04:35:47,032 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:48,038 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:48,038 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:48,039 INFO sqlalchemy.engine.Engine [cached since 334.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 334.8s ago] ('global',)
+2027-01-01 04:35:48,040 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:49,045 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:49,045 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:49,045 INFO sqlalchemy.engine.Engine [cached since 335.8s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 335.8s ago] ('global',)
+2027-01-01 04:35:49,047 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:50,053 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:50,054 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:50,054 INFO sqlalchemy.engine.Engine [cached since 336.9s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 336.9s ago] ('global',)
+2027-01-01 04:35:50,056 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:51,062 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:51,062 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:51,062 INFO sqlalchemy.engine.Engine [cached since 337.9s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 337.9s ago] ('global',)
+2027-01-01 04:35:51,064 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+2027-01-01 04:35:52,068 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+2027-01-01 04:35:52,068 INFO sqlalchemy.engine.Engine SELECT version FROM permission_policy_version WHERE scope_key = $1
+INFO:sqlalchemy.engine.Engine:SELECT version FROM permission_policy_version WHERE scope_key = $1
+2027-01-01 04:35:52,068 INFO sqlalchemy.engine.Engine [cached since 338.9s ago] ('global',)
+INFO:sqlalchemy.engine.Engine:[cached since 338.9s ago] ('global',)
+2027-01-01 04:35:52,069 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:sqlalchemy.engine.Engine:ROLLBACK

@@ -1,0 +1,4 @@
+{"step": "plan_validate", "exit_code": 0, "detail": "keys=112 unique=ok"}
+{"step": "business_gate", "exit_code": 0, "detail": "approval/rules ok"}
+{"step": "model_binding", "exit_code": 0, "detail": "model_ref=Qwen3.8-27B-4bit config_id=3"}
+{"step": "execute", "exit_code": 1, "detail": "main=112 missing=0 status={'FAIL': 92, 'PASS': 20}"}

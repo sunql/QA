@@ -10,8 +10,9 @@ from __future__ import annotations
 import csv
 import importlib.util
 import shutil
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _ARCHIVE_DIR = _REPO_ROOT / "Harness/changes/2026-12-27-v152-r18"
@@ -60,15 +61,25 @@ def test_r18_台账通过校验器() -> None:
 
 
 def test_三条路径18步全覆盖且首波均为待验() -> None:
+    # Q4-A05（2027-01-01）：L2.06 三行已按任务书落盘（原「全部行必须待验」不再成立）；
+    # 其余首波行仍须为待验且不得预填运行号。
+    executedSteps: set[tuple[str, str]] = set()
     for fileName, prefix in (("L1.csv", "L1"), ("L2.csv", "L2"), ("L3.csv", "L3")):
         _, rows = _readRows(_ARCHIVE_DIR / fileName)
         steps = {row["step"] for row in rows}
         assert steps == {f"{prefix}.0{i}" for i in range(1, 7)}, f"{fileName} 步骤覆盖不全"
         for row in rows:
+            if fileName == "L2.csv" and row["step"] == "L2.06":
+                executedSteps.add((fileName, row["step"]))
+                assert row["result"] in {"通过", "失败"}, "已执行行结果须为通过/失败"
+                assert row["stage"] in {"isolated", "real_joint"}
+                assert row["evidence"].strip(), "通过/失败行必须提供证据"
+                continue
             assert row["result"] == "待验", f"{fileName}:{row['step']} 首波只能是待验"
             assert row["stage"] == "real_joint"
             for field in ("sessionId", "runId", "executionId", "caseId", "issueId"):
                 assert row[field] in ("-", ""), f"待验行不得预填 {field}"
+    assert executedSteps == {("L2.csv", "L2.06")}, "只允许 L2.06 已执行"
 
 
 def test_样本链真值与任务书一致() -> None:

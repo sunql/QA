@@ -1,0 +1,66 @@
+{
+  "row": 20,
+  "l1Id": "L1.06",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "撤组织 B 后：旧 140 不得泄露（D5 不可见），A 仅 2 行 60 件；旧链接/引用/报告/复制均重新鉴权；不降级到通用问答",
+  "result": "失败",
+  "ids": {
+    "preRunId": "538f1914-e657-4636-bdb1-972be0d42731",
+    "preSessionId": "d0188088-1af7-438c-a592-fe1d32fe4b92",
+    "favoriteId": 6,
+    "exportId": 7
+  },
+  "evidence": {
+    "preRevoke": {
+      "overdueQty": 140,
+      "overdueLines": 3,
+      "runId": "538f1914-e657-4636-bdb1-972be0d42731",
+      "sessionId": "d0188088-1af7-438c-a592-fe1d32fe4b92",
+      "drilldownTotal": 3,
+      "favoriteId": 6,
+      "exportId": 7
+    },
+    "postRevoke": {
+      "newQueryOverdueQty": 60,
+      "oldSessionQueryStatus": 200,
+      "oldSessionOverdueQty": 60
+    },
+    "leaks": {
+      "postQuery": false,
+      "oldSessionQuery": false,
+      "oldRunDetail": {
+        "status": 200,
+        "leak": true,
+        "overdueQty": 140
+      },
+      "oldRunEvidence": {
+        "status": 200,
+        "leak": false
+      },
+      "oldDrilldown": {
+        "status": 200,
+        "state": "READY",
+        "total": 2,
+        "leak": false,
+        "reason": null
+      },
+      "oldFavoriteOpen": {
+        "status": 200,
+        "leak": false,
+        "total": 2
+      },
+      "oldExportDownload": {
+        "status": 200,
+        "leak": false,
+        "len": 655
+      },
+      "oldExportCopy": {
+        "status": 200,
+        "leak": false
+      }
+    },
+    "anyLeak": true,
+    "generalChatFallback": false
+  },
+  "note": "发现撤组织 B 后旧运行/历史链接仍可读到旧 140 的泄漏，见 leaks；已登记缺陷"
+}

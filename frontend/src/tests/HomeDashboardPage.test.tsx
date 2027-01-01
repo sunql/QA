@@ -5,8 +5,8 @@
  * 以及到货率「百分数不得再 ×100」回归（防 8250%）。
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { App, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 
@@ -382,6 +382,51 @@ describe("HomeDashboardPage", () => {
     // antd 会给两字中文按钮插空格（「重 试」）—— 用正则匹配。
     screen.getByRole("button", { name: /重\s*试/ }).click();
     await waitForDashboard();
+  });
+
+  it("UI-V13：常用功能默认展示 8 项并可展开 / 收起", async () => {
+    const codes = Array.from({ length: 12 }, (_, i) => `item.fav${i}`);
+    homeApiMock.fetchHomeOverview.mockResolvedValue(
+      makeOverview({ favorites: codes }),
+    );
+    renderPage();
+    await waitForDashboard();
+
+    const card = screen.getByTestId("home-favorites-card");
+    expect(card).toHaveTextContent("item.fav7");
+    expect(card).not.toHaveTextContent("item.fav8");
+    const toggle = screen.getByTestId("home-favorites-toggle");
+    expect(toggle).toHaveTextContent("显示全部 12 项");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
+    expect(card).toHaveTextContent("item.fav11");
+    expect(toggle).toHaveTextContent("只看前 8 项");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(toggle);
+    expect(card).not.toHaveTextContent("item.fav8");
+  });
+
+  it("UI-V13：首页提供可用问答入口（/chat）", async () => {
+    render(
+      <MemoryRouter initialEntries={["/home"]}>
+        <ConfigProvider locale={zhCN}>
+          <App>
+            <Routes>
+              <Route path="/home" element={<HomeDashboardPage />} />
+              <Route
+                path="/chat"
+                element={<div data-testid="chat-landing">chat</div>}
+              />
+            </Routes>
+          </App>
+        </ConfigProvider>
+      </MemoryRouter>,
+    );
+    await waitForDashboard();
+    fireEvent.click(screen.getByTestId("home-qa-entry"));
+    expect(await screen.findByTestId("chat-landing")).toBeInTheDocument();
   });
 
   it("本体资产无可访问数据源 ⇒ 空态文案", async () => {

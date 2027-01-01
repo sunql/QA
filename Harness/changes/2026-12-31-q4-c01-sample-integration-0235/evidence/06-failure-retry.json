@@ -1,0 +1,145 @@
+{
+  "findings": {
+    "retry": {
+      "down": true,
+      "failureState": {
+        "url": "/business-objects",
+        "alerts": [
+          "菜单加载失败网络异常，请稍后重试重 试"
+        ],
+        "retryButtons": [
+          "重 试"
+        ]
+      },
+      "clickedRetry": true,
+      "recoveredState": {
+        "url": "/business-objects",
+        "total": "共 13 个",
+        "cards": [
+          "AR",
+          "B02OBJ01",
+          "B02OBJ02",
+          "B02OBJ03",
+          "GR",
+          "INVOICE",
+          "MATERIAL",
+          "PAY",
+          "PO",
+          "PR",
+          "QUOT",
+          "SUPPLIER",
+          "ZZ_DEMO_OBJ"
+        ],
+        "cardStatus": {
+          "AR": "待维护",
+          "B02OBJ01": "已发布",
+          "B02OBJ02": "已发布",
+          "B02OBJ03": "待维护",
+          "GR": "待维护",
+          "INVOICE": "待维护",
+          "MATERIAL": "待维护",
+          "PAY": "待维护",
+          "PO": "待维护",
+          "PR": "待维护",
+          "QUOT": "待维护",
+          "SUPPLIER": "待维护",
+          "ZZ_DEMO_OBJ": "待维护"
+        },
+        "cardDept": {
+          "AR": "责任部门：待维护",
+          "B02OBJ01": "责任部门：采购部门",
+          "B02OBJ02": "责任部门：待维护",
+          "B02OBJ03": "责任部门：采购部门",
+          "GR": "责任部门：待维护",
+          "INVOICE": "责任部门：待维护",
+          "MATERIAL": "责任部门：技术部门",
+          "PAY": "责任部门：待维护",
+          "PO": "责任部门：待维护",
+          "PR": "责任部门：待维护",
+          "QUOT": "责任部门：待维护",
+          "SUPPLIER": "责任部门：采购部门",
+          "ZZ_DEMO_OBJ": "责任部门：待维护"
+        },
+        "cardUser": {
+          "AR": "责任人：待维护",
+          "B02OBJ01": "责任人：采购CG004",
+          "B02OBJ02": "责任人：待维护",
+          "B02OBJ03": "责任人：待维护",
+          "GR": "责任人：待维护",
+          "INVOICE": "责任人：待维护",
+          "MATERIAL": "责任人：Nouser",
+          "PAY": "责任人：待维护",
+          "PO": "责任人：待维护",
+          "PR": "责任人：待维护",
+          "QUOT": "责任人：待维护",
+          "SUPPLIER": "责任人：采购CG004",
+          "ZZ_DEMO_OBJ": "责任人：待维护"
+        },
+        "headers": [],
+        "headerHints": [],
+        "listStatus": {},
+        "listResp": {},
+        "groups": [],
+        "tableRowCount": 0,
+        "tableRows": [],
+        "tooltipTitles": [],
+        "pager": {
+          "total": null,
+          "items": [],
+          "active": null
+        },
+        "writeEntry": {
+          "newMenu": true,
+          "modelingButton": false,
+          "editButtons": 13
+        },
+        "readonlyAlert": false,
+        "pageTitle": "业务对象管理",
+        "pageHeaderPresent": true,
+        "helpTriggerPresent": true,
+        "toolbarPresent": true,
+        "searchPresent": true,
+        "domainSelectPresent": true,
+        "statusSelectPresent": true,
+        "groupSelectPresent": true,
+        "groupSelectAriaLabel": "分组"
+      }
+    }
+  },
+  "measurements": {
+    "shots": {
+      "shell1440": "shots/q4-c01-0235/q4c01_admin_shell_1440x900.png",
+      "shell1920": "shots/q4-c01-0235/q4c01_admin_shell_1920x1080.png",
+      "help": "shots/q4-c01-0235/q4c01_admin_help_1440x900.png",
+      "list": "shots/q4-c01-0235/q4c01_admin_list_1440x900.png",
+      "group": "shots/q4-c01-0235/q4c01_admin_group_department_1440x900.png",
+      "b02Cards": "shots/q4-c01-0235/q4c01_admin_b02_cards_1440x900.png",
+      "refresh": "shots/q4-c01-0235/q4c01_admin_refresh_1440x900.png",
+      "detail01": "shots/q4-c01-0235/q4c01_admin_detail_b02obj01_1440x900.png",
+      "back": "shots/q4-c01-0235/q4c01_admin_back_1440x900.png",
+      "detail03": "shots/q4-c01-0235/q4c01_admin_detail_b02obj03_1440x900.png",
+      "b02List": "shots/q4-c01-0235/q4c01_admin_b02_list_1440x900.png",
+      "filter": "shots/q4-c01-0235/q4c01_admin_filter_quality_1440x900.png",
+      "pagination": "shots/q4-c01-0235/q4c01_admin_pagination_page2_1440x900.png",
+      "workbenchList": "shots/q4-c01-0235/q4c01_admin_workbench_1440x900.png",
+      "technical": "shots/q4-c01-0235/q4c01_admin_technical_1440x900.png",
+      "mobile": "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844.png",
+      "mobileFull": "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844_full.png",
+      "enList": "shots/q4-c01-0235/q4c01_admin_en_list_1440x900.png",
+      "enGroup": "shots/q4-c01-0235/q4c01_admin_en_group_1440x900.png",
+      "userShell": "shots/q4-c01-0235/q4c01_user_shell_1440x900.png",
+      "userDetail": "shots/q4-c01-0235/q4c01_user_detail_b02obj01_1440x900.png",
+      "userWorkbench": "shots/q4-c01-0235/q4c01_user_workbench_1440x900.png",
+      "noauth": "shots/q4-c01-0235/q4c01_noauth_shell_1440x900.png",
+      "revoked": "shots/q4-c01-0235/q4c01_user_revoked_403_1440x900.png",
+      "revokedList": "shots/q4-c01-0235/q4c01_user_revoked_list_1440x900.png",
+      "revokedMenu": "shots/q4-c01-0235/q4c01_user_revoked_menu_1440x900.png",
+      "afterRollback": "shots/q4-c01-0235/q4c01_b02_after_rollback_1440x900.png",
+      "archive0": "shots/q4-c01-0235/q4c01_b02_tier1_archive_1440x900.png",
+      "archive1": "shots/q4-c01-0235/q4c01_b02_tier2_archive_1440x900.png",
+      "archive2": "shots/q4-c01-0235/q4c01_b02_tier3_archive_1440x900.png",
+      "retryFailure": "shots/q4-c01-0235/q4c01_retry_failure_1440x900.png",
+      "retryRecovered": "shots/q4-c01-0235/q4c01_retry_recovered_1440x900.png"
+    }
+  }
+}

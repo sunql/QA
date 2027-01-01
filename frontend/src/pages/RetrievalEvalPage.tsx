@@ -13,6 +13,7 @@ import type { ColumnsType } from "antd/es/table";
 import type { TableRowSelection } from "antd/es/table/interface";
 import { ReloadOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { pickErrorMessage } from "../api/document";
 import {
   compareRetrievalEvals,
@@ -217,34 +218,29 @@ export default function RetrievalEvalPage() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        <Space>
-          <strong>{t("retrievalEval.title")}</strong>
+      <PageHeader
+        title={t("retrievalEval.title")}
+        toolbar={
           <span style={{ color: "#888", fontSize: 12 }}>
             {t("retrievalEval.compareHint")}
           </span>
-        </Space>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => void load()} loading={loading}>
-            {t("common.refresh")}
-          </Button>
-          <Button
-            type="primary"
-            disabled={selectedKeys.length !== MAX_COMPARE_ROWS}
-            loading={comparing}
-            onClick={() => void handleCompare()}
-          >
-            {t("retrievalEval.compare")}
-          </Button>
-        </Space>
-      </div>
+        }
+        actions={
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={() => void load()} loading={loading}>
+              {t("common.refresh")}
+            </Button>
+            <Button
+              type="primary"
+              disabled={selectedKeys.length !== MAX_COMPARE_ROWS}
+              loading={comparing}
+              onClick={() => void handleCompare()}
+            >
+              {t("retrievalEval.compare")}
+            </Button>
+          </Space>
+        }
+      />
 
       {loadError && (
         <Alert type="error" showIcon message={loadError} style={{ marginBottom: 16 }} />

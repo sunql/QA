@@ -35,10 +35,17 @@ PLACEHOLDER_CASE_IDS: tuple[str, ...] = (
 )
 
 #: 复用既有金标，**需确认仍然有效**（审批册 §5 Q9）。
-RECONFIRM_CASE_IDS: tuple[str, ...] = ("FUSION-013", "FUSION-014", "FUSION-015")
+#:
+#: 2027-01-01 业务确认（孙启琳，Q9 裁定）：``013`` / ``014`` **确认仍然有效**
+#: （以合同原文为准：013 = 比例 0.003、014 = 比例 0.3）；``015`` 已按 D-11 驳回
+#: ⇒ 不再列入待确认。
+RECONFIRM_CASE_IDS: tuple[str, ...] = ()
 
 #: 口径表述待业务确认（审批册 §3.2 `FUSION-023`）。
-PENDING_CASE_IDS: tuple[str, ...] = ("FUSION-023",)
+#:
+#: 2027-01-01 业务确认（孙启琳，Q10 裁定）：净收货口径 = 收货 − 冲销 为唯一口径
+#: ⇒ ``FUSION-023`` 已确认，不再待确认。
+PENDING_CASE_IDS: tuple[str, ...] = ()
 
 
 def truthStatusOf(caseId: str) -> str | None:

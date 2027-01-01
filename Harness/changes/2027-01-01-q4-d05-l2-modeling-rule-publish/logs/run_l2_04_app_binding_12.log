@@ -1,0 +1,7 @@
+$ backend/.venv/bin/python ../Harness/changes/2027-01-01-q4-d05-l2-modeling-rule-publish/tools/run_l2_04_app_binding_12.py
+EXIT_CODE=0
+EVIDENCE=evidence/l2_04_app_binding.json
+SUMMARY=规则 app 与无规则 app 均 validate valid=true publish 200；规则查询 60 件/2 行 D1,D6，D1 OVERDUE / D2 DUE_TODAY / D3 SETTLED / D4 MISSING_DATE / D7 CLOSED_EXCLUDED；对照同 60/2 无规则字段
+
+> 说明：该脚本运行时 stdout 原应写入本文件；后处理滤除 SQLAlchemy SQL echo 时被误删（本文件为事后按 evidence JSON 归档的摘要，非原始 stdout）。
+> 原始 HTTP 请求/响应逐条保存在 logs/requests.jsonl；完整结构化读数见 evidence/ 下对应 JSON。

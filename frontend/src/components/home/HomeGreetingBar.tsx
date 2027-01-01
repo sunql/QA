@@ -1,7 +1,10 @@
 /** 首页问候条：按当前小时选 morning / afternoon / evening 文案，
  * 右侧展示角色标签与后端下发的日期（避免前端时区与服务端日期不一致）。
+ * UI-V13：在问候条右侧提供**可用问答入口**（`/chat`，通用问答）。
  */
-import { Tag } from "antd";
+import { CommentOutlined } from "@ant-design/icons";
+import { Button, Tag } from "antd";
+import { useNavigate } from "react-router-dom";
 
 import { useTranslation } from "../../i18n";
 import styles from "../../pages/HomeDashboardPage.module.css";
@@ -26,6 +29,7 @@ export default function HomeGreetingBar({
   greeting,
 }: HomeGreetingBarProps): JSX.Element {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const slot = resolveGreetingSlot(new Date().getHours());
 
   return (
@@ -33,11 +37,21 @@ export default function HomeGreetingBar({
       <h1 className={styles.greetingName}>
         {t(`home.greeting.${slot}`, { name: greeting.displayName })}
       </h1>
-      <div className={styles.greetingMeta}>
-        {greeting.roleCodes.map((roleCode) => (
-          <Tag key={roleCode}>{roleCode}</Tag>
-        ))}
-        <span>{t("home.greeting.dateLabel", { date: greeting.date })}</span>
+      <div className={styles.greetingActions}>
+        <Button
+          type="primary"
+          icon={<CommentOutlined />}
+          data-testid="home-qa-entry"
+          onClick={() => navigate("/chat")}
+        >
+          {t("nav.centerShort.qa")}
+        </Button>
+        <div className={styles.greetingMeta}>
+          {greeting.roleCodes.map((roleCode) => (
+            <Tag key={roleCode}>{roleCode}</Tag>
+          ))}
+          <span>{t("home.greeting.dateLabel", { date: greeting.date })}</span>
+        </div>
       </div>
     </header>
   );

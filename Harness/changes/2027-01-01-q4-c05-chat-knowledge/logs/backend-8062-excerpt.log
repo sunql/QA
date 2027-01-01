@@ -1,0 +1,583 @@
+INFO:     Started server process [45625]
+INFO:     Waiting for application startup.
+INFO:app.main:启动 QA System 后端 v0.1.0 (env=development)
+INFO:app.infrastructure.llm.concurrency:LLMConcurrencyManager: limit reloaded to 20
+INFO:app.main:chat 并发配置（system_config 覆盖生效）: DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 RATE_LIMIT_KEY_STRATEGY=ip LLM_CONCURRENCY_LIMIT=20
+INFO:app.main:元数据库引擎已就绪: postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_test_q4c05
+INFO:sqlalchemy.engine.Engine:select pg_catalog.version()
+INFO:sqlalchemy.engine.Engine:[raw sql] ()
+INFO:sqlalchemy.engine.Engine:select current_schema()
+INFO:sqlalchemy.engine.Engine:[raw sql] ()
+INFO:sqlalchemy.engine.Engine:show standard_conforming_strings
+INFO:sqlalchemy.engine.Engine:[raw sql] ()
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:SELECT 1
+INFO:sqlalchemy.engine.Engine:[generated in 0.00006s] ()
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:SELECT version_num FROM alembic_version
+INFO:sqlalchemy.engine.Engine:[generated in 0.00010s] ()
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'alembic_version'
+INFO:sqlalchemy.engine.Engine:[generated in 0.00008s] ()
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'
+INFO:sqlalchemy.engine.Engine:[generated in 0.00006s] ()
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:
+INFO:sqlalchemy.engine.Engine:[generated in 0.00007s] ()
+INFO:sqlalchemy.engine.Engine:ROLLBACK
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:UPDATE research_task SET status=$1::VARCHAR, error=$2::VARCHAR, updated_at=$3::TIMESTAMP WITH TIME ZONE WHERE research_task.status = $4::VARCHAR AND (research_task.lease_until IS NULL OR research_task.lease_until <= $5::TIMESTAMP WITH TIME ZONE) RETURNING research_task.session_id, research_task.turn_id
+INFO:sqlalchemy.engine.Engine:[generated in 0.00015s] ('orphaned', '租约过期：原持有者失联，任务被回收', datetime.datetime(2026, 12, 31, 19, 16, 10, 176529, tzinfo=datetime.timezone.utc), 'leased', datetime.datetime(2026, 12, 31, 19, 16, 10, 62116, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:COMMIT
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:UPDATE research_task SET status=$1::VARCHAR, error=$2::VARCHAR, updated_at=$3::TIMESTAMP WITH TIME ZONE WHERE research_task.status = $4::VARCHAR AND research_task.created_at <= $5::TIMESTAMP WITH TIME ZONE RETURNING research_task.session_id
+INFO:sqlalchemy.engine.Engine:[generated in 0.00007s] ('interrupted', '进程中断：任务入队后未被认领（pending 中断）', datetime.datetime(2026, 12, 31, 19, 16, 10, 180814, tzinfo=datetime.timezone.utc), 'pending', datetime.datetime(2026, 12, 31, 19, 11, 10, 179660, tzinfo=datetime.timezone.utc))
+INFO:sqlalchemy.engine.Engine:COMMIT
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[generated in 0.00006s] ('supplier_360', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 187459, tzinfo=datetime.timezone.utc), 'SUPPLIER_360_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.001537s ago] ('supplier_risk', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 188943, tzinfo=datetime.timezone.utc), 'SUPPLIER_RISK_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.00203s ago] ('graph_traverse', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 189423, tzinfo=datetime.timezone.utc), 'GRAPH_REASONING_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.002521s ago] ('material_search', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 189919, tzinfo=datetime.timezone.utc), 'PROCUREMENT_MATERIAL_SEARCH_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.002975s ago] ('supplier_search', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 190383, tzinfo=datetime.timezone.utc), 'PROCUREMENT_SUPPLIER_SEARCH_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.003426s ago] ('purchase_history_query', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 190827, tzinfo=datetime.timezone.utc), 'PROCUREMENT_PURCHASE_HISTORY_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.00386s ago] ('contract_document_search', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 191266, tzinfo=datetime.timezone.utc), 'PROCUREMENT_CONTRACT_SEARCH_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.004271s ago] ('delivery_tracking_query', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 191680, tzinfo=datetime.timezone.utc), 'DELIVERY_TRACKING_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.004661s ago] ('supplier_search', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 192072, tzinfo=datetime.timezone.utc), 'PROCUREMENT_SOURCING')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.005086s ago] ('quotation_query', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 192489, tzinfo=datetime.timezone.utc), 'PROCUREMENT_QUOTATION_ANALYST')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.005487s ago] ('wiki_search', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 192897, tzinfo=datetime.timezone.utc), 'WIKI_SEARCH_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.005894s ago] ('wiki_read', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 193307, tzinfo=datetime.timezone.utc), 'WIKI_READ_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.006275s ago] ('rule_evaluate', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 193687, tzinfo=datetime.timezone.utc), 'WIKI_RULE_AGENT')
+INFO:sqlalchemy.engine.Engine:UPDATE agent_definition SET tool_name=$1::VARCHAR, tool_name_updated_at=$2::TIMESTAMP WITH TIME ZONE, updated_time=$3::TIMESTAMP WITH TIME ZONE WHERE agent_definition.agent_code = $4::VARCHAR AND agent_definition.tool_name IS NULL RETURNING agent_definition.id
+INFO:sqlalchemy.engine.Engine:[cached since 0.006658s ago] ('coverage_status', datetime.datetime(2026, 12, 31, 19, 16, 10, 186212, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 31, 19, 16, 10, 194073, tzinfo=datetime.timezone.utc), 'WIKI_COVERAGE_AGENT')
+INFO:sqlalchemy.engine.Engine:COMMIT
+INFO:sqlalchemy.engine.Engine:BEGIN (implicit)
+INFO:sqlalchemy.engine.Engine:SELECT agent_tool_config.id, agent_tool_config.name, agent_tool_config.description, agent_tool_config.data_object, agent_tool_config.data_layers, agent_tool_config.input_schema, agent_tool_config.handler_kind, agent_tool_config.handler_ref, agent_tool_config.arg_extractor_kind, agent_tool_config.enabled, agent_tool_config.version, agent_tool_config.created_time, agent
+INFO:sqlalchemy.engine.Engine:[generated in 0.00004s] ('supplier_360',)
+INFO:sqlalchemy.engine.Engine:SELECT agent_tool_config.id, agent_tool_config.name, agent_tool_config.description, agent_tool_config.data_object, agent_tool_config.data_layers, agent_tool_config.input_schema, agent_tool_config.handler_kind, agent_tool_config.handler_ref, agent_tool_config.arg_extractor_kind, agent_tool_config.enabled, agent_tool_config.version, agent_tool_config.created_time, agent
+INFO:sqlalchemy.engine.Engine:[cached since 0.001336s ago] ('supplier_risk',)
+INFO:sqlalchemy.engine.Engine:SELECT agent_tool_config.id, agent_tool_config.name, agent_tool_config.description, agent_tool_config.data_object, agent_tool_config.data_layers, agent_tool_config.input_schema, agent_tool_config.handler_kind, agent_tool_config.handler_ref, agent_tool_config.arg_extractor_kind, agent_tool_config.enabled, agent_tool_config.version, agent_tool_config.created_time, agent
+INFO:sqlalchemy.engine.Engine:[cached since 0.001731s ago] ('material_search',)
+INFO:sqlalchemy.engine.Engine:SELECT agent_tool_config.id, agent_tool_config.name, agent_tool_config.description, agent_tool_config.data_object, agent_tool_config.data_layers, agent_tool_config.input_schema, agent_tool_config.handler_kind, agent_tool_config.handler_ref, agent_tool_config.arg_extractor_kind, agent_tool_config.enabled, agent_tool_config.version, agent_tool_config.created_time, agent
+INFO:sqlalchemy.engine.Engine:[cached since 0.002152s ago] ('supplier_search',)
+INFO:sqlalchemy.engine.Engine:SELECT agent_tool_config.id, agent_tool_config.name, agent_tool_config.description, agent_tool_config.data_object, agent_tool_config.data_layers, agent_tool_config.input_schema, agent_tool_config.handler_kind, agent_tool_config.handler_ref, agent_tool_config.arg_extractor_kind, agent_tool_config.enabled, agent_tool_config.version, agent_tool_config.created_time, agent
+INFO:     127.0.0.1:58316 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58320 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58389 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58391 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58422 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58434 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58436 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58438 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58440 - "GET /api/v1/documents?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58442 - "GET /api/v1/documents/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58444 - "GET /api/v1/documents/1/preview?html=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58448 - "GET /api/v1/documents/1/preview/anchor?blockIds=b_1_0000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58450 - "GET /api/v1/documents/1/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58452 - "GET /api/v1/wiki/pages?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58454 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58456 - "GET /api/v1/admin/wiki-links?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58458 - "GET /api/v1/wiki/graph/view HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58461 - "GET /api/v1/wiki/graph/insights HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58464 - "GET /api/v1/document-relations-review?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58466 - "GET /api/v1/retrieval-evals?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58468 - "GET /api/v1/wiki/conflicts?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58470 - "GET /api/v1/wiki/suggestions?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58472 - "GET /api/v1/wiki/coverage/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58474 - "GET /api/v1/wiki/import/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58477 - "GET /api/v1/wiki/import/tasks?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58479 - "GET /api/v1/contract-clauses?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58481 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58483 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58485 - "GET /api/v1/documents?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58487 - "GET /api/v1/documents/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58489 - "GET /api/v1/documents/1/preview?html=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58492 - "GET /api/v1/documents/1/preview/anchor?blockIds=b_1_0000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58494 - "GET /api/v1/documents/1/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58496 - "GET /api/v1/wiki/pages?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58498 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58500 - "GET /api/v1/admin/wiki-links?limit=5&offset=0 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58502 - "GET /api/v1/wiki/graph/view HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58504 - "GET /api/v1/wiki/graph/insights HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58506 - "GET /api/v1/document-relations-review?limit=5&offset=0 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58508 - "GET /api/v1/retrieval-evals?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58510 - "GET /api/v1/wiki/conflicts?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58512 - "GET /api/v1/wiki/suggestions?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58514 - "GET /api/v1/wiki/coverage/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58516 - "GET /api/v1/wiki/import/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58518 - "GET /api/v1/wiki/import/tasks?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58520 - "GET /api/v1/contract-clauses?limit=5&offset=0 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58522 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58524 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58526 - "GET /api/v1/documents?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58528 - "GET /api/v1/documents/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58530 - "GET /api/v1/documents/1/preview?html=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58533 - "GET /api/v1/documents/1/preview/anchor?blockIds=b_1_0000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58535 - "GET /api/v1/documents/1/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58537 - "GET /api/v1/wiki/pages?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58539 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58541 - "GET /api/v1/admin/wiki-links?limit=5&offset=0 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58543 - "GET /api/v1/wiki/graph/view HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58545 - "GET /api/v1/wiki/graph/insights HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58547 - "GET /api/v1/document-relations-review?limit=5&offset=0 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58549 - "GET /api/v1/retrieval-evals?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58551 - "GET /api/v1/wiki/conflicts?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58553 - "GET /api/v1/wiki/suggestions?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58555 - "GET /api/v1/wiki/coverage/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58557 - "GET /api/v1/wiki/import/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58559 - "GET /api/v1/wiki/import/tasks?limit=5&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58561 - "GET /api/v1/contract-clauses?limit=5&offset=0 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58563 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58565 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58637 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58637 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58637 - "OPTIONS /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58637 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "OPTIONS /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "OPTIONS /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "OPTIONS /api/v1/home/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/home/copilot-cards HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "OPTIONS /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/home/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/home/copilot-cards HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/menu-config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/home/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/home/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/home/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/home/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58636 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "OPTIONS /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "OPTIONS /api/v1/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "OPTIONS /api/v1/business-objects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "OPTIONS /api/v1/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "OPTIONS /api/v1/business-objects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/business-objects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/dictionaries/DOCUMENT_TYPE/items HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/business-objects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/business-objects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/business-objects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0&channel=wiki_qa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0&channel=wiki_qa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/sessions/chat-history?limit=50&offset=0&channel=wiki_qa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/sessions/chat-history?limit=50&offset=0&channel=wiki_qa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/sessions/chat-history?limit=50&offset=0&channel=wiki_qa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/sessions/chat-history?limit=50&offset=0&channel=wiki_qa HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "OPTIONS /api/v1/wiki/pages?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "OPTIONS /api/v1/wiki/pages?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "OPTIONS /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/wiki/pages?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58642 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/wiki/pages?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/wiki/pages?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/wiki/pages?limit=20&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "OPTIONS /api/v1/wiki/pages?limit=200&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "OPTIONS /api/v1/wiki/pages?limit=200&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58644 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58640 - "GET /api/v1/wiki/categories/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61314 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61315 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61318 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61316 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "OPTIONS /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61318 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61314 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61317 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61315 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61318 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61314 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61316 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61315 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61315 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61316 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61314 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61318 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61315 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61316 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61310 - "OPTIONS /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61316 - "GET /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61329 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61329 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61329 - "OPTIONS /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61329 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "OPTIONS /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61336 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61337 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61335 - "OPTIONS /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61328 - "GET /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61348 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61348 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61348 - "OPTIONS /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61348 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61355 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61355 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61355 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61355 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "OPTIONS /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61355 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61351 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61352 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61354 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61347 - "OPTIONS /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "GET /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61365 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61365 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61365 - "OPTIONS /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61365 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61371 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61373 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61373 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61373 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61371 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61373 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61371 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "OPTIONS /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61371 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61373 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61371 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61364 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61371 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61370 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61372 - "OPTIONS /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61374 - "GET /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "OPTIONS /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "OPTIONS /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61389 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "OPTIONS /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61389 - "OPTIONS /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "OPTIONS /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "OPTIONS /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61389 - "OPTIONS /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "OPTIONS /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "OPTIONS /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61389 - "OPTIONS /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61389 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "GET /api/v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "OPTIONS /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "GET /api/v1/branding HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61389 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/sessions/chat-history?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/me/ai-applications?limit=100&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "GET /api/v1/menu-config/navigation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/home/favorites HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61387 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61388 - "GET /api/v1/answer-samples/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61390 - "GET /api/v1/datasources?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/messages/unread-count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "GET /api/v1/models?activeOnly=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61383 - "OPTIONS /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61384 - "GET /api/v1/sessions/q4c05-chat-001/messages?limit=200 HTTP/1.1" 200 OK
+ERROR:app.main:🚨 语义注册表 RAG v2 有行但治理维度全空：{'metric': 12} ⇒ 带过滤的召回恒空（fail-closed）。请检查回填的维度解析（scripts/backfill_registry_v2.py）。
+ERROR:app.main:采购本体绑定 seed 失败：待到货 / 到货跟踪 / 基地过滤将不可用。请在 backend/ 下手动运行 `python -m scripts.seed_procurement_bindings` 后重启。
+Traceback (most recent call last):

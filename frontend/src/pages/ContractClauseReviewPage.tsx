@@ -27,6 +27,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 import { fetchDocumentSource, statusOf } from "../api/document";
 import { listContractClauses, reviewContractClause } from "../api/contractClauses";
@@ -260,8 +261,8 @@ export default function ContractClauseReviewPage() {
   const columns = [...baseColumns, ...actionColumns];
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t("contractClauses.title")}</h2>
+    <div>
+      <PageHeader title={t("contractClauses.title")} />
 
       {loadError && (
         <Alert

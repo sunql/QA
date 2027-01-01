@@ -29,6 +29,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import { useTablePagination } from "../utils/useTablePagination";
+import PageHeader from "../components/layout/PageHeader";
 import {
   cancelWorkflowInstance,
   getWorkflowInstance,
@@ -256,34 +257,39 @@ export default function WorkflowInstancesPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ marginBottom: 16 }}>{t("workflow.title")}</h2>
-      <Space style={{ marginBottom: 16 }}>
-        <Button type="primary" onClick={() => void onOpenSubmit()}>
-          {t("workflow.submitButton")}
-        </Button>
-        <Select
-          allowClear
-          style={{ width: 200 }}
-          placeholder={t("workflow.filters.status")}
-          value={statusFilter}
-          onChange={(value) => {
-            setStatusFilter(value);
-            setPage(1);
-          }}
-          options={INSTANCE_STATUS_OPTIONS.map((status) => ({
-            value: status,
-            label: t(`workflow.status.${status}`),
-          }))}
-        />
-        <Button onClick={() => void load()}>{t("workflow.refresh")}</Button>
-      </Space>
+    <div>
+      <PageHeader
+        title={t("workflow.title")}
+        actions={
+          <Space wrap>
+            <Button type="primary" onClick={() => void onOpenSubmit()}>
+              {t("workflow.submitButton")}
+            </Button>
+            <Select
+              allowClear
+              style={{ width: 200 }}
+              placeholder={t("workflow.filters.status")}
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}
+              options={INSTANCE_STATUS_OPTIONS.map((status) => ({
+                value: status,
+                label: t(`workflow.status.${status}`),
+              }))}
+            />
+            <Button onClick={() => void load()}>{t("workflow.refresh")}</Button>
+          </Space>
+        }
+      />
       <Table
         loading={loading}
         dataSource={rows}
         pagination={pagination}
         rowKey="id"
         columns={columns}
+        scroll={{ x: "max-content" }}
       />
       <Drawer
         open={detailOpen}

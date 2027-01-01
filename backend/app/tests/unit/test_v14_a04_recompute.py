@@ -9,8 +9,8 @@
 - A04.03：**过期凭据**与**样本变更**使原签核失效；**预跑集 / 正式计分集**分开；
 - A04.04：批次号 + 评分器版本 + 校验和；A04-C01～C04 验收矩阵。
 
-⚠️ 本文件**不代签**：任何「已批准」都是**合成夹具**（仅用于验证判定逻辑），
-不改动仓库里的 ``cases.jsonl``（40 题仍全部 ``candidate``）。
+⚠️ 本文件**不代签**：任何「已批准」都是**合成夹具**（仅用于验证判定逻辑）。
+2027-01-01 逐题签核（A04-40）后：题库 28 题 ``approved`` + 12 题 ``rejected``。
 """
 
 from __future__ import annotations
@@ -112,9 +112,10 @@ def test_a0401_association_has_model_and_execution_dimensions() -> None:
             EXECUTION_KIND_STATE_SETUP,
             EXECUTION_KIND_ACTION,
         )
-    assert all(row["model_binding"] == "unbound" for row in rows), (
-        "当前 40 题均未绑定模型版本 ⇒ 应登记为 unbound（unknown，不写 0）"
-    )
+    bound = [row for row in rows if row["model_binding"] == "bound"]
+    unbound = [row for row in rows if row["model_binding"] == "unbound"]
+    assert len(bound) == 28, "2027-01-01 逐题签核 ⇒ 28 题绑定 model_ref"
+    assert len(unbound) == 12, "12 题书面驳回（未签核）⇒ unbound（unknown，不写 0）"
 
 
 def test_a0401_twelve_disputes_still_registered_at_current_head() -> None:
@@ -130,7 +131,7 @@ def test_a0401_twelve_disputes_still_registered_at_current_head() -> None:
 
 
 def test_a0401_six_anchor_and_three_scope_anomalies_still_exist() -> None:
-    """曾登记的 6 道定位异常与 3 道范围异常，在当前 HEAD 仍存在（重算确认）。"""
+    """6 道定位异常仍在（重算确认）；3 道范围异常已按 Q6 裁定（org=A+B 跨组织授权）消除。"""
     anchored = {
         case["case_id"]
         for case in _cases()
@@ -149,7 +150,9 @@ def test_a0401_six_anchor_and_three_scope_anomalies_still_exist() -> None:
         for case in _cases()
         if "CROSS_ORG_SCOPE" in _gapCodes(case)
     }
-    assert scoped == {"FUSION-003", "FUSION-004", "FUSION-005"}
+    assert scoped == set(), "Q6 裁定：003 / 004 / 005 的身份已获跨组织汇总授权（org=A+B）"
+    unauthorized = {**_caseById("FUSION-003"), "identity_ref": "role=purchaser;org=A"}
+    assert "CROSS_ORG_SCOPE" in _gapCodes(unauthorized), "越界检测本身仍有效"
 
 
 def test_a0401_model_registry_is_declared_not_guessed() -> None:
@@ -275,7 +278,7 @@ def test_a0403_missing_validity_blocks_formal_set() -> None:
 
 
 def test_a0403_prerun_and_official_sets_are_separated() -> None:
-    """预跑集（候选）与正式计分集（已签核）必须分开；当前正式集为空集。"""
+    """预跑集（结构有效题）与正式计分集（已签核 ∧ 凭据有效 ∧ 无缺件）必须分开。"""
     cases = _cases()
     prerun = buildPrerunSet(cases)
     assert len(prerun.entries) == 40
@@ -283,9 +286,11 @@ def test_a0403_prerun_and_official_sets_are_separated() -> None:
     official = buildOfficialSet(
         cases, today=TODAY, fingerprint=sampleFingerprint()
     )
-    assert official.entries == [], "业务批准为 0 ⇒ 正式计分集必须为空"
+    assert len(official.entries) == 28, "2027-01-01 逐题签核 ⇒ 正式计分集 = 28 题"
     assert {entry.reason for entry in official.excluded} == {"not_approved"}
-    assert official.toDict()["setSha256"] == hashlib.sha256(b"").hexdigest()
+    assert len(official.excluded) == 12
+    assert official.toDict()["official"] is True
+    assert set(official.caseIds).isdisjoint({e.caseId for e in official.excluded})
 
 
 def test_a0403_duplicate_case_id_does_not_expand_prerun_set() -> None:
@@ -349,8 +354,8 @@ def test_a0404_manifest_carries_batch_scorer_version_and_checksums() -> None:
     assert manifest["batch"]["batch_id"] == "v14-a04-test"
     assert manifest["scorerVersion"] == SCORER_VERSION
     assert manifest["manifestSha256"]
-    assert manifest["approvedCount"] == 0
-    assert manifest["approvedSetSha256"] == hashlib.sha256(b"").hexdigest()
+    assert manifest["approvedCount"] == 28
+    assert manifest["approvedSetSha256"] != hashlib.sha256(b"").hexdigest()
 
 
 def test_a0404_model_change_makes_old_approval_not_applicable() -> None:
@@ -406,12 +411,13 @@ def test_a0404_forty_distinct_ids_and_planned_only() -> None:
 
 
 def test_a0404_cli_recompute_produces_gap_manifest_and_sets(tmp_path: Path) -> None:
-    """CLI 重算：precheck exit 3（无批准）· manifest/sets/actions exit 0。"""
+    """CLI 重算：precheck exit 0（28 题已签核）· manifest/sets/actions exit 0。"""
     gapOut = tmp_path / "approval-gap.csv"
-    assert reviewMain(["--today", TODAY, "precheck", "--out", str(gapOut)]) == 3
+    assert reviewMain(["--today", TODAY, "precheck", "--out", str(gapOut)]) == 0
     rows = gapOut.read_text(encoding="utf-8").splitlines()
     assert rows[0].startswith("case_id,")
-    assert len(rows) - 1 == 473, "433（#236 基线）+ 40（模型维度未绑定）= 473 行"
+    # 2027-01-01 签核后仅剩驳回 12 题的缺件 + 260 名册候选题
+    assert len(rows) - 1 == 12 * 2 + 6 + 11 + 260, "驳回题 35 条 + 名册候选 260 条 = 295 行"
 
     manifestOut = tmp_path / "approved-manifest.json"
     assert (
@@ -430,9 +436,9 @@ def test_a0404_cli_recompute_produces_gap_manifest_and_sets(tmp_path: Path) -> N
     )
     manifest = json.loads(manifestOut.read_text(encoding="utf-8"))
     assert manifest["batch"]["batch_id"] == "v14-a04-cli"
-    assert manifest["approvedCount"] == 0
+    assert manifest["approvedCount"] == 28
     assert manifest["prerunSet"]["count"] == 40
-    assert manifest["officialSet"]["count"] == 0
+    assert manifest["officialSet"]["count"] == 28
 
     prerunOut = tmp_path / "prerun.csv"
     officialOut = tmp_path / "official.json"
@@ -451,7 +457,7 @@ def test_a0404_cli_recompute_produces_gap_manifest_and_sets(tmp_path: Path) -> N
         == 0
     )
     official = json.loads(officialOut.read_text(encoding="utf-8"))
-    assert official["count"] == 0
+    assert official["count"] == 28
     assert official["official"] is True
 
     actionsOut = tmp_path / "actions.csv"
@@ -474,13 +480,14 @@ def test_a0404_cli_recompute_produces_gap_manifest_and_sets(tmp_path: Path) -> N
 
 
 def test_a0404_gap_table_marks_every_case_and_roster_entry() -> None:
-    """缺件表覆盖 40 正式题 + 260 名册候选题（不静默漏行）。"""
+    """缺件表：已签核 28 题零缺件；驳回 12 题逐题有缺件；260 名册候选题不漏行。"""
     cases = _cases()
     rows = gapRowsForCases(cases, today=TODAY, sampleFingerprint=sampleFingerprint())
     covered = {row["case_id"] for row in rows}
-    assert covered == {case["case_id"] for case in cases}
+    rejected = {case["case_id"] for case in cases if case["review_status"] == "rejected"}
+    assert covered == rejected, "只有驳回题仍在缺件表（已签核 28 题 0 缺件）"
     modelRows = [row for row in rows if row["gap_code"] == "MODEL_REF_UNBOUND"]
-    assert len(modelRows) == 40, "40 道正式题逐题登记「未绑定模型版本」"
+    assert len(modelRows) == 12, "驳回 12 题未绑模型版本"
     rosterRows = [json.loads(line) for line in ROSTER_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
     candidates = [row for row in rosterRows if str(row.get("case_id", "")).startswith("CAND-")]
     assert len(candidates) == 260

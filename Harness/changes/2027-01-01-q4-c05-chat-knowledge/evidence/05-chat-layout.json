@@ -1,0 +1,245 @@
+{
+  "capturedAt": "2026-12-31T19:26:28.824Z",
+  "viewports": {
+    "1440x900": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 806,
+          "bottom": 864,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 806,
+          "bottom": 864,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 749,
+          "h": 522
+        },
+        "lastMessage": {
+          "y": 131,
+          "bottom": 692,
+          "h": 560
+        },
+        "listScrollTop": 256,
+        "listScrollHeight": 778,
+        "listClientHeight": 522,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "1920x1080": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 986,
+          "bottom": 1044,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 986,
+          "bottom": 1044,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 929,
+          "h": 702
+        },
+        "lastMessage": {
+          "y": 312,
+          "bottom": 872,
+          "h": 560
+        },
+        "listScrollTop": 52,
+        "listScrollHeight": 754,
+        "listClientHeight": 702,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "1280x800": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 706,
+          "bottom": 764,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 706,
+          "bottom": 764,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 649,
+          "h": 422
+        },
+        "lastMessage": {
+          "y": 31,
+          "bottom": 592,
+          "h": 560
+        },
+        "listScrollTop": 356,
+        "listScrollHeight": 778,
+        "listClientHeight": 422,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "1024x768": {
+      "empty": {
+        "textarea": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 510,
+          "bottom": 568,
+          "h": 58
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 674,
+          "bottom": 732,
+          "h": 58
+        },
+        "inputPanel": {
+          "y": 674,
+          "bottom": 732,
+          "h": 58
+        },
+        "messageList": {
+          "y": 227,
+          "bottom": 617,
+          "h": 390
+        },
+        "lastMessage": {
+          "y": -1,
+          "bottom": 560,
+          "h": 560
+        },
+        "listScrollTop": 388,
+        "listScrollHeight": 778,
+        "listClientHeight": 390,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    },
+    "390x844": {
+      "empty": {
+        "textarea": {
+          "y": 840,
+          "bottom": 986,
+          "h": 146
+        },
+        "inputPanel": {
+          "y": 840,
+          "bottom": 986,
+          "h": 146
+        },
+        "messageList": null,
+        "lastMessage": null,
+        "listScrollTop": null,
+        "listScrollHeight": null,
+        "listClientHeight": null,
+        "scrolledToBottom": null,
+        "inputCoversLastMessage": null
+      },
+      "loaded": {
+        "textarea": {
+          "y": 662,
+          "bottom": 808,
+          "h": 146
+        },
+        "inputPanel": {
+          "y": 662,
+          "bottom": 808,
+          "h": 146
+        },
+        "messageList": {
+          "y": 405,
+          "bottom": 605,
+          "h": 200
+        },
+        "lastMessage": {
+          "y": -1922,
+          "bottom": 548,
+          "h": 2470
+        },
+        "listScrollTop": 5604,
+        "listScrollHeight": 5804,
+        "listClientHeight": 200,
+        "scrolledToBottom": true,
+        "inputCoversLastMessage": false
+      }
+    }
+  }
+}

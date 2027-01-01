@@ -1,0 +1,54 @@
+{
+  "putRes": {
+    "status": 200,
+    "body": {
+      "codes": [
+        "item.home",
+        "item.chat",
+        "item.documents",
+        "item.opsDashboard",
+        "item.agents",
+        "item.agentRuntime",
+        "item.researchSession",
+        "item.researchCompare",
+        "item.procurementCopilot",
+        "item.procurementChase",
+        "item.procurementPendingDelivery",
+        "item.businessObjects"
+      ]
+    }
+  },
+  "before": {
+    "linkCount": 8,
+    "links": [
+      "home-favorite-link-item.home",
+      "home-favorite-link-item.chat",
+      "home-favorite-link-item.documents",
+      "home-favorite-link-item.opsDashboard",
+      "home-favorite-link-item.agents",
+      "home-favorite-link-item.agentRuntime",
+      "home-favorite-link-item.researchSession",
+      "home-favorite-link-item.researchCompare"
+    ],
+    "toggleText": "显示全部 12 项",
+    "ariaExpanded": "false"
+  },
+  "after": {
+    "linkCount": 12,
+    "toggleText": "只看前 8 项",
+    "ariaExpanded": "true"
+  },
+  "narrow": {
+    "gridCols": "342px",
+    "scrollWidth": 390,
+    "innerWidth": 390
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+    "[api] 请求失败 GET /messages/unread-count status=429 请求过于频繁，请稍后再试",
+    "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+    "[api] 请求失败 GET /messages/unread-count status=429 请求过于频繁，请稍后再试",
+    "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+    "[api] 请求失败 GET /messages/unread-count status=429 请求过于频繁，请稍后再试"
+  ]
+}

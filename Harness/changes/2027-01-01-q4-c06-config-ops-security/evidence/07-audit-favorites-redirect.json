@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-12-31T20:35:29.575Z",
+  "auditDetail": {
+    "expandIconPresent": true,
+    "expanded": {
+      "expandedRowCount": 1,
+      "textLength": 56,
+      "hasBeforeOrAfter": true,
+      "preCount": 1,
+      "textSample": "变更后: { \"jti\": \"5824e63c-406a-42df-a63e-be8f9d905e3c\" }"
+    },
+    "screenshot": "docs/nav/ui/shots/q4-c06/V62_admin_audit_detail_1440x900.png"
+  },
+  "oldFavorites": {
+    "status": 200,
+    "codes": [
+      "item.home",
+      "item.chat",
+      "item.documents"
+    ]
+  },
+  "unknownRouteRedirect": {
+    "finalPath": "/home"
+  },
+  "hiddenNavLeaves": [
+    "item.datasource",
+    "item.dictionaryConfig",
+    "item.adminSystemConfig"
+  ]
+}

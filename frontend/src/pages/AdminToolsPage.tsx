@@ -35,6 +35,7 @@ import {
     toggleAgentTool,
 } from "../api/agentTools";
 import { getAgentOptions } from "../api/agentOptions";
+import PageHeader from "../components/layout/PageHeader";
 import type {
     AgentToolConfig,
     AgentToolConfigCreate,
@@ -236,21 +237,27 @@ export default function AdminToolsPage(): JSX.Element {
     ];
 
     return (
-        <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" onClick={onCreate}>
-                    {t("agentTools.actions.create")}
-                </Button>
-                <Button onClick={() => void fetchList()}>
-                    {t("agentTools.actions.refresh")}
-                </Button>
-            </Space>
+        <div>
+            <PageHeader
+                title={t("agentTools.title")}
+                actions={
+                    <Space wrap>
+                        <Button type="primary" onClick={onCreate}>
+                            {t("agentTools.actions.create")}
+                        </Button>
+                        <Button onClick={() => void fetchList()}>
+                            {t("agentTools.actions.refresh")}
+                        </Button>
+                    </Space>
+                }
+            />
             <Table
                 rowKey="id"
                 loading={loading}
                 dataSource={tools}
                 columns={columns}
                 pagination={{ pageSize: 20 }}
+                scroll={{ x: "max-content" }}
             />
 
             <Modal

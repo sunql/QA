@@ -1,0 +1,51 @@
+{
+  "row": 18,
+  "l1Id": "L1.05",
+  "caseId": "R18-CH-L1-CROSS",
+  "title": "关闭统一入口后显式降级（有原因/不伪造成功）；恢复后行为一致",
+  "result": "通过",
+  "ids": {
+    "offRunId": "a9a46edb-f8f5-4741-83cd-40e92ae63f74",
+    "onRunId": "e263ea76-b6d9-4db6-a95b-135f722518f3",
+    "restoredRunId": "f0459776-9398-4a1e-9436-2f0278cc5628"
+  },
+  "evidence": {
+    "off": {
+      "overdueQty": 60,
+      "degraded": true,
+      "reasons": [
+        "UNIFIED_QUERY_NOT_BOUND",
+        "STATIC_DATASET_NO_REFRESH"
+      ],
+      "hasUnifiedQuery": false,
+      "runId": "a9a46edb-f8f5-4741-83cd-40e92ae63f74"
+    },
+    "on": {
+      "overdueQty": 60,
+      "unifiedQuery": {
+        "source": "UNIFIED_SEMANTIC_QUERY",
+        "queryHash": "a943a3b46d0bd490da04631976f6bfc7e12c42d7d24a8c06f760888eadcf70c1",
+        "authorizedOrganizations": [
+          "A"
+        ],
+        "asOfDate": "2026-12-14"
+      },
+      "degradationReasons": [
+        "STATIC_DATASET_NO_REFRESH"
+      ],
+      "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "runId": "e263ea76-b6d9-4db6-a95b-135f722518f3"
+    },
+    "restored": {
+      "overdueQty": 60,
+      "degraded": true,
+      "reasons": [
+        "UNIFIED_QUERY_NOT_BOUND",
+        "STATIC_DATASET_NO_REFRESH"
+      ],
+      "runId": "f0459776-9398-4a1e-9436-2f0278cc5628"
+    },
+    "sameFactsDigest": true
+  },
+  "note": null
+}

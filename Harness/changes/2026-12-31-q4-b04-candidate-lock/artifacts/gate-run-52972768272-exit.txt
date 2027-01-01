@@ -1,0 +1,5 @@
+failure-set-diff	UNKNOWN STEP	2026-12-31T13:26:00.0589998Z judged_kind=main push
+failure-set-diff	UNKNOWN STEP	2026-12-31T13:26:35.5885110Z tool_exit_code=5
+failure-set-diff	UNKNOWN STEP	2026-12-31T13:26:42.3987305Z core_check_exit_code=0
+failure-set-diff	UNKNOWN STEP	2026-12-31T13:26:42.4017199Z gate_title=退出码 5（净丢失失败用例非空）⇒ 须人工确认不是把失败藏起来了
+failure-set-diff	UNKNOWN STEP	2026-12-31T13:26:42.8960235Z ##[error]Process completed with exit code 5.

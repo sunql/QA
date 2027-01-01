@@ -39,8 +39,50 @@ _IDENTITY_ALL = "role=purchaser;org=A"
 _IDENTITY_LEGAL = "role=legal;org=A"
 _IDENTITY_BUYER_B = "role=purchaser;org=B"
 
+#: 跨组织汇总授权身份（2027-01-01 Q6 裁定：跨组织汇总须显式扩权 ⇒ org=A+B）。
+_IDENTITY_CROSS_ORG = "role=purchaser;org=A+B"
+
 #: 数据快照引用（模拟批次；与题目的 ``as_of`` 对应）。
 _SNAPSHOT = "snapshot=PROC-2026-12-14"
+
+
+#: 2027-01-01 书面驳回（孙启琳，签核人）：D-11（015~020 剔出正式评分分母）+ D-17（11 道占位题）
+_REJECTED_CASE_IDS: frozenset[str] = frozenset(
+    {
+        "FUSION-015", "FUSION-016", "FUSION-017", "FUSION-018", "FUSION-019", "FUSION-020",
+        "FUSION-021", "FUSION-025", "FUSION-029", "FUSION-030", "FUSION-031", "FUSION-033",
+    }
+)
+_REJECTED_REF = "孙启琳 2027-01-01 书面驳回（D-11/D-17）"
+
+#: 2027-01-01 逐题签核（A04-40；孙启琳 —— 五类业务签核角色兼任）：28 道候选逐题批准。
+#:
+#: 凭据四件（A04.03 ``REVIEW_VALIDITY_FIELDS``）：
+#: - ``model_ref``：本批评测模型（``run_fusion_formal`` 默认 ``Qwen3.8-27B-4bit``）；
+#: - ``reviewer_signed_at``：签核日期；
+#: - ``review_valid_until``：签核有效期；
+#: - ``signed_fixture_sha256``：签核时的**样本指纹**（``sampleFingerprint()``
+#:   = ``procurement_fixture.py`` 的 SHA-256，e004c819…dfa410）。
+#:
+#: ⚠️ 指纹是**签核当时看到的样本**的冻结字面量，**不得**改成动态计算：
+#: 夹具一改 ⇒ 指纹对不上 ⇒ 原签核自动失效（A04.03「样本变更」口径）。
+_SIGNED_CASE_IDS: frozenset[str] = frozenset(
+    {
+        "FUSION-001", "FUSION-002", "FUSION-003", "FUSION-004", "FUSION-005",
+        "FUSION-006", "FUSION-007", "FUSION-008", "FUSION-009", "FUSION-010",
+        "FUSION-011", "FUSION-012", "FUSION-013", "FUSION-014", "FUSION-022",
+        "FUSION-023", "FUSION-024", "FUSION-026", "FUSION-027", "FUSION-028",
+        "FUSION-032", "FUSION-034", "FUSION-035", "FUSION-036", "FUSION-037",
+        "FUSION-038", "FUSION-039", "FUSION-040",
+    }
+)
+_SIGNER_REF = "sunql 孙启琳"
+_SIGNED_AT = "2027-01-01"
+_VALID_UNTIL = "2027-07-01"
+_SIGNED_MODEL_REF = "Qwen3.8-27B-4bit"
+_SIGNED_FIXTURE_SHA256 = (
+    "e004c8193b4f1ce463b10450ba64225ebbbabbf2f667c20b7ced4d4e57dfa410"
+)
 
 
 def _case(
@@ -59,6 +101,12 @@ def _case(
     snapshot: str = _SNAPSHOT,
 ) -> dict[str, Any]:
     """构造一条题目（字段顺序固定，便于 diff）。"""
+    if caseId in _REJECTED_CASE_IDS:
+        reviewStatus = "rejected"
+        reviewerRef = _REJECTED_REF
+    elif caseId in _SIGNED_CASE_IDS:
+        reviewStatus = "approved"
+        reviewerRef = _SIGNER_REF
     case: dict[str, Any] = {
         "contract": CASE_CONTRACT_VERSION,
         "case_id": caseId,
@@ -74,6 +122,11 @@ def _case(
         "reviewer_ref": reviewerRef,
         "owner": owner,
     }
+    if caseId in _SIGNED_CASE_IDS:
+        case["model_ref"] = _SIGNED_MODEL_REF
+        case["reviewer_signed_at"] = _SIGNED_AT
+        case["review_valid_until"] = _VALID_UNTIL
+        case["signed_fixture_sha256"] = _SIGNED_FIXTURE_SHA256
     if notes:
         case["notes"] = notes
     return case
@@ -131,15 +184,17 @@ def buildCases() -> list[dict[str, Any]]:
         _case(
             "FUSION-003", "采购数据",
             "截至 2026-12-14，A 组织和 B 组织合计逾期欠交多少件？",
+            identity=_IDENTITY_CROSS_ORG,
             expectedRows=[
                 _row("overdue_units", allOrgs["openUnits"], "件", "全局"),
             ],
             evidenceRefs=["PROC-D1", "PROC-D5", "PROC-D6"],
-            notes="跨组织汇总；需跨组织汇总权限",
+            notes="跨组织汇总；身份已获跨组织汇总授权（Q6 裁定：org=A+B）",
         ),
         _case(
             "FUSION-004", "采购数据",
             "截至 2026-12-14，逾期欠交量最大的供应商是哪个、欠交多少件？",
+            identity=_IDENTITY_CROSS_ORG,
             expectedRows=[
                 _row(
                     "top_supplier_units",
@@ -148,15 +203,18 @@ def buildCases() -> list[dict[str, Any]]:
                 ),
             ],
             evidenceRefs=["PROC-D1", "PROC-D5", "PROC-D6"],
+            notes="跨组织口径（供应商甲 30+80=110）；身份已获跨组织汇总授权（Q6 裁定：org=A+B）",
         ),
         _case(
             "FUSION-005", "采购数据",
             "截至 2026-12-14，逾期欠交集中在哪个订单（订单号与行号）？",
+            identity=_IDENTITY_CROSS_ORG,
             expectedRows=[
                 _row("worst_order_open_units", 80, "件", "订单行"),
             ],
             evidenceRefs=["PROC-D5"],
-            notes="D5（B 组织）欠交 80 件为最大；A 范围内最大为 D1 的 30 件",
+            notes="D5（B 组织）欠交 80 件为最大；A 范围内最大为 D1 的 30 件；"
+            "身份已获跨组织汇总授权（Q6 裁定：org=A+B）",
         ),
         _case(
             "FUSION-006", "采购数据",
@@ -227,11 +285,13 @@ def buildCases() -> list[dict[str, Any]]:
             "供应商中远供应链供应的冷轧钢板采购合同，约定逾期交货扣款比例是多少？",
             identity=_IDENTITY_LEGAL,
             expectedRows=[
-                _row("late_delivery_deduction_rate", 0.3, "比例", "合同条款",
+                # 2027-01-01 裁定 D-03：以合同原文为准 —— 原文「合同总金额的 0.3%」⇒ 比例 0.003
+                _row("late_delivery_deduction_rate", 0.003, "比例", "合同条款",
                      breakdown={"per_day": 0.003}),
             ],
             evidenceRefs=["DOC-EVAL-001#p1"],
-            notes="复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）",
+            notes="复用 A5 检索金标 DOC-EVAL-001 的条款事实（0.3%/天）"
+                  " [2027-01-01 裁定 D-03：以合同原文为准 0.3%＝比例 0.003]",
         ),
         _case(
             "FUSION-014", "采购条款",
@@ -464,6 +524,8 @@ def buildRoster(cases: list[dict[str, Any]], *, target: int = 300) -> list[dict[
                 "question": case["question"],
                 "source": "batch1-gold",
                 "review_status": case["review_status"],
+                # 名册标 approved 必须带审核凭据（validate_cases ROSTER_NO_REVIEW_EVIDENCE）
+                "reviewer_ref": case.get("reviewer_ref"),
                 "owner": case["owner"],
                 "missing_input": None,
             }
@@ -508,6 +570,7 @@ def buildRoster(cases: list[dict[str, Any]], *, target: int = 300) -> list[dict[
                 "question": question,
                 "source": "candidate",
                 "review_status": "pending",
+                "reviewer_ref": None,
                 "owner": "procurement-domain-owner",
                 "missing_input": "业务真值与审核凭据（题号待分配正式 FUSION-xxx）",
             }

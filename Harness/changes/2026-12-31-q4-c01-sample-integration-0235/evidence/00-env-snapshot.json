@@ -1,0 +1,254 @@
+{
+  "capturedAt": "2026-12-31T11:04:17.782477+00:00",
+  "dedicated": {
+    "database": "qa_metadata_test_q4c01",
+    "alembicVersion": "0235",
+    "publicTables": 193,
+    "businessObjects": 13,
+    "semanticReleases": 15,
+    "relationTableExists": true,
+    "relationRows": 10,
+    "publishedPointers": 2,
+    "menuConfigRows": 125,
+    "menuVisibleFalse": 22,
+    "menuHiddenCodes": [
+      "item.changePassword",
+      "item.dataQualityGenerate",
+      "item.dataQualityReport",
+      "item.dataQualityRuleParams",
+      "item.kpiGovernance",
+      "item.opsDashboard",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.reports",
+      "item.researchCompare",
+      "item.researchSession",
+      "item.retrievalEval",
+      "item.supplier360",
+      "item.supplierRisk",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiGraph",
+      "item.wikiImport",
+      "item.wikiPages",
+      "item.wikiSuggestions",
+      "section.analytics",
+      "section.research"
+    ],
+    "users": 26,
+    "roles": 2,
+    "releaseRows": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "status": "ACTIVE",
+        "domain": "ASSET"
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "status": "DRAFT",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "status": "DRAFT",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "status": "VALIDATED",
+        "domain": null
+      },
+      {
+        "id": 25,
+        "version": "q4c01-global-v1",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 26,
+        "version": "q4c01-proc-v1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 27,
+        "version": "q4c01-qual-v1",
+        "status": "ARCHIVED",
+        "domain": "QUALITY"
+      },
+      {
+        "id": 28,
+        "version": "q4c01-global-v2",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 29,
+        "version": "q4c01-global-rollback",
+        "status": "ARCHIVED",
+        "domain": null
+      },
+      {
+        "id": 30,
+        "version": "q4c01-global-restored",
+        "status": "ACTIVE",
+        "domain": null
+      }
+    ],
+    "objectPublish": {
+      "AR": null,
+      "B02OBJ01": 30,
+      "B02OBJ02": 30,
+      "B02OBJ03": null,
+      "GR": null,
+      "INVOICE": null,
+      "MATERIAL": null,
+      "PAY": null,
+      "PO": null,
+      "PR": null,
+      "QUOT": null,
+      "SUPPLIER": null,
+      "ZZ_DEMO_OBJ": null
+    }
+  },
+  "shared5433ReadOnly": {
+    "database": "qa_metadata",
+    "alembicVersion": "0235",
+    "publicTables": 193,
+    "businessObjects": 10,
+    "semanticReleases": 9,
+    "relationTableExists": true,
+    "relationRows": 0,
+    "publishedPointers": 0,
+    "menuConfigRows": 125,
+    "menuVisibleFalse": 22,
+    "menuHiddenCodes": [
+      "item.changePassword",
+      "item.dataQualityGenerate",
+      "item.dataQualityReport",
+      "item.dataQualityRuleParams",
+      "item.kpiGovernance",
+      "item.opsDashboard",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.reports",
+      "item.researchCompare",
+      "item.researchSession",
+      "item.retrievalEval",
+      "item.supplier360",
+      "item.supplierRisk",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiGraph",
+      "item.wikiImport",
+      "item.wikiPages",
+      "item.wikiSuggestions",
+      "section.analytics",
+      "section.research"
+    ],
+    "users": 15,
+    "roles": 2,
+    "releaseRows": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "status": "ACTIVE",
+        "domain": null
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "status": "ACTIVE",
+        "domain": "ASSET"
+      },
+      {
+        "id": 16,
+        "version": "v-m1b-confirm-1",
+        "status": "DRAFT",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 17,
+        "version": "v-m1b-confirm-1-2",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 18,
+        "version": "v-m1b-drill-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 19,
+        "version": "v-m2p1-compiled-1",
+        "status": "ARCHIVED",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "status": "ACTIVE",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 22,
+        "version": "self-test-2026-11-22-a",
+        "status": "DRAFT",
+        "domain": "PROCUREMENT"
+      },
+      {
+        "id": 23,
+        "version": "2026.11.22-1",
+        "status": "VALIDATED",
+        "domain": null
+      }
+    ],
+    "objectPublish": {
+      "AR": null,
+      "GR": null,
+      "INVOICE": null,
+      "MATERIAL": null,
+      "PAY": null,
+      "PO": null,
+      "PR": null,
+      "QUOT": null,
+      "SUPPLIER": null,
+      "ZZ_DEMO_OBJ": null
+    }
+  }
+}

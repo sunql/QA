@@ -1,19 +1,22 @@
-"""V1.5.2 A02 · 正式 40×4 计划的**类型与口径**（单一事实；**不代签**）。
+"""V1.5.2 A02 · 正式 28×4 计划的**类型与口径**（单一事实；**不代签**）。
+
+口径名 ``formal40`` 沿用历史名（40 题题库），自 2027-01-01 起按**有效分母
+28 题**（40 − 12 道书面驳回题 D-11/D-17）执行 ⇒ 28 × 4 = 112 唯一计划键。
 
 ## 两类阻断（退出码不同）
 
 | 类别 | 退出码 | 含义 | 谁来修 |
 |---|---|---|---|
 | ``refuse`` | 2 | 输入**结构/技术**不合法（题数、键数、重复、缺身份、缺快照、缺锚点引用、获准规则登记不可解析、输出目录覆盖） | 技术侧（A02 / A03 / B02） |
-| ``block`` | 3 | **业务未签认**（批准不足 40、争议未裁定、真值占位、锚点不可核、获准规则为空表） | 业务侧（D01 / D03） |
+| ``block`` | 3 | **业务未签认**（批准不足有效分母 28、争议未裁定、真值占位、锚点不可核、获准规则为空表） | 业务侧（D01 / D03） |
 
 ## 三种口径（**分别出目录、分别出统计**）
 
 | 口径 | 题数 | 计划键 | 是否正式 | 是否要求业务签认 |
 |---|---:|---:|---|---|
 | ``diagnostic8`` | 8 | 32 | 否 | 否 |
-| ``formal40`` | 40 | 160 | **是** | **是** |
-| ``explore`` | 40 | 160 | 否（新参数实验单列） | 否 |
+| ``formal40`` | 28 | 112 | **是** | **是** |
+| ``explore`` | 28 | 112 | 否（新参数实验单列） | 否 |
 
 ⚠️ 本模块**只读**：不写回 ``review_status`` / ``reviewer_ref``、**不代签**任何
 题目、**不裁定**任何口径争议、不改任何既有证据。
@@ -32,6 +35,7 @@ __all__ = [
     "FORMAL_KEY_COUNT",
     "FORMAL_MODE_COUNT",
     "PROFILES",
+    "REJECTED_REVIEW_STATUS",
     "SEVERITY_BLOCK",
     "SEVERITY_REFUSE",
     "FormalPlan",
@@ -39,16 +43,44 @@ __all__ = [
     "PlanProfile",
     "blocker",
     "countBy",
+    "effectiveFormalCases",
+    "rejectedCaseIds",
 ]
 
-#: 正式名册的题数（G2 口径）。
-FORMAL_CASE_COUNT = 40
+#: 正式分母（G2 口径）：D-11/D-17 书面驳回 12 题后有效分母 = 40 − 12 = 28
+#: （2027-01-01 用户裁定，按 28 × 4 = 112 唯一计划键执行）。
+FORMAL_CASE_COUNT = 28
 
 #: 正式名册的模式组数（00 / 10 / 01 / 11）。
 FORMAL_MODE_COUNT = 4
 
 #: 正式名册的唯一计划键数（题数 × 模式数）。
 FORMAL_KEY_COUNT = FORMAL_CASE_COUNT * FORMAL_MODE_COUNT
+
+#: 题库 ``review_status`` 的驳回态：D-11/D-17 驳回题不进正式/探索计划。
+REJECTED_REVIEW_STATUS = "rejected"
+
+
+def rejectedCaseIds(cases: list[dict[str, Any]]) -> set[str]:
+    """题集中被书面驳回的题号集合（用于剔除题库级计划清单里的陈旧键）。"""
+    return {
+        str(case.get("case_id") or "")
+        for case in cases
+        if str(case.get("review_status") or "") == REJECTED_REVIEW_STATUS
+    }
+
+
+def effectiveFormalCases(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """正式/探索口径的有效题集（``review_status != "rejected"``）。
+
+    计划行、唯一键与全部校验只对有效题集生效；驳回题仍留在
+    ``cases.jsonl`` / ``plans.jsonl``（题库级清单，160 行），但不进正式分母。
+    """
+    return [
+        case
+        for case in cases
+        if str(case.get("review_status") or "") != REJECTED_REVIEW_STATUS
+    ]
 
 #: 阻断严重级：``refuse`` ⇒ 技术侧输入非法；``block`` ⇒ 业务侧未签认。
 SEVERITY_REFUSE = "refuse"
@@ -117,7 +149,9 @@ PROFILES: dict[str, PlanProfile] = {
         requireApproval=True,
         expectedCaseCount=FORMAL_CASE_COUNT,
         expectedKeyCount=FORMAL_KEY_COUNT,
-        note="40 题正式口径（G2：40 道业务批准题 × 4 组 = 160 条唯一主记录）。",
+        note=(
+            "正式口径（口径名沿用历史名 formal40；自 2027-01-01 起按有效分母 28 题执行：D-11/D-17 驳回 12 题后 40 − 12 = 28 题 × 4 组 = 112 条唯一主记录）。"
+        ),
     ),
     "explore": PlanProfile(
         name="explore",
@@ -125,7 +159,7 @@ PROFILES: dict[str, PlanProfile] = {
         requireApproval=False,
         expectedCaseCount=FORMAL_CASE_COUNT,
         expectedKeyCount=FORMAL_KEY_COUNT,
-        note="新参数探索口径（统一语义开关等新参数单列）；**非正式**，不得作为成绩。",
+        note="新参数探索口径（28 题有效题集 × 4 组 = 112 键；统一语义开关等新参数单列）；**非正式**，不得作为成绩。",
     ),
 }
 

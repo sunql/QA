@@ -1,0 +1,61 @@
+# K snapshot (5433 qa_metadata, read-only SELECT) @ 2026-12-31
+## alembic
+0235
+## tables
+193
+## menu
+125|71|51|20|7|34
+## hidden_leaves_code
+item.changePassword
+item.dataQualityGenerate
+item.dataQualityReport
+item.dataQualityRuleParams
+item.kpiGovernance
+item.opsDashboard
+item.procurementKnowledge
+item.procurementRfq
+item.reports
+item.researchCompare
+item.researchSession
+item.retrievalEval
+item.supplier360
+item.supplierRisk
+item.wikiConflicts
+item.wikiCoverage
+item.wikiGraph
+item.wikiImport
+item.wikiPages
+item.wikiSuggestions
+## data
+10|9|0|0
+## semantic_release_status
+ACTIVE|3
+ARCHIVED|3
+DRAFT|2
+VALIDATED|1
+## roles
+admin|6
+user|5
+15
+## l3_acl / business_rule_set
+0|0
+## llm_config
+1|deepseek-chat|openai_compatible_proxy|t|chat|2
+3|Qwen3.8-27B-4bit|openai_compatible_proxy|t|chat|2
+8|kimi-k3|moonshot|f|chat|1
+9|MiniMax-M3|openai_compatible_proxy|t|chat|1
+10|gemma-4-31b-it-8bit|openai_compatible_proxy|f|chat|2
+11|DeepSeek-V4-Pro-Qwen3.5-9B-bf16|openai_compatible_proxy|f|chat|2
+12|Qwen4-35B-A3B-4bit|openai_compatible_proxy|t|chat|2
+## llm_controlled_allow
+LLM_CONTROLLED_DATA_ALLOWED_MODELS|Qwen3.8-27B-4bit,Qwen4-35B-A3B-4bit,deepseek-chat
+## q4b04 alembic
+0235
+## q4b04 tables
+187
+## lock_sha256
+800dac33d90c54280b5c20199e1954a324c4e1fafd9604c586d36a11313a8c42  backend/uv.lock (worktree @ e3255fdb)
+3b46d309ca3ee0f0ebe0bdc5c010c7e81c83d0e7bf5bca441e8b8001b9b3ef25  frontend/package-lock.json (worktree @ e3255fdb)
+## images
+backend sha256:9e55e022a0712afcc712d323d790485312c9c440d2986d701095dd338cd9bb39 2026-12-31T01:05:01.095837294Z
+frontend sha256:da2a4f9626e0bfa53c4f5011f8071d0f8a0d77096372a29f25a9778eca4a1ac2 2026-12-30T06:09:00.790640879Z

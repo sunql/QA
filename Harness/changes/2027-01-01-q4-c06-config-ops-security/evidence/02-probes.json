@@ -1,0 +1,579 @@
+{
+  "capturedAt": "2026-12-31T20:31:13.516753+00:00",
+  "stack": {
+    "frontend": "http://127.0.0.1:5213",
+    "backend": "http://127.0.0.1:8063/api/v1",
+    "db": "5434/qa_metadata_test_q4c06"
+  },
+  "menuStats": {
+    "menuConfigRows": 125,
+    "centers": 7,
+    "groups": 34,
+    "items": 71,
+    "visibleFalse": 22,
+    "hiddenCodes": [
+      "item.changePassword",
+      "item.dataQualityGenerate",
+      "item.dataQualityReport",
+      "item.dataQualityRuleParams",
+      "item.kpiGovernance",
+      "item.opsDashboard",
+      "item.procurementKnowledge",
+      "item.procurementRfq",
+      "item.reports",
+      "item.researchCompare",
+      "item.researchSession",
+      "item.retrievalEval",
+      "item.supplier360",
+      "item.supplierRisk",
+      "item.wikiConflicts",
+      "item.wikiCoverage",
+      "item.wikiGraph",
+      "item.wikiImport",
+      "item.wikiPages",
+      "item.wikiSuggestions",
+      "section.analytics",
+      "section.research"
+    ],
+    "c06MenuVisibility": {
+      "item.adminAudit": true,
+      "item.adminMenus": true,
+      "item.adminOrganizations": true,
+      "item.adminRoles": true,
+      "item.adminSystemConfig": true,
+      "item.adminTools": true,
+      "item.adminUsers": true,
+      "item.changePassword": false,
+      "item.datasource": true,
+      "item.dictionaryConfig": true,
+      "item.embeddings": true,
+      "item.graph": true,
+      "item.models": true,
+      "item.opsDashboard": false,
+      "item.profile": true,
+      "item.status": true,
+      "item.usage": true,
+      "item.vectors": true,
+      "item.workflowApprovals": true,
+      "item.workflowDefinitions": true,
+      "item.workflowInstances": true
+    }
+  },
+  "adminVisibleUniqueLeafCodes": 50,
+  "hiddenItemCodesAbsentFromAdminNav": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.reports",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions"
+  ],
+  "c06MenuVisibility": {
+    "item.adminAudit": true,
+    "item.adminMenus": true,
+    "item.adminOrganizations": true,
+    "item.adminRoles": true,
+    "item.adminSystemConfig": true,
+    "item.adminTools": true,
+    "item.adminUsers": true,
+    "item.changePassword": false,
+    "item.datasource": true,
+    "item.dictionaryConfig": true,
+    "item.embeddings": true,
+    "item.graph": true,
+    "item.models": true,
+    "item.opsDashboard": false,
+    "item.profile": true,
+    "item.status": true,
+    "item.usage": true,
+    "item.vectors": true,
+    "item.workflowApprovals": true,
+    "item.workflowDefinitions": true,
+    "item.workflowInstances": true
+  },
+  "secretHits": [],
+  "datasourceTestLeakChecks": {
+    "q4c06_admin POST /datasources/test": {
+      "status": 200,
+      "message": "连接失败: [Errno 61] Connection refused",
+      "passwordInResponse": false
+    },
+    "q4c06_ops POST /datasources/test": {
+      "status": 200,
+      "message": "连接失败: [Errno 61] Connection refused",
+      "passwordInResponse": false
+    }
+  },
+  "sensitiveFieldScan": {
+    "q4c06_admin GET /datasources?activeOnly=false": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_admin GET /models?activeOnly=false": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_admin GET /embedding-providers": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_admin GET /system/status": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_admin GET /admin/system-config": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_ops GET /datasources?activeOnly=false": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_ops GET /models?activeOnly=false": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_ops GET /embedding-providers": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_ops GET /system/status": {
+      "status": 200,
+      "sensitiveKeys": []
+    },
+    "q4c06_ops GET /admin/system-config": {
+      "status": 200,
+      "sensitiveKeys": []
+    }
+  },
+  "probes": {
+    "q4c06_admin": {
+      "GET /datasources?activeOnly=false": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /datasources/1": {
+        "status": 200,
+        "summary": "keys=['id', 'name', 'type', 'host', 'port', 'databaseName']"
+      },
+      "GET /models?activeOnly=false": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /models/defaults": {
+        "status": 200,
+        "summary": "keys=['costPer1KInput', 'costPer1KOutput', 'maxInputTokens', 'weight', 'costThreshold', 'isActive']"
+      },
+      "GET /embedding-providers": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /admin/system-config": {
+        "status": 200,
+        "summary": "list(40)"
+      },
+      "GET /agent-tools": {
+        "status": 200,
+        "summary": "list(17)"
+      },
+      "GET /dictionaries/DOCUMENT_TYPE/items?includeDisabled=true": {
+        "status": 200,
+        "summary": "keys=['items']"
+      },
+      "GET /workflow/definitions": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /workflow/admin/definitions?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /workflow/instances?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /workflow/approvals?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /system/status": {
+        "status": 200,
+        "summary": "keys=['services', 'checkedAt']"
+      },
+      "GET /system/graph/nodes?label=Class&search=": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /system/vectors/stats": {
+        "status": 200,
+        "summary": "keys=['class', 'property', 'metric']"
+      },
+      "GET /system/vectors/embeddings": {
+        "status": 200,
+        "summary": "list(10229)"
+      },
+      "GET /sessions": {
+        "status": 200,
+        "summary": "list(486)"
+      },
+      "GET /sessions/usage/global": {
+        "status": 200,
+        "summary": "keys=['totalSessions', 'totalRequests', 'totalTokens', 'totalCost']"
+      },
+      "GET /sessions/usage/daily": {
+        "status": 200,
+        "summary": "list(17)"
+      },
+      "GET /sessions/usage/by-model": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /ops-metrics/summary?dimension=model": {
+        "status": 200,
+        "summary": "keys=['dimension', 'generatedAt', 'state', 'reason', 'executionCount', 'groups']"
+      },
+      "GET /ops-dashboard/summary?windowHours=24": {
+        "status": 200,
+        "summary": "keys=['generatedAt', 'window', 'severity', 'queue', 'timing', 'failures']"
+      },
+      "GET /audit?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /audit/1": {
+        "status": 200,
+        "summary": "keys=['id', 'entityType', 'entityId', 'action', 'actor', 'actorDepartments']"
+      },
+      "GET /organizations": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /organizations/tree": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /users": {
+        "status": 200,
+        "summary": "list(26)"
+      },
+      "GET /roles": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /roles/1/permissions": {
+        "status": 200,
+        "summary": "keys=['subjectId', 'menuCodes']"
+      },
+      "GET /organizations/1/permissions": {
+        "status": 200,
+        "summary": "keys=['subjectId', 'menuCodes']"
+      },
+      "GET /menu-config/admin": {
+        "status": 200,
+        "summary": "list(125)"
+      },
+      "GET /menu-config/tree": {
+        "status": 200,
+        "summary": "list(20)"
+      },
+      "GET /users/1/effective-permissions": {
+        "status": 404,
+        "summary": "Not Found"
+      },
+      "GET /auth/me": {
+        "status": 200,
+        "summary": "keys=['id', 'username', 'displayName', 'email', 'enabled', 'mustChangePassword']"
+      }
+    },
+    "q4c06_ops": {
+      "GET /datasources?activeOnly=false": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /datasources/1": {
+        "status": 200,
+        "summary": "keys=['id', 'name', 'type', 'host', 'port', 'databaseName']"
+      },
+      "GET /models?activeOnly=false": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /models/defaults": {
+        "status": 200,
+        "summary": "keys=['costPer1KInput', 'costPer1KOutput', 'maxInputTokens', 'weight', 'costThreshold', 'isActive']"
+      },
+      "GET /embedding-providers": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /admin/system-config": {
+        "status": 200,
+        "summary": "list(40)"
+      },
+      "GET /agent-tools": {
+        "status": 200,
+        "summary": "list(17)"
+      },
+      "GET /dictionaries/DOCUMENT_TYPE/items?includeDisabled=true": {
+        "status": 200,
+        "summary": "keys=['items']"
+      },
+      "GET /workflow/definitions": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /workflow/admin/definitions?limit=5&offset=0": {
+        "status": 403,
+        "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+      },
+      "GET /workflow/instances?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /workflow/approvals?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /system/status": {
+        "status": 200,
+        "summary": "keys=['services', 'checkedAt']"
+      },
+      "GET /system/graph/nodes?label=Class&search=": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /system/vectors/stats": {
+        "status": 200,
+        "summary": "keys=['class', 'property', 'metric']"
+      },
+      "GET /system/vectors/embeddings": {
+        "status": 200,
+        "summary": "list(10229)"
+      },
+      "GET /sessions": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /sessions/usage/global": {
+        "status": 200,
+        "summary": "keys=['totalSessions', 'totalRequests', 'totalTokens', 'totalCost']"
+      },
+      "GET /sessions/usage/daily": {
+        "status": 200,
+        "summary": "list(17)"
+      },
+      "GET /sessions/usage/by-model": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /ops-metrics/summary?dimension=model": {
+        "status": 200,
+        "summary": "keys=['dimension', 'generatedAt', 'state', 'reason', 'executionCount', 'groups']"
+      },
+      "GET /ops-dashboard/summary?windowHours=24": {
+        "status": 403,
+        "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+      },
+      "GET /audit?limit=5&offset=0": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /audit/1": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /organizations": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /organizations/tree": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /users": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /roles": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /roles/1/permissions": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /organizations/1/permissions": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /menu-config/admin": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /menu-config/tree": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /users/1/effective-permissions": {
+        "status": 404,
+        "summary": "Not Found"
+      },
+      "GET /auth/me": {
+        "status": 200,
+        "summary": "keys=['id', 'username', 'displayName', 'email', 'enabled', 'mustChangePassword']"
+      }
+    },
+    "q4c06_noauth": {
+      "GET /datasources?activeOnly=false": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /datasources/1": {
+        "status": 200,
+        "summary": "keys=['id', 'name', 'type', 'host', 'port', 'databaseName']"
+      },
+      "GET /models?activeOnly=false": {
+        "status": 200,
+        "summary": "list(7)"
+      },
+      "GET /models/defaults": {
+        "status": 200,
+        "summary": "keys=['costPer1KInput', 'costPer1KOutput', 'maxInputTokens', 'weight', 'costThreshold', 'isActive']"
+      },
+      "GET /embedding-providers": {
+        "status": 200,
+        "summary": "list(3)"
+      },
+      "GET /admin/system-config": {
+        "status": 200,
+        "summary": "list(40)"
+      },
+      "GET /agent-tools": {
+        "status": 200,
+        "summary": "list(17)"
+      },
+      "GET /dictionaries/DOCUMENT_TYPE/items?includeDisabled=true": {
+        "status": 200,
+        "summary": "keys=['items']"
+      },
+      "GET /workflow/definitions": {
+        "status": 200,
+        "summary": "list(1)"
+      },
+      "GET /workflow/admin/definitions?limit=5&offset=0": {
+        "status": 403,
+        "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+      },
+      "GET /workflow/instances?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /workflow/approvals?limit=5&offset=0": {
+        "status": 200,
+        "summary": "keys=['rows', 'total']"
+      },
+      "GET /system/status": {
+        "status": 200,
+        "summary": "keys=['services', 'checkedAt']"
+      },
+      "GET /system/graph/nodes?label=Class&search=": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /system/vectors/stats": {
+        "status": 200,
+        "summary": "keys=['class', 'property', 'metric']"
+      },
+      "GET /system/vectors/embeddings": {
+        "status": 200,
+        "summary": "list(10229)"
+      },
+      "GET /sessions": {
+        "status": 200,
+        "summary": "list(0)"
+      },
+      "GET /sessions/usage/global": {
+        "status": 200,
+        "summary": "keys=['totalSessions', 'totalRequests', 'totalTokens', 'totalCost']"
+      },
+      "GET /sessions/usage/daily": {
+        "status": 200,
+        "summary": "list(17)"
+      },
+      "GET /sessions/usage/by-model": {
+        "status": 200,
+        "summary": "list(8)"
+      },
+      "GET /ops-metrics/summary?dimension=model": {
+        "status": 200,
+        "summary": "keys=['dimension', 'generatedAt', 'state', 'reason', 'executionCount', 'groups']"
+      },
+      "GET /ops-dashboard/summary?windowHours=24": {
+        "status": 403,
+        "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+      },
+      "GET /audit?limit=5&offset=0": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /audit/1": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /organizations": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /organizations/tree": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /users": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /roles": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /roles/1/permissions": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /organizations/1/permissions": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /menu-config/admin": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /menu-config/tree": {
+        "status": 403,
+        "summary": "仅 admin 可访问审计 API"
+      },
+      "GET /users/1/effective-permissions": {
+        "status": 404,
+        "summary": "Not Found"
+      },
+      "GET /auth/me": {
+        "status": 200,
+        "summary": "keys=['id', 'username', 'displayName', 'email', 'enabled', 'mustChangePassword']"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""V1.5.2 A02 · 正式 40×4 计划闸门单测。
+"""V1.5.2 A02 · 正式 28×4 计划闸门单测（有效分母 28 题 = 40 − 12 道驳回题）。
 
 覆盖 A02 任务书 §3「验收与反例」的五类阻断：
 
@@ -8,7 +8,8 @@
 - **空规则集** ⇒ 退出码 3（业务尚未批准发布规则）；
 - **缺锚点** ⇒ 引用为空 ⇒ 退出码 2；锚点不可核 ⇒ 退出码 3。
 
-另覆盖：160 唯一键干跑、三类口径**分别出目录**、统一语义开关冻结、
+另覆盖：112 唯一键干跑（28 有效题 × 4 组；题库 40 题含 12 道 D-11/D-17 驳回题
+不进正式分母）、三类口径**分别出目录**、统一语义开关冻结、
 输出目录**不得覆盖既有证据**、**不代签**（不写回 ``review_status``）。
 
 （纯离线：不连 DB、不调模型、不写业务数据。）
@@ -25,6 +26,7 @@ from scripts.eval.fusion.schema import loadCasesFile
 from scripts.eval.fusion.signing import sampleFingerprint
 from scripts.eval.fusion.v15_exit import EXIT_NO_APPROVAL, EXIT_OK, EXIT_REFUSED
 from scripts.eval.fusion.v152_formal_plan import (
+    FORMAL_CASE_COUNT,
     FORMAL_KEY_COUNT,
     PROFILES,
     buildFormalPlan,
@@ -32,6 +34,7 @@ from scripts.eval.fusion.v152_formal_plan import (
     diagnosticCases,
     loadPlanRows,
 )
+from scripts.eval.fusion.v152_formal_plan_checks import checkApproval
 from scripts.eval.fusion.v152_formal_plan_cmd import commandFormalPlan, resolveProfile
 
 _FIXTURES = (
@@ -54,8 +57,21 @@ def _cases() -> list[dict]:
     return [case for case in loaded if isinstance(case, dict)]
 
 
+def _effective(cases: list[dict]) -> list[dict]:
+    """有效题集：剔除书面驳回题（D-11/D-17 共 12 题）⇒ 28 题。"""
+    return [case for case in cases if case.get("review_status") != "rejected"]
+
+
+def _rejectedIds(cases: list[dict]) -> set[str]:
+    return {
+        str(case.get("case_id") or "")
+        for case in cases
+        if case.get("review_status") == "rejected"
+    }
+
+
 def _approved(cases: list[dict]) -> list[dict]:
-    """把全部题标成**业务已批准**（模拟业务签认后的题库；仅测试用）。"""
+    """把传入题集标成**业务已批准**（模拟业务签认后的题库；仅测试用）。"""
     return [{**case, "review_status": "approved", "reviewer_ref": "qa-test"} for case in cases]
 
 
@@ -101,29 +117,48 @@ def _planArgs(outDir: Path, **overrides):
 
 
 class TestFormalPlanDryRun:
-    def test_produces_160_unique_plan_keys(self) -> None:
+    def test_produces_112_unique_plan_keys(self) -> None:
         plan = _formal(_cases())
 
-        assert plan.profile.expectedKeyCount == FORMAL_KEY_COUNT == 160
-        assert len(plan.rows) == 160
-        assert len(plan.uniqueKeys) == 160
-        assert len(set(plan.keys)) == 160
+        assert FORMAL_CASE_COUNT == 28
+        assert plan.profile.expectedCaseCount == FORMAL_CASE_COUNT
+        assert plan.profile.expectedKeyCount == FORMAL_KEY_COUNT == 112
+        assert len(plan.rows) == 112
+        assert len(plan.uniqueKeys) == 112
+        assert len(set(plan.keys)) == 112
         assert plan.planIntegrityOk is True
 
-    def test_plan_keys_cover_forty_cases_times_four_modes(self) -> None:
+    def test_plan_keys_cover_twenty_eight_effective_cases_times_four_modes(self) -> None:
         plan = _formal(_cases())
 
         caseIds = {row["case_id"] for row in plan.rows}
-        assert len(caseIds) == 40
+        assert len(caseIds) == 28
         assert {row["mode"] for row in plan.rows} == {"00", "10", "01", "11"}
         for caseId in caseIds:
             modes = {row["mode"] for row in plan.rows if row["case_id"] == caseId}
             assert modes == {"00", "10", "01", "11"}
 
+    def test_rejected_cases_are_excluded_from_formal_plan(self) -> None:
+        """D-11/D-17 驳回的 12 题不进正式计划键（题库文件仍是 40 题 / 160 键）。"""
+        cases = _cases()
+        rejected = _rejectedIds(cases)
+        assert len(cases) == 40
+        assert len(rejected) == 12
+
+        plan = _formal(cases)
+
+        planCaseIds = {row["case_id"] for row in plan.rows}
+        keyCaseIds = {key.split("#", 1)[0] for key in plan.keys}
+        assert planCaseIds == keyCaseIds
+        assert rejected.isdisjoint(planCaseIds)
+        assert planCaseIds == {case["case_id"] for case in _effective(cases)}
+
     def test_plan_fixture_keys_match_derived_keys(self) -> None:
+        """plans.jsonl 仍是题库级 40 题 × 4 = 160 行；按有效题号过滤后逐键一致。"""
         rows, errors = loadPlanRows(_PLANS)
 
         assert not errors, errors
+        assert len(rows) == 160
         plan = _formal(_cases(), planFixtureRows=rows, planFixtureErrors=errors)
         assert "PLAN_FIXTURE_MISMATCH" not in _codes(plan)
 
@@ -146,19 +181,59 @@ class TestFormalPlanDryRun:
 
 class TestUnapprovedBlocked:
     def test_no_approval_blocks_with_no_approval_exit_code(self) -> None:
-        plan = _formal(_cases())
+        cases = _cases()
+        cases[0] = {**cases[0], "review_status": "candidate", "reviewer_ref": ""}
+
+        plan = _formal(cases)
 
         assert "APPROVAL_INCOMPLETE" in _codes(plan)
         assert plan.refuseBlockers == []
         assert plan.blockBlockers
 
-    def test_approval_does_not_silently_pass_other_gates(self) -> None:
-        """即便全部题标成已批准，争议 / 真值 / 锚点闸门**仍然开着**。"""
-        plan = _formal(_approved(_cases()))
+    def test_current_bank_passes_approval_gate(self) -> None:
+        """当前题库 28 题全 approved ⇒ APPROVAL_INCOMPLETE 消失（正式分母 = 28）。"""
+        cases = _cases()
+        effective = _effective(cases)
+        assert len(effective) == 28
+        assert all(case["review_status"] == "approved" for case in effective)
+
+        plan = _formal(cases)
+
+        assert "APPROVAL_INCOMPLETE" not in _codes(plan)
+        assert checkApproval(effective, PROFILES["formal40"]) == []
+        rejected = _rejectedIds(cases)
+        assert len(rejected) == 12
+        assert rejected.isdisjoint({row["case_id"] for row in plan.rows})
+        assert rejected.isdisjoint({key.split("#", 1)[0] for key in plan.keys})
+
+    def test_approval_does_not_silently_pass_other_gates(self, tmp_path: Path) -> None:
+        """批准通过不意味着其它闸门自动开（用**空规则表夹具**验证：获准规则为空仍阻断）。"""
+        emptyRules = tmp_path / "empty-approved-rules.json"
+        emptyRules.write_text(
+            json.dumps({"schemaVersion": "v152-r13/1.0", "rules": []}), encoding="utf-8"
+        )
+        plan = _formal(
+            _approved(_effective(_cases())), approvedRulesPath=str(emptyRules)
+        )
 
         codes = _codes(plan)
         assert "APPROVAL_INCOMPLETE" not in codes
-        assert "DISPUTE_OPEN" in codes
+        assert "APPROVED_RULES_EMPTY" in codes
+        assert "DISPUTE_OPEN" not in codes, "2027-01-01 裁定后不再有未决争议"
+        assert not plan.refuseBlockers
+
+    def test_truth_placeholder_and_unverifiable_anchor_still_block(self) -> None:
+        """真值占位 / 锚点不可核仍是业务阻断（用有效题集构造，驳回题已不进分母）。"""
+        cases = _approved(_effective(_cases()))
+        cases[0] = {
+            **cases[0],
+            "case_id": "FUSION-016",
+            "evidence_refs": ["DOC-EVAL-002#clause-3"],
+        }
+
+        plan = _formal(cases)
+
+        codes = _codes(plan)
         assert "TRUTH_PLACEHOLDER" in codes
         assert "ANCHOR_NOT_VERIFIABLE" in codes
 
@@ -176,8 +251,8 @@ class TestUnapprovedBlocked:
             json.loads(line)["key"]
             for line in (outDir / "plan-keys.jsonl").read_text(encoding="utf-8").splitlines()
         ]
-        assert len(keys) == 160
-        assert len(set(keys)) == 160
+        assert len(keys) == 112
+        assert len(set(keys)) == 112
 
 
 # =============================================================================
@@ -280,9 +355,17 @@ class TestEmptyApprovedRulesBlocked:
 
         assert "APPROVED_RULES_PATH_MISSING" in _codes(plan)
 
-    def test_empty_rules_table_blocks_as_business_gap(self) -> None:
-        """R13 的登记文件是 R13 形状但 ``rules[]`` 为空 ⇒ 业务未批准 ⇒ 退出码 3。"""
-        plan = _formal(_cases())
+    def test_empty_rules_table_blocks_as_business_gap(self, tmp_path: Path) -> None:
+        """R13 形状但 ``rules[]`` 为空 ⇒ 业务未批准 ⇒ 仍阻断（APPROVED_RULES_EMPTY）。
+
+        2027-01-01 首批业务规则批准后，仓库里的 ``approved-rules.json`` 已回填 1 条 ⇒
+        本用例改用**空规则表夹具**（tmp）保持原意，不依赖仓库文件的当前内容。
+        """
+        emptyRules = tmp_path / "empty-approved-rules.json"
+        emptyRules.write_text(
+            json.dumps({"schemaVersion": "v152-r13/1.0", "rules": []}), encoding="utf-8"
+        )
+        plan = _formal(_cases(), approvedRulesPath=str(emptyRules))
 
         assert "APPROVED_RULES_EMPTY" in _codes(plan)
         assert "APPROVED_RULES_EMPTY" not in {
@@ -300,7 +383,7 @@ class TestEmptyApprovedRulesBlocked:
                             "ruleCode": "RULE-001",
                             "formalVersion": "1",
                             "effectiveFromUtc": "2026-12-01",
-                            "effectiveToUtc": "2027-01-01",
+                            "effectiveToUtc": "2028-01-01",
                             "approvedBy": "test-owner",
                             "source": "test",
                         }
@@ -332,7 +415,10 @@ class TestMissingAnchorBlocked:
 
     def test_unverifiable_anchor_blocks_as_business_gap(self) -> None:
         """``DOC-EVAL-002`` 的 ``#clause-N`` 锚点不可核 ⇒ 业务侧待办（退出码 3）。"""
-        plan = _formal(_cases())
+        cases = _cases()
+        cases[0] = {**cases[0], "evidence_refs": ["DOC-EVAL-002#clause-3"]}
+
+        plan = _formal(cases)
 
         assert "ANCHOR_NOT_VERIFIABLE" in _codes(plan)
         assert "ANCHOR_NOT_VERIFIABLE" not in {
@@ -376,7 +462,7 @@ class TestProfiles:
         )
 
         assert plan.profile.official is False
-        assert len(plan.uniqueKeys) == 160
+        assert len(plan.uniqueKeys) == 112
 
     def test_explore_requires_experiment_note(self) -> None:
         plan = buildFormalPlan(_cases(), profile=PROFILES["explore"])
@@ -498,7 +584,7 @@ class TestArtifacts:
         assert blockersCsv.is_file()
         assert summaryJson.is_file()
         payload = json.loads(summaryJson.read_text(encoding="utf-8"))
-        assert payload["unique_key_count"] == 160
+        assert payload["unique_key_count"] == 112
         assert payload["official"] is True
         assert payload["mode_flags"]["00"]["CHAT_DOC_CONTEXT_UNIFIED"] == "0"
 
@@ -601,8 +687,8 @@ class TestAllGatesOpen:
     ) -> None:
         """闸门全开 ⇒ 退出码 0（证明「正式可跑」这条路径**存在**且可复现）。
 
-        构造：40 道 **deny 负例**（负例按契约不带真值 / 不带证据引用 ⇒ 不触发
-        锚点闸门）、逐题签核凭据齐备、争议登记与真值状态登记表**按测试口径**
+        构造：有效题集 28 道 **deny 负例**（负例按契约不带真值 / 不带证据引用 ⇒
+        不触发锚点闸门）、逐题签核凭据齐备、争议登记与真值状态登记表**按测试口径**
         清空、获准规则表非空。
         """
         monkeypatch.setattr(
@@ -612,7 +698,7 @@ class TestAllGatesOpen:
             "scripts.eval.fusion.approval.truthStatusOf", lambda _caseId: None
         )
         fingerprint = sampleFingerprint()
-        cases = _approved(_cases())
+        cases = _approved(_effective(_cases()))
         for case in cases:
             case.update(
                 {
@@ -651,7 +737,7 @@ class TestAllGatesOpen:
                             "ruleCode": "RULE-001",
                             "formalVersion": "1",
                             "effectiveFromUtc": "2026-12-01",
-                            "effectiveToUtc": "2027-01-01",
+                            "effectiveToUtc": "2028-01-01",
                             "approvedBy": "test-owner",
                             "source": "test",
                         }
@@ -675,4 +761,4 @@ class TestAllGatesOpen:
         keys = (tmp_path / "formal40" / "plan-keys.jsonl").read_text(
             encoding="utf-8"
         )
-        assert len(keys.splitlines()) == 160
+        assert len(keys.splitlines()) == 112

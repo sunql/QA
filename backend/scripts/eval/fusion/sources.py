@@ -61,60 +61,63 @@ EVIDENCE_SOURCES: tuple[EvidenceSource, ...] = (
         "PROC-D",
         "backend/scripts/eval/fusion/procurement_fixture.py",
         True,
-        True,
-        "D1～D7 模拟夹具（任务书给定）；需采购确认后才算业务真值。",
+        False,
+        "D1～D7 模拟夹具（任务书给定）；2027-01-01 孙启琳签认（Q2～Q5 / Q7 / Q8 / Q10 裁定）"
+        "为业务真值。",
     ),
     _s(
         "PROC-ANOMALY-SANITY",
         "backend/app/services/procurement_query_utils.py",
         True,
-        True,
-        "OPEN_QTY_SANITY_MAX=1_000_000 技术脏数据阈值；是否属业务口径待裁定（Q12）。",
+        False,
+        "OPEN_QTY_SANITY_MAX=1_000_000 为技术脏数据阈值（非业务口径）；"
+        "2027-01-01 孙启琳 Q12 裁定确认。",
     ),
     _s(
         "DOC-EVAL-001",
         "backend/scripts/eval/golden.json",
         True,
-        True,
+        False,
         "A5 检索金标 DOC-EVAL-001（中远供应链/冷轧钢板，c-001、c-002，expectedPages=[1]）；"
-        "需确认条款仍然有效（Q9）。",
+        "2027-01-01 孙启琳 Q9 裁定确认条款仍然有效（013 = 比例 0.003、014 = 比例 0.3）。",
     ),
     _s(
         "DOC-EVAL-002",
         "backend/scripts/eval/golden.json",
         False,
-        True,
+        False,
         "golden.json 只有文档条目与**页级**锚点（expectedPages=[1]），"
-        "题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核。",
+        "题库用的 #clause-N 锚点在该产物里不存在 ⇒ 锚点不可核；"
+        "涉及题（015～020）已按 D-11 / D-17 书面驳回，不再签核。",
     ),
     _s(
         "POLICY-PROC",
         "backend/scripts/eval/fusion/policy_fixture.py",
         True,
-        True,
+        False,
         "V1.5 INT-03 评测用制度副本（POLICY-PROC-001）："
-        "可撤销文档（ai_context_enabled）夹具；**非业务真值**，需采购/法务确认后签署。",
+        "可撤销文档（ai_context_enabled）夹具；2027-01-01 孙启琳签认作评测用制度口径。",
     ),
     _s(
         "PERM-CACHE-VERSION",
         "Harness/changes/2026-12-15-p0-07-batch1/",
         True,
-        True,
-        "P0-07 权限版本变化即缓存失效（制度口径）；期望值仍待业务确认（Q11）。",
+        False,
+        "P0-07 权限版本变化即缓存失效（制度口径）；2027-01-01 孙启琳 Q11 裁定确认。",
     ),
     _s(
         "PERM-COLUMN-MASK-AMOUNT",
         "Harness/changes/2026-12-15-p0-07-batch1/",
         True,
-        True,
-        "禁用列处理口径（制度口径）；期望值仍待业务确认（Q1 / Q11）。",
+        False,
+        "禁用列处理口径（制度口径）；2027-01-01 孙启琳 Q1 / Q11 裁定确认。",
     ),
     _s(
         "PERM-EXPORT-WINDOW",
         "Harness/changes/2026-12-15-p0-09-batch1/",
         True,
-        True,
-        "P0-09 交付前复核 ⇒ 撤权后不交付（制度口径）；期望值仍待业务确认（Q11）。",
+        False,
+        "P0-09 交付前复核 ⇒ 撤权后不交付（制度口径）；2027-01-01 孙启琳 Q11 裁定确认。",
     ),
 )
 

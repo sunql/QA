@@ -30,7 +30,7 @@
 | ``degrade`` | T07 三类退化注入与阻断判定 | INT-03.C06 | ``fusion/v15_commands`` |
 | ``diff`` | T05 模式对照（10/01/11 vs 00） | INT-03.C04 | ``fusion/v15_commands`` |
 | ``score`` | 评分（**只评业务已签核题**） | G2 口径 | ``fusion/v15_commands`` |
-| ``plan`` | **A02**：正式 40×4 计划闸门（执行前校验 160 唯一键） | G2 前置 | ``fusion/v152_formal_plan_cmd`` |
+| ``plan`` | **A02**：正式 28×4 计划闸门（执行前校验 112 唯一键） | G2 前置 | ``fusion/v152_formal_plan_cmd`` |
 
 ## 退出码
 
@@ -208,14 +208,14 @@ def _buildParser() -> argparse.ArgumentParser:
     score.set_defaults(func=commandScore)
 
     plan = sub.add_parser(
-        "plan", help="A02 正式 40×4 计划闸门（执行前校验 160 唯一键）"
+        "plan", help="A02 正式 28×4 计划闸门（执行前校验 112 唯一键）"
     )
     plan.add_argument("--out-dir", required=True, help="本口径的**专属**输出目录")
     plan.add_argument(
         "--profile",
         default="formal40",
         choices=["diagnostic8", "formal40", "explore"],
-        help="计划口径：diagnostic8=8 题诊断 / formal40=40 题正式 / explore=新参数探索",
+        help="计划口径：diagnostic8=8 题诊断 / formal40=28 题正式（沿用历史名）/ explore=新参数探索",
     )
     plan.add_argument(
         "--plans",

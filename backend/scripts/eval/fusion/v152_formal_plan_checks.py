@@ -1,4 +1,4 @@
-"""V1.5.2 A02 · 正式 40×4 计划的**逐项校验**（结构类 + 业务类；**不代签**）。
+"""V1.5.2 A02 · 正式 28×4 计划的**逐项校验**（结构类 + 业务类；**不代签**）。
 
 ## 分工
 
@@ -83,7 +83,7 @@ def checkCaseIds(
                     SEVERITY_REFUSE,
                     caseId,
                     f"题号重复（首次出现在第 {seen[caseId]} 行）",
-                    "去重题库；重复题号会破坏 160 唯一键",
+                    "去重题库；重复题号会破坏唯一计划键（题数 × 4 组）",
                 )
             )
         else:
@@ -104,7 +104,7 @@ def checkCaseIds(
 def checkPlanKeys(
     cases: list[dict[str, Any]], modes: tuple[str, ...], profile: PlanProfile
 ) -> list[PlanBlocker]:
-    """推导计划键的唯一性与键数（40 × 4 = 160）。"""
+    """推导计划键的唯一性与键数（有效题数 × 4 组 = 112）。"""
     blockers: list[PlanBlocker] = []
     derived: list[str] = []
     for case in cases:
@@ -121,7 +121,7 @@ def checkPlanKeys(
                 SEVERITY_REFUSE,
                 key,
                 "计划键重复（题号 × 模式）",
-                "去重题库；160 个键必须唯一",
+                "去重题库；计划键必须唯一",
             )
         )
     if len(counts) != profile.expectedKeyCount:
@@ -469,7 +469,7 @@ def checkRunDir(outDir: Path, profile: PlanProfile, resume: bool) -> list[PlanBl
                 SEVERITY_REFUSE,
                 "out-dir",
                 f"输出目录已属口径 {existing}，与本轮口径 {profile.name} 不同 ⇒ 禁止共目录",
-                "8 题诊断 / 40 题正式 / 新参数探索分别使用各自目录",
+                "8 题诊断 / 28 题正式 / 新参数探索分别使用各自目录",
             )
         )
     return blockers

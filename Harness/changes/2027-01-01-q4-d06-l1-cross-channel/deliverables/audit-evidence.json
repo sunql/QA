@@ -1,0 +1,164 @@
+{
+  "receiptsAudit": {
+    "proc-ui": {
+      "total": 4,
+      "allow": 3,
+      "deny": 1,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    },
+    "proc-rest": {
+      "total": 8,
+      "allow": 6,
+      "deny": 2,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    },
+    "proc-mcp": {
+      "total": 12,
+      "allow": 9,
+      "deny": 3,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    },
+    "prod-ui": {
+      "total": 16,
+      "allow": 12,
+      "deny": 4,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    },
+    "prod-rest": {
+      "total": 20,
+      "allow": 15,
+      "deny": 5,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    },
+    "prod-mcp": {
+      "total": 24,
+      "allow": 18,
+      "deny": 6,
+      "denyReasons": [
+        "APPLICATION_NOT_AUTHORIZED"
+      ],
+      "containsBearer": false,
+      "containsSk": false
+    }
+  },
+  "auditOutboxEventCounts5434": {
+    "agent_orchestration_profile_created": 12,
+    "agent_orchestration_profile_updated": 24,
+    "agent_orchestration_run_created": 133,
+    "agent_orchestration_run_updated": 7,
+    "ai_application_created": 9,
+    "ai_application_updated": 37,
+    "business_rule_set_created": 5,
+    "business_rule_set_updated": 9,
+    "data_quality_rule_created": 256,
+    "entity_mapping_created": 2,
+    "entity_mapping_updated": 1,
+    "feature_updated": 2,
+    "kpi_created": 3,
+    "kpi_deleted": 2,
+    "kpi_updated": 28,
+    "menu_created": 5,
+    "menu_updated": 99,
+    "ontology_property_updated": 1,
+    "open_api_delegation_created": 24,
+    "org_created": 3,
+    "permission_grant_updated": 3,
+    "user_created": 9,
+    "user_org_updated": 13,
+    "user_role_updated": 13,
+    "user_updated": 7
+  },
+  "zeroBusinessWritesAndExternalCalls": {
+    "shared5433": {
+      "users": 23,
+      "ai_application": 7,
+      "ai_application_version": 1,
+      "ai_application_grant": 0,
+      "ai_application_session": 0,
+      "ai_application_run": 0,
+      "ai_application_dataset_row": 0,
+      "business_rule_set": 1,
+      "ontology_class": 249,
+      "semantic_release": 9,
+      "business_object": 10,
+      "llm_config": 7
+    },
+    "isolated5434SharedTables": {
+      "users": 29,
+      "ai_application": 9,
+      "ai_application_version": 6,
+      "ai_application_grant": 2,
+      "ai_application_session": 53,
+      "ai_application_run": 57,
+      "ai_application_dataset_row": 12,
+      "business_rule_set": 5,
+      "ontology_class": 252,
+      "semantic_release": 9,
+      "business_object": 12,
+      "llm_config": 7
+    },
+    "probeTables5433": {
+      "procurement_chase_draft": 10,
+      "procurement_chase_line": 21,
+      "procurement_rfq_draft": 2,
+      "workflow_instance": 24,
+      "business_command": 32,
+      "approval_task": 24
+    },
+    "probeTables5434": {
+      "procurement_chase_draft": 10,
+      "procurement_chase_line": 21,
+      "procurement_rfq_draft": 2,
+      "workflow_instance": 24,
+      "business_command": 32,
+      "approval_task": 24
+    },
+    "probeTablesDelta": {
+      "procurement_chase_draft": 0,
+      "procurement_chase_line": 0,
+      "procurement_rfq_draft": 0,
+      "workflow_instance": 0,
+      "business_command": 0,
+      "approval_task": 0
+    },
+    "probeTablesUnchanged": true,
+    "probeTablesAllZero": false,
+    "probeTablesNote": "克隆基线本身含存量业务行（5433=5434 逐表相等，逐表增量为 0 ⇒ 采购零真实业务写入）",
+    "shared5433ExpectedBaseline": {
+      "users": 23,
+      "ai_application": 7,
+      "ai_application_version": 1,
+      "ai_application_session": 0,
+      "ai_application_run": 0,
+      "ai_application_dataset_row": 0,
+      "business_rule_set": 1,
+      "ontology_class": 249,
+      "semantic_release": 9,
+      "business_object": 10,
+      "llm_config": 7
+    },
+    "shared5433MatchesBaseline": true,
+    "externalCalls": 0,
+    "note": "LLM 使用进程内确定性替身（createClient 打桩），无任何外发；全部 API 经 ASGI 进程内；未连 Oracle/MySQL/Neo4j/Milvus"
+  }
+}

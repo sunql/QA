@@ -1,0 +1,1682 @@
+{
+  "ids": {
+    "ruleCandidate": 55,
+    "invalidCandidate": 16
+  },
+  "pre": {
+    "rules": 1,
+    "drafts": 0,
+    "cand55Status": "PROPOSED",
+    "cand55DraftRef": null,
+    "cand16Status": "PROPOSED",
+    "cand16DraftRef": null,
+    "cand16Revision": 1,
+    "cand16Events": 1,
+    "cand55Events": 1,
+    "releases": 9,
+    "cand55": {
+      "id": 55,
+      "runId": 5,
+      "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+      "candidateType": "RULE",
+      "targetKey": "rule:PO_TOTAL_QTY_CHECK",
+      "payload": {
+        "domain": "procurement",
+        "ruleCode": "PO_TOTAL_QTY_CHECK",
+        "ruleName": "采购订单总数量一致性检查",
+        "definition": {
+          "code": "PO_TOTAL_QTY_CHECK",
+          "name": "采购订单总数量一致性检查",
+          "rows": [
+            {
+              "rowId": "R1",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "gt",
+                  "nullPolicy": "skip"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "ge",
+                  "nullPolicy": "skip"
+                }
+              ],
+              "priority": 1,
+              "severity": "LOW",
+              "conclusion": "QTY_VALID",
+              "explanation": "订单数量与未交数量均在有效范围内。"
+            },
+            {
+              "rowId": "R2",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "eq",
+                  "nullPolicy": "match"
+                }
+              ],
+              "priority": 2,
+              "severity": "MEDIUM",
+              "conclusion": "QTY_ZERO",
+              "explanation": "订单数量为零需关注订单录入是否完整。"
+            }
+          ],
+          "domain": "procurement",
+          "fields": [
+            "openQty",
+            "orderQty",
+            "poLine",
+            "poNo"
+          ],
+          "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+          "defaultConclusion": "PENDING_CHECK"
+        },
+        "description": "采购订单头总数量应与明细行订单数量汇总一致，不一致时标记待核查。"
+      },
+      "reason": "采购订单头与行均含数量字段，提出总量一致性检查规则以支撑数据质量治理。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER",
+          "columnName": "TOTAL_QTY"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_QTY"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_PURCHASE_ORDER_DTL",
+          "columnName": "PO_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.7,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    "cand16": {
+      "id": 16,
+      "runId": 1,
+      "scopeKey": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+      "candidateType": "RULE",
+      "targetKey": "rule:UNIT_MISMATCH_CHECK",
+      "payload": {
+        "domain": "成本降低分析",
+        "ruleCode": "UNIT_MISMATCH_CHECK",
+        "ruleName": "采购单位与价格单位一致性校验",
+        "definition": "当采购单位 PO_UOM 与价格单位 PRICE_UOM 不一致时，UOM_MISMATCH_FLAG 应标记为异常值，否则为正常。",
+        "description": "用于识别采购单位与价格单位不一致导致的成本计算偏差。"
+      },
+      "reason": "ADS_COST_REDUCE_MONTHLY 存在 UOM_MISMATCH_FLAG 列且同时包含 PO_UOM 与 PRICE_UOM，可提炼单位一致性规则。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY",
+          "columnName": "PO_UOM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY",
+          "columnName": "PRICE_UOM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY",
+          "columnName": "UOM_MISMATCH_FLAG"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.75,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    }
+  },
+  "L2_02_row6": {
+    "accept55": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "RULE 候选不能走普通接受 ⇒ 请改用「转业务规则草稿」专用动作（POST /api/v1/business-rules/from-candidate/{candidateId}）；该动作只生成规则草稿，不写本体、不自动审批或发布",
+        "detail": null,
+        "details": {
+          "code": "ONT08_EDIT_NOT_DRAFTABLE",
+          "candidateType": "RULE",
+          "dedicatedAction": "POST /api/v1/business-rules/from-candidate/{candidateId}"
+        }
+      }
+    },
+    "modify55": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "RULE 候选不能走普通接受 ⇒ 请改用「转业务规则草稿」专用动作（POST /api/v1/business-rules/from-candidate/{candidateId}）；该动作只生成规则草稿，不写本体、不自动审批或发布",
+        "detail": null,
+        "details": {
+          "code": "ONT08_EDIT_NOT_DRAFTABLE",
+          "candidateType": "RULE",
+          "dedicatedAction": "POST /api/v1/business-rules/from-candidate/{candidateId}"
+        }
+      }
+    },
+    "accept16": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "RULE 候选不能走普通接受 ⇒ 请改用「转业务规则草稿」专用动作（POST /api/v1/business-rules/from-candidate/{candidateId}）；该动作只生成规则草稿，不写本体、不自动审批或发布",
+        "detail": null,
+        "details": {
+          "code": "ONT08_EDIT_NOT_DRAFTABLE",
+          "candidateType": "RULE",
+          "dedicatedAction": "POST /api/v1/business-rules/from-candidate/{candidateId}"
+        }
+      }
+    },
+    "modify16": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "RULE 候选不能走普通接受 ⇒ 请改用「转业务规则草稿」专用动作（POST /api/v1/business-rules/from-candidate/{candidateId}）；该动作只生成规则草稿，不写本体、不自动审批或发布",
+        "detail": null,
+        "details": {
+          "code": "ONT08_EDIT_NOT_DRAFTABLE",
+          "candidateType": "RULE",
+          "dedicatedAction": "POST /api/v1/business-rules/from-candidate/{candidateId}"
+        }
+      }
+    },
+    "ordinaryAccept": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "ordinaryModify": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "ordinaryGetCandidate": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "zeroWrite": {
+      "before": {
+        "rules": 1,
+        "drafts": 0,
+        "cand55Status": "PROPOSED",
+        "cand55DraftRef": null,
+        "cand16Status": "PROPOSED",
+        "cand16DraftRef": null,
+        "cand16Revision": 1,
+        "cand16Events": 1,
+        "cand55Events": 1
+      },
+      "after": {
+        "rules": 1,
+        "drafts": 0,
+        "cand55Status": "PROPOSED",
+        "cand55DraftRef": null,
+        "cand16Status": "PROPOSED",
+        "cand16DraftRef": null,
+        "cand16Revision": 1,
+        "cand16Events": 1,
+        "cand55Events": 1
+      }
+    }
+  },
+  "L2_02_row5": {
+    "fromCandidate16": {
+      "status": 422,
+      "body": {
+        "success": false,
+        "error": "definition 不是合法 JSON",
+        "detail": null,
+        "details": {
+          "code": "RULE_REVIEW_DEFINITION_INVALID",
+          "candidateId": 16
+        }
+      }
+    },
+    "cand16After": {
+      "id": 16,
+      "runId": 1,
+      "scopeKey": "3b73112a2efd01fcb434dcd605a8d3d76cc9eb7b8e3c9be907feee41b321244e",
+      "candidateType": "RULE",
+      "targetKey": "rule:UNIT_MISMATCH_CHECK",
+      "payload": {
+        "domain": "成本降低分析",
+        "ruleCode": "UNIT_MISMATCH_CHECK",
+        "ruleName": "采购单位与价格单位一致性校验",
+        "definition": "当采购单位 PO_UOM 与价格单位 PRICE_UOM 不一致时，UOM_MISMATCH_FLAG 应标记为异常值，否则为正常。",
+        "description": "用于识别采购单位与价格单位不一致导致的成本计算偏差。"
+      },
+      "reason": "ADS_COST_REDUCE_MONTHLY 存在 UOM_MISMATCH_FLAG 列且同时包含 PO_UOM 与 PRICE_UOM，可提炼单位一致性规则。",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY",
+          "columnName": "PO_UOM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY",
+          "columnName": "PRICE_UOM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "ADS_COST_REDUCE_MONTHLY",
+          "columnName": "UOM_MISMATCH_FLAG"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.75,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    "rulesForUnitMismatchAfter": [],
+    "missingDefinitionCandidate": {
+      "available": false,
+      "reason": "5433 克隆的真实候选仅 #16（definition 为自然语言字符串 ⇒ INVALID，非 MISSING）；本包两次真实 v4 建模（run 4/5）产出 13/26 条候选，唯一 RULE #55 的 definition 为合法对象；未产出「缺 definition 字段」的真实 RULE 候选 ⇒ 不得以合成候选冒充（L2.02 #7）。",
+      "deliverable": "deliverables/l2-02-missing-definition-gap.md"
+    }
+  },
+  "L2_02_row4": {
+    "ordinaryFromCandidate": {
+      "status": 403,
+      "body": {
+        "detail": {
+          "code": "PERMISSION_DENIED",
+          "message": "需要 admin 角色"
+        }
+      }
+    },
+    "adminFromCandidate": {
+      "status": 201,
+      "body": {
+        "protocolVersion": "v152-rule01/1.0",
+        "candidateId": 55,
+        "draftRef": "rule:PO_TOTAL_QTY_CHECK@1",
+        "rule": {
+          "code": "PO_TOTAL_QTY_CHECK",
+          "version": 1,
+          "name": "采购订单总数量一致性检查",
+          "domain": "procurement",
+          "status": "DRAFT",
+          "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "createdBy": "admin",
+          "approvedBy": null,
+          "publishedBy": null,
+          "createdTime": "2027-01-01T03:44:39.848328Z",
+          "updatedTime": "2027-01-01T03:44:39.848330Z",
+          "definition": {
+            "code": "PO_TOTAL_QTY_CHECK",
+            "name": "采购订单总数量一致性检查",
+            "rows": [
+              {
+                "rowId": "R1",
+                "whenAll": [
+                  {
+                    "field": "orderQty",
+                    "value": 0,
+                    "operator": "gt",
+                    "nullPolicy": "skip"
+                  },
+                  {
+                    "field": "openQty",
+                    "value": 0,
+                    "operator": "ge",
+                    "nullPolicy": "skip"
+                  }
+                ],
+                "priority": 1,
+                "severity": "LOW",
+                "conclusion": "QTY_VALID",
+                "explanation": "订单数量与未交数量均在有效范围内。"
+              },
+              {
+                "rowId": "R2",
+                "whenAll": [
+                  {
+                    "field": "orderQty",
+                    "value": 0,
+                    "operator": "eq",
+                    "nullPolicy": "match"
+                  }
+                ],
+                "priority": 2,
+                "severity": "MEDIUM",
+                "conclusion": "QTY_ZERO",
+                "explanation": "订单数量为零需关注订单录入是否完整。"
+              }
+            ],
+            "domain": "procurement",
+            "fields": [
+              "openQty",
+              "orderQty",
+              "poLine",
+              "poNo"
+            ],
+            "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+            "defaultConclusion": "PENDING_CHECK"
+          }
+        }
+      }
+    },
+    "draftRef": "rule:PO_TOTAL_QTY_CHECK@1",
+    "code": "PO_TOTAL_QTY_CHECK",
+    "candidateAfter": {
+      "status": 200,
+      "body": {
+        "id": 55,
+        "runId": 5,
+        "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+        "candidateType": "RULE",
+        "targetKey": "rule:PO_TOTAL_QTY_CHECK",
+        "payload": {
+          "domain": "procurement",
+          "ruleCode": "PO_TOTAL_QTY_CHECK",
+          "ruleName": "采购订单总数量一致性检查",
+          "definition": {
+            "code": "PO_TOTAL_QTY_CHECK",
+            "name": "采购订单总数量一致性检查",
+            "rows": [
+              {
+                "rowId": "R1",
+                "whenAll": [
+                  {
+                    "field": "orderQty",
+                    "value": 0,
+                    "operator": "gt",
+                    "nullPolicy": "skip"
+                  },
+                  {
+                    "field": "openQty",
+                    "value": 0,
+                    "operator": "ge",
+                    "nullPolicy": "skip"
+                  }
+                ],
+                "priority": 1,
+                "severity": "LOW",
+                "conclusion": "QTY_VALID",
+                "explanation": "订单数量与未交数量均在有效范围内。"
+              },
+              {
+                "rowId": "R2",
+                "whenAll": [
+                  {
+                    "field": "orderQty",
+                    "value": 0,
+                    "operator": "eq",
+                    "nullPolicy": "match"
+                  }
+                ],
+                "priority": 2,
+                "severity": "MEDIUM",
+                "conclusion": "QTY_ZERO",
+                "explanation": "订单数量为零需关注订单录入是否完整。"
+              }
+            ],
+            "domain": "procurement",
+            "fields": [
+              "openQty",
+              "orderQty",
+              "poLine",
+              "poNo"
+            ],
+            "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+            "defaultConclusion": "PENDING_CHECK"
+          },
+          "description": "采购订单头总数量应与明细行订单数量汇总一致，不一致时标记待核查。"
+        },
+        "reason": "采购订单头与行均含数量字段，提出总量一致性检查规则以支撑数据质量治理。",
+        "sourceRefs": [
+          {
+            "kind": "column",
+            "sourceId": 1,
+            "tableName": "DWD_PURCHASE_ORDER",
+            "columnName": "TOTAL_QTY"
+          },
+          {
+            "kind": "column",
+            "sourceId": 1,
+            "tableName": "DWD_PURCHASE_ORDER_DTL",
+            "columnName": "PO_QTY"
+          },
+          {
+            "kind": "column",
+            "sourceId": 1,
+            "tableName": "DWD_PURCHASE_ORDER_DTL",
+            "columnName": "PO_NO"
+          }
+        ],
+        "conflicts": [],
+        "similarObjects": [],
+        "confidence": 0.7,
+        "status": "ACCEPTED",
+        "invalidReason": null,
+        "decisionNote": "规则候选转审阅：生成规则草稿 rule:PO_TOTAL_QTY_CHECK@1（审批前不生效）",
+        "decidedBy": "admin",
+        "decidedTime": "2027-01-01T03:44:39.849494Z",
+        "draftRef": "rule:PO_TOTAL_QTY_CHECK@1",
+        "mergedInto": null,
+        "revisionCount": 1
+      }
+    },
+    "ruleVersions": {
+      "status": 200,
+      "body": [
+        {
+          "code": "PO_TOTAL_QTY_CHECK",
+          "version": 1,
+          "name": "采购订单总数量一致性检查",
+          "domain": "procurement",
+          "status": "DRAFT",
+          "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "createdBy": "admin",
+          "approvedBy": null,
+          "publishedBy": null,
+          "createdTime": "2027-01-01T03:44:39.848328Z",
+          "updatedTime": "2027-01-01T03:44:39.848330Z",
+          "definition": {
+            "code": "PO_TOTAL_QTY_CHECK",
+            "name": "采购订单总数量一致性检查",
+            "rows": [
+              {
+                "rowId": "R1",
+                "whenAll": [
+                  {
+                    "field": "orderQty",
+                    "value": 0,
+                    "operator": "gt",
+                    "nullPolicy": "skip"
+                  },
+                  {
+                    "field": "openQty",
+                    "value": 0,
+                    "operator": "ge",
+                    "nullPolicy": "skip"
+                  }
+                ],
+                "priority": 1,
+                "severity": "LOW",
+                "conclusion": "QTY_VALID",
+                "explanation": "订单数量与未交数量均在有效范围内。"
+              },
+              {
+                "rowId": "R2",
+                "whenAll": [
+                  {
+                    "field": "orderQty",
+                    "value": 0,
+                    "operator": "eq",
+                    "nullPolicy": "match"
+                  }
+                ],
+                "priority": 2,
+                "severity": "MEDIUM",
+                "conclusion": "QTY_ZERO",
+                "explanation": "订单数量为零需关注订单录入是否完整。"
+              }
+            ],
+            "domain": "procurement",
+            "fields": [
+              "openQty",
+              "orderQty",
+              "poLine",
+              "poNo"
+            ],
+            "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+            "defaultConclusion": "PENDING_CHECK"
+          }
+        }
+      ]
+    },
+    "ruleReview": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "name": "采购订单总数量一致性检查",
+        "domain": "procurement",
+        "status": "DRAFT",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+        "approvedDigest": null,
+        "approvedBy": null,
+        "approvedAt": null,
+        "publishedBy": null,
+        "publishedAt": null,
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "reviewLink": {
+          "protocolVersion": "v152-rule01/1.0",
+          "candidateId": 55,
+          "candidateType": "RULE",
+          "candidateTargetKey": "rule:PO_TOTAL_QTY_CHECK",
+          "candidatePayloadDigest": "f7f6ff5747ca12ebdcbf7c29bd440bf4de37db99b5f8632e2249a8898dca147e",
+          "candidateReason": "采购订单头与行均含数量字段，提出总量一致性检查规则以支撑数据质量治理。",
+          "sourceRefs": [
+            {
+              "columnName": "TOTAL_QTY",
+              "kind": "column",
+              "sourceId": 1,
+              "tableName": "DWD_PURCHASE_ORDER"
+            },
+            {
+              "columnName": "PO_QTY",
+              "kind": "column",
+              "sourceId": 1,
+              "tableName": "DWD_PURCHASE_ORDER_DTL"
+            },
+            {
+              "columnName": "PO_NO",
+              "kind": "column",
+              "sourceId": 1,
+              "tableName": "DWD_PURCHASE_ORDER_DTL"
+            }
+          ],
+          "conflicts": [],
+          "similarObjects": [],
+          "inputVersion": {
+            "documentIds": [],
+            "modelVersion": "deepseek-chat",
+            "promptVersion": "ont08-modeling-v4",
+            "runId": 5,
+            "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+            "sourceIds": [
+              1
+            ],
+            "tableNames": [
+              "DIM_SUPPLIER",
+              "DWD_ARRIVAL_NOTICE",
+              "DWD_ARRIVAL_NOTICE_LINE",
+              "DWD_GOODS_RECEIPT",
+              "DWD_PURCHASE_ORDER",
+              "DWD_PURCHASE_ORDER_DTL"
+            ]
+          },
+          "acceptedBy": "admin",
+          "acceptedAt": "2027-01-01T03:44:39.845949Z"
+        },
+        "candidateEvents": [
+          {
+            "action": "PROPOSED",
+            "actor": "admin",
+            "note": "候选提出",
+            "draftRef": null,
+            "createdTime": "2027-01-01T03:43:48.939654Z"
+          },
+          {
+            "action": "ACCEPTED",
+            "actor": "admin",
+            "note": "规则候选转审阅：生成规则草稿 rule:PO_TOTAL_QTY_CHECK@1（审批前不生效）",
+            "draftRef": "rule:PO_TOTAL_QTY_CHECK@1",
+            "createdTime": "2027-01-01T03:44:39.852401Z"
+          }
+        ],
+        "hitReasons": [
+          {
+            "rowId": "R1",
+            "priority": 1,
+            "conclusion": "QTY_VALID",
+            "severity": "LOW",
+            "explanation": "订单数量与未交数量均在有效范围内。"
+          },
+          {
+            "rowId": "R2",
+            "priority": 2,
+            "conclusion": "QTY_ZERO",
+            "severity": "MEDIUM",
+            "explanation": "订单数量为零需关注订单录入是否完整。"
+          }
+        ]
+      }
+    },
+    "approvedList": {
+      "status": 200,
+      "codes": [
+        [
+          "PROCUREMENT_LINE_JUDGEMENT",
+          1,
+          "PUBLISHED"
+        ]
+      ]
+    },
+    "repeatFromCandidate": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "候选状态为 ACCEPTED，不可转规则审阅",
+        "detail": null,
+        "details": {
+          "code": "RULE_REVIEW_CANDIDATE_NOT_PENDING",
+          "candidateId": 55,
+          "status": "ACCEPTED",
+          "draftRef": "rule:PO_TOTAL_QTY_CHECK@1"
+        }
+      }
+    },
+    "dbAfter": {
+      "rules": 2,
+      "drafts": 0,
+      "cand55Status": "ACCEPTED",
+      "cand55DraftRef": "rule:PO_TOTAL_QTY_CHECK@1",
+      "cand16Status": "PROPOSED",
+      "cand16DraftRef": null,
+      "cand16Revision": 1,
+      "cand16Events": 1,
+      "cand55Events": 2,
+      "releases": 9
+    }
+  },
+  "L2_04_row12_rule": {
+    "ruleCode": "PO_TOTAL_QTY_CHECK",
+    "draftVersion": 1,
+    "evaluateWhileDraft": {
+      "status": 404,
+      "body": {
+        "success": false,
+        "error": "没有已发布的规则集：PO_TOTAL_QTY_CHECK",
+        "detail": null,
+        "details": {
+          "code": "PO_TOTAL_QTY_CHECK"
+        }
+      }
+    },
+    "createOtherDraft": {
+      "status": 201,
+      "body": {
+        "code": "Q4D05_ORDER_CHECK",
+        "version": 1,
+        "name": "Q4-D05 顺序/四眼负例规则",
+        "domain": "procurement",
+        "status": "DRAFT",
+        "digest": "c067106070fe3193ecea8a4b905107221a4d315fbd9b1946ad731e88a1f9a022",
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "createdBy": "admin",
+        "approvedBy": null,
+        "publishedBy": null,
+        "createdTime": "2027-01-01T03:44:39.957101Z",
+        "updatedTime": "2027-01-01T03:44:39.957103Z",
+        "definition": {
+          "code": "Q4D05_ORDER_CHECK",
+          "name": "Q4-D05 顺序/四眼负例规则",
+          "rows": [
+            {
+              "rowId": "closed-excluded",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "CLOSED_EXCLUDED",
+                  "operator": "eq"
+                }
+              ],
+              "priority": 10,
+              "severity": "INFO",
+              "conclusion": "CLOSED_EXCLUDED",
+              "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+            },
+            {
+              "rowId": "missing-date-anomaly",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "MISSING_DATE",
+                  "operator": "eq"
+                }
+              ],
+              "priority": 20,
+              "severity": "HIGH",
+              "conclusion": "MISSING_DATE",
+              "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+            },
+            {
+              "rowId": "overdue",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "OVERDUE",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "gt"
+                }
+              ],
+              "priority": 30,
+              "severity": "HIGH",
+              "conclusion": "OVERDUE",
+              "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+            },
+            {
+              "rowId": "due-today",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "NORMAL_OPEN",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "gt"
+                },
+                {
+                  "field": "expectedDate",
+                  "value": "asOfDate",
+                  "operator": "eq_field"
+                }
+              ],
+              "priority": 40,
+              "severity": "MEDIUM",
+              "conclusion": "DUE_TODAY",
+              "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+            },
+            {
+              "rowId": "settled",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "SETTLED",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "le"
+                }
+              ],
+              "priority": 50,
+              "severity": "INFO",
+              "conclusion": "SETTLED",
+              "explanation": "未交量 = 0 ⇒ 已收齐"
+            },
+            {
+              "rowId": "normal-open",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "NORMAL_OPEN",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "gt"
+                }
+              ],
+              "priority": 60,
+              "severity": "LOW",
+              "conclusion": "NORMAL_OPEN",
+              "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+            }
+          ],
+          "domain": "procurement",
+          "fields": [
+            "asOfDate",
+            "authoritativeOutcome",
+            "expectedDate",
+            "openQty",
+            "overdueDays",
+            "orderQty",
+            "receivedQty",
+            "lineStatus",
+            "orgCode",
+            "poNo",
+            "poLine",
+            "supplierCode",
+            "unit"
+          ],
+          "description": "只判定不执行：输出结论与原因，不触发任何外部动作。分类结论来自采购权威口径，决策表只做业务标签与优先级裁决。",
+          "defaultConclusion": "NO_MATCH"
+        }
+      }
+    },
+    "publishBeforeApprove": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "草稿尚未审批，不能发布",
+        "detail": null,
+        "details": {
+          "code": "Q4D05_ORDER_CHECK",
+          "status": "DRAFT"
+        }
+      }
+    },
+    "selfApprove": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "审批人不得与创建人相同（四眼原则）",
+        "detail": null,
+        "details": {
+          "code": "Q4D05_ORDER_CHECK"
+        }
+      }
+    },
+    "otherApprove": {
+      "status": 200,
+      "body": {
+        "code": "Q4D05_ORDER_CHECK",
+        "version": 1,
+        "name": "Q4-D05 顺序/四眼负例规则",
+        "domain": "procurement",
+        "status": "APPROVED",
+        "digest": "c067106070fe3193ecea8a4b905107221a4d315fbd9b1946ad731e88a1f9a022",
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": null,
+        "createdTime": "2027-01-01T03:44:39.957101Z",
+        "updatedTime": "2027-01-01T03:44:39.984482Z",
+        "definition": {
+          "code": "Q4D05_ORDER_CHECK",
+          "name": "Q4-D05 顺序/四眼负例规则",
+          "rows": [
+            {
+              "rowId": "closed-excluded",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "CLOSED_EXCLUDED",
+                  "operator": "eq"
+                }
+              ],
+              "priority": 10,
+              "severity": "INFO",
+              "conclusion": "CLOSED_EXCLUDED",
+              "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+            },
+            {
+              "rowId": "missing-date-anomaly",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "MISSING_DATE",
+                  "operator": "eq"
+                }
+              ],
+              "priority": 20,
+              "severity": "HIGH",
+              "conclusion": "MISSING_DATE",
+              "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+            },
+            {
+              "rowId": "overdue",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "OVERDUE",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "gt"
+                }
+              ],
+              "priority": 30,
+              "severity": "HIGH",
+              "conclusion": "OVERDUE",
+              "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+            },
+            {
+              "rowId": "due-today",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "NORMAL_OPEN",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "gt"
+                },
+                {
+                  "field": "expectedDate",
+                  "value": "asOfDate",
+                  "operator": "eq_field"
+                }
+              ],
+              "priority": 40,
+              "severity": "MEDIUM",
+              "conclusion": "DUE_TODAY",
+              "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+            },
+            {
+              "rowId": "settled",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "SETTLED",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "le"
+                }
+              ],
+              "priority": 50,
+              "severity": "INFO",
+              "conclusion": "SETTLED",
+              "explanation": "未交量 = 0 ⇒ 已收齐"
+            },
+            {
+              "rowId": "normal-open",
+              "whenAll": [
+                {
+                  "field": "authoritativeOutcome",
+                  "value": "NORMAL_OPEN",
+                  "operator": "eq"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "gt"
+                }
+              ],
+              "priority": 60,
+              "severity": "LOW",
+              "conclusion": "NORMAL_OPEN",
+              "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+            }
+          ],
+          "domain": "procurement",
+          "fields": [
+            "asOfDate",
+            "authoritativeOutcome",
+            "expectedDate",
+            "openQty",
+            "overdueDays",
+            "orderQty",
+            "receivedQty",
+            "lineStatus",
+            "orgCode",
+            "poNo",
+            "poLine",
+            "supplierCode",
+            "unit"
+          ],
+          "description": "只判定不执行：输出结论与原因，不触发任何外部动作。分类结论来自采购权威口径，决策表只做业务标签与优先级裁决。",
+          "defaultConclusion": "NO_MATCH"
+        }
+      }
+    },
+    "evaluateWhileApproved": {
+      "status": 404,
+      "body": {
+        "success": false,
+        "error": "没有已发布的规则集：Q4D05_ORDER_CHECK",
+        "detail": null,
+        "details": {
+          "code": "Q4D05_ORDER_CHECK"
+        }
+      }
+    },
+    "approve": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "name": "采购订单总数量一致性检查",
+        "domain": "procurement",
+        "status": "APPROVED",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+        "effectiveFrom": null,
+        "effectiveTo": null,
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": null,
+        "createdTime": "2027-01-01T03:44:39.848328Z",
+        "updatedTime": "2027-01-01T03:44:40.003488Z",
+        "definition": {
+          "code": "PO_TOTAL_QTY_CHECK",
+          "name": "采购订单总数量一致性检查",
+          "rows": [
+            {
+              "rowId": "R1",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "gt",
+                  "nullPolicy": "skip"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "ge",
+                  "nullPolicy": "skip"
+                }
+              ],
+              "priority": 1,
+              "severity": "LOW",
+              "conclusion": "QTY_VALID",
+              "explanation": "订单数量与未交数量均在有效范围内。"
+            },
+            {
+              "rowId": "R2",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "eq",
+                  "nullPolicy": "match"
+                }
+              ],
+              "priority": 2,
+              "severity": "MEDIUM",
+              "conclusion": "QTY_ZERO",
+              "explanation": "订单数量为零需关注订单录入是否完整。"
+            }
+          ],
+          "domain": "procurement",
+          "fields": [
+            "openQty",
+            "orderQty",
+            "poLine",
+            "poNo"
+          ],
+          "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+          "defaultConclusion": "PENDING_CHECK"
+        }
+      }
+    },
+    "evaluateApprovedBeforePublish": {
+      "status": 404,
+      "body": {
+        "success": false,
+        "error": "没有已发布的规则集：PO_TOTAL_QTY_CHECK",
+        "detail": null,
+        "details": {
+          "code": "PO_TOTAL_QTY_CHECK"
+        }
+      }
+    },
+    "publish": {
+      "status": 200,
+      "body": {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "name": "采购订单总数量一致性检查",
+        "domain": "procurement",
+        "status": "PUBLISHED",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "createdBy": "admin",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "createdTime": "2027-01-01T03:44:39.848328Z",
+        "updatedTime": "2027-01-01T03:44:40.022873Z",
+        "definition": {
+          "code": "PO_TOTAL_QTY_CHECK",
+          "name": "采购订单总数量一致性检查",
+          "rows": [
+            {
+              "rowId": "R1",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "gt",
+                  "nullPolicy": "skip"
+                },
+                {
+                  "field": "openQty",
+                  "value": 0,
+                  "operator": "ge",
+                  "nullPolicy": "skip"
+                }
+              ],
+              "priority": 1,
+              "severity": "LOW",
+              "conclusion": "QTY_VALID",
+              "explanation": "订单数量与未交数量均在有效范围内。"
+            },
+            {
+              "rowId": "R2",
+              "whenAll": [
+                {
+                  "field": "orderQty",
+                  "value": 0,
+                  "operator": "eq",
+                  "nullPolicy": "match"
+                }
+              ],
+              "priority": 2,
+              "severity": "MEDIUM",
+              "conclusion": "QTY_ZERO",
+              "explanation": "订单数量为零需关注订单录入是否完整。"
+            }
+          ],
+          "domain": "procurement",
+          "fields": [
+            "openQty",
+            "orderQty",
+            "poLine",
+            "poNo"
+          ],
+          "description": "采购订单头总数量应与明细行订单数量汇总一致。",
+          "defaultConclusion": "PENDING_CHECK"
+        }
+      }
+    },
+    "evaluateAfterPublish": {
+      "status": 200,
+      "body": [
+        {
+          "factId": "R1-hit",
+          "conclusion": "QTY_VALID",
+          "ruleCode": "PO_TOTAL_QTY_CHECK",
+          "ruleVersion": 1,
+          "explanation": "订单数量与未交数量均在有效范围内。",
+          "hit": {
+            "conclusion": "QTY_VALID",
+            "explanation": "订单数量与未交数量均在有效范围内。",
+            "priority": 1,
+            "rowId": "R1",
+            "severity": "LOW",
+            "traces": [
+              {
+                "actual": "5",
+                "expected": "0",
+                "field": "orderQty",
+                "operator": "gt",
+                "satisfied": true,
+                "source": "procurement.caliber.orderQty"
+              },
+              {
+                "actual": "1",
+                "expected": "0",
+                "field": "openQty",
+                "operator": "ge",
+                "satisfied": true,
+                "source": "procurement.caliber.openQty"
+              }
+            ]
+          },
+          "matchedRowIds": [
+            "R1"
+          ]
+        },
+        {
+          "factId": "R2-hit",
+          "conclusion": "QTY_ZERO",
+          "ruleCode": "PO_TOTAL_QTY_CHECK",
+          "ruleVersion": 1,
+          "explanation": "订单数量为零需关注订单录入是否完整。",
+          "hit": {
+            "conclusion": "QTY_ZERO",
+            "explanation": "订单数量为零需关注订单录入是否完整。",
+            "priority": 2,
+            "rowId": "R2",
+            "severity": "MEDIUM",
+            "traces": [
+              {
+                "actual": "0",
+                "expected": "0",
+                "field": "orderQty",
+                "operator": "eq",
+                "satisfied": true,
+                "source": "procurement.caliber.orderQty"
+              }
+            ]
+          },
+          "matchedRowIds": [
+            "R2"
+          ]
+        }
+      ]
+    },
+    "approvedListAfterPublish": [
+      {
+        "code": "PO_TOTAL_QTY_CHECK",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb"
+      },
+      {
+        "code": "PROCUREMENT_LINE_JUDGEMENT",
+        "version": 1,
+        "status": "PUBLISHED",
+        "approvedBy": "sunql",
+        "publishedBy": "platuser",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": "2028-01-01",
+        "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef"
+      }
+    ]
+  },
+  "realRuleBoundary": {
+    "rule": "PROCUREMENT_LINE_JUDGEMENT",
+    "version": 1,
+    "status": 200,
+    "results": [
+      {
+        "factId": "A:PO01:10",
+        "conclusion": "OVERDUE",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+        "hit": {
+          "conclusion": "OVERDUE",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+          "priority": 30,
+          "rowId": "overdue",
+          "severity": "HIGH",
+          "traces": [
+            {
+              "actual": "OVERDUE",
+              "expected": "OVERDUE",
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "satisfied": true,
+              "source": "procurement.caliber.classification"
+            },
+            {
+              "actual": "30",
+              "expected": "0",
+              "field": "openQty",
+              "operator": "gt",
+              "satisfied": true,
+              "source": "procurement.caliber.openQty"
+            }
+          ]
+        },
+        "matchedRowIds": [
+          "overdue"
+        ]
+      },
+      {
+        "factId": "A:PO01:20",
+        "conclusion": "DUE_TODAY",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+        "hit": {
+          "conclusion": "DUE_TODAY",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期",
+          "priority": 40,
+          "rowId": "due-today",
+          "severity": "MEDIUM",
+          "traces": [
+            {
+              "actual": "NORMAL_OPEN",
+              "expected": "NORMAL_OPEN",
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "satisfied": true,
+              "source": "procurement.caliber.classification"
+            },
+            {
+              "actual": "40",
+              "expected": "0",
+              "field": "openQty",
+              "operator": "gt",
+              "satisfied": true,
+              "source": "procurement.caliber.openQty"
+            },
+            {
+              "actual": "2026-12-14",
+              "expected": "asOfDate",
+              "field": "expectedDate",
+              "operator": "eq_field",
+              "satisfied": true,
+              "source": "procurement.order.expectedDate"
+            }
+          ]
+        },
+        "matchedRowIds": [
+          "due-today"
+        ]
+      },
+      {
+        "factId": "A:PO02:10",
+        "conclusion": "SETTLED",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "explanation": "未交量 = 0 ⇒ 已收齐",
+        "hit": {
+          "conclusion": "SETTLED",
+          "explanation": "未交量 = 0 ⇒ 已收齐",
+          "priority": 50,
+          "rowId": "settled",
+          "severity": "INFO",
+          "traces": [
+            {
+              "actual": "SETTLED",
+              "expected": "SETTLED",
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "satisfied": true,
+              "source": "procurement.caliber.classification"
+            },
+            {
+              "actual": "0",
+              "expected": "0",
+              "field": "openQty",
+              "operator": "le",
+              "satisfied": true,
+              "source": "procurement.caliber.openQty"
+            }
+          ]
+        },
+        "matchedRowIds": [
+          "settled"
+        ]
+      },
+      {
+        "factId": "A:PO03:10",
+        "conclusion": "MISSING_DATE",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+        "hit": {
+          "conclusion": "MISSING_DATE",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期",
+          "priority": 20,
+          "rowId": "missing-date-anomaly",
+          "severity": "HIGH",
+          "traces": [
+            {
+              "actual": "MISSING_DATE",
+              "expected": "MISSING_DATE",
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "satisfied": true,
+              "source": "procurement.caliber.classification"
+            }
+          ]
+        },
+        "matchedRowIds": [
+          "missing-date-anomaly"
+        ]
+      },
+      {
+        "factId": "A:PO04:10",
+        "conclusion": "OVERDUE",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+        "hit": {
+          "conclusion": "OVERDUE",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期",
+          "priority": 30,
+          "rowId": "overdue",
+          "severity": "HIGH",
+          "traces": [
+            {
+              "actual": "OVERDUE",
+              "expected": "OVERDUE",
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "satisfied": true,
+              "source": "procurement.caliber.classification"
+            },
+            {
+              "actual": "30",
+              "expected": "0",
+              "field": "openQty",
+              "operator": "gt",
+              "satisfied": true,
+              "source": "procurement.caliber.openQty"
+            }
+          ]
+        },
+        "matchedRowIds": [
+          "overdue"
+        ]
+      },
+      {
+        "factId": "A:PO05:10",
+        "conclusion": "CLOSED_EXCLUDED",
+        "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+        "ruleVersion": 1,
+        "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+        "hit": {
+          "conclusion": "CLOSED_EXCLUDED",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定",
+          "priority": 10,
+          "rowId": "closed-excluded",
+          "severity": "INFO",
+          "traces": [
+            {
+              "actual": "CLOSED_EXCLUDED",
+              "expected": "CLOSED_EXCLUDED",
+              "field": "authoritativeOutcome",
+              "operator": "eq",
+              "satisfied": true,
+              "source": "procurement.caliber.classification"
+            }
+          ]
+        },
+        "matchedRowIds": [
+          "closed-excluded"
+        ]
+      }
+    ]
+  },
+  "approvedRulesFinal": [
+    {
+      "code": "PO_TOTAL_QTY_CHECK",
+      "version": 1,
+      "name": "采购订单总数量一致性检查",
+      "domain": "procurement",
+      "status": "PUBLISHED",
+      "digest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+      "approvedDigest": "0e18e02fdd5b0d103d567c95c24f43dfad56613094371c2b161021ed503d8dbb",
+      "approvedBy": "sunql",
+      "approvedAt": "2027-01-01T03:44:40.003486Z",
+      "publishedBy": "platuser",
+      "publishedAt": "2027-01-01T03:44:40.022869Z",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2028-01-01",
+      "reviewLink": {
+        "protocolVersion": "v152-rule01/1.0",
+        "candidateId": 55,
+        "candidateType": "RULE",
+        "candidateTargetKey": "rule:PO_TOTAL_QTY_CHECK",
+        "candidatePayloadDigest": "f7f6ff5747ca12ebdcbf7c29bd440bf4de37db99b5f8632e2249a8898dca147e",
+        "candidateReason": "采购订单头与行均含数量字段，提出总量一致性检查规则以支撑数据质量治理。",
+        "sourceRefs": [
+          {
+            "columnName": "TOTAL_QTY",
+            "kind": "column",
+            "sourceId": 1,
+            "tableName": "DWD_PURCHASE_ORDER"
+          },
+          {
+            "columnName": "PO_QTY",
+            "kind": "column",
+            "sourceId": 1,
+            "tableName": "DWD_PURCHASE_ORDER_DTL"
+          },
+          {
+            "columnName": "PO_NO",
+            "kind": "column",
+            "sourceId": 1,
+            "tableName": "DWD_PURCHASE_ORDER_DTL"
+          }
+        ],
+        "conflicts": [],
+        "similarObjects": [],
+        "inputVersion": {
+          "documentIds": [],
+          "modelVersion": "deepseek-chat",
+          "promptVersion": "ont08-modeling-v4",
+          "runId": 5,
+          "scopeKey": "d401f4418e1a5ce6db4f4cbe611bce3ec2ed2f7ca185c1e9100c240f444f2ffd",
+          "sourceIds": [
+            1
+          ],
+          "tableNames": [
+            "DIM_SUPPLIER",
+            "DWD_ARRIVAL_NOTICE",
+            "DWD_ARRIVAL_NOTICE_LINE",
+            "DWD_GOODS_RECEIPT",
+            "DWD_PURCHASE_ORDER",
+            "DWD_PURCHASE_ORDER_DTL"
+          ]
+        },
+        "acceptedBy": "admin",
+        "acceptedAt": "2027-01-01T03:44:39.845949Z"
+      },
+      "candidateEvents": [
+        {
+          "action": "PROPOSED",
+          "actor": "admin",
+          "note": "候选提出",
+          "draftRef": null,
+          "createdTime": "2027-01-01T03:43:48.939654Z"
+        },
+        {
+          "action": "ACCEPTED",
+          "actor": "admin",
+          "note": "规则候选转审阅：生成规则草稿 rule:PO_TOTAL_QTY_CHECK@1（审批前不生效）",
+          "draftRef": "rule:PO_TOTAL_QTY_CHECK@1",
+          "createdTime": "2027-01-01T03:44:39.852401Z"
+        }
+      ],
+      "hitReasons": [
+        {
+          "rowId": "R1",
+          "priority": 1,
+          "conclusion": "QTY_VALID",
+          "severity": "LOW",
+          "explanation": "订单数量与未交数量均在有效范围内。"
+        },
+        {
+          "rowId": "R2",
+          "priority": 2,
+          "conclusion": "QTY_ZERO",
+          "severity": "MEDIUM",
+          "explanation": "订单数量为零需关注订单录入是否完整。"
+        }
+      ]
+    },
+    {
+      "code": "PROCUREMENT_LINE_JUDGEMENT",
+      "version": 1,
+      "name": "采购订单行判定（逾期 / 临界交期 / 收齐 / 缺日期）",
+      "domain": "procurement",
+      "status": "PUBLISHED",
+      "digest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "approvedDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "approvedBy": "sunql",
+      "approvedAt": "2027-01-01T03:35:12.049011Z",
+      "publishedBy": "platuser",
+      "publishedAt": "2027-01-01T03:35:12.057852Z",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2028-01-01",
+      "reviewLink": null,
+      "candidateEvents": [],
+      "hitReasons": [
+        {
+          "rowId": "closed-excluded",
+          "priority": 10,
+          "conclusion": "CLOSED_EXCLUDED",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        },
+        {
+          "rowId": "missing-date-anomaly",
+          "priority": 20,
+          "conclusion": "MISSING_DATE",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowId": "overdue",
+          "priority": 30,
+          "conclusion": "OVERDUE",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowId": "due-today",
+          "priority": 40,
+          "conclusion": "DUE_TODAY",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowId": "settled",
+          "priority": 50,
+          "conclusion": "SETTLED",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowId": "normal-open",
+          "priority": 60,
+          "conclusion": "NORMAL_OPEN",
+          "severity": "LOW",
+          "explanation": "承诺日未到且未交量 > 0 ⇒ 正常未交"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "row": 9,
+  "l1Id": "L1.04",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "数字下钻到 D1/D6 行键/规则/引用/runId；篡改目标 409；收藏只存定义；报告可恢复；历史恢复可下钻",
+  "result": "通过",
+  "ids": {
+    "runId": "595a4f27-7215-495c-93e0-5ddb83e42ebe",
+    "executionId": "721c8ab1-29f5-4319-9bff-66aabf477f1c",
+    "favoriteId": 4,
+    "exportId": 5
+  },
+  "evidence": {
+    "appRun": {
+      "runId": "595a4f27-7215-495c-93e0-5ddb83e42ebe",
+      "executionId": "721c8ab1-29f5-4319-9bff-66aabf477f1c",
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleOverdueKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ],
+      "citations": [
+        "ont06_appendix_v1.xlsx",
+        "ont06_policy_v1.pdf"
+      ]
+    },
+    "drilldown": {
+      "state": "READY",
+      "total": 2,
+      "rowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ],
+      "overdueQty": 60.0,
+      "analysisTarget": {
+        "protocolVersion": "chat02-target/v1",
+        "source": "APPLICATION_RUN",
+        "objectCode": "PUR_ORDER_DETAIL",
+        "metricCode": "OVERDUE_LINES",
+        "runId": "595a4f27-7215-495c-93e0-5ddb83e42ebe",
+        "executionId": "721c8ab1-29f5-4319-9bff-66aabf477f1c",
+        "filters": {
+          "orgCodes": [
+            "A"
+          ],
+          "supplierKeys": [],
+          "materialKeys": [],
+          "dateFrom": null,
+          "dateTo": null,
+          "monthsBack": 12,
+          "minOverdueDays": null,
+          "overdueOnly": true
+        },
+        "authorizationScope": {
+          "organizations": [
+            "A"
+          ],
+          "effectiveRoles": [
+            "D06_PROC_VIEWER"
+          ],
+          "organizationScope": null,
+          "policyFingerprint": null,
+          "policyVersion": null,
+          "policyAssets": null
+        },
+        "snapshot": {
+          "semanticVersion": "v-m2p2-defect-rate-1",
+          "semanticReleaseId": null,
+          "metricVersion": "v1",
+          "businessTime": {
+            "period": null,
+            "asOfDate": "2026-12-14",
+            "timezone": null
+          },
+          "datasetSnapshot": null,
+          "rowKeysDigest": "b35a2c79ad69fcad0e7e35be9799433ba18847308e55772767456373a28c222a",
+          "rowCount": 2,
+          "degradation": {
+            "known": true,
+            "reasons": [
+              "UNIFIED_QUERY_NOT_BOUND",
+              "STATIC_DATASET_NO_REFRESH"
+            ],
+            "degraded": true
+          }
+        },
+        "unavailableReason": null
+      }
+    },
+    "tamper": {
+      "object": {
+        "status": 409,
+        "code": "ANALYSIS_TARGET_MISMATCH"
+      },
+      "metric": {
+        "status": 409,
+        "code": "ANALYSIS_TARGET_MISMATCH"
+      },
+      "filter": {
+        "status": 409,
+        "code": "ANALYSIS_TARGET_FILTER_MISMATCH"
+      }
+    },
+    "favorite": {
+      "id": 4,
+      "keys": [
+        "createdAt",
+        "filters",
+        "id",
+        "metricCode",
+        "objectCode",
+        "question",
+        "title",
+        "updatedAt"
+      ],
+      "storesResult": false,
+      "openTotal": 2,
+      "openOverdueQty": 60.0
+    },
+    "report": {
+      "id": 5,
+      "format": "report",
+      "downloadLen": 656,
+      "recoverableAfterRelogin": true,
+      "downloadLenAfterRelogin": 656
+    },
+    "historyRestoreDrilldownTotal": 2
+  },
+  "note": null
+}

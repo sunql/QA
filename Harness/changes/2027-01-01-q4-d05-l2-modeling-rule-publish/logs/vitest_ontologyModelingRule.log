@@ -1,0 +1,216 @@
+
+ RUN  v2.1.9 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > api/businessRules · 转业务规则草稿请求层（真实现） > POST /business-rules/from-candidate/{id}，带 silentErrors 并回传 201 契约
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ruleCandidate · 纯判定 > inspectRuleDefinition：对象合法 / 缺失 / 非法
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ruleCandidate · 纯判定 > ruleConvertBlock 覆盖后端拒绝前提（类型 / 状态 / 来源 / 定义）
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ruleCandidate · 纯判定 > parseRuleDraftRef / ruleStatusLabel
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ruleCandidate · 纯判定 > 规则错误码都有中文「怎么办」（不裸露内部信息）
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 详情里点「转业务规则草稿」⇒ 走专用端点并映射版本 / 状态 / 引用；不写本体不发布
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 详情里点「转业务规则草稿」⇒ 走专用端点并映射版本 / 状态 / 引用；不写本体不发布
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 详情里点「转业务规则草稿」⇒ 走专用端点并映射版本 / 状态 / 引用；不写本体不发布 320ms
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 转换后刷新候选：已接受 + 规则草稿引用可定位（不是本体草稿页）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 转换后刷新候选：已接受 + 规则草稿引用可定位（不是本体草稿页）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 转换后刷新候选：已接受 + 规则草稿引用可定位（不是本体草稿页）
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 缺失 / 非法定义 ⇒ 转草稿禁用 + 写明原因 + 「重新发起建模」预填范围
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 缺失 / 非法定义 ⇒ 转草稿禁用 + 写明原因 + 「重新发起建模」预填范围
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 缺失 / 非法定义 ⇒ 转草稿禁用 + 写明原因 + 「重新发起建模」预填范围
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 已驳回 / 无来源 ⇒ 转草稿禁用
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 已驳回 / 无来源 ⇒ 转草稿禁用
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 已驳回 / 无来源 ⇒ 转草稿禁用
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 失败：保留弹窗与输入、回显原码 + 中文「怎么办」
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 失败：保留弹窗与输入、回显原码 + 中文「怎么办」
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 失败：保留弹窗与输入、回显原码 + 中文「怎么办」
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 非 RULE 处置失败保留备注输入（不串行丢输入）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 非 RULE 处置失败保留备注输入（不串行丢输入）
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 非 RULE 处置失败保留备注输入（不串行丢输入）
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 忙态 + 切换候选取消迟到响应
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 忙态 + 切换候选取消迟到响应
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 忙态 + 切换候选取消迟到响应
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d05/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ontologyModelingRule.test.tsx > pages/discovery/ModelingPanel · RULE 转业务规则草稿 > 忙态 + 切换候选取消迟到响应
+ ✓ src/tests/ontologyModelingRule.test.tsx > ontologyModeling i18n 双语键集 > zh-CN 与 en-US 的 ontologyModeling 键集完全一致且无空值
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  11:50:54
+   Duration  2.43s (transform 159ms, setup 149ms, collect 765ms, tests 1.25s, environment 113ms, prepare 28ms)

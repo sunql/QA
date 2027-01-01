@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "q4-d06-l3-handoff/1.0",
+  "purpose": "供 Q4-D07 L3 反馈、复测与问题双向追踪使用（脱敏标识；仅获准隔离运行）",
+  "environment": "isolated localhost:5434/qa_metadata_test_q4d06 (clone of 5433; writes only in 5434)",
+  "runDate": "2027-01-01",
+  "identities": {
+    "procurement": "d06-proc-a (role D06_PROC_VIEWER; org A)",
+    "production": "d06-prod (role D06_PROD_VIEWER; org PLANT)"
+  },
+  "questions": {
+    "procurement": "哪些订单逾期？",
+    "production": "计划达成率是多少？"
+  },
+  "truth": {
+    "procurement": {
+      "asOfDate": "2026-12-14",
+      "A": {
+        "rows": 2,
+        "qty": 60,
+        "rowKeys": [
+          "A:PO01:10",
+          "A:PO04:10"
+        ],
+        "detail": "D1 30 + D6 30"
+      },
+      "supplierJia": {
+        "rows": 1,
+        "qty": 30,
+        "rowKey": "A:PO01:10"
+      },
+      "A_plus_B": {
+        "rows": 3,
+        "qty": 140,
+        "rowKeys": [
+          "A:PO01:10",
+          "A:PO04:10",
+          "B:PO01:10"
+        ],
+        "detail": "D1 30 + D5 80 + D6 30"
+      },
+      "D2_dueToday_notOverdue": true,
+      "D4_missingDateSeparate": [
+        "A:PO03:10"
+      ],
+      "D7_closedExcluded": [
+        "A:PO05:10"
+      ],
+      "D5_orgB_invisible_for_A": true
+    },
+    "production": {
+      "numerator": 110,
+      "denominator": 150,
+      "value": 73.33,
+      "displayText": "73.33%",
+      "rowKeys": [
+        "line1",
+        "line2"
+      ],
+      "aggregateRowKey": "aggregate:line1,line2",
+      "zeroTotalPlan": {
+        "status": "NO_DATA",
+        "displayText": "无数据",
+        "rowKey": "aggregate:line-zero-plan"
+      },
+      "crossPeriodExcluded": [
+        "line-cross-period"
+      ],
+      "notRowRatioAverage": "行比例平均 70.00% ≠ 73.33%"
+    }
+  },
+  "versions": {
+    "procurement": {
+      "appKey": "procurement-readonly",
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "semanticReleaseId": 21,
+      "semanticReleaseVersion": "v-m2p2-defect-rate-1"
+    },
+    "production": {
+      "appKey": "production-plan-attainment",
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "semanticReleaseId": 21,
+      "semanticReleaseVersion": "v-m2p2-defect-rate-1"
+    }
+  },
+  "receipts": {
+    "proc-ui": {
+      "appKey": "procurement-readonly",
+      "identity": "d06-proc-a",
+      "ui": {
+        "runId": "c2d643ab-9e5e-4ebf-b33c-dff9850f6dd2",
+        "executionId": "8a2ccea7-3686-4be2-beef-9ccb3641286b",
+        "sessionId": "3ba889a6-fd0a-4eef-a92d-241935882671"
+      },
+      "rest": {
+        "runId": "cfeb72ff-4b6a-4e6f-a4ee-d243cda59b05",
+        "executionId": "e50abed2-e8a5-40ce-b4c8-a2588b9635bc"
+      },
+      "mcp": {
+        "runId": "76c1c966-8438-443d-9456-14e7cad2b815",
+        "executionId": "cd18d9cd-3757-493a-84a6-7b70fc65d403"
+      },
+      "facts": [
+        [
+          "A:PO01:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ],
+        [
+          "A:PO04:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ]
+      ]
+    },
+    "proc-rest": {
+      "appKey": "procurement-readonly",
+      "identity": "d06-proc-a",
+      "ui": {
+        "runId": "1dfebe11-4c48-4032-8321-45591fe0bc75",
+        "executionId": "4c653af4-d7b8-4bc7-ba61-3b6941999182",
+        "sessionId": "5a2b9d89-4373-4363-bcdb-f253dbeacb03"
+      },
+      "rest": {
+        "runId": "882c1d42-0ed2-4788-afff-52c62531a9ee",
+        "executionId": "935e6c91-eda8-4068-857f-f4abf0baf7bf"
+      },
+      "mcp": {
+        "runId": "8b971e80-02c3-4130-8e79-b3401fd8e244",
+        "executionId": "8cabd60e-2513-4f18-94d8-cd49fed10331"
+      },
+      "facts": [
+        [
+          "A:PO01:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ],
+        [
+          "A:PO04:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ]
+      ]
+    },
+    "proc-mcp": {
+      "appKey": "procurement-readonly",
+      "identity": "d06-proc-a",
+      "ui": {
+        "runId": "da5a6799-76be-4495-b600-da8585f50c63",
+        "executionId": "2ee30061-051a-4f8b-be9b-e22b54e77020",
+        "sessionId": "e5857415-83b7-4965-852e-7ce6307f60b5"
+      },
+      "rest": {
+        "runId": "afe33249-123d-40bb-a8c7-2b4afb5f5ba6",
+        "executionId": "1d47b73b-142a-44be-ac9e-396596a4e529"
+      },
+      "mcp": {
+        "runId": "7891b935-9ff9-4382-bc00-92ce93c7bd94",
+        "executionId": "3cca9ee9-7771-43bd-8207-e9ffeeb5e204"
+      },
+      "facts": [
+        [
+          "A:PO01:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ],
+        [
+          "A:PO04:10",
+          "OVERDUE_OPEN_QTY",
+          "30",
+          "件"
+        ]
+      ]
+    },
+    "prod-ui": {
+      "appKey": "production-plan-attainment",
+      "identity": "d06-prod",
+      "ui": {
+        "runId": "4fe88a8e-995e-4a2c-87d4-6f180c943983",
+        "executionId": "31628ed1-b2f8-46ec-8bd6-a6e7ca750a6b",
+        "sessionId": "eb5011e9-a02f-492e-8f9e-650a2d0375ce"
+      },
+      "rest": {
+        "runId": "71f72170-34ea-4000-98d4-bc01f600017c",
+        "executionId": "557ce4ba-8410-4400-befe-ee7cb04d5410"
+      },
+      "mcp": {
+        "runId": "cd745a67-3817-4391-9f03-e5bec6fa9ba9",
+        "executionId": "382ea211-fea4-443d-8ce0-9e0792ef50d0"
+      },
+      "facts": [
+        [
+          "aggregate:line1,line2",
+          "PRODUCTION_PLAN_ATTAINMENT",
+          "73.33",
+          "%"
+        ]
+      ]
+    },
+    "prod-rest": {
+      "appKey": "production-plan-attainment",
+      "identity": "d06-prod",
+      "ui": {
+        "runId": "e48f9912-a77d-4ca4-bfb4-3516ccbe9ddd",
+        "executionId": "dc92cd45-77e2-4c19-993c-6074590cd48c",
+        "sessionId": "a74f5d4e-6860-47b3-8433-30bc06cf31a1"
+      },
+      "rest": {
+        "runId": "4e4b2f44-ddb6-415a-b390-c45ae4b39acf",
+        "executionId": "1c442acd-6256-486b-b7c5-8e89ac2fee3a"
+      },
+      "mcp": {
+        "runId": "e630642c-9d3e-4f5a-ae97-356883a004d2",
+        "executionId": "7edc47a0-8e90-45c7-80b8-d63a990b1da1"
+      },
+      "facts": [
+        [
+          "aggregate:line1,line2",
+          "PRODUCTION_PLAN_ATTAINMENT",
+          "73.33",
+          "%"
+        ]
+      ]
+    },
+    "prod-mcp": {
+      "appKey": "production-plan-attainment",
+      "identity": "d06-prod",
+      "ui": {
+        "runId": "692fda2c-2014-4953-90a1-9b4af20df659",
+        "executionId": "847bb949-45b5-426c-bd57-519ee61406eb",
+        "sessionId": "72efd4b5-c02e-455f-9cb7-5fe4d1d5ad73"
+      },
+      "rest": {
+        "runId": "e8daba05-19ef-483e-83b7-a1ebf1b3d007",
+        "executionId": "4eda3132-7b5c-43dd-acaf-123ad7879f5e"
+      },
+      "mcp": {
+        "runId": "c06af79f-0142-470f-9ce7-4fa8621199a3",
+        "executionId": "bef785f0-685d-4301-8b3d-9fba6cdb71fd"
+      },
+      "facts": [
+        [
+          "aggregate:line1,line2",
+          "PRODUCTION_PLAN_ATTAINMENT",
+          "73.33",
+          "%"
+        ]
+      ]
+    }
+  },
+  "rowKeys": {
+    "procurement": [
+      "A:PO01:10",
+      "A:PO04:10",
+      "A:PO02:10",
+      "A:PO03:10",
+      "A:PO05:10",
+      "B:PO01:10"
+    ],
+    "production": [
+      "line1",
+      "line2",
+      "line-cross-period",
+      "line-zero-plan",
+      "line-other-unit"
+    ]
+  },
+  "sanitization": {
+    "containsTokens": false,
+    "containsConnectionStrings": false,
+    "containsPersonalInfo": false,
+    "containsRestrictedRawText": false,
+    "note": "仅测试身份代号、应用键、版本、运行号、行键、真值与问题文本；知识快照原文/凭据/连接串未列入"
+  }
+}

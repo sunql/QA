@@ -1,0 +1,6 @@
+四模式结果：160 行 / 40 题；四模式齐全 40 题
+状态分布：{'FAIL': 110, 'PASS': 2, 'NOT_RUN': 48}
+归因分布：{'refused': 50, 'security': 52, 'breakdown_unproducible': 2, 'none': 2, 'model_quality': 6, 'not_evaluated': 48}
+唯一执行号 112 / 唯一会话号 112
+输出：../Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/deliverables/mode-results.csv
+mode-results exit=0

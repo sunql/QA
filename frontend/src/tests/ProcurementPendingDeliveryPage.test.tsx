@@ -43,6 +43,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   api.listPendingDeliverySites.mockResolvedValue([
     { code: "T3", name: "模具厂" },
   ]);
@@ -70,6 +71,18 @@ beforeEach(() => {
 });
 
 describe("ProcurementPendingDeliveryPage", () => {
+  it("Q4-C04：页面主标题走 PageHeader（唯一 h1），不再叠加第二层标题", async () => {
+    const { unmount } = renderPage();
+    await waitFor(() =>
+      expect(screen.getByText("T22511POH1251Q")).toBeTruthy(),
+    );
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("待到货明细");
+    expect(screen.getByTestId("page-header")).toBeTruthy();
+    unmount();
+  });
+
   it("初次加载：带默认时间窗 + 分页参数，行显示供应商名与物料描述", async () => {
     renderPage();
     await waitFor(() =>

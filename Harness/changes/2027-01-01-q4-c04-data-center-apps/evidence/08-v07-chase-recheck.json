@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-12-31T18:27:50.122Z",
+  "note": "V07 催货页 Q4-C04 补 PageHeader 标题（催货管理）+ 修正 raw key common.action→common.actions 后复拍",
+  "url": "/procurement/chase",
+  "h1": "催货管理",
+  "rawKeys": [],
+  "wsNav": [
+    "item.procurementChase"
+  ],
+  "wsSlot": 0,
+  "toasts": [
+    "请求失败 (HTTP 403)"
+  ]
+}

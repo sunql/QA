@@ -1,0 +1,19 @@
+Re-optimizing dependencies because vite config has changed
+
+  VITE v5.4.21  ready in 96 ms
+
+  ➜  Local:   http://127.0.0.1:5212/
+3:18:00 AM [vite] hmr update /src/components/layout/LegacyShell.tsx, /src/components/layout/CentersShell.tsx
+3:18:13 AM [vite] hmr update /src/pages/AdminWikiPagesPage.tsx
+3:18:16 AM [vite] hmr update /src/pages/AdminWikiCategoriesPage.tsx
+3:18:21 AM [vite] hmr update /src/pages/WikiLinksPage.tsx
+3:18:21 AM [vite] hmr update /src/pages/AdminWikiGraphPage.tsx
+3:18:21 AM [vite] hmr update /src/pages/DocumentRelationReviewPage.tsx
+3:18:25 AM [vite] hmr update /src/pages/RetrievalEvalPage.tsx
+3:18:29 AM [vite] hmr update /src/pages/AdminWikiImportPage.tsx
+3:18:29 AM [vite] hmr update /src/pages/ContractClauseReviewPage.tsx
+3:18:29 AM [vite] hmr update /src/pages/DocumentPreviewPage.tsx
+3:18:32 AM [vite] hmr update /src/pages/WikiChatPage.tsx
+3:18:47 AM [vite] hmr update /src/pages/ChatPage.tsx
+3:18:48 AM [vite] hmr update /src/pages/ChatPage.tsx
+3:18:52 AM [vite] hmr update /src/components/chat/AiAppModeView.tsx

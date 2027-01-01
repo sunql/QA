@@ -58,9 +58,22 @@ def approvedSetSha256(cases: list[dict[str, Any]]) -> str:
     return hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()
 
 
-def _approvedCaseEntry(case: dict[str, Any]) -> dict[str, Any]:
-    """快照里的一条批准题（含逐题内容哈希与缺件码）。"""
-    gapCodes = sorted({gap.gapCode for gap in evaluateCaseGaps(case)})
+def _approvedCaseEntry(
+    case: dict[str, Any], *, today: str = "", sampleFingerprint: str | None = None
+) -> dict[str, Any]:
+    """快照里的一条批准题（含逐题内容哈希与缺件码）。
+
+    ``today`` / ``sampleFingerprint`` 与 :func:`approval.evaluateCaseGaps` 同口径：
+    已签核题的凭据有效期 / 样本指纹要**传入**才判定（缺省 = 不适用）。
+    """
+    gapCodes = sorted(
+        {
+            gap.gapCode
+            for gap in evaluateCaseGaps(
+                case, today=today, sampleFingerprint=sampleFingerprint
+            )
+        }
+    )
     return {
         "case_id": case.get("case_id"),
         "domain": case.get("domain"),
@@ -165,13 +178,18 @@ def buildApprovedManifest(
     batch: dict[str, Any] | None = None,
     prerunSet: dict[str, Any] | None = None,
     officialSet: dict[str, Any] | None = None,
+    today: str = "",
+    sampleFingerprint: str | None = None,
 ) -> dict[str, Any]:
     """带哈希的批准题快照。"""
     approved = approvedCaseIds(cases)
     approvedCases = [
         case for case in cases if isinstance(case, dict) and isBusinessApproved(case)
     ]
-    entries = [_approvedCaseEntry(case) for case in approvedCases]
+    entries = [
+        _approvedCaseEntry(case, today=today, sampleFingerprint=sampleFingerprint)
+        for case in approvedCases
+    ]
     withOpenGaps = sorted(entry["case_id"] for entry in entries if entry["gapCodes"])
     manifest: dict[str, Any] = {
         "contract": "fusion-case-v1",

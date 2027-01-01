@@ -1,0 +1,196 @@
+{
+  "appKey": "procurement-readonly",
+  "identity": "d06-proc-a",
+  "question": "哪些订单逾期？",
+  "ui": {
+    "runId": "c2d643ab-9e5e-4ebf-b33c-dff9850f6dd2",
+    "executionId": "8a2ccea7-3686-4be2-beef-9ccb3641286b",
+    "sessionId": "3ba889a6-fd0a-4eef-a92d-241935882671",
+    "versionNo": 1,
+    "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+    "status": "OK",
+    "overdueQty": 60,
+    "overdueLines": 2,
+    "numerator": null,
+    "denominator": null,
+    "value": null,
+    "displayText": null,
+    "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+    "ruleVersion": 1,
+    "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+    "facts": [
+      {
+        "rowKey": "A:PO01:10",
+        "metric": "OVERDUE_OPEN_QTY",
+        "value": 30,
+        "unit": "件"
+      },
+      {
+        "rowKey": "A:PO04:10",
+        "metric": "OVERDUE_OPEN_QTY",
+        "value": 30,
+        "unit": "件"
+      }
+    ]
+  },
+  "rest": {
+    "runId": "cfeb72ff-4b6a-4e6f-a4ee-d243cda59b05",
+    "executionId": "e50abed2-e8a5-40ce-b4c8-a2588b9635bc",
+    "appVersion": "1",
+    "outcome": "ok",
+    "facts": [
+      [
+        "A:PO01:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ],
+      [
+        "A:PO04:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ]
+    ],
+    "citations": [
+      {
+        "documentId": "ont06_appendix_v1.xlsx",
+        "versionId": "v1",
+        "locator": "sheet:逾期明细;cell:B2"
+      },
+      {
+        "documentId": "ont06_policy_v1.pdf",
+        "versionId": "v1",
+        "locator": "page:1;section:第二条"
+      }
+    ]
+  },
+  "mcp": {
+    "runId": "76c1c966-8438-443d-9456-14e7cad2b815",
+    "executionId": "cd18d9cd-3757-493a-84a6-7b70fc65d403",
+    "appVersion": "1",
+    "outcome": "ok",
+    "facts": [
+      [
+        "A:PO01:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ],
+      [
+        "A:PO04:10",
+        "OVERDUE_OPEN_QTY",
+        "30",
+        "件"
+      ]
+    ],
+    "citations": [
+      {
+        "documentId": "ont06_appendix_v1.xlsx",
+        "versionId": "v1",
+        "locator": "sheet:逾期明细;cell:B2"
+      },
+      {
+        "documentId": "ont06_policy_v1.pdf",
+        "versionId": "v1",
+        "locator": "page:1;section:第二条"
+      }
+    ]
+  },
+  "factsEqual": true,
+  "distinctRunIds": true,
+  "distinctExecutionIds": true,
+  "sameIdentityAndSnapshot": true,
+  "dbRuns": {
+    "ui": {
+      "appKey": "procurement-readonly",
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "principal": "d06-proc-a",
+      "roles": [
+        "D06_PROC_VIEWER"
+      ],
+      "orgScope": [
+        "A"
+      ]
+    },
+    "rest": {
+      "appKey": "procurement-readonly",
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "principal": "d06-proc-a",
+      "roles": [
+        "D06_PROC_VIEWER"
+      ],
+      "orgScope": [
+        "A"
+      ]
+    },
+    "mcp": {
+      "appKey": "procurement-readonly",
+      "versionNo": 1,
+      "manifestDigest": "d0887c739cec8a54c5e6aea03b5aa9c12088eeb2f98f9949918287a0e344f9a2",
+      "principal": "d06-proc-a",
+      "roles": [
+        "D06_PROC_VIEWER"
+      ],
+      "orgScope": [
+        "A"
+      ]
+    }
+  },
+  "errorCodes": {
+    "applicationNotAuthorized": {
+      "ui": {
+        "status": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "rest": {
+        "status": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "mcp": {
+        "isError": true,
+        "text": "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问"
+      }
+    },
+    "organizationOutOfScope": {
+      "ui": {
+        "status": 403,
+        "code": "ORGANIZATION_OUT_OF_SCOPE"
+      },
+      "rest": {
+        "status": 403,
+        "code": "SCOPE_INSUFFICIENT"
+      },
+      "mcp": {
+        "isError": true,
+        "text": "[SCOPE_INSUFFICIENT] 授权范围不足"
+      }
+    },
+    "missingDimensionParam": {
+      "ui": {
+        "status": 422,
+        "code": null
+      },
+      "rest": {
+        "status": 422,
+        "code": "INVALID_ARGUMENT"
+      },
+      "mcp": {
+        "isError": true,
+        "text": "[INVALID_ARGUMENT] 缺少维度参数 period"
+      }
+    }
+  },
+  "audit": {
+    "total": 4,
+    "allow": 3,
+    "deny": 1,
+    "denyReasons": [
+      "APPLICATION_NOT_AUTHORIZED"
+    ],
+    "containsBearer": false,
+    "containsSk": false
+  }
+}

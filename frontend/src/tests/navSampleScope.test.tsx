@@ -25,7 +25,7 @@ describe("样板路由判定", () => {
   });
 
   it("其它路由与空值不属于样板", () => {
-    expect(isNavSamplePath("/chat")).toBe(false);
+    expect(isNavSamplePath("/login")).toBe(false);
     expect(isNavSamplePath("/business")).toBe(false);
     expect(isNavSamplePath("/business-objects-other")).toBe(false);
     expect(isNavSamplePath("")).toBe(false);
@@ -140,5 +140,216 @@ describe("全局 token 不被样板作用域改动（关闭样板即还原）", 
   it("通栏与标题字号全局仍是原值", () => {
     expect(LAYOUT_CSS_VARS["--header-height"]).toBe("72px");
     expect(LAYOUT_CSS_VARS["--page-title-font-size"]).toBe("22px");
+  });
+});
+
+describe("Q4-C03 · 批次登记表与启用清单（应用目录 / 首页）", () => {
+  it("批次登记表登记了 v33-applications-home（/applications、/home）并已启用", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.NAV_SAMPLE_SCOPE_BATCHES["v33-applications-home"]).toEqual([
+      "/applications",
+      "/home",
+    ]);
+    expect(scope.NAV_SAMPLE_SCOPE_ENABLED_BATCHES).toContain(
+      "v33-applications-home",
+    );
+  });
+
+  it("应用目录与首页命中批次；相邻/前缀相似路由不误命中", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.resolveNavSampleScopeBatch("/applications")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/home")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/home/anything")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/applications-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/home-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/datasource-other")).toBeNull();
+    // C04（UI-V14 第一轮）已启用数据中心与应用中心批次 ⇒ /procurement 命中 v34
+    expect(scope.resolveNavSampleScopeBatch("/procurement")).toBe(
+      "v34-data-center-app-center",
+    );
+  });
+});
+
+describe("Q4-C04 · 批次 v34-data-center-app-center（UI-V14 第一轮）", () => {
+  it("已登记并启用；数据中心与应用中心路由命中 v34", async () => {
+    const scope = await import("../theme/navSampleScope");
+    const prefixes = scope.NAV_SAMPLE_SCOPE_BATCHES["v34-data-center-app-center"];
+    expect(Array.isArray(prefixes)).toBe(true);
+    expect(scope.NAV_SAMPLE_SCOPE_ENABLED_BATCHES).toContain(
+      "v34-data-center-app-center",
+    );
+    for (const path of [
+      "/admin/ai-applications",
+      "/procurement",
+      "/procurement/copilot",
+      "/procurement/agents",
+      "/procurement/pending-delivery",
+      "/procurement/chase",
+      "/agents",
+      "/agents/run",
+      "/agent-orchestrations",
+      "/agent-tasks",
+      "/research",
+      "/research/compare",
+      "/data-domains",
+      "/kpi-catalog",
+      "/kpi-governance",
+      "/local-import",
+      "/ontology",
+      "/ontology-properties",
+      "/discovery-review",
+      "/semantic-release",
+      "/features",
+      "/entity-mapping",
+      "/admin/feature-rules",
+      "/data-quality",
+      "/data-quality/rule-params",
+      "/lineage",
+    ]) {
+      expect(scope.resolveNavSampleScopeBatch(path)).toBe(
+        "v34-data-center-app-center",
+      );
+    }
+  });
+
+  it("既有批次仍命中（前批可用）；未纳入本轮的路由与相似前缀不误命中", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.resolveNavSampleScopeBatch("/business-objects")).toBe(
+      "v31-business-objects",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/object-workbench")).toBe(
+      "v32-object-workbench",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/applications")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/home")).toBe(
+      "v33-applications-home",
+    );
+    // 相似前缀不误命中（C06 已由 v36-config-ops-security 覆盖 ⇒ 不再 null）
+    expect(scope.resolveNavSampleScopeBatch("/datasource-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/admin/audit-other")).toBeNull();
+    // 相邻前缀不误命中
+    expect(scope.resolveNavSampleScopeBatch("/procurement-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/agents-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/research-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/data-quality-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/ontology-other")).toBeNull();
+  });
+});
+
+describe("Q4-C05 · 批次 v35-chat-knowledge（UI-V14 第二轮：智能问答与企业知识）", () => {
+  it("已登记并启用；智能问答与企业知识路由命中 v35", async () => {
+    const scope = await import("../theme/navSampleScope");
+    const prefixes = scope.NAV_SAMPLE_SCOPE_BATCHES["v35-chat-knowledge"];
+    expect(Array.isArray(prefixes)).toBe(true);
+    expect(scope.NAV_SAMPLE_SCOPE_ENABLED_BATCHES).toContain(
+      "v35-chat-knowledge",
+    );
+    for (const path of [
+      "/chat",
+      "/documents",
+      "/wiki-chat",
+      "/admin/wiki-pages",
+      "/admin/wiki-categories",
+      "/admin/wiki-links",
+      "/admin/wiki-graph",
+      "/admin/document-relations-review",
+      "/retrieval-evals",
+      "/admin/wiki-conflicts",
+      "/admin/wiki-suggestions",
+      "/admin/wiki-coverage",
+      "/admin/wiki-import",
+      "/contract-clauses",
+      "/preview",
+    ]) {
+      expect(scope.resolveNavSampleScopeBatch(path)).toBe("v35-chat-knowledge");
+    }
+  });
+
+  it("前批仍命中；/home 仍归 v33（不重复登记）；相似前缀不误命中", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.resolveNavSampleScopeBatch("/home")).toBe(
+      "v33-applications-home",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/business-objects")).toBe(
+      "v31-business-objects",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/object-workbench")).toBe(
+      "v32-object-workbench",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/procurement")).toBe(
+      "v34-data-center-app-center",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/chat-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/documents-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/preview-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/contract-clauses-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/wiki-chat-other")).toBeNull();
+    // 曾属 C06 轮次，现由 v36-config-ops-security 覆盖 ⇒ 以相似前缀断言不误命中
+    expect(scope.resolveNavSampleScopeBatch("/admin/audit-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/admin/menus-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/datasource-other")).toBeNull();
+  });
+});
+
+describe("Q4-C06 · 批次 v36-config-ops-security（UI-V14 第三轮：配置运维、安全与系统管理）", () => {
+  it("已登记并启用；配置运维/安全/系统管理路由命中 v36", async () => {
+    const scope = await import("../theme/navSampleScope");
+    const prefixes = scope.NAV_SAMPLE_SCOPE_BATCHES["v36-config-ops-security"];
+    expect(Array.isArray(prefixes)).toBe(true);
+    expect(scope.NAV_SAMPLE_SCOPE_ENABLED_BATCHES).toContain(
+      "v36-config-ops-security",
+    );
+    for (const path of [
+      "/workflow",
+      "/workflow/definitions",
+      "/workflow/approvals",
+      "/datasource",
+      "/dictionaries",
+      "/admin/system-config",
+      "/models",
+      "/embeddings",
+      "/admin/tools",
+      "/graph",
+      "/vectors",
+      "/status",
+      "/usage",
+      "/ops-dashboard",
+      "/admin/audit",
+      "/admin/organizations",
+      "/admin/users",
+      "/admin/roles",
+      "/admin/menus",
+      "/profile",
+      "/change-password",
+    ]) {
+      expect(scope.resolveNavSampleScopeBatch(path)).toBe(
+        "v36-config-ops-security",
+      );
+    }
+  });
+
+  it("前批仍命中；相似前缀不误命中", async () => {
+    const scope = await import("../theme/navSampleScope");
+    expect(scope.resolveNavSampleScopeBatch("/chat")).toBe("v35-chat-knowledge");
+    expect(scope.resolveNavSampleScopeBatch("/procurement")).toBe(
+      "v34-data-center-app-center",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/business-objects")).toBe(
+      "v31-business-objects",
+    );
+    expect(scope.resolveNavSampleScopeBatch("/models-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/graph-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/status-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/profile-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/admin/roles-other")).toBeNull();
+    expect(scope.resolveNavSampleScopeBatch("/change-password-other")).toBeNull();
   });
 });

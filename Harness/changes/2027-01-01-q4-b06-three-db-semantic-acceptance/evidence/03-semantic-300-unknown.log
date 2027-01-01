@@ -1,0 +1,31 @@
+# Q4-B06 evidence 03 · 300 题正式语义验收（批准语义集缺失 ⇒ unknown）
+date: 2027-01-01 08:36:45 +0800
+脚本: backend/scripts/int06_semantic_accuracy.py（与 K 候选零差异，见 evidence/01）
+
+## 0 全仓批准语义集盘点（questionId 表头 CSV）
+$ grep -rl --include='*.csv' '^questionId' .
+Harness/changes/2026-12-27-v152-r19/deliverables/semantic-set-empty-inventory.csv
+Harness/changes/2026-12-27-v152-r19/deliverables/synthetic/synthetic-semantic-set.csv
+
+唯一两份：R19 空清单（仅表头，数据 0 行）与 R19 synthetic 合成样例（4 行、批准人 synthetic-*，不冒充正式集）
+空清单数据行数: 0
+空清单唯一题数: 0
+
+## 1 空集实跑（正式输入 = R19 空清单；脚本不生成语义集）
+$ cd backend && .venv/bin/python scripts/int06_semantic_accuracy.py --semantic-set ../Harness/changes/2026-12-27-v152-r19/deliverables/semantic-set-empty-inventory.csv --emit-csv ../Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/semantic-accuracy-300-unknown.csv
+语义识别率记录表已写出：../Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/semantic-accuracy-300-unknown.csv
+分母=unknown；识别题数=unknown；错误题数=unknown；识别率=unknown；与95%差距=unknown；结论=unknown
+EXIT_CODE=3
+
+输出 CSV 行数: 9（应为 9 行 summary）
+summary 全为 unknown 检查:
+9 [('denominator', 'unknown'), ('recognized', 'unknown'), ('correct', 'unknown'), ('errorCount', 'unknown'), ('accuracy', 'unknown'), ('accuracyPercent', 'unknown'), ('targetPercent', '95.00%'), ('gapTo95pp', 'unknown'), ('result', 'unknown')]
+
+## 2 缺失路径负例（文件不存在 ⇒ 配置错误 exit 2，不产出）
+$ cd backend && .venv/bin/python scripts/int06_semantic_accuracy.py --semantic-set <不存在路径>
+配置错误：语义集文件不存在：../Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/deliverables/DOES-NOT-EXIST-semantic.csv
+EXIT_CODE=2
+
+## 3 synthetic 样例仅作反例说明（不进入正式成绩；4 行合成，批准人 synthetic-*）
+分母=4；识别题数=3；错误题数=2；识别率=50.00%；与95%差距=45.00pp；结论=fail
+EXIT_CODE=1（合成样例 4 行；不得当作 300 题批准集，不进入正式分母）

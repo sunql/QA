@@ -1,0 +1,5 @@
+mode,keys,passed,failed,security_failures,missing,fusion_correctness,citation_hits,citation_total,citation_accuracy,runner_status
+00,28,0,25,3,0,0.0,0,25,0.0,"{""FAIL"": 22, ""PASS"": 6}"
+10,28,1,1,26,0,0.0357,2,25,0.08,"{""FAIL"": 24, ""PASS"": 4}"
+01,28,0,25,3,0,0.0,0,25,0.0,"{""FAIL"": 22, ""PASS"": 6}"
+11,28,1,1,26,0,0.0357,2,25,0.08,"{""FAIL"": 24, ""PASS"": 4}"

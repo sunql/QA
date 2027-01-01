@@ -6,7 +6,8 @@
 export interface AuditLog {
   id: number;
   entityType: string;
-  entityId: number;
+  /** 后端 DB 列可空（如 research_checkpoint 记事件无整数主键）⇒ 允许 null。 */
+  entityId: number | null;
   action: string;
   actor: string;
   actorDepartments: string | null;

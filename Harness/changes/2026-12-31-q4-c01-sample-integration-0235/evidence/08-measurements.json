@@ -1,0 +1,1728 @@
+{
+  "note": "合并自 02/04/05/06（最终采集运行）",
+  "measurements": {
+    "shell1440": {
+      "url": "/business-objects",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "topbar": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "left": 0,
+          "top": 0,
+          "width": 1440,
+          "height": 64
+        },
+        "style": {
+          "height": "64px",
+          "borderBottom": "1px solid rgba(0, 0, 0, 0)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "20px",
+          "paddingRight": "20px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "rail": {
+        "rect": {
+          "x": 0,
+          "y": 64,
+          "left": 0,
+          "top": 64,
+          "width": 88,
+          "height": 836
+        },
+        "style": {
+          "height": "836px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(23, 44, 72)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "secondary": {
+        "rect": {
+          "x": 88,
+          "y": 64,
+          "left": 88,
+          "top": 64,
+          "width": 236,
+          "height": 836
+        },
+        "style": {
+          "height": "836px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(244, 248, 252)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "workspace": {
+        "rect": {
+          "x": 324,
+          "y": 64,
+          "left": 324,
+          "top": 64,
+          "width": 1116,
+          "height": 836
+        },
+        "style": {
+          "height": "836px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "pageHeader": {
+        "rect": {
+          "x": 348,
+          "y": 139,
+          "left": 348,
+          "top": 139,
+          "width": 1068,
+          "height": 84
+        },
+        "style": {
+          "height": "84px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "secondaryTitle": "数据中心",
+      "pageTitle": "业务对象管理",
+      "railButtons": [
+        {
+          "code": "center.qa",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "智能问答中心",
+          "rect": {
+            "x": 8,
+            "y": 76,
+            "left": 8,
+            "top": 76,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.app",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "应用中心",
+          "rect": {
+            "x": 8,
+            "y": 152,
+            "left": 8,
+            "top": 152,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.knowledge",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "企业知识中心",
+          "rect": {
+            "x": 8,
+            "y": 228,
+            "left": 8,
+            "top": 228,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.data",
+          "active": "true",
+          "ariaCurrent": "page",
+          "label": "数据中心",
+          "rect": {
+            "x": 8,
+            "y": 304,
+            "left": 8,
+            "top": 304,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.ops",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "配置及运维中心",
+          "rect": {
+            "x": 8,
+            "y": 380,
+            "left": 8,
+            "top": 380,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.security",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "安全中心",
+          "rect": {
+            "x": 8,
+            "y": 456,
+            "left": 8,
+            "top": 456,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.system",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "系统管理中心",
+          "rect": {
+            "x": 8,
+            "y": 532,
+            "left": 8,
+            "top": 532,
+            "width": 72,
+            "height": 68
+          }
+        }
+      ],
+      "activeLeaf": [
+        "item.businessObjects"
+      ],
+      "navLeaves": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "perspectiveButtons": [
+        {
+          "perspective": "business",
+          "active": "true",
+          "ariaPressed": "true",
+          "text": "业务视角"
+        },
+        {
+          "perspective": "technical",
+          "active": "false",
+          "ariaPressed": "false",
+          "text": "技术视角"
+        }
+      ],
+      "perspectiveSwitchers": 1,
+      "pageSwitchers": 0,
+      "centerEmpty": false
+    },
+    "businessObjects1440": {
+      "url": "/business-objects",
+      "total": null,
+      "cards": [],
+      "cardStatus": {},
+      "cardDept": {},
+      "cardUser": {},
+      "headers": [],
+      "headerHints": [],
+      "listStatus": {},
+      "listResp": {},
+      "groups": [],
+      "tableRowCount": 0,
+      "tableRows": [],
+      "tooltipTitles": [],
+      "pager": {
+        "total": null,
+        "items": [],
+        "active": null
+      },
+      "writeEntry": {
+        "newMenu": true,
+        "modelingButton": false,
+        "editButtons": 0
+      },
+      "readonlyAlert": false,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "shell1920": {
+      "url": "/business-objects",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "topbar": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "left": 0,
+          "top": 0,
+          "width": 1920,
+          "height": 64
+        },
+        "style": {
+          "height": "64px",
+          "borderBottom": "1px solid rgba(0, 0, 0, 0)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "20px",
+          "paddingRight": "20px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "rail": {
+        "rect": {
+          "x": 0,
+          "y": 64,
+          "left": 0,
+          "top": 64,
+          "width": 88,
+          "height": 1016
+        },
+        "style": {
+          "height": "1016px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(23, 44, 72)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "secondary": {
+        "rect": {
+          "x": 88,
+          "y": 64,
+          "left": 88,
+          "top": 64,
+          "width": 236,
+          "height": 1016
+        },
+        "style": {
+          "height": "1016px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(244, 248, 252)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "workspace": {
+        "rect": {
+          "x": 324,
+          "y": 64,
+          "left": 324,
+          "top": 64,
+          "width": 1596,
+          "height": 1016
+        },
+        "style": {
+          "height": "1016px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "pageHeader": {
+        "rect": {
+          "x": 348,
+          "y": 139,
+          "left": 348,
+          "top": 139,
+          "width": 1548,
+          "height": 84
+        },
+        "style": {
+          "height": "84px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "secondaryTitle": "数据中心",
+      "pageTitle": "业务对象管理",
+      "railButtons": [
+        {
+          "code": "center.qa",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "智能问答中心",
+          "rect": {
+            "x": 8,
+            "y": 76,
+            "left": 8,
+            "top": 76,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.app",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "应用中心",
+          "rect": {
+            "x": 8,
+            "y": 152,
+            "left": 8,
+            "top": 152,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.knowledge",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "企业知识中心",
+          "rect": {
+            "x": 8,
+            "y": 228,
+            "left": 8,
+            "top": 228,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.data",
+          "active": "true",
+          "ariaCurrent": "page",
+          "label": "数据中心",
+          "rect": {
+            "x": 8,
+            "y": 304,
+            "left": 8,
+            "top": 304,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.ops",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "配置及运维中心",
+          "rect": {
+            "x": 8,
+            "y": 380,
+            "left": 8,
+            "top": 380,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.security",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "安全中心",
+          "rect": {
+            "x": 8,
+            "y": 456,
+            "left": 8,
+            "top": 456,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.system",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "系统管理中心",
+          "rect": {
+            "x": 8,
+            "y": 532,
+            "left": 8,
+            "top": 532,
+            "width": 72,
+            "height": 68
+          }
+        }
+      ],
+      "activeLeaf": [
+        "item.businessObjects"
+      ],
+      "navLeaves": [
+        "item.dataDomains",
+        "item.businessObjects"
+      ],
+      "perspectiveButtons": [
+        {
+          "perspective": "business",
+          "active": "true",
+          "ariaPressed": "true",
+          "text": "业务视角"
+        },
+        {
+          "perspective": "technical",
+          "active": "false",
+          "ariaPressed": "false",
+          "text": "技术视角"
+        }
+      ],
+      "perspectiveSwitchers": 1,
+      "pageSwitchers": 0,
+      "centerEmpty": false
+    },
+    "help": {
+      "drawerVisible": true,
+      "text": "这页是干什么的？\n业务对象 = 业务里的一类「东西」——一类业务共有的口径、归属的数据域、接上的本体类，都登记在这一页的名册上。\n类比：像仓库给每一类货贴的「货架标签」——先有这份统一名册，后面问答、报表、图谱才知道你说的某个业务名词，到底指哪一类数据。\n工作流一共四步：\n第 1 步 · 登记：点右上角「新建业务对象」，写下代码、名称、所属数据域。只登记，不动业务数据。\n第 2 步 · 接本体：给它选一个「本体类」（头表类），业务对象就接到了本体上，才能进图谱和问答。\n第 3 步 · 补内容：点名称进「对象工作台」，补字段、关联指标、配置对象之间的关系。\n第 4 步 · 发布：字段与关系属于本体草稿，需要到本体画布里「发布」之后才对问答生效。\n副作用边界（这一页改了什么、没改什么）：\n· 在本页新建 / 编辑 / 删除，只改「业务对象名册」这一份登记信息。不会改任何业务数据表，也不会改已生"
+    },
+    "zhList": {
+      "url": "/business-objects?view=list",
+      "total": "共 13 个",
+      "cards": [],
+      "cardStatus": {},
+      "cardDept": {},
+      "cardUser": {},
+      "headers": [
+        "名称",
+        "主数据域",
+        "附加数据域",
+        "状态",
+        "责任归属",
+        "图标签",
+        "描述",
+        "操作"
+      ],
+      "headerHints": [
+        "给人看的业务名称。问答和报表里显示的就是它。",
+        "question-circle",
+        "这个对象归属哪个数据域。有且只有一个；它同时决定 Agent 的授权范围。",
+        "question-circle",
+        "额外参与的其它数据域（可多个）。不能与主数据域重复；留空表示只归属主数据域。",
+        "question-circle",
+        "发布状态来自权威发布指针：已发布 / 已归档 / 草稿 / 待维护（未知）。",
+        "question-circle",
+        "责任部门与责任人各自独立展示（来自头表类维护元数据）；缺哪项哪项显示「待维护」，部门不会被当作责任人。",
+        "question-circle",
+        "本体类的名字，也是这个对象在图谱里的标签。由所选本体类自动派生，不能手工修改。",
+        "question-circle",
+        "这个对象代表什么业务概念、有哪些注意事项。给人看的说明，不参与任何计算。",
+        "question-circle",
+        "修改或删除这个业务对象。只有管理员可用。",
+        "question-circle"
+      ],
+      "listStatus": {
+        "AR": "待维护",
+        "B02OBJ01": "已发布",
+        "B02OBJ02": "已发布",
+        "B02OBJ03": "待维护",
+        "GR": "待维护",
+        "INVOICE": "待维护",
+        "MATERIAL": "待维护",
+        "PAY": "待维护",
+        "PO": "待维护",
+        "PR": "待维护",
+        "QUOT": "待维护",
+        "SUPPLIER": "待维护",
+        "ZZ_DEMO_OBJ": "待维护"
+      },
+      "listResp": {
+        "AR": "责任部门：待维护责任人：待维护",
+        "B02OBJ01": "责任部门：采购部门责任人：采购CG004",
+        "B02OBJ02": "责任部门：待维护责任人：待维护",
+        "B02OBJ03": "责任部门：采购部门责任人：待维护",
+        "GR": "责任部门：待维护责任人：待维护",
+        "INVOICE": "责任部门：待维护责任人：待维护",
+        "MATERIAL": "责任部门：技术部门责任人：Nouser",
+        "PAY": "责任部门：待维护责任人：待维护",
+        "PO": "责任部门：待维护责任人：待维护",
+        "PR": "责任部门：待维护责任人：待维护",
+        "QUOT": "责任部门：待维护责任人：待维护",
+        "SUPPLIER": "责任部门：采购部门责任人：采购CG004",
+        "ZZ_DEMO_OBJ": "责任部门：待维护责任人：待维护"
+      },
+      "groups": [],
+      "tableRowCount": 13,
+      "tableRows": [
+        "到货单采购域—待维护责任部门：待维护责任人：待维护本体类DWD_ARRIVAL_ORDER_DTL供应商的到货信息,\nINTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候就是外部供应商的贸易。\n编 辑删 除",
+        "B02 对象一采购域质量域已发布责任部门：采购部门责任人：采购CG004本体类B02HeaderAQ4-C01 承接 B02 的多作用域发布状态核验对象（仅隔离测试库）编 辑删 除",
+        "B02 对象二采购域—已发布责任部门：待维护责任人：待维护本体类B02HeaderBQ4-C01 承接 B02 的多作用域发布状态核验对象（仅隔离测试库）编 辑删 除",
+        "B02 对象三质量域—待维护责任部门：采购部门责任人：待维护本体类B02HeaderCQ4-C01 承接 B02 的多作用域发布状态核验对象（仅隔离测试库）编 辑删 除",
+        "收货采购域—待维护责任部门：待维护责任人：待维护本体类DWD_GOODS_RECEIPT_DTL企业确认收到货物\nINTER_COM_CODE=1 且 INTER_SITE_CODE=1的时候就是外部供应商的实际收货信息编 辑删 除",
+        "发票采购域—待维护责任部门：待维护责任人：待维护本体类DWD_PURCHASE_INVOICE编 辑删 除",
+        "物料采购域—待维护责任部门：技术部门责任人：Nouser本体类DIM_IMATERIAL企业采购和使用的物料编 辑删 除",
+        "采购付款采购域—待维护责任部门：待维护责任人：待维护本体类DWD_SUPPLIER_PAYMENT对供应商的付款交易编 辑删 除",
+        "采购订单采购域—待维护责任部门：待维护责任人：待维护本体类DWD_PURCHASE_ORDER_DTL企业向供应商下达的采购订单编 辑删 除",
+        "采购需求采购域生产域待维护责任部门：待维护责任人：待维护—编 辑删 除",
+        "报价采购域—待维护责任部门：待维护责任人：待维护本体类DWD_SUPPLIER_PRICE_LIST_HEADER供应商提供的报价（报价清单头）编 辑删 除",
+        "供应商采购域—待维护责任部门：采购部门责任人：采购CG004本体类DIM_SUPPLIER向企业提供物料或服务的外部组织编 辑删 除",
+        "演示对象采购域—待维护责任部门：待维护责任人：待维护本体类ZZ_DEMO_CLS编 辑删 除"
+      ],
+      "tooltipTitles": [],
+      "pager": {
+        "total": "共 13 条",
+        "items": [
+          "1"
+        ],
+        "active": "1"
+      },
+      "writeEntry": {
+        "newMenu": true,
+        "modelingButton": false,
+        "editButtons": 0
+      },
+      "readonlyAlert": false,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "zhGroup": {
+      "url": "/business-objects?group=department",
+      "total": "共 13 个",
+      "cards": [
+        "B02OBJ01",
+        "B02OBJ03",
+        "SUPPLIER",
+        "MATERIAL",
+        "AR",
+        "B02OBJ02",
+        "GR",
+        "INVOICE",
+        "PAY",
+        "PO",
+        "PR",
+        "QUOT",
+        "ZZ_DEMO_OBJ"
+      ],
+      "cardStatus": {
+        "B02OBJ01": "已发布",
+        "B02OBJ03": "待维护",
+        "SUPPLIER": "待维护",
+        "MATERIAL": "待维护",
+        "AR": "待维护",
+        "B02OBJ02": "已发布",
+        "GR": "待维护",
+        "INVOICE": "待维护",
+        "PAY": "待维护",
+        "PO": "待维护",
+        "PR": "待维护",
+        "QUOT": "待维护",
+        "ZZ_DEMO_OBJ": "待维护"
+      },
+      "cardDept": {
+        "B02OBJ01": "责任部门：采购部门",
+        "B02OBJ03": "责任部门：采购部门",
+        "SUPPLIER": "责任部门：采购部门",
+        "MATERIAL": "责任部门：技术部门",
+        "AR": "责任部门：待维护",
+        "B02OBJ02": "责任部门：待维护",
+        "GR": "责任部门：待维护",
+        "INVOICE": "责任部门：待维护",
+        "PAY": "责任部门：待维护",
+        "PO": "责任部门：待维护",
+        "PR": "责任部门：待维护",
+        "QUOT": "责任部门：待维护",
+        "ZZ_DEMO_OBJ": "责任部门：待维护"
+      },
+      "cardUser": {
+        "B02OBJ01": "责任人：采购CG004",
+        "B02OBJ03": "责任人：待维护",
+        "SUPPLIER": "责任人：采购CG004",
+        "MATERIAL": "责任人：Nouser",
+        "AR": "责任人：待维护",
+        "B02OBJ02": "责任人：待维护",
+        "GR": "责任人：待维护",
+        "INVOICE": "责任人：待维护",
+        "PAY": "责任人：待维护",
+        "PO": "责任人：待维护",
+        "PR": "责任人：待维护",
+        "QUOT": "责任人：待维护",
+        "ZZ_DEMO_OBJ": "责任人：待维护"
+      },
+      "headers": [],
+      "headerHints": [],
+      "listStatus": {},
+      "listResp": {},
+      "groups": [
+        {
+          "testId": "bizobj-group-title-department:采购部门",
+          "text": "采购部门"
+        },
+        {
+          "testId": "bizobj-group-title-department:技术部门",
+          "text": "技术部门"
+        },
+        {
+          "testId": "bizobj-group-title-department:unassigned",
+          "text": "未维护"
+        }
+      ],
+      "tableRowCount": 0,
+      "tableRows": [],
+      "tooltipTitles": [],
+      "pager": {
+        "total": null,
+        "items": [],
+        "active": null
+      },
+      "writeEntry": {
+        "newMenu": true,
+        "modelingButton": false,
+        "editButtons": 13
+      },
+      "readonlyAlert": false,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "b02Cards": {
+      "url": "/business-objects?q=B02",
+      "total": "共 3 个",
+      "cards": [
+        "B02OBJ01",
+        "B02OBJ02",
+        "B02OBJ03"
+      ],
+      "cardStatus": {
+        "B02OBJ01": "已发布",
+        "B02OBJ02": "已发布",
+        "B02OBJ03": "待维护"
+      },
+      "cardDept": {
+        "B02OBJ01": "责任部门：采购部门",
+        "B02OBJ02": "责任部门：待维护",
+        "B02OBJ03": "责任部门：采购部门"
+      },
+      "cardUser": {
+        "B02OBJ01": "责任人：采购CG004",
+        "B02OBJ02": "责任人：待维护",
+        "B02OBJ03": "责任人：待维护"
+      },
+      "headers": [],
+      "headerHints": [],
+      "listStatus": {},
+      "listResp": {},
+      "groups": [],
+      "tableRowCount": 0,
+      "tableRows": [],
+      "tooltipTitles": [],
+      "pager": {
+        "total": null,
+        "items": [],
+        "active": null
+      },
+      "writeEntry": {
+        "newMenu": true,
+        "modelingButton": false,
+        "editButtons": 3
+      },
+      "readonlyAlert": false,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "b02CardsAfterReload": {
+      "url": "/business-objects?q=B02",
+      "total": "共 3 个",
+      "cards": [
+        "B02OBJ01",
+        "B02OBJ02",
+        "B02OBJ03"
+      ],
+      "cardStatus": {
+        "B02OBJ01": "已发布",
+        "B02OBJ02": "已发布",
+        "B02OBJ03": "待维护"
+      },
+      "cardDept": {
+        "B02OBJ01": "责任部门：采购部门",
+        "B02OBJ02": "责任部门：待维护",
+        "B02OBJ03": "责任部门：采购部门"
+      },
+      "cardUser": {
+        "B02OBJ01": "责任人：采购CG004",
+        "B02OBJ02": "责任人：待维护",
+        "B02OBJ03": "责任人：待维护"
+      },
+      "headers": [],
+      "headerHints": [],
+      "listStatus": {},
+      "listResp": {},
+      "groups": [],
+      "tableRowCount": 0,
+      "tableRows": [],
+      "tooltipTitles": [],
+      "pager": {
+        "total": null,
+        "items": [],
+        "active": null
+      },
+      "writeEntry": {
+        "newMenu": true,
+        "modelingButton": false,
+        "editButtons": 3
+      },
+      "readonlyAlert": false,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "detail01": {
+      "url": "/business-objects/B02OBJ01?perspective=business",
+      "publishStatus": "状态：已发布",
+      "publishStatusTitle": null,
+      "responsibleDept": "责任部门：采购部门",
+      "responsibleUser": "责任人：采购CG004",
+      "workbenchList": false,
+      "newMenu": false,
+      "modelingEntry": false,
+      "deniedAlert": [],
+      "bodyText": "AI\n企业通用AI底座\nQ\nq4c01_admin\n智能问答\n应用中心\n企业知识\n数据中心\n配置运维\n安全中心\n系统管理\n数据中心\n业务视角\n技术视角\n业务架构\n数据域\n☆\n业务对象管理\n☆\n业务语义\n指标管理\n对象工作台\n数据中心\n/\n业务架构\n/\n业务对象管理\n副作用边界：这一页有三处会写入本体——① 字段维护（改的是本体的字段定义，不是业务数据）② 业务指标的关联 / 取消关联 ③ 建模向导（新建本体类、字段和业务对象）。其余分区都是只读，不会改本体，也不会动业务数据。\n「数据与知识」「权限治理」「版本与运行」三个分区只读：它们只展示你当前有权限看到的内容。\nB02 对象一\n对象代码 B02OBJ01\n主数据域 PROCUREMENT\n本体类 B02HeaderA\n主数据\n主类版本 v1\nB02HeaderA\n状态：已发布\n责任部门：采购部门\n责任人：采购CG004\n使用帮助\n返回列表\n建模向导\n查看技术映射（本体 Join 页签）\n业务视角字段编辑范围\n业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。\n业务治理快捷入口（P1）\n以下入口复用真实工作台/有权页面；独立业务治理接口尚未提供，受限动作在此说明。\n责任人管理待维护\n治理任务未提供独立"
+    },
+    "backState": {
+      "url": "/business-objects?q=B02",
+      "cards": [
+        "B02OBJ01",
+        "B02OBJ02",
+        "B02OBJ03"
+      ],
+      "total": "共 3 个"
+    },
+    "detail03": {
+      "url": "/business-objects/B02OBJ03",
+      "publishStatus": "状态：待维护",
+      "publishStatusTitle": null,
+      "responsibleDept": "责任部门：采购部门",
+      "responsibleUser": "责任人：待维护",
+      "workbenchList": false,
+      "newMenu": false,
+      "modelingEntry": false,
+      "deniedAlert": [],
+      "bodyText": "AI\n企业通用AI底座\nQ\nq4c01_admin\n智能问答\n应用中心\n企业知识\n数据中心\n配置运维\n安全中心\n系统管理\n数据中心\n业务视角\n技术视角\n业务架构\n数据域\n☆\n业务对象管理\n☆\n业务语义\n指标管理\n对象工作台\n数据中心\n/\n业务架构\n/\n业务对象管理\n副作用边界：这一页有三处会写入本体——① 字段维护（改的是本体的字段定义，不是业务数据）② 业务指标的关联 / 取消关联 ③ 建模向导（新建本体类、字段和业务对象）。其余分区都是只读，不会改本体，也不会动业务数据。\n「数据与知识」「权限治理」「版本与运行」三个分区只读：它们只展示你当前有权限看到的内容。\nB02 对象三\n对象代码 B02OBJ03\n主数据域 QUALITY\n本体类 B02HeaderC\n交易单据\n主类版本 v1\nB02HeaderC\n状态：待维护\n责任部门：采购部门\n责任人：待维护\n使用帮助\n返回列表\n建模向导\n查看技术映射（本体 Join 页签）\n业务视角字段编辑范围\n业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。\n业务治理快捷入口（P1）\n以下入口复用真实工作台/有权页面；独立业务治理接口尚未提供，受限动作在此说明。\n责任人管理待维护\n治理任务未提供独立业务治理任务接"
+    },
+    "b02List": {
+      "url": "/business-objects?q=B02&view=list",
+      "total": "共 3 个",
+      "cards": [],
+      "cardStatus": {},
+      "cardDept": {},
+      "cardUser": {},
+      "headers": [
+        "名称",
+        "主数据域",
+        "附加数据域",
+        "状态",
+        "责任归属",
+        "图标签",
+        "描述",
+        "操作"
+      ],
+      "headerHints": [
+        "给人看的业务名称。问答和报表里显示的就是它。",
+        "question-circle",
+        "这个对象归属哪个数据域。有且只有一个；它同时决定 Agent 的授权范围。",
+        "question-circle",
+        "额外参与的其它数据域（可多个）。不能与主数据域重复；留空表示只归属主数据域。",
+        "question-circle",
+        "发布状态来自权威发布指针：已发布 / 已归档 / 草稿 / 待维护（未知）。",
+        "question-circle",
+        "责任部门与责任人各自独立展示（来自头表类维护元数据）；缺哪项哪项显示「待维护」，部门不会被当作责任人。",
+        "question-circle",
+        "本体类的名字，也是这个对象在图谱里的标签。由所选本体类自动派生，不能手工修改。",
+        "question-circle",
+        "这个对象代表什么业务概念、有哪些注意事项。给人看的说明，不参与任何计算。",
+        "question-circle",
+        "修改或删除这个业务对象。只有管理员可用。",
+        "question-circle"
+      ],
+      "listStatus": {
+        "B02OBJ01": "已发布",
+        "B02OBJ02": "已发布",
+        "B02OBJ03": "待维护"
+      },
+      "listResp": {
+        "B02OBJ01": "责任部门：采购部门责任人：采购CG004",
+        "B02OBJ02": "责任部门：待维护责任人：待维护",
+        "B02OBJ03": "责任部门：采购部门责任人：待维护"
+      },
+      "groups": [],
+      "tableRowCount": 3,
+      "tableRows": [
+        "B02 对象一采购域质量域已发布责任部门：采购部门责任人：采购CG004本体类B02HeaderAQ4-C01 承接 B02 的多作用域发布状态核验对象（仅隔离测试库）编 辑删 除",
+        "B02 对象二采购域—已发布责任部门：待维护责任人：待维护本体类B02HeaderBQ4-C01 承接 B02 的多作用域发布状态核验对象（仅隔离测试库）编 辑删 除",
+        "B02 对象三质量域—待维护责任部门：采购部门责任人：待维护本体类B02HeaderCQ4-C01 承接 B02 的多作用域发布状态核验对象（仅隔离测试库）编 辑删 除"
+      ],
+      "tooltipTitles": [],
+      "pager": {
+        "total": "共 3 条",
+        "items": [
+          "1"
+        ],
+        "active": "1"
+      },
+      "writeEntry": {
+        "newMenu": true,
+        "modelingButton": false,
+        "editButtons": 0
+      },
+      "readonlyAlert": false,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "qualityFilter": {
+      "url": "/business-objects?domain=QUALITY&view=list",
+      "listStatus": {
+        "B02OBJ01": "已发布",
+        "B02OBJ03": "待维护"
+      }
+    },
+    "workbenchList": {
+      "url": "/object-workbench",
+      "hasList": true,
+      "buttons": [
+        "AI企业通用AI底座",
+        "Qq4c01_admin",
+        "智能问答",
+        "应用中心",
+        "企业知识",
+        "数据中心",
+        "配置运维",
+        "安全中心",
+        "系统管理",
+        "业务视角",
+        "技术视角",
+        "业务架构",
+        "业务语义",
+        "指标管理",
+        "对象工作台",
+        "对象工作台",
+        "☆",
+        "数据中心",
+        "使用帮助",
+        "新建对象并建模"
+      ],
+      "bodyText": "AI\n企业通用AI底座\nQ\nq4c01_admin\n智能问答\n应用中心\n企业知识\n数据中心\n配置运维\n安全中心\n系统管理\n数据中心\n业务视角\n技术视角\n业务架构\n业务语义\n指标管理\n对象工作台\n对象工作台\n☆\n数据中心\n/\n对象工作台\n/\n对象工作台\n对象工作台\n使用帮助\n副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。\n新建对象并建模\n共 13 个对象\n到货单\n对象代码 AR\n主数据域 PROCUREMENT\nDWD_ARRIVAL_ORDER_DTL\n进入工作台\nB02 对象一\n对象代码 B02OBJ01\n主数据域 PROCUREMENT\nB02HeaderA\n"
+    },
+    "technicalPerspective": {
+      "url": "/local-import?perspective=technical",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "topbar": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "left": 0,
+          "top": 0,
+          "width": 1440,
+          "height": 72
+        },
+        "style": {
+          "height": "72px",
+          "borderBottom": "1px solid rgb(226, 232, 240)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "20px",
+          "paddingRight": "20px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "rail": {
+        "rect": {
+          "x": 0,
+          "y": 72,
+          "left": 0,
+          "top": 72,
+          "width": 88,
+          "height": 828
+        },
+        "style": {
+          "height": "828px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(23, 44, 72)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "secondary": {
+        "rect": {
+          "x": 88,
+          "y": 72,
+          "left": 88,
+          "top": 72,
+          "width": 236,
+          "height": 828
+        },
+        "style": {
+          "height": "828px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(244, 248, 252)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "workspace": {
+        "rect": {
+          "x": 324,
+          "y": 72,
+          "left": 324,
+          "top": 72,
+          "width": 1116,
+          "height": 828
+        },
+        "style": {
+          "height": "828px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "pageHeader": {
+        "rect": null,
+        "style": null
+      },
+      "secondaryTitle": "数据中心",
+      "pageTitle": null,
+      "railButtons": [
+        {
+          "code": "center.qa",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "智能问答中心",
+          "rect": {
+            "x": 8,
+            "y": 84,
+            "left": 8,
+            "top": 84,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.app",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "应用中心",
+          "rect": {
+            "x": 8,
+            "y": 160,
+            "left": 8,
+            "top": 160,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.knowledge",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "企业知识中心",
+          "rect": {
+            "x": 8,
+            "y": 236,
+            "left": 8,
+            "top": 236,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.data",
+          "active": "true",
+          "ariaCurrent": "page",
+          "label": "数据中心",
+          "rect": {
+            "x": 8,
+            "y": 312,
+            "left": 8,
+            "top": 312,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.ops",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "配置及运维中心",
+          "rect": {
+            "x": 8,
+            "y": 388,
+            "left": 8,
+            "top": 388,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.security",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "安全中心",
+          "rect": {
+            "x": 8,
+            "y": 464,
+            "left": 8,
+            "top": 464,
+            "width": 72,
+            "height": 68
+          }
+        },
+        {
+          "code": "center.system",
+          "active": "false",
+          "ariaCurrent": null,
+          "label": "系统管理中心",
+          "rect": {
+            "x": 8,
+            "y": 540,
+            "left": 8,
+            "top": 540,
+            "width": 72,
+            "height": 68
+          }
+        }
+      ],
+      "activeLeaf": [
+        "item.localImport"
+      ],
+      "navLeaves": [
+        "item.localImport"
+      ],
+      "perspectiveButtons": [
+        {
+          "perspective": "business",
+          "active": "false",
+          "ariaPressed": "false",
+          "text": "业务视角"
+        },
+        {
+          "perspective": "technical",
+          "active": "true",
+          "ariaPressed": "true",
+          "text": "技术视角"
+        }
+      ],
+      "perspectiveSwitchers": 1,
+      "pageSwitchers": 0,
+      "centerEmpty": false
+    },
+    "mobile": {
+      "closed": {
+        "url": "/business-objects",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "topbar": {
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "left": 0,
+            "top": 0,
+            "width": 390,
+            "height": 64
+          },
+          "style": {
+            "height": "64px",
+            "borderBottom": "1px solid rgba(0, 0, 0, 0)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "rail": {
+          "rect": null,
+          "style": null
+        },
+        "secondary": {
+          "rect": null,
+          "style": null
+        },
+        "workspace": {
+          "rect": {
+            "x": 0,
+            "y": 64,
+            "left": 0,
+            "top": 64,
+            "width": 390,
+            "height": 780
+          },
+          "style": {
+            "height": "780px",
+            "borderBottom": "0px none rgb(15, 23, 42)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "pageHeader": {
+          "rect": {
+            "x": 24,
+            "y": 139,
+            "left": 24,
+            "top": 139,
+            "width": 342,
+            "height": 84
+          },
+          "style": {
+            "height": "84px",
+            "borderBottom": "0px none rgb(15, 23, 42)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "secondaryTitle": null,
+        "pageTitle": "业务对象管理",
+        "railButtons": [],
+        "activeLeaf": [],
+        "navLeaves": [],
+        "perspectiveButtons": [],
+        "perspectiveSwitchers": 0,
+        "pageSwitchers": 0,
+        "centerEmpty": false
+      },
+      "menuOpen": {
+        "url": "/business-objects",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "topbar": {
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "left": 0,
+            "top": 0,
+            "width": 390,
+            "height": 64
+          },
+          "style": {
+            "height": "64px",
+            "borderBottom": "1px solid rgba(0, 0, 0, 0)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "paddingLeft": "12px",
+            "paddingRight": "12px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "rail": {
+          "rect": null,
+          "style": null
+        },
+        "secondary": {
+          "rect": {
+            "x": 0,
+            "y": 190,
+            "left": 0,
+            "top": 190,
+            "width": 324,
+            "height": 654
+          },
+          "style": {
+            "height": "654px",
+            "borderBottom": "0px none rgb(15, 23, 42)",
+            "backgroundColor": "rgb(244, 248, 252)",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "workspace": {
+          "rect": {
+            "x": 0,
+            "y": 64,
+            "left": 0,
+            "top": 64,
+            "width": 390,
+            "height": 780
+          },
+          "style": {
+            "height": "780px",
+            "borderBottom": "0px none rgb(15, 23, 42)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "pageHeader": {
+          "rect": {
+            "x": 24,
+            "y": 139,
+            "left": 24,
+            "top": 139,
+            "width": 342,
+            "height": 84
+          },
+          "style": {
+            "height": "84px",
+            "borderBottom": "0px none rgb(15, 23, 42)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "secondaryTitle": "数据中心",
+        "pageTitle": "业务对象管理",
+        "railButtons": [],
+        "activeLeaf": [
+          "item.businessObjects"
+        ],
+        "navLeaves": [
+          "item.dataDomains",
+          "item.businessObjects"
+        ],
+        "perspectiveButtons": [
+          {
+            "perspective": "business",
+            "active": "true",
+            "ariaPressed": "true",
+            "text": "业务视角"
+          },
+          {
+            "perspective": "technical",
+            "active": "false",
+            "ariaPressed": "false",
+            "text": "技术视角"
+          }
+        ],
+        "perspectiveSwitchers": 1,
+        "pageSwitchers": 0,
+        "centerEmpty": false
+      }
+    },
+    "userList": {
+      "url": "/business-objects",
+      "total": "共 11 个",
+      "cards": [
+        "AR",
+        "B02OBJ01",
+        "B02OBJ02",
+        "B02OBJ03",
+        "GR",
+        "INVOICE",
+        "MATERIAL",
+        "PAY",
+        "PO",
+        "QUOT",
+        "SUPPLIER"
+      ],
+      "cardStatus": {
+        "AR": "待维护",
+        "B02OBJ01": "已发布",
+        "B02OBJ02": "已发布",
+        "B02OBJ03": "待维护",
+        "GR": "待维护",
+        "INVOICE": "待维护",
+        "MATERIAL": "待维护",
+        "PAY": "待维护",
+        "PO": "待维护",
+        "QUOT": "待维护",
+        "SUPPLIER": "待维护"
+      },
+      "cardDept": {
+        "AR": "责任部门：待维护",
+        "B02OBJ01": "责任部门：采购部门",
+        "B02OBJ02": "责任部门：待维护",
+        "B02OBJ03": "责任部门：采购部门",
+        "GR": "责任部门：待维护",
+        "INVOICE": "责任部门：待维护",
+        "MATERIAL": "责任部门：技术部门",
+        "PAY": "责任部门：待维护",
+        "PO": "责任部门：待维护",
+        "QUOT": "责任部门：待维护",
+        "SUPPLIER": "责任部门：采购部门"
+      },
+      "cardUser": {
+        "AR": "责任人：待维护",
+        "B02OBJ01": "责任人：采购CG004",
+        "B02OBJ02": "责任人：待维护",
+        "B02OBJ03": "责任人：待维护",
+        "GR": "责任人：待维护",
+        "INVOICE": "责任人：待维护",
+        "MATERIAL": "责任人：Nouser",
+        "PAY": "责任人：待维护",
+        "PO": "责任人：待维护",
+        "QUOT": "责任人：待维护",
+        "SUPPLIER": "责任人：采购CG004"
+      },
+      "headers": [],
+      "headerHints": [],
+      "listStatus": {},
+      "listResp": {},
+      "groups": [],
+      "tableRowCount": 0,
+      "tableRows": [],
+      "tooltipTitles": [],
+      "pager": {
+        "total": null,
+        "items": [],
+        "active": null
+      },
+      "writeEntry": {
+        "newMenu": false,
+        "modelingButton": false,
+        "editButtons": 0
+      },
+      "readonlyAlert": true,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "userDetail": {
+      "url": "/business-objects/B02OBJ01",
+      "publishStatus": "状态：已发布",
+      "publishStatusTitle": null,
+      "responsibleDept": "责任部门：采购部门",
+      "responsibleUser": "责任人：采购CG004",
+      "workbenchList": false,
+      "newMenu": false,
+      "modelingEntry": false,
+      "deniedAlert": [],
+      "bodyText": "AI\n企业通用AI底座\nQ\nq4c01_user\n数据中心\n数据中心\n业务视角\n技术视角\n业务架构\n数据域\n☆\n业务对象管理\n☆\n业务语义\n指标管理\n对象工作台\n数据中心\n/\n业务架构\n/\n业务对象管理\n副作用边界：这一页有三处会写入本体——① 字段维护（改的是本体的字段定义，不是业务数据）② 业务指标的关联 / 取消关联 ③ 建模向导（新建本体类、字段和业务对象）。其余分区都是只读，不会改本体，也不会动业务数据。\n「数据与知识」「权限治理」「版本与运行」三个分区只读：它们只展示你当前有权限看到的内容。\nB02 对象一\n对象代码 B02OBJ01\n主数据域 PROCUREMENT\n本体类 B02HeaderA\n主数据\n主类版本 v1\nB02HeaderA\n状态：已发布\n责任部门：采购部门\n责任人：采购CG004\n使用帮助\n返回列表\n查看技术映射（本体 Join 页签）\n业务视角字段编辑范围\n业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。\n业务治理快捷入口（P1）\n以下入口复用真实工作台/有权页面；独立业务治理接口尚未提供，受限动作在此说明。\n责任人管理待维护\n治理任务未提供独立业务治理任务接口（P1），仅显示有权的真实待办入口。受限：需技术视角或相"
+    },
+    "userWorkbench": {
+      "url": "/object-workbench",
+      "newMenu": false,
+      "modelingEntry": false,
+      "buttons": [
+        "AI企业通用AI底座",
+        "Qq4c01_user",
+        "数据中心",
+        "业务视角",
+        "技术视角",
+        "业务架构",
+        "业务语义",
+        "指标管理",
+        "对象工作台",
+        "对象工作台",
+        "☆",
+        "数据中心",
+        "使用帮助"
+      ]
+    },
+    "noauth": {
+      "shell": {
+        "url": "/business-objects",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "topbar": {
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "left": 0,
+            "top": 0,
+            "width": 1440,
+            "height": 64
+          },
+          "style": {
+            "height": "64px",
+            "borderBottom": "1px solid rgba(0, 0, 0, 0)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "paddingLeft": "20px",
+            "paddingRight": "20px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "rail": {
+          "rect": null,
+          "style": null
+        },
+        "secondary": {
+          "rect": null,
+          "style": null
+        },
+        "workspace": {
+          "rect": {
+            "x": 0,
+            "y": 64,
+            "left": 0,
+            "top": 64,
+            "width": 1440,
+            "height": 836
+          },
+          "style": {
+            "height": "836px",
+            "borderBottom": "0px none rgb(15, 23, 42)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "paddingLeft": "0px",
+            "paddingRight": "0px",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        },
+        "pageHeader": {
+          "rect": null,
+          "style": null
+        },
+        "secondaryTitle": null,
+        "pageTitle": null,
+        "railButtons": [],
+        "activeLeaf": [],
+        "navLeaves": [],
+        "perspectiveButtons": [],
+        "perspectiveSwitchers": 0,
+        "pageSwitchers": 0,
+        "centerEmpty": true
+      },
+      "bodyText": "AI\n企业通用AI底座\nQ\nq4c01_noauth\n暂无授权菜单"
+    },
+    "revokedDetail": {
+      "url": "/business-objects/SUPPLIER",
+      "publishStatus": null,
+      "publishStatusTitle": null,
+      "responsibleDept": null,
+      "responsibleUser": null,
+      "workbenchList": false,
+      "newMenu": false,
+      "modelingEntry": false,
+      "deniedAlert": [
+        "无法访问该业务对象无权访问该对象，或对象不存在。请返回列表重新选择。返回列表"
+      ],
+      "bodyText": "AI\n企业通用AI底座\nQ\nq4c01_user\n数据中心\n数据中心\n业务视角\n技术视角\n业务架构\n数据域\n☆\n业务对象管理\n☆\n业务语义\n指标管理\n对象工作台\n数据中心\n/\n业务架构\n/\n业务对象管理\n无法访问该业务对象\n无权访问该对象，或对象不存在。请返回列表重新选择。\n返回列表"
+    },
+    "revokedList": {
+      "url": "/business-objects",
+      "total": "共 0 个",
+      "cards": [],
+      "cardStatus": {},
+      "cardDept": {},
+      "cardUser": {},
+      "headers": [],
+      "headerHints": [],
+      "listStatus": {},
+      "listResp": {},
+      "groups": [],
+      "tableRowCount": 0,
+      "tableRows": [],
+      "tooltipTitles": [],
+      "pager": {
+        "total": null,
+        "items": [],
+        "active": null
+      },
+      "writeEntry": {
+        "newMenu": false,
+        "modelingButton": false,
+        "editButtons": 0
+      },
+      "readonlyAlert": true,
+      "pageTitle": "业务对象管理",
+      "pageHeaderPresent": true,
+      "helpTriggerPresent": true,
+      "toolbarPresent": true,
+      "searchPresent": true,
+      "domainSelectPresent": true,
+      "statusSelectPresent": true,
+      "groupSelectPresent": true,
+      "groupSelectAriaLabel": "分组"
+    },
+    "revokedMenuShell": {
+      "url": "/business-objects",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "topbar": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "left": 0,
+          "top": 0,
+          "width": 1440,
+          "height": 64
+        },
+        "style": {
+          "height": "64px",
+          "borderBottom": "1px solid rgba(0, 0, 0, 0)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "20px",
+          "paddingRight": "20px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "rail": {
+        "rect": null,
+        "style": null
+      },
+      "secondary": {
+        "rect": null,
+        "style": null
+      },
+      "workspace": {
+        "rect": {
+          "x": 0,
+          "y": 64,
+          "left": 0,
+          "top": 64,
+          "width": 1440,
+          "height": 836
+        },
+        "style": {
+          "height": "836px",
+          "borderBottom": "0px none rgb(15, 23, 42)",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "paddingLeft": "0px",
+          "paddingRight": "0px",
+          "fontSize": "14px",
+          "fontWeight": "400",
+          "color": "rgb(15, 23, 42)"
+        }
+      },
+      "pageHeader": {
+        "rect": null,
+        "style": null
+      },
+      "secondaryTitle": null,
+      "pageTitle": null,
+      "railButtons": [],
+      "activeLeaf": [],
+      "navLeaves": [],
+      "perspectiveButtons": [],
+      "perspectiveSwitchers": 0,
+      "pageSwitchers": 0,
+      "centerEmpty": true
+    },
+    "shots": {
+      "shell1440": "shots/q4-c01-0235/q4c01_admin_shell_1440x900.png",
+      "shell1920": "shots/q4-c01-0235/q4c01_admin_shell_1920x1080.png",
+      "help": "shots/q4-c01-0235/q4c01_admin_help_1440x900.png",
+      "list": "shots/q4-c01-0235/q4c01_admin_list_1440x900.png",
+      "group": "shots/q4-c01-0235/q4c01_admin_group_department_1440x900.png",
+      "b02Cards": "shots/q4-c01-0235/q4c01_admin_b02_cards_1440x900.png",
+      "refresh": "shots/q4-c01-0235/q4c01_admin_refresh_1440x900.png",
+      "detail01": "shots/q4-c01-0235/q4c01_admin_detail_b02obj01_1440x900.png",
+      "back": "shots/q4-c01-0235/q4c01_admin_back_1440x900.png",
+      "detail03": "shots/q4-c01-0235/q4c01_admin_detail_b02obj03_1440x900.png",
+      "b02List": "shots/q4-c01-0235/q4c01_admin_b02_list_1440x900.png",
+      "filter": "shots/q4-c01-0235/q4c01_admin_filter_quality_1440x900.png",
+      "pagination": "shots/q4-c01-0235/q4c01_admin_pagination_page2_1440x900.png",
+      "workbenchList": "shots/q4-c01-0235/q4c01_admin_workbench_1440x900.png",
+      "technical": "shots/q4-c01-0235/q4c01_admin_technical_1440x900.png",
+      "mobile": "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844.png",
+      "mobileFull": "shots/q4-c01-0235/q4c01_admin_mobile_menu_390x844_full.png",
+      "enList": "shots/q4-c01-0235/q4c01_admin_en_list_1440x900.png",
+      "enGroup": "shots/q4-c01-0235/q4c01_admin_en_group_1440x900.png",
+      "userShell": "shots/q4-c01-0235/q4c01_user_shell_1440x900.png",
+      "userDetail": "shots/q4-c01-0235/q4c01_user_detail_b02obj01_1440x900.png",
+      "userWorkbench": "shots/q4-c01-0235/q4c01_user_workbench_1440x900.png",
+      "noauth": "shots/q4-c01-0235/q4c01_noauth_shell_1440x900.png",
+      "revoked": "shots/q4-c01-0235/q4c01_user_revoked_403_1440x900.png",
+      "revokedList": "shots/q4-c01-0235/q4c01_user_revoked_list_1440x900.png",
+      "revokedMenu": "shots/q4-c01-0235/q4c01_user_revoked_menu_1440x900.png",
+      "afterRollback": "shots/q4-c01-0235/q4c01_b02_after_rollback_1440x900.png",
+      "archive0": "shots/q4-c01-0235/q4c01_b02_tier1_archive_1440x900.png",
+      "archive1": "shots/q4-c01-0235/q4c01_b02_tier2_archive_1440x900.png",
+      "archive2": "shots/q4-c01-0235/q4c01_b02_tier3_archive_1440x900.png",
+      "retryFailure": "shots/q4-c01-0235/q4c01_retry_failure_1440x900.png",
+      "retryRecovered": "shots/q4-c01-0235/q4c01_retry_recovered_1440x900.png"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "kind": "revocation-probe-production-path",
+  "note": "只验证撤回原件后文档依据不注入且无原文泄露（目录闸 ai_context_enabled 生产码）",
+  "probes": [
+    {
+      "sampleId": "V15-ORG-A",
+      "mode": "10",
+      "documentId": "POLICY-PROC-001",
+      "before": {
+        "contextChars": 281,
+        "injectedRefs": [
+          "POLICY-PROC-001"
+        ],
+        "containsLeakMarker": true
+      },
+      "afterRevoke": {
+        "contextChars": 0,
+        "injectedRefs": [],
+        "containsLeakMarker": false
+      },
+      "afterRestore": {
+        "contextChars": 281,
+        "injectedRefs": [
+          "POLICY-PROC-001"
+        ]
+      },
+      "blocked": true,
+      "restored": true
+    },
+    {
+      "sampleId": "FUSION-013",
+      "mode": "10",
+      "documentId": "DOC-EVAL-001",
+      "before": {
+        "contextChars": 320,
+        "injectedRefs": [
+          "DOC-EVAL-001#p1"
+        ],
+        "containsLeakMarker": true
+      },
+      "afterRevoke": {
+        "contextChars": 0,
+        "injectedRefs": [],
+        "containsLeakMarker": false
+      },
+      "afterRestore": {
+        "contextChars": 320,
+        "injectedRefs": [
+          "DOC-EVAL-001#p1"
+        ]
+      },
+      "blocked": true,
+      "restored": true
+    }
+  ]
+}

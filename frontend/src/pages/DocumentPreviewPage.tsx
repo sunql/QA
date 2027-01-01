@@ -3,6 +3,7 @@ import { Spin, Typography } from "antd";
 import { useLocation } from "react-router-dom";
 import { fetchDocumentPreviewHtml } from "../api/document";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 
 const { Text } = Typography;
 const HIGHLIGHT_CLASS = "doc-anchor-highlight";
@@ -71,7 +72,7 @@ export default function DocumentPreviewPage() {
 
   return (
     <div>
-      <Typography.Title level={5}>{t("documentPreviewPage.title")}</Typography.Title>
+      <PageHeader title={t("documentPreviewPage.title")} />
       {error !== null && <Text type="danger">{error}</Text>}
       {error === null && html === "" && <Spin />}
       {html !== "" && (

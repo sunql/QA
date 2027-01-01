@@ -1,0 +1,4370 @@
+[
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-governance/workbench/B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-knowledge/workbench/B02OBJ01/knowledge",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-actions/capabilities?objectCode=B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-governance/workbench/B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-knowledge/workbench/B02OBJ01/knowledge",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-actions/capabilities?objectCode=B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-workbench/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-workbench/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-governance/workbench/B02OBJ03",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-knowledge/workbench/B02OBJ03/knowledge",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-actions/capabilities?objectCode=B02OBJ03",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-knowledge/workbench/B02OBJ03/knowledge",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-governance/workbench/B02OBJ03",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology-actions/capabilities?objectCode=B02OBJ03",
+    "status": 404
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-workbench/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/object-workbench/B02OBJ03",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-shell1440",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-mobile",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "admin-en",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/business-objects/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology-governance/workbench/B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/object-knowledge/workbench/B02OBJ01/knowledge",
+    "status": 404
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology-actions/capabilities?objectCode=B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology-governance/workbench/B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/object-knowledge/workbench/B02OBJ01/knowledge",
+    "status": 404
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology-actions/capabilities?objectCode=B02OBJ01",
+    "status": 404
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/object-workbench/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/object-workbench/B02OBJ01",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-main",
+    "method": "GET",
+    "path": "/api/v1/datasources?activeOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-wb",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "noauth",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects/SUPPLIER",
+    "status": 403
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects/SUPPLIER",
+    "status": 403
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects/SUPPLIER",
+    "status": 403
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects/SUPPLIER",
+    "status": 403
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects/SUPPLIER",
+    "status": 403
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "user-revoked-menu",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "lifecycle",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/branding",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/messages/unread-count",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/home/favorites",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/menu-config/navigation",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/ontology/classes?includeExpired=false",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/data-domains?enabledOnly=true",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  },
+  {
+    "tag": "retry",
+    "method": "GET",
+    "path": "/api/v1/business-objects",
+    "status": 200
+  }
+]

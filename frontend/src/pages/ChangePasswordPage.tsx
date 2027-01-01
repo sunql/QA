@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Form, Input, Button, Card, message, Progress } from "antd";
 import { useTranslation } from "../i18n";
 import { useAuthStore } from "../stores/authStore";
+import PageHeader from "../components/layout/PageHeader";
 import type { AppError } from "../api/client";
 
 const POLICY = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
@@ -55,27 +56,30 @@ export default function ChangePasswordPage() {
   const percent = s === "weak" ? 30 : s === "medium" ? 60 : 100;
 
   return (
-    <Card title={t("auth.changePassword.title")} style={{ maxWidth: 480, margin: "24px auto" }}>
-      <Form layout="vertical" onFinish={onFinish}>
-        <Form.Item name="oldPassword" label={t("auth.changePassword.oldPassword")} rules={[{ required: true }]}>
-          <Input.Password autoComplete="current-password" />
-        </Form.Item>
-        <Form.Item
-          name="newPassword"
-          label={t("auth.changePassword.newPassword")}
-          extra={t("auth.changePassword.policyHint")}
-          rules={[{ required: true }]}
-        >
-          <Input.Password autoComplete="new-password" onChange={(e) => setPwd(e.target.value)} />
-        </Form.Item>
-        <Progress percent={percent} showInfo={false} status={s === "weak" ? "exception" : s === "medium" ? "active" : "success"} />
-        <Form.Item name="confirmPassword" label={t("auth.changePassword.confirmPassword")} rules={[{ required: true }]}>
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
-        <Form.Item>
-          <Button type="primary" htmlType="submit" loading={submitting}>{t("auth.changePassword.title")}</Button>
-        </Form.Item>
-      </Form>
-    </Card>
+    <div>
+      <PageHeader title={t("auth.changePassword.title")} />
+      <Card style={{ maxWidth: 480 }}>
+        <Form layout="vertical" onFinish={onFinish}>
+          <Form.Item name="oldPassword" label={t("auth.changePassword.oldPassword")} rules={[{ required: true }]}>
+            <Input.Password autoComplete="current-password" />
+          </Form.Item>
+          <Form.Item
+            name="newPassword"
+            label={t("auth.changePassword.newPassword")}
+            extra={t("auth.changePassword.policyHint")}
+            rules={[{ required: true }]}
+          >
+            <Input.Password autoComplete="new-password" onChange={(e) => setPwd(e.target.value)} />
+          </Form.Item>
+          <Progress percent={percent} showInfo={false} status={s === "weak" ? "exception" : s === "medium" ? "active" : "success"} />
+          <Form.Item name="confirmPassword" label={t("auth.changePassword.confirmPassword")} rules={[{ required: true }]}>
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit" loading={submitting}>{t("auth.changePassword.title")}</Button>
+          </Form.Item>
+        </Form>
+      </Card>
+    </div>
   );
 }

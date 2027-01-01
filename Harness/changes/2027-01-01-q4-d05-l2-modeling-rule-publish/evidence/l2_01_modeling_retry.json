@@ -1,0 +1,557 @@
+{
+  "run": {
+    "id": 4,
+    "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+    "status": "SUCCEEDED",
+    "sourceIds": [
+      1
+    ],
+    "tableNames": [
+      "DIM_FACILITY",
+      "DIM_IMATERIAL",
+      "DIM_SUPPLIER",
+      "DWD_ARRIVAL_NOTICE",
+      "DWD_ARRIVAL_NOTICE_LINE",
+      "DWD_BOM",
+      "DWD_BOM_DETAIL",
+      "DWD_GOODS_RECEIPT"
+    ],
+    "documentIds": [],
+    "modelVersion": "deepseek-chat",
+    "promptVersion": "ont08-modeling-v4",
+    "promptTokens": 12157,
+    "completionTokens": 2928,
+    "cost": 0.025218,
+    "elapsedMs": 6717,
+    "errorDetail": null,
+    "createdBy": "admin",
+    "createdTime": "2027-01-01T03:43:25.115262Z"
+  },
+  "runRead": {
+    "id": 4,
+    "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+    "status": "SUCCEEDED",
+    "sourceIds": [
+      1
+    ],
+    "tableNames": [
+      "DIM_FACILITY",
+      "DIM_IMATERIAL",
+      "DIM_SUPPLIER",
+      "DWD_ARRIVAL_NOTICE",
+      "DWD_ARRIVAL_NOTICE_LINE",
+      "DWD_BOM",
+      "DWD_BOM_DETAIL",
+      "DWD_GOODS_RECEIPT"
+    ],
+    "documentIds": [],
+    "modelVersion": "deepseek-chat",
+    "promptVersion": "ont08-modeling-v4",
+    "promptTokens": 12157,
+    "completionTokens": 2928,
+    "cost": 0.025218,
+    "elapsedMs": 6717,
+    "errorDetail": null,
+    "createdBy": "admin",
+    "createdTime": "2027-01-01T03:43:25.115262Z"
+  },
+  "candidates": [
+    {
+      "id": 29,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "DESCRIPTION",
+      "targetKey": "description:DWD_ARRIVAL_NOTICE",
+      "payload": {
+        "className": "DWD_ARRIVAL_NOTICE",
+        "description": "到货通知单头表，主键为ARRIVAL_NOTICE_NO，记录计划收货日期、供应商、工厂与币种"
+      },
+      "reason": "补充头表实体整体说明，便于语义检索",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.82,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 28,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "TERM",
+      "targetKey": "term:到货通知单",
+      "payload": {
+        "term": "到货通知单",
+        "definition": "供应商提前通知买方货物即将到达的单据，包含计划收货日期与供应商信息",
+        "mappedClassName": "DWD_ARRIVAL_NOTICE",
+        "mappedPropertyName": "ARRIVAL_NOTICE_NO"
+      },
+      "reason": "业务术语与DWD_ARRIVAL_NOTICE实体对应，便于业务人员理解",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.8,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 27,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:DWD_GOODS_RECEIPT.TOTAL_QTY",
+      "payload": {
+        "dataType": "NUMBER",
+        "className": "DWD_GOODS_RECEIPT",
+        "description": "收货单总收货数量",
+        "isForeignKey": false,
+        "isPrimaryKey": false,
+        "propertyName": "TOTAL_QTY",
+        "sourceColumn": "TOTAL_QTY",
+        "propertyAlias": "收货总数量"
+      },
+      "reason": "收货单级汇总数量是重要统计指标",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "TOTAL_QTY"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 26,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:DWD_ARRIVAL_NOTICE_LINE.ACTUAL_QTY",
+      "payload": {
+        "dataType": "NUMBER",
+        "className": "DWD_ARRIVAL_NOTICE_LINE",
+        "description": "到货通知行实际收货数量",
+        "isForeignKey": false,
+        "isPrimaryKey": false,
+        "propertyName": "ACTUAL_QTY",
+        "sourceColumn": "ACTUAL_QTY",
+        "propertyAlias": "实际收货数量"
+      },
+      "reason": "实际收货数量是衡量履约的关键度量",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ACTUAL_QTY"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 25,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "PROPERTY",
+      "targetKey": "property:DWD_ARRIVAL_NOTICE_LINE.PLANNED_QTY",
+      "payload": {
+        "dataType": "NUMBER",
+        "className": "DWD_ARRIVAL_NOTICE_LINE",
+        "description": "到货通知行计划的收货数量",
+        "isForeignKey": false,
+        "isPrimaryKey": false,
+        "propertyName": "PLANNED_QTY",
+        "sourceColumn": "PLANNED_QTY",
+        "propertyAlias": "计划数量"
+      },
+      "reason": "这是收货业务的核心度量字段，需纳入本体属性",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "PLANNED_QTY"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.88,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 24,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "RELATION",
+      "targetKey": "relation:DWD_ARRIVAL_NOTICE_LINE#RELATED_TO#DWD_GOODS_RECEIPT",
+      "payload": {
+        "description": "到货通知行关联其实际收货单",
+        "sourceClass": "DWD_ARRIVAL_NOTICE_LINE",
+        "targetClass": "DWD_GOODS_RECEIPT",
+        "relationType": "RELATED_TO",
+        "sourceColumn": "ACTUAL_RECEIPT_NO",
+        "targetColumn": "RECEIPT_NO"
+      },
+      "reason": "行表中的实际收货单号对应收货单表主键，构成关联关系",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ACTUAL_RECEIPT_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "RECEIPT_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.8,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 23,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "RELATION",
+      "targetKey": "relation:DWD_BOM#CONTAINS#DWD_BOM_DETAIL",
+      "payload": {
+        "description": "物料BOM头包含其组件明细",
+        "sourceClass": "DWD_BOM",
+        "targetClass": "DWD_BOM_DETAIL",
+        "relationType": "CONTAINS",
+        "sourceColumn": "MATERIAL_CODE",
+        "targetColumn": "MATERIAL_CODE"
+      },
+      "reason": "BOM头与明细通过物料编码构成包含关系",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_BOM",
+          "columnName": "MATERIAL_CODE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_BOM_DETAIL",
+          "columnName": "MATERIAL_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.8,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 22,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "RELATION",
+      "targetKey": "relation:DWD_ARRIVAL_NOTICE#CONTAINS#DWD_ARRIVAL_NOTICE_LINE",
+      "payload": {
+        "description": "到货通知单头包含其行项目",
+        "sourceClass": "DWD_ARRIVAL_NOTICE",
+        "targetClass": "DWD_ARRIVAL_NOTICE_LINE",
+        "relationType": "CONTAINS",
+        "sourceColumn": "ARRIVAL_NOTICE_NO",
+        "targetColumn": "ARRIVAL_NOTICE_NO"
+      },
+      "reason": "头表与行表通过到货通知单号天然构成包含关系",
+      "sourceRefs": [
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 21,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "OBJECT",
+      "targetKey": "class:DWD_BOM_DETAIL",
+      "payload": {
+        "className": "DWD_BOM_DETAIL",
+        "classAlias": "物料BOM明细",
+        "objectType": "ENTITY",
+        "description": "BOM明细行，记录组件物料、组件数量、BOM序号与有效期",
+        "sourceTable": "DWD_BOM_DETAIL"
+      },
+      "reason": "该表描述BOM组件行实体，可与BOM头关联",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_BOM_DETAIL"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_BOM_DETAIL",
+          "columnName": "COMPONENT_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 20,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "OBJECT",
+      "targetKey": "class:DWD_BOM",
+      "payload": {
+        "className": "DWD_BOM",
+        "classAlias": "物料BOM",
+        "objectType": "ENTITY",
+        "description": "物料BOM头信息，记录物料编码、描述、基础数量与有效期",
+        "sourceTable": "DWD_BOM"
+      },
+      "reason": "该表描述BOM头实体并与BOM明细表构成主从结构",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_BOM"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_BOM",
+          "columnName": "MATERIAL_CODE"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.85,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 19,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "OBJECT",
+      "targetKey": "class:DWD_GOODS_RECEIPT",
+      "payload": {
+        "className": "DWD_GOODS_RECEIPT",
+        "classAlias": "收货单",
+        "objectType": "ENTITY",
+        "description": "收货单头信息，记录收货单号、收货日期、数量与金额汇总等",
+        "sourceTable": "DWD_GOODS_RECEIPT"
+      },
+      "reason": "该表以收货单号为主键描述收货单实体",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_GOODS_RECEIPT",
+          "columnName": "RECEIPT_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 18,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "OBJECT",
+      "targetKey": "class:DWD_ARRIVAL_NOTICE_LINE",
+      "payload": {
+        "className": "DWD_ARRIVAL_NOTICE_LINE",
+        "classAlias": "到货通知单行",
+        "objectType": "ENTITY",
+        "description": "到货通知单行项目，记录物料、计划数量、实际收货与拒收数量等",
+        "sourceTable": "DWD_ARRIVAL_NOTICE_LINE"
+      },
+      "reason": "该表以通知单号+行号为联合主键描述行项目实体，与头表构成主从结构",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE_LINE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    },
+    {
+      "id": 17,
+      "runId": 4,
+      "scopeKey": "f4771a1be9a067056c9af99f907d1023f2690b9e6af2e04d1975cc69ff223e73",
+      "candidateType": "OBJECT",
+      "targetKey": "class:DWD_ARRIVAL_NOTICE",
+      "payload": {
+        "className": "DWD_ARRIVAL_NOTICE",
+        "classAlias": "到货通知单",
+        "objectType": "ENTITY",
+        "description": "到货通知单头信息，记录到货通知单号、计划收货日期、供应商与工厂等",
+        "sourceTable": "DWD_ARRIVAL_NOTICE"
+      },
+      "reason": "该表结构完整描述到货通知单头实体，且与行表存在主从关系",
+      "sourceRefs": [
+        {
+          "kind": "table",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE"
+        },
+        {
+          "kind": "column",
+          "sourceId": 1,
+          "tableName": "DWD_ARRIVAL_NOTICE",
+          "columnName": "ARRIVAL_NOTICE_NO"
+        }
+      ],
+      "conflicts": [],
+      "similarObjects": [],
+      "confidence": 0.9,
+      "status": "PROPOSED",
+      "invalidReason": null,
+      "decisionNote": null,
+      "decidedBy": null,
+      "decidedTime": null,
+      "draftRef": null,
+      "mergedInto": null,
+      "revisionCount": 1
+    }
+  ]
+}

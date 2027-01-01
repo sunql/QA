@@ -1,0 +1,7 @@
+$ backend/.venv/bin/python ../Harness/changes/2027-01-01-q4-d05-l2-modeling-rule-publish/tools/run_l2_03_canvas_drafts.py
+EXIT_CODE=0
+EVIDENCE=evidence/l2_03_canvas_drafts.json
+SUMMARY=canvas 4 视图 200；validate ok；invalid 409；draft ont08-canvas-d05-1 201 source=null；ordinary 403；STALE_REVISION / CROSS_DOMAIN_REFERENCE / DUPLICATE_CODE；JOIN apply 409 ONT09_JOIN_NOT_DRAFTABLE；revoke 200/200 REVOKED
+
+> 说明：该脚本运行时 stdout 原应写入本文件；后处理滤除 SQLAlchemy SQL echo 时被误删（本文件为事后按 evidence JSON 归档的摘要，非原始 stdout）。
+> 原始 HTTP 请求/响应逐条保存在 logs/requests.jsonl；完整结构化读数见 evidence/ 下对应 JSON。

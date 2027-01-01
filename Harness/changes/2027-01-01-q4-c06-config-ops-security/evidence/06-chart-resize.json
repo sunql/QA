@@ -1,0 +1,133 @@
+{
+  "capturedAt": "2026-12-31T20:34:52.365Z",
+  "routes": {
+    "V60_usage": [
+      {
+        "at": "1440x900",
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "canvases": [
+          {
+            "w": 592,
+            "h": 260
+          },
+          {
+            "w": 412,
+            "h": 260
+          }
+        ],
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      },
+      {
+        "at": "1280x800",
+        "viewport": {
+          "w": 1280,
+          "h": 800
+        },
+        "canvases": [
+          {
+            "w": 499,
+            "h": 260
+          },
+          {
+            "w": 345,
+            "h": 260
+          }
+        ],
+        "scrollWidth": 956,
+        "clientWidth": 956,
+        "horizontalOverflow": false
+      },
+      {
+        "at": "1024x768",
+        "viewport": {
+          "w": 1024,
+          "h": 768
+        },
+        "canvases": [
+          {
+            "w": 487,
+            "h": 260
+          },
+          {
+            "w": 337,
+            "h": 260
+          }
+        ],
+        "scrollWidth": 936,
+        "clientWidth": 936,
+        "horizontalOverflow": false
+      },
+      {
+        "at": "390x844",
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "canvases": [
+          {
+            "w": 169,
+            "h": 260
+          },
+          {
+            "w": 110,
+            "h": 260
+          }
+        ],
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false
+      }
+    ],
+    "V61_ops_dashboard": [
+      {
+        "at": "1440x900",
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "canvases": [],
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      },
+      {
+        "at": "1280x800",
+        "viewport": {
+          "w": 1280,
+          "h": 800
+        },
+        "canvases": [],
+        "scrollWidth": 956,
+        "clientWidth": 956,
+        "horizontalOverflow": false
+      },
+      {
+        "at": "1024x768",
+        "viewport": {
+          "w": 1024,
+          "h": 768
+        },
+        "canvases": [],
+        "scrollWidth": 936,
+        "clientWidth": 936,
+        "horizontalOverflow": false
+      },
+      {
+        "at": "390x844",
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "canvases": [],
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false
+      }
+    ]
+  }
+}

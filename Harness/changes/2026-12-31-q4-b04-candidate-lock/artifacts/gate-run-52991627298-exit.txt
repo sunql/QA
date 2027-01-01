@@ -1,0 +1,5 @@
+failure-set-diff	Run failure-set diff and report the required check	2026-12-31T15:34:42.7297196Z judged_kind=main push
+failure-set-diff	Run failure-set diff and report the required check	2026-12-31T15:35:24.7502349Z tool_exit_code=3
+failure-set-diff	Run failure-set diff and report the required check	2026-12-31T15:35:33.5500228Z core_check_exit_code=0
+failure-set-diff	Run failure-set diff and report the required check	2026-12-31T15:35:33.5530701Z gate_title=退出码 3（运行错误 / PR run 已过期 / 基线不可信）⇒ 须重跑或换基线后再对差
+failure-set-diff	Run failure-set diff and report the required check	2026-12-31T15:35:34.1384030Z ##[error]Process completed with exit code 3.

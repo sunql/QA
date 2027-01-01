@@ -13,6 +13,8 @@ import { ReloadOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { listGraphNodes, getGraphRelations, type GraphNode, type GraphRelation } from "../api/systemViewer";
 import GraphTraversalPanel from "../components/graph/GraphTraversalPanel";
+import PageHeader from "../components/layout/PageHeader";
+import { useTranslation } from "../i18n";
 
 const { Text } = Typography;
 
@@ -44,6 +46,7 @@ function RelationPanel({ label, unifiedId }: { label: string; unifiedId: string 
 }
 
 export default function Neo4jGraphPage() {
+  const { t } = useTranslation();
   const [activeLabel, setActiveLabel] = useState<string>("Class");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -138,16 +141,21 @@ export default function Neo4jGraphPage() {
   if (activeLabel === "业务图") {
     return (
       <div style={{ overflow: "hidden" }}>
-        <Space style={{ marginBottom: 12 }} wrap>
-          <Segmented
-            options={[...LABELS]}
-            value={activeLabel}
-            onChange={(v) => {
-              setActiveLabel(String(v));
-              setSearch("");
-            }}
-          />
-        </Space>
+        <PageHeader
+          title={t("menu.item.graph")}
+          toolbar={
+            <Space wrap>
+              <Segmented
+                options={[...LABELS]}
+                value={activeLabel}
+                onChange={(v) => {
+                  setActiveLabel(String(v));
+                  setSearch("");
+                }}
+              />
+            </Space>
+          }
+        />
         <Card styles={{ body: { padding: 16 } }} style={{ overflow: "hidden" }}>
           <GraphTraversalPanel />
         </Card>
@@ -157,29 +165,34 @@ export default function Neo4jGraphPage() {
 
   return (
     <div style={{ overflow: "hidden" }}>
-      <Space style={{ marginBottom: 12 }} wrap>
-        <Segmented
-          options={[...LABELS]}
-          value={activeLabel}
-          onChange={(v) => {
-            setActiveLabel(String(v));
-            setSearch("");
-          }}
-        />
-        <Input.Search
-          placeholder="搜索名称 / 别名"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ width: 200 }}
-        />
-        <Space.Compact>
-          <Button
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={() => void load()}
-          />
-        </Space.Compact>
-      </Space>
+      <PageHeader
+        title={t("menu.item.graph")}
+        toolbar={
+          <Space style={{ marginBottom: 0 }} wrap>
+            <Segmented
+              options={[...LABELS]}
+              value={activeLabel}
+              onChange={(v) => {
+                setActiveLabel(String(v));
+                setSearch("");
+              }}
+            />
+            <Input.Search
+              placeholder="搜索名称 / 别名"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ width: 200 }}
+            />
+            <Space.Compact>
+              <Button
+                icon={<ReloadOutlined />}
+                loading={loading}
+                onClick={() => void load()}
+              />
+            </Space.Compact>
+          </Space>
+        }
+      />
 
       <Card styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
         <Table
@@ -188,6 +201,7 @@ export default function Neo4jGraphPage() {
           dataSource={nodes}
           columns={columns}
           pagination={{ pageSize: 20, showSizeChanger: false }}
+          scroll={{ x: "max-content" }}
           expandable={{
             expandedRowRender: (record) => (
               <RelationPanel label={activeLabel} unifiedId={record.unifiedId} />

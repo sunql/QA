@@ -199,16 +199,18 @@ export function MenuTree({
             {treeData.length === 0 ? (
                 <Empty description={t("rbac.menuPage.empty")} />
             ) : (
-                <Tree
-                    treeData={treeData}
-                    draggable
-                    blockNode
-                    defaultExpandAll
-                    titleRender={renderTitle}
-                    expandedKeys={expanded}
-                    onExpand={(keys) => setExpanded(keys as string[])}
-                    onDrop={onDrop}
-                />
+                <div style={{ maxHeight: "60vh", overflow: "auto" }}>
+                    <Tree
+                        treeData={treeData}
+                        draggable
+                        blockNode
+                        defaultExpandAll
+                        titleRender={renderTitle}
+                        expandedKeys={expanded}
+                        onExpand={(keys) => setExpanded(keys as string[])}
+                        onDrop={onDrop}
+                    />
+                </div>
             )}
         </Spin>
     );

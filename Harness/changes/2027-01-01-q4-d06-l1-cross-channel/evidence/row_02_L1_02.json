@@ -1,0 +1,101 @@
+{
+  "row": 2,
+  "l1Id": "L1.02",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "两管理员并发只成功一次；改规则后旧评测失效；非法/过期修订 409/422 零写入",
+  "result": "通过",
+  "ids": {
+    "appKey": "procurement-readonly",
+    "versions": [
+      2,
+      3
+    ],
+    "winner": 2,
+    "loser": 3,
+    "evalReport": "EVAL-D06-RULE-V1",
+    "copyRule": {
+      "code": "Q4D06_RULE_COPY",
+      "v1": "da6ce30a06e2eca3b1c81b7889882db61c6c834e192d9b5bd8afc0562aedd953",
+      "v2": "445a1bd13596f2c826fff373e5df604b523553cf03b47e6d42b0ab06df46c90b"
+    }
+  },
+  "evidence": {
+    "concurrentPublish": {
+      "revisionBefore": 3,
+      "versionA": 2,
+      "versionB": 3,
+      "statuses": [
+        200,
+        409
+      ],
+      "winner": 2,
+      "loser": 3,
+      "activeVersionNo": 2,
+      "revisionAfter": 4,
+      "auditDelta": 1,
+      "loserStatus": "VALIDATED",
+      "stalePublishStatus": 409
+    },
+    "rollbackToStable": {
+      "status": 200,
+      "activeVersionNo": 1,
+      "versionCount": 3
+    },
+    "oldEvalInvalidated": {
+      "ruleCopyV1": {
+        "version": 1,
+        "digest": "da6ce30a06e2eca3b1c81b7889882db61c6c834e192d9b5bd8afc0562aedd953"
+      },
+      "ruleCopyV2": {
+        "version": 2,
+        "digest": "445a1bd13596f2c826fff373e5df604b523553cf03b47e6d42b0ab06df46c90b"
+      },
+      "ruleV1Retired": true,
+      "previewV2WithoutOldEvalValid": true,
+      "candidateDigestV1": "bd07f84769b5d0e5b4df7e349cf9aee75313c3d325db9c53d2e2341d685e219d",
+      "candidateDigestV2": "543a1f44ec52125c0697c44a160df68c3d44ae80df6f0130aad61b899fbc170c",
+      "approvedWithOldEvalValid": true,
+      "afterRuleChangeValid": false,
+      "previewErrors": [
+        {
+          "field": "evaluationReports.items[0].reportId",
+          "reason": "EVAL_REPORT_CANDIDATE_MISMATCH",
+          "message": "评测报告对应的候选内容摘要与当前清单不一致（资源/工具版本已变更），旧评分不可放行",
+          "fixEntry": "重新评测并登记对应当前候选内容摘要的报告；旧评分不可放行",
+          "severity": "INVALID"
+        }
+      ],
+      "draftSavedVersionNo": 4,
+      "validateValid": false,
+      "validateErrors": [
+        {
+          "field": "evaluationReports.items[0].reportId",
+          "reason": "EVAL_REPORT_CANDIDATE_MISMATCH",
+          "message": "评测报告对应的候选内容摘要与当前清单不一致（资源/工具版本已变更），旧评分不可放行",
+          "fixEntry": "重新评测并登记对应当前候选内容摘要的报告；旧评分不可放行",
+          "severity": "INVALID"
+        }
+      ],
+      "publishStatus": 409,
+      "publishBody": "{\"success\":false,\"error\":\"只有校验通过的草稿/灰度版本可以发布\",\"detail\":null,\"details\":{\"code\":\"VERSION_NOT_VALIDATED\",\"status\":\"DRAFT\"}}",
+      "activeVersionUnchanged": true,
+      "revisionUnchanged": true
+    },
+    "illegalAndExpired": {
+      "badRuleVersionPreview": {
+        "status": 422,
+        "body": "{\"success\":false,\"error\":\"设计器配置不合法\",\"detail\":null,\"details\":{\"errors\":[{\"field\":\"rules.code\",\"reason\":\"RULE_NOT_FOUND\",\"message\":\"决策表 PROCUREMENT_LINE_JUDGEMENT@99 不存在\",\"fixEntry\":\"选择目录中已发布的决策表\",\"severity\":\"INVALID\"}]}}"
+      },
+      "expiredRule": {
+        "catalogExpired": true,
+        "previewStatus": 422,
+        "body": "{\"success\":false,\"error\":\"设计器配置不合法\",\"detail\":null,\"details\":{\"errors\":[{\"field\":\"rules.code\",\"reason\":\"RULE_EXPIRED\",\"message\":\"决策表 Q4D06_EXPIRED_RULE@1 已于 2026-12-22 过期（有效期左闭右开）\",\"fixEntry\":\"改选目录中当前已发布且在有效期内的决策表\",\"severity\":\"INVALID\"}]}}"
+      },
+      "staleUpdate": {
+        "status": 409,
+        "revisionUnchanged": true
+      }
+    }
+  },
+  "note": null
+}

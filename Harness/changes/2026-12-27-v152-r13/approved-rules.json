@@ -4,23 +4,21 @@
   "package": "V1.5.2 R13 · RULE 候选转业务规则草稿",
   "consumer": "R17 run_fusion_v15 --approved-rules（规则号、正式版、生效起止 UTC、批准人、来源）",
   "authorization": {
-    "businessApproval": "absent",
-    "independentApprover": "not available in this isolated task (不得代签)",
-    "conclusion": "没有业务授权 / 没有经独立授权人审批并发布的正式规则 ⇒ 本清单只列空表；草稿 / 未发布版本不得作为可执行版本；R17 规则相关变化按口径记 UNTRACEABLE"
+    "businessApproval": "approved（2027-01-01 孙启琳 / D-04：首批业务规则 1 条）",
+    "independentApprover": "sunql（业务负责人；四眼：created_by=admin ≠ approved_by=sunql）",
+    "publishedBy": "platuser（平台管理员；D-12 审批人≠发布人）",
+    "conclusion": "首批业务规则已批准并发布（PROCUREMENT_LINE_JUDGEMENT v1，生效 2027-01-01..2028-01-01）⇒ 回填 rules[]；证据见 Harness/changes/2027-01-01-q4-rule01-first-approval/"
   },
-  "rules": [],
-  "pending": [
+  "rules": [
     {
-      "item": "正式获准已发布规则登记",
-      "ruleCode": null,
-      "formalVersion": null,
-      "effectiveFromUtc": null,
-      "effectiveToUtc": null,
-      "approvedBy": null,
-      "source": "待独立授权人按 B2 既有流程审阅 / 批准 / 发布后，从 GET /api/v1/business-rules/approved 取得并回填 rules[]",
-      "todo": "1) 独立授权人（≠创建人，四眼）审批；2) 发布（生效起止按 UTC 日期，左闭右开）；3) 以规则号 + 正式版 + 生效起止 UTC + 批准人 + 来源（候选 id / 协议 v152-rule01/1.0）填入 rules[]；4) 通知 R17 用同一文件重跑 --approved-rules",
-      "owner": "业务负责人 + D1 + B2（R13 不代签）",
-      "retest": "正式发布后回填本文件 rules[] 并重跑 R17 T05；空表期间 R17 规则相关变化恒记 UNTRACEABLE（不判通过）"
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "formalVersion": "1",
+      "effectiveFromUtc": "2027-01-01",
+      "effectiveToUtc": "2028-01-01",
+      "approvedBy": "sunql",
+      "source": "template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1"
     }
-  ]
+  ],
+  "pending": [],
+  "backfilledAt": "2027-01-01"
 }

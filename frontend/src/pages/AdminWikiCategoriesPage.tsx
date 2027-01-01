@@ -27,6 +27,7 @@ import {
 } from "antd";
 import type { DataNode } from "antd/es/tree";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
     createWikiCategory,
     deleteWikiCategory,
@@ -258,9 +259,11 @@ export function AdminWikiCategoriesPage() {
     };
 
     return (
-        <div style={{ padding: 24 }}>
-            <h2>{t("wikiCategories.title")}</h2>
-            <p style={{ color: "#888" }}>{t("wikiCategories.description")}</p>
+        <div>
+            <PageHeader
+                title={t("wikiCategories.title")}
+                toolbar={<p style={{ color: "#888", margin: 0 }}>{t("wikiCategories.description")}</p>}
+            />
 
             {errorMsg && (
                 <Alert

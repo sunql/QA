@@ -1,0 +1,301 @@
+{
+  "pre": {
+    "classesLive": 234,
+    "relations": 10,
+    "releases": 9,
+    "active": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a"
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      }
+    ],
+    "projectionRows": 0
+  },
+  "L2_05_row13_start": {
+    "pdf": {
+      "catalogId": 288,
+      "documentName": "DOC-EVAL-002 PDF",
+      "detailStatus": 200,
+      "detail": {
+        "documentId": "DOC-EVAL-002",
+        "documentName": "博远机械采购合同",
+        "securityLevel": "L2",
+        "status": "ACTIVE",
+        "publishedVersionId": null,
+        "versionNo": null,
+        "aiContextEnabled": true
+      },
+      "versionsStatus": 200,
+      "versions": [
+        {
+          "id": 31,
+          "versionNo": 1,
+          "status": "PUBLISHED",
+          "fileName": null
+        }
+      ],
+      "versionId": 31,
+      "runsStatus": 200,
+      "blocksStatus": 200,
+      "blockCount": null,
+      "locators": [
+        {
+          "blockNo": 1,
+          "blockId": "b_1_0001",
+          "blockType": "text",
+          "locator": {
+            "page": 1,
+            "paragraphNo": 1,
+            "sectionName": null
+          },
+          "textHead": "编号：DOC-EVAL-002\n 采购合同\n合同编号：HT-2025-0002\n第一条 合同双方\n买方：启明制造股份有限"
+        }
+      ]
+    },
+    "excel": {
+      "catalogId": 375,
+      "documentName": "DOC-EVAL-047 XLSX",
+      "detailStatus": 200,
+      "detail": {
+        "documentId": "DOC-EVAL-047",
+        "documentName": "云岭铝业报价单",
+        "securityLevel": "L2",
+        "status": "ACTIVE",
+        "publishedVersionId": null,
+        "versionNo": null,
+        "aiContextEnabled": true
+      },
+      "versionsStatus": 200,
+      "versions": [
+        {
+          "id": 126,
+          "versionNo": 1,
+          "status": "PUBLISHED",
+          "fileName": null
+        }
+      ],
+      "versionId": 126,
+      "runsStatus": 200,
+      "blocksStatus": 200,
+      "blockCount": null,
+      "locators": [
+        {
+          "blockNo": 1,
+          "blockId": "b_1_0001",
+          "blockType": "table",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 3,
+            "visible": true,
+            "rowStart": 1,
+            "cellRange": "A1:E3",
+            "paragraphNo": 1,
+            "sectionName": "报价明细"
+          },
+          "textHead": "## 报价明细\n\n| 云岭铝业报价单 |  |  |  |  |\n|---|---|---|---|---|\n| 供应商"
+        },
+        {
+          "blockNo": 2,
+          "blockId": "b_1_0002",
+          "blockType": "table_row",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 2,
+            "cellRange": "A2:E2",
+            "paragraphNo": 2,
+            "sectionName": "报价明细"
+          },
+          "textHead": "报价明细 | 云岭铝业报价单: 供应商 | 列2: 物料 | 列3: 单价（元/吨） | 列4: 数量（吨） | 列5:"
+        },
+        {
+          "blockNo": 3,
+          "blockId": "b_1_0003",
+          "blockType": "table_row",
+          "locator": {
+            "page": null,
+            "sheet": "报价明细",
+            "rowEnd": 3,
+            "visible": true,
+            "rowStart": 3,
+            "cellRange": "A3:E3",
+            "paragraphNo": 3,
+            "sectionName": "报价明细"
+          },
+          "textHead": "报价明细 | 云岭铝业报价单: 云岭铝业 | 列2: 铝箔卷 | 列3: 24600 | 列4: 200 | 列5: 4"
+        },
+        {
+          "blockNo": 4,
+          "blockId": "b_1_0004",
+          "blockType": "table",
+          "locator": {
+            "page": null,
+            "sheet": "对账记录",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 1,
+            "cellRange": "A1:E2",
+            "paragraphNo": 4,
+            "sectionName": "对账记录"
+          },
+          "textHead": "## 对账记录\n\n| 供应商 | 月份 | 应收（元） | 实收（元） | 差异（元） |\n|---|---|---|-"
+        },
+        {
+          "blockNo": 5,
+          "blockId": "b_1_0005",
+          "blockType": "table_row",
+          "locator": {
+            "page": null,
+            "sheet": "对账记录",
+            "rowEnd": 2,
+            "visible": true,
+            "rowStart": 2,
+            "cellRange": "A2:E2",
+            "paragraphNo": 5,
+            "sectionName": "对账记录"
+          },
+          "textHead": "对账记录 | 供应商: 云岭铝业 | 月份: 2025-07 | 应收（元）: 4920000 | 实收（元）: 492"
+        }
+      ]
+    },
+    "ordinaryDoc288": {
+      "status": 403,
+      "body": {
+        "detail": "您无权查看此文档"
+      }
+    },
+    "canvasNodeDwdBom": {
+      "status": 200,
+      "objectKey": "class:DWD_BOM",
+      "baseDigest": "beb230edb910961dac7d98649f683b9521ec40b64c3a5b1c161fd7704a0cb5fc",
+      "validityAt": null
+    },
+    "canvasListStatus": 200,
+    "canvasListTotal": 234
+  },
+  "L2_04_row11": {
+    "draftBefore": {
+      "status": 200,
+      "body": {
+        "draftKey": "ont08-34",
+        "status": "DRAFT",
+        "baseReleaseId": 1,
+        "createdBy": "admin",
+        "items": [
+          {
+            "id": 1,
+            "itemOrder": 1,
+            "kind": "CLASS",
+            "operation": "CREATE",
+            "targetId": null,
+            "payload": {
+              "className": "PurchaseOrder",
+              "classAlias": "采购订单",
+              "objectType": "ENTITY",
+              "description": "采购订单头，对应 DWD_PURCHASE_ORDER，主键 PO_NO，记录订单日期、供应商、总数量与总金额等。",
+              "sourceTable": "DWD_PURCHASE_ORDER"
+            },
+            "baseDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "baseReleaseId": 1,
+            "candidateDigest": null,
+            "status": "DRAFT",
+            "createdBy": "admin",
+            "reviewedBy": null,
+            "publishedAt": null
+          }
+        ],
+        "releaseId": null,
+        "releaseIdConflict": false,
+        "createdTime": "2027-01-01T03:45:08.355658Z",
+        "sourceType": "AI_MODELING",
+        "sourceRef": "candidate:34"
+      }
+    },
+    "activeBefore": {
+      "status": 200,
+      "id": 1,
+      "version": "v-p2-d12",
+      "manifestHash": null
+    },
+    "publishBeforeApprove": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "error": "草稿 ont08-34 当前状态 DRAFT，不允许 发布",
+        "detail": null,
+        "details": {
+          "code": "DRAFT_NOT_APPROVED",
+          "draftKey": "ont08-34",
+          "statuses": [
+            "DRAFT"
+          ]
+        }
+      }
+    },
+    "approve": {
+      "status": 200,
+      "groupStatus": "APPROVED",
+      "items": [
+        {
+          "kind": "CLASS",
+          "operation": "CREATE",
+          "status": "APPROVED",
+          "candidateDigest": "bde0d404888386aacb64d8d856bccaa46cc8ca3385ee80178cb6cdcff30317a8",
+          "reviewedBy": "admin"
+        }
+      ]
+    },
+    "activeAfterApprove": {
+      "status": 200,
+      "id": 1,
+      "manifestHash": null
+    },
+    "publish": {
+      "status": 422,
+      "body": {
+        "success": false,
+        "error": "候选快照不合法：Manifest 不满足契约：\nclasses[37].objectType：'ENTITY' is not one of ['Master', 'Transaction', 'Reference', 'Event', None]",
+        "detail": null,
+        "details": null
+      }
+    },
+    "releaseId": null
+  },
+  "post": {
+    "classesLive": 234,
+    "relations": 10,
+    "releases": 9,
+    "active": [
+      {
+        "id": 1,
+        "version": "v-p2-d12",
+        "hash": "4d46898611e8acb9fe5a211df6e8b00d928fc33ac4f02938b842d39fb23a292a"
+      },
+      {
+        "id": 2,
+        "version": "v-p6-drill-1",
+        "hash": "94fd062c82303acc7145ac75243988b1924fe1b274dd52a072fab2385f024dbc"
+      },
+      {
+        "id": 21,
+        "version": "v-m2p2-defect-rate-1",
+        "hash": "bcebd4b323891a2f778a9c2a44819130911aab55f3a7da1fcdff1c9cd738343b"
+      }
+    ],
+    "projectionRows": 0
+  }
+}

@@ -14,7 +14,6 @@ import {
   Tag,
   Popconfirm,
   message,
-  Typography,
 } from "antd";
 import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
@@ -34,8 +33,7 @@ import type {
 } from "../types/modelConfig";
 import { CAPABILITY_OPTIONS, PROVIDER_OPTIONS } from "../types/modelConfig";
 import { useTranslation } from "../i18n";
-
-const { Title } = Typography;
+import PageHeader from "../components/layout/PageHeader";
 
 interface FormValues {
   modelName: string;
@@ -298,25 +296,19 @@ export default function ModelConfigPage() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 16,
-        }}
-      >
-        <Title level={4} style={{ margin: 0 }}>
-          {t("pages.modelConfig")}
-        </Title>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={load}>
-            {t("common.refresh")}
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>
-            {t("forms.modelConfig.addButton")}
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title={t("pages.modelConfig")}
+        actions={
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={load}>
+              {t("common.refresh")}
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>
+              {t("forms.modelConfig.addButton")}
+            </Button>
+          </Space>
+        }
+      />
 
       <Table
         rowKey="id"
@@ -324,6 +316,7 @@ export default function ModelConfigPage() {
         dataSource={models}
         columns={columns}
         pagination={{ pageSize: 10 }}
+        scroll={{ x: "max-content" }}
       />
 
       <Modal

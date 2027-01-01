@@ -1,0 +1,3 @@
+模式对照行数：84；判定分布：{'DIFF': 3, 'SAME': 75, 'NA': 6}
+输出：../Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/evidence/mode-diff.csv
+diff exit=1

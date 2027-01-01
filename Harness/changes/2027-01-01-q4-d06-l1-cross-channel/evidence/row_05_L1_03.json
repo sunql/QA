@@ -1,0 +1,33 @@
+{
+  "row": 5,
+  "l1Id": "L1.03",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "智能问答选择同一应用不回落通用问答；无重复会话；禁用默认数据源不伪造数据源并显式拒绝",
+  "result": "通过",
+  "ids": {
+    "appKey": "procurement-readonly",
+    "sessionId": "fed12856-8657-461a-9d8a-57e673f2ef6b",
+    "runId": "80642e3d-4b89-457c-9180-56af80dc2fd9"
+  },
+  "evidence": {
+    "selectorItem": {
+      "appKey": "procurement-readonly",
+      "versionNo": 1
+    },
+    "sessionId": "fed12856-8657-461a-9d8a-57e673f2ef6b",
+    "runId": "80642e3d-4b89-457c-9180-56af80dc2fd9",
+    "duplicateSessionPrevented": true,
+    "sessionsTotal": 3,
+    "forgedDatasourceStatus": 422,
+    "defaultDatasourceDisabled": {
+      "appQueryStatus": 200,
+      "appQueryOverdueQty": 60,
+      "fabricatedDatasource": false,
+      "analysisDrilldownState": "UNAVAILABLE",
+      "analysisDrilldownReason": "BINDING_UNAVAILABLE",
+      "analysisDrilldownTotal": null
+    },
+    "restoredAppQueryOverdueQty": 60
+  },
+  "note": null
+}

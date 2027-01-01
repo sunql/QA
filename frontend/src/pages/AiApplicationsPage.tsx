@@ -23,6 +23,7 @@ import {
 } from "antd";
 import { useTranslation } from "../i18n";
 import HelpDrawer from "../components/common/HelpDrawer";
+import PageHeader from "../components/layout/PageHeader";
 import AiApplicationCard from "../components/aiApplications/AiApplicationCard";
 import AiApplicationDetailPanel from "../components/aiApplications/AiApplicationDetailPanel";
 import AiAppDesignerWizard from "../components/aiApplications/AiAppDesignerWizard";
@@ -50,6 +51,9 @@ export default function AiApplicationsPage() {
   const [apps, setApps] = useState<AiApplicationSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Q4-C04：服务端 403（非管理员）⇒ 不渲染任何设计面入口（新建/设计器/详情）。
+   *  运行者不可进入设计面（fail-closed：界面不挂写面，服务端 403 兜底）。 */
+  const [authDenied, setAuthDenied] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detail, setDetail] = useState<AiApplication | null>(null);
   /** ⚠️ `detail` 属于**哪个应用**（避免把上一个应用的详情喂给设计器）。 */
@@ -95,9 +99,11 @@ export default function AiApplicationsPage() {
 
   const loadList = useCallback(async (): Promise<void> => {
     setError(null);
+    setAuthDenied(false);
     try {
       setApps(await listAiApplications());
     } catch (err: unknown) {
+      setAuthDenied(aiApplicationErrorStatus(err) === 403);
       setError(describeError(err));
     } finally {
       setLoading(false);
@@ -134,7 +140,9 @@ export default function AiApplicationsPage() {
     setError(null);
     try {
       setApps(await listAiApplications());
+      setAuthDenied(false);
     } catch (err: unknown) {
+      setAuthDenied(aiApplicationErrorStatus(err) === 403);
       setError(describeError(err));
     }
     if (selectedKey) {
@@ -220,62 +228,88 @@ export default function AiApplicationsPage() {
     t,
   ]);
 
+  if (authDenied) {
+    return (
+      <Space
+        direction="vertical"
+        size="middle"
+        style={{ width: "100%" }}
+        data-testid="ai-app-auth-denied"
+      >
+        <PageHeader
+          title={t("aiApplications.title")}
+          toolbar={
+            <Typography.Text type="secondary">
+              {t("aiApplications.subtitle")}
+            </Typography.Text>
+          }
+        />
+        <Alert
+          type="error"
+          showIcon
+          role="alert"
+          message={error ?? t("aiApplications.authFailed")}
+        />
+      </Space>
+    );
+  }
+
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-      <Space wrap align="center" style={{ justifyContent: "space-between", width: "100%" }}>
-        <div>
-          <Typography.Title level={3} style={{ marginBottom: 0 }}>
-            {t("aiApplications.title")}
-          </Typography.Title>
+      <PageHeader
+        title={t("aiApplications.title")}
+        actions={
+          <Space wrap align="center">
+            <Tooltip title={t("aiApplications.actionHints.refresh")}>
+              <Button
+                data-testid="ai-app-refresh"
+                data-hint={t("aiApplications.actionHints.refresh")}
+                onClick={() => void refreshAll()}
+              >
+                {t("aiApplications.refresh")}
+              </Button>
+            </Tooltip>
+            <Tooltip title={t("aiApplications.actionHints.newApp")}>
+              <Button
+                data-testid="ai-app-designer-open"
+                data-hint={t("aiApplications.actionHints.newApp")}
+                onClick={() => setCreateOpen(true)}
+              >
+                {t("aiApplications.designer.newApp")}
+              </Button>
+            </Tooltip>
+            <HelpDrawer
+              title={t("ui02.help.title", { page: t("aiApplications.title") })}
+              triggerAriaLabel={t("ui02.help.triggerLabel", {
+                page: t("aiApplications.title"),
+              })}
+              triggerTestId="ui02-ai-applications-help-trigger"
+              drawerTestId="ui02-ai-applications-help-content"
+            >
+              <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                <Typography.Text strong>
+                  {t("aiApplications.guideTitle")}
+                </Typography.Text>
+                <Typography.Text>{t("aiApplications.guidePurpose")}</Typography.Text>
+                <Typography.Text>
+                  <Typography.Text strong>
+                    {t("aiApplications.guideWorkflowTitle")}
+                  </Typography.Text>
+                  {`：${t("aiApplications.guideWorkflow")}`}
+                </Typography.Text>
+                <Typography.Text type="secondary">
+                  {t("aiApplications.guideContractHint")}
+                </Typography.Text>
+              </Space>
+            </HelpDrawer>
+          </Space>
+        }
+        toolbar={
           <Typography.Text type="secondary">
             {t("aiApplications.subtitle")}
           </Typography.Text>
-        </div>
-        <Space wrap align="center">
-          <Tooltip title={t("aiApplications.actionHints.refresh")}>
-            <Button
-              data-testid="ai-app-refresh"
-              data-hint={t("aiApplications.actionHints.refresh")}
-              onClick={() => void refreshAll()}
-            >
-              {t("aiApplications.refresh")}
-            </Button>
-          </Tooltip>
-          <Tooltip title={t("aiApplications.actionHints.newApp")}>
-            <Button
-              data-testid="ai-app-designer-open"
-              data-hint={t("aiApplications.actionHints.newApp")}
-              onClick={() => setCreateOpen(true)}
-            >
-              {t("aiApplications.designer.newApp")}
-            </Button>
-          </Tooltip>
-          <HelpDrawer
-            title={t("ui02.help.title", { page: t("aiApplications.title") })}
-            triggerAriaLabel={t("ui02.help.triggerLabel", {
-              page: t("aiApplications.title"),
-            })}
-            triggerTestId="ui02-ai-applications-help-trigger"
-            drawerTestId="ui02-ai-applications-help-content"
-          >
-            <Space direction="vertical" size={4} style={{ width: "100%" }}>
-              <Typography.Text strong>
-                {t("aiApplications.guideTitle")}
-              </Typography.Text>
-              <Typography.Text>{t("aiApplications.guidePurpose")}</Typography.Text>
-              <Typography.Text>
-                <Typography.Text strong>
-                  {t("aiApplications.guideWorkflowTitle")}
-                </Typography.Text>
-                {`：${t("aiApplications.guideWorkflow")}`}
-              </Typography.Text>
-              <Typography.Text type="secondary">
-                {t("aiApplications.guideContractHint")}
-              </Typography.Text>
-            </Space>
-          </HelpDrawer>
-        </Space>
-      </Space>
+        }
+      />
 
       <Alert
         type="info"

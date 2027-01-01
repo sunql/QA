@@ -1,7 +1,14 @@
-/** NAV-09 · 默认 applicationWorkspace 插槽适配器测试。 */
+/** Q4-C04 · 二级侧栏不重复渲染采购工作区局部导航（契约 §4.2 步骤 6 / NAV-03 §9）。
+ *
+ * 背景：NAV-09 曾在二级侧栏登记 `applicationWorkspace` 默认插槽，把
+ * `placement=workspace` 采购叶同时渲染到侧栏与工作区页面局部导航 ⇒
+ * V04–V06 出现「局部导航重复」（UI-V14 检查点）。本包按契约移除侧栏渲染：
+ * - 二级侧栏只渲染 `placement=global` 叶与分组；
+ * - workspace 叶仍参与路由匹配、面包屑、中心默认入口与收藏/权限语义；
+ * - 局部导航唯一来源 = 工作区页面自身（`ProcurementWorkspace`）。
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, waitFor } from "@testing-library/react";
 
 import { DEFAULT_NAVIGATION_SLOTS } from "../navigation/navigationSlots";
 import { useAuthStore } from "../stores/authStore";
@@ -39,7 +46,7 @@ function procurementWithHome() {
   };
 }
 
-describe("NAV-09 默认 applicationWorkspace 插槽", () => {
+describe("Q4-C04 二级侧栏 workspace 叶不重复渲染", () => {
   beforeEach(() => {
     navMock.mockReset();
     legacyMock.mockReset();
@@ -68,84 +75,64 @@ describe("NAV-09 默认 applicationWorkspace 插槽", () => {
     useHomeFavoritesStore.getState().reset();
   });
 
-  it("DEFAULT_NAVIGATION_SLOTS 已登记 applicationWorkspace 适配器", () => {
-    expect(typeof DEFAULT_NAVIGATION_SLOTS.applicationWorkspace).toBe("function");
+  it("默认插槽不再登记 applicationWorkspace（局部导航只由工作区页面渲染）", () => {
+    expect(Object.keys(DEFAULT_NAVIGATION_SLOTS)).not.toContain(
+      "applicationWorkspace",
+    );
   });
 
-  it("按 NAV-06 契约顺序渲染有效采购工作区叶、当前路径高亮并可导航", async () => {
-    const user = userEvent.setup();
-    renderShell({
-      path: "/procurement/chase",
-      slots: DEFAULT_NAVIGATION_SLOTS,
-    });
+  it("采购工作区叶不出现在二级侧栏，也不渲染占位/假入口", async () => {
+    renderShell({ path: "/procurement/chase", slots: DEFAULT_NAVIGATION_SLOTS });
     await waitFor(() => expect(railCenter("center.app")).not.toBeNull());
-    const slot = await screen.findByTestId("application-workspace-slot");
-    const items = Array.from(
-      slot.querySelectorAll<HTMLElement>("[data-nav-item]"),
-    );
-    expect(items.map((item) => item.dataset.navItem)).toEqual([
-      "item.procurementCopilot",
-      "item.procurementAgents",
-      "item.procurementPendingDelivery",
-      "item.procurementChase",
-    ]);
-    expect(
-      within(slot).getByText("催货管理"),
-    ).toBeInTheDocument();
-    const chaseButton = slot.querySelector<HTMLElement>(
-      '[data-nav-item="item.procurementChase"]',
-    );
-    expect(chaseButton).toHaveAttribute("aria-current", "page");
+    expect(railCenter("center.app")?.getAttribute("aria-current")).toBe("page");
 
-    await user.click(
-      slot.querySelector<HTMLElement>('[data-nav-item="item.procurementCopilot"]')!,
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId("page-path").textContent).toBe(
-        "/procurement/copilot",
-      ),
-    );
+    const secondary = screen.getByTestId("center-secondary");
+    // 二级侧栏内没有任何 workspace 叶节点（也不出现占位文案）
+    expect(
+      secondary.querySelector('[data-nav-item^="item.procurement"]'),
+    ).toBeNull();
+    expect(screen.queryByTestId("application-workspace-slot")).toBeNull();
+    expect(screen.queryByTestId("workspace-slot-placeholder")).toBeNull();
+    // 路由匹配与面包屑仍成立（workspace 叶仍参与路由真值）
+    expect(screen.getByTestId("center-breadcrumb").textContent).toContain("采购协同");
+    expect(screen.getByTestId("page-path").textContent).toBe("/procurement/chase");
+    expect(PageProbe).toBeDefined();
   });
 
-  it("收藏使用共享 useHomeFavorites store 并全量保存", async () => {
-    const user = userEvent.setup();
-    renderShell({
-      path: "/procurement/chase",
-      slots: DEFAULT_NAVIGATION_SLOTS,
+  it("存在 global 叶的中心（应用中心）仍只渲染 global 叶，不混入 workspace 叶", async () => {
+    const fixture = loadNavFixture("procurement");
+    navMock.mockResolvedValue({
+      ...fixture,
+      centers: fixture.centers.map((center) => ({
+        ...center,
+        children: [
+          ...center.children,
+          {
+            kind: "page",
+            code: "item.aiApplications",
+            labelKey: "AI 应用管理",
+            path: "/admin/ai-applications",
+            placement: "global",
+            sortOrder: 1,
+            presentations: [],
+            canonical: true,
+            presentationId: "item.aiApplications#global",
+          } as never,
+        ],
+      })),
     });
-    const slot = await screen.findByTestId("application-workspace-slot");
-    const favorite = slot.querySelector<HTMLElement>(
-      '[data-nav-favorite="item.procurementChase"]',
-    );
-    expect(favorite).not.toBeNull();
-    expect(favorite).toHaveAttribute("aria-pressed", "false");
-    await user.click(favorite!);
-    await waitFor(() =>
-      expect(homeApi.saveHomeFavorites).toHaveBeenCalledWith([
-        "item.procurementChase",
-      ]),
-    );
+    renderShell({ path: "/admin/ai-applications", slots: DEFAULT_NAVIGATION_SLOTS });
     await waitFor(() =>
       expect(
-        slot.querySelector('[data-nav-favorite="item.procurementChase"]'),
-      ).toHaveAttribute("aria-pressed", "true"),
-    );
-  });
-
-  it("自定义插槽仍可覆盖默认适配器", async () => {
-    renderShell({
-      path: "/procurement/chase",
-      slots: {
-        applicationWorkspace: () => (
-          <div data-testid="custom-workspace-slot">自定义</div>
+        screen.getByTestId("center-secondary").querySelector(
+          '[data-nav-item="item.aiApplications"]',
         ),
-      },
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId("custom-workspace-slot")).toBeInTheDocument(),
+      ).not.toBeNull(),
     );
-    expect(screen.queryByTestId("application-workspace-slot")).toBeNull();
-    expect(screen.getByTestId("page-path")).toBeInTheDocument();
-    expect(PageProbe).toBeDefined();
+    expect(
+      screen.getByTestId("center-secondary").querySelector(
+        '[data-nav-item^="item.procurement"]',
+      ),
+    ).toBeNull();
   });
 });

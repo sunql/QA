@@ -1,0 +1,372 @@
+{
+  "schema": "q4d04-env/v1",
+  "capturedAt": "2026-12-31T21:29:15.494824+00:00",
+  "apiBase": "http://127.0.0.1:8064/api/v1",
+  "health": [
+    200,
+    {
+      "status": "ok",
+      "version": "0.1.0",
+      "appEnv": "development"
+    }
+  ],
+  "db": {
+    "dedicated": "5434/qa_metadata_test_q4d04",
+    "alembic": "0235",
+    "tables": "187",
+    "menuConfig": "125",
+    "menuHidden": "22",
+    "users": "24",
+    "roles": "7"
+  },
+  "shared5433": "只读 pg_dump + SELECT，零写入（未触碰）",
+  "loginStatus": 200,
+  "nav": {
+    "status": 200,
+    "centers": 7,
+    "leafCount": 53,
+    "leaves": [
+      {
+        "center": "center.qa",
+        "group": "group.qa.entry",
+        "code": "item.chat",
+        "path": "/chat"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.design",
+        "code": "item.aiApplications",
+        "path": "/admin/ai-applications"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "code": "item.procurementCopilot",
+        "path": "/procurement/copilot"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "code": "item.procurementAgents",
+        "path": "/procurement/agents"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "code": "item.procurementPendingDelivery",
+        "path": "/procurement/pending-delivery"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "code": "item.procurementChase",
+        "path": "/procurement/chase"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.procurement",
+        "code": "item.procurementBindings",
+        "path": "/procurement/bindings"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "code": "item.agents",
+        "path": "/agents"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "code": "item.agentRuntime",
+        "path": "/agents/run"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "code": "item.agentOrchestration",
+        "path": "/agent-orchestrations"
+      },
+      {
+        "center": "center.app",
+        "group": "group.app.agents",
+        "code": "item.agentTasks",
+        "path": "/agent-tasks"
+      },
+      {
+        "center": "center.knowledge",
+        "group": "group.knowledge.asset",
+        "code": "item.documents",
+        "path": "/documents"
+      },
+      {
+        "center": "center.knowledge",
+        "group": "group.knowledge.qa",
+        "code": "item.wikiChat",
+        "path": "/wiki-chat"
+      },
+      {
+        "center": "center.knowledge",
+        "group": "group.knowledge.category",
+        "code": "item.wikiCategories",
+        "path": "/admin/wiki-categories"
+      },
+      {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "code": "item.wikiLinks",
+        "path": "/admin/wiki-links"
+      },
+      {
+        "center": "center.knowledge",
+        "group": "group.knowledge.governance",
+        "code": "item.documentRelationReview",
+        "path": "/admin/document-relations-review"
+      },
+      {
+        "center": "center.knowledge",
+        "group": "group.knowledge.import",
+        "code": "item.contractClauses",
+        "path": "/contract-clauses"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.architecture",
+        "code": "item.dataDomains",
+        "path": "/data-domains"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.architecture",
+        "code": "item.businessObjects",
+        "path": "/business-objects"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.semantics",
+        "code": "item.ontologyProperties",
+        "path": "/ontology-properties"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.semantics",
+        "code": "item.ontology",
+        "path": "/ontology"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.semantics",
+        "code": "item.ontology",
+        "path": "/ontology"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.metrics",
+        "code": "item.kpiCatalog",
+        "path": "/kpi-catalog"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.business.workbench",
+        "code": "item.objectWorkbench",
+        "path": "/object-workbench"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.ingest",
+        "code": "item.localImport",
+        "path": "/local-import"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.ontology",
+        "code": "item.ontology",
+        "path": "/ontology"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.ontology",
+        "code": "item.ontologyProperties",
+        "path": "/ontology-properties"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.ontologyGov",
+        "code": "item.discoveryReview",
+        "path": "/discovery-review"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.ontologyGov",
+        "code": "item.semanticRelease",
+        "path": "/semantic-release"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.semantics",
+        "code": "item.features",
+        "path": "/features"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.semantics",
+        "code": "item.entityMapping",
+        "path": "/entity-mapping"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.semantics",
+        "code": "item.adminFeatureRules",
+        "path": "/admin/feature-rules"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.quality",
+        "code": "item.dataQuality",
+        "path": "/data-quality"
+      },
+      {
+        "center": "center.data",
+        "group": "group.data.tech.lineage",
+        "code": "item.lineage",
+        "path": "/lineage"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.workflow",
+        "code": "item.workflowDefinitions",
+        "path": "/workflow/definitions"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.workflow",
+        "code": "item.workflowInstances",
+        "path": "/workflow"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.workflow",
+        "code": "item.workflowApprovals",
+        "path": "/workflow/approvals"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.config",
+        "code": "item.datasource",
+        "path": "/datasource"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.config",
+        "code": "item.dictionaryConfig",
+        "path": "/dictionaries"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.config",
+        "code": "item.adminSystemConfig",
+        "path": "/admin/system-config"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.aiServices",
+        "code": "item.models",
+        "path": "/models"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.aiServices",
+        "code": "item.embeddings",
+        "path": "/embeddings"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.aiServices",
+        "code": "item.adminTools",
+        "path": "/admin/tools"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.storage",
+        "code": "item.graph",
+        "path": "/graph"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.storage",
+        "code": "item.vectors",
+        "path": "/vectors"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.monitor",
+        "code": "item.status",
+        "path": "/status"
+      },
+      {
+        "center": "center.ops",
+        "group": "group.ops.monitor",
+        "code": "item.usage",
+        "path": "/usage"
+      },
+      {
+        "center": "center.security",
+        "group": "group.security.audit",
+        "code": "item.adminAudit",
+        "path": "/admin/audit"
+      },
+      {
+        "center": "center.system",
+        "group": "group.system.org",
+        "code": "item.adminOrganizations",
+        "path": "/admin/organizations"
+      },
+      {
+        "center": "center.system",
+        "group": "group.system.org",
+        "code": "item.adminUsers",
+        "path": "/admin/users"
+      },
+      {
+        "center": "center.system",
+        "group": "group.system.permission",
+        "code": "item.adminRoles",
+        "path": "/admin/roles"
+      },
+      {
+        "center": "center.system",
+        "group": "group.system.menu",
+        "code": "item.adminMenus",
+        "path": "/admin/menus"
+      },
+      {
+        "center": "center.system",
+        "group": "group.system.personal",
+        "code": "item.profile",
+        "path": "/profile"
+      }
+    ],
+    "utilities": [
+      {
+        "code": "item.home",
+        "kind": "page",
+        "labelKey": "首页",
+        "iconCode": "appstore",
+        "sortOrder": 10,
+        "path": "/home",
+        "placement": "utility",
+        "flag": null,
+        "presentationId": "item.home#utility",
+        "canonical": true,
+        "aliasOf": null,
+        "presentations": [
+          {
+            "id": "item.home#utility",
+            "perspective": null,
+            "canonical": true,
+            "labelKey": "首页"
+          }
+        ]
+      }
+    ]
+  }
+}

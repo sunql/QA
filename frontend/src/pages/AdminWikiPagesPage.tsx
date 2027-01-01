@@ -30,6 +30,7 @@ import {
 } from "antd";
 import type { ColumnsType, TableProps } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 import {
     batchDeleteWikiPages,
@@ -531,8 +532,25 @@ export default function AdminWikiPagesPage() {
         pendingDimension !== undefined && pendingDimension !== detail?.dimension;
 
     return (
-        <div style={{ padding: 24 }}>
-            <h2 style={{ marginBottom: 16 }}>{t("wikiPages.title")}</h2>
+        <div>
+            <PageHeader
+                title={t("wikiPages.title")}
+                actions={
+                    <Space wrap>
+                        <Button onClick={() => void fetchList()}>{t("common.refresh")}</Button>
+                        <Button type="primary" onClick={() => setCreateOpen(true)}>
+                            {t("wikiPages.actions.create")}
+                        </Button>
+                        <Button
+                            danger
+                            disabled={selectedPageIds.length === 0}
+                            onClick={() => setBatchDeleteOpen(true)}
+                        >
+                            {t("wikiPages.batchDelete.action")}
+                        </Button>
+                    </Space>
+                }
+            />
 
             {errorMsg && (
                 <Alert
@@ -609,17 +627,6 @@ export default function AdminWikiPagesPage() {
                         label: t(`wikiPages.statuses.${s}`),
                     }))}
                 />
-                <Button onClick={() => void fetchList()}>{t("common.refresh")}</Button>
-                <Button type="primary" onClick={() => setCreateOpen(true)}>
-                    {t("wikiPages.actions.create")}
-                </Button>
-                <Button
-                    danger
-                    disabled={selectedPageIds.length === 0}
-                    onClick={() => setBatchDeleteOpen(true)}
-                >
-                    {t("wikiPages.batchDelete.action")}
-                </Button>
                 {selectedPageIds.length > 0 && (
                     <span style={{ color: "#888" }}>
                         {t("wikiPages.batchDelete.selected", {

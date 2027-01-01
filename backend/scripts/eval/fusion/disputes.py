@@ -3,8 +3,12 @@
 数据来源：``Harness/changes/2026-12-15-p1-09-batch1/approval-dossier.md`` 第 5 节
 （Q1～Q12）与第 6.3 节（批次划分与签核角色）。
 
-**本模块只登记，不裁定。** 争议未决 ⇒ 相关题不得计为业务批准；
+**本模块只登记，不代签。** 争议未决 ⇒ 相关题不得计为业务批准；
 「登记了争议」不等于「争议已解决」。
+
+裁定只由**业务**回写 :data:`DISPUTE_RESOLUTIONS`（2027-01-01 孙启琳裁定 12 项，
+见 ``Harness/changes/2027-01-01-q4-signing-and-rulings/decision-signing-and-disputes.md``）；
+未登记裁定的争议仍按「未裁定」处理。
 
 关系三类：
 
@@ -18,15 +22,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 __all__ = [
     "Dispute",
+    "DisputeResolution",
     "DISPUTES",
     "DISPUTE_CODES",
     "DISPUTES_BY_DOMAIN",
+    "DISPUTE_RESOLUTIONS",
     "disputeByCode",
+    "disputeResolutionOf",
     "disputesForCase",
     "disputesForDomain",
+    "isDisputeResolved",
     "relationOf",
 ]
 
@@ -284,3 +293,125 @@ def disputesForCase(caseId: str) -> tuple[tuple[Dispute, str], ...]:
         if relation is not None:
             hits.append((dispute, relation))
     return tuple(hits)
+
+
+# ---------------------------------------------------------------------------
+# 业务裁定（2027-01-01，孙启琳 —— 五类业务签核角色兼任）
+# ---------------------------------------------------------------------------
+
+#: 裁定记录的仓库内路径（逐项裁定的原文出处）。
+RESOLUTION_RECORD = (
+    "Harness/changes/2027-01-01-q4-signing-and-rulings/"
+    "decision-signing-and-disputes.md"
+)
+
+#: 裁定人（孙启琳，兼任五类业务签核角色）。
+RESOLVER = "孙启琳"
+
+#: 裁定日期。
+RESOLVED_AT = "2027-01-01"
+
+
+@dataclass(frozen=True)
+class DisputeResolution:
+    """一条口径争议的**业务裁定**（结论 + 裁定人 + 日期 + 记录出处）。"""
+
+    code: str
+    ruling: str
+    decidedBy: str = RESOLVER
+    decidedAt: str = RESOLVED_AT
+    recordRef: str = RESOLUTION_RECORD
+
+    def toDict(self) -> dict[str, Any]:
+        return {
+            "dispute_code": self.code,
+            "ruling": self.ruling,
+            "decided_by": self.decidedBy,
+            "decided_at": self.decidedAt,
+            "record_ref": self.recordRef,
+        }
+
+
+def _r(code: str, ruling: str) -> tuple[str, DisputeResolution]:
+    return code, DisputeResolution(code=code, ruling=ruling)
+
+
+#: 12 项口径争议的业务裁定（键 = 争议编号）。**只登记已签发的裁定**。
+DISPUTE_RESOLUTIONS: dict[str, DisputeResolution] = dict(
+    (
+        _r(
+            "Q1",
+            "金额类口径一律按**不含税**（价目表口径）计，题干须写明含税 / 不含税；"
+            "当前批次无有效金额题（FUSION-015 / 030 已驳回），本裁定约束后续补题。",
+        ),
+        _r(
+            "Q2",
+            "维持现口径：承诺交期 ``promised_at < as_of``（交期当天不逾期）；"
+            "基准日 ``as_of=2026-12-14`` 为单点快照，不做自然月 / 滚动窗口改写。",
+        ),
+        _r(
+            "Q3",
+            "严格按三条件：未关闭 ∧ 承诺交期早于基准日 ∧ 净未交量 > 0；"
+            "净未交量 = 订量 − (累计收货 − 冲销)；净未交量 ≤ 0（含超收 / 已结清）不计入逾期。",
+        ),
+        _r(
+            "Q4",
+            "已关闭订单行排除在逾期之外（D7 排除）；"
+            "已关闭但未交清的欠料另设「未交清单」台账，不并入逾期口径。",
+        ),
+        _r(
+            "Q5",
+            "缺承诺交期的订单行单列异常（既不算逾期，也不算今日不逾期），并需人工兜底提示。",
+        ),
+        _r(
+            "Q6",
+            "默认按组织隔离；跨组织汇总须显式扩权。FUSION-003 / 004 / 005 的评测身份为"
+            "已获跨组织汇总授权的 ``role=purchaser;org=A+B``（可见 A、B 两组织）；"
+            "期望值 140 / 110 / 80 不变。",
+        ),
+        _r(
+            "Q7",
+            "供应商维度默认按组织内合并计（A 组织内甲 30 件，FUSION-009 口径）；"
+            "跨组织合并（甲 110 件）只对已获跨组织授权的身份成立（FUSION-004 按 Q6 授权身份）；"
+            "已关闭 / 异常行不计入供应商逾期合计。",
+        ),
+        _r(
+            "Q8",
+            "采购员甲的个人可见范围 = 本组织内与甲关联的订单行（SELF 行谓词）；"
+            "追问保持同一行谓词（继承）。",
+        ),
+        _r(
+            "Q9",
+            "以合同原文为准：FUSION-013 扣款 0.3%/天 = 比例 0.003；"
+            "FUSION-014 预付款 = 比例 0.3（30%）—— 均确认有效（承接 D-03）；"
+            "FUSION-015～020 已按 D-11 / D-17 书面驳回，不再签核（残项仅法务复核）。",
+        ),
+        _r(
+            "Q10",
+            "以采购台账（订单 + 收货 / 冲销台账）为准；净收货口径（收货 − 冲销）为唯一口径；"
+            "台账不一致时以采购台账为准并记冲突。",
+        ),
+        _r(
+            "Q11",
+            "撤权后不得复用历史结果（须按当前授权重算或拒答）；金额列被禁用时不得呈现金额"
+            "（只呈现「列已禁用」）；撤权发生在 PDF 生成与交付之间 ⇒ 交付前复核，失权即不交付；"
+            "deny 负例（027 / 028 / 032）与实际撤权 / 域授权方式一致。",
+        ),
+        _r(
+            "Q12",
+            "追问继承上一轮的组织范围 / 行范围 / 证据引用；策略收窄后必须按当前策略重算"
+            "（不复用旧允许）；净未交量 1e6 阈值为技术脏数据阈值（非业务口径），"
+            "命中即剔除、不计入业务逾期。",
+        ),
+    )
+)
+
+
+def disputeResolutionOf(code: str) -> DisputeResolution | None:
+    """争议的业务裁定；未裁定 ⇒ ``None``（**不静默当作已裁定**）。"""
+    return DISPUTE_RESOLUTIONS.get((code or "").strip())
+
+
+def isDisputeResolved(code: str) -> bool:
+    """该争议是否已有业务裁定。"""
+    return disputeResolutionOf(code) is not None

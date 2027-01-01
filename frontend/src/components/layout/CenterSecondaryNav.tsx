@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import {
-  centerEntries,
   filterCenterByPerspective,
   resolveCenterPerspective,
   resolveInitialExpandedGroups,
@@ -121,13 +120,6 @@ export default function CenterSecondaryNav({
     () => buildVisibleGroups(filteredCenter),
     [filteredCenter],
   );
-  const workspacePages = useMemo(
-    () =>
-      centerEntries(filteredCenter)
-        .filter((entry) => entry.page.placement === "workspace")
-        .map((entry) => entry.page),
-    [filteredCenter],
-  );
 
   const centerLabel = translateNavLabel(t, center.labelKey);
   const isDataCenter = center.code === DATA_CENTER_CODE;
@@ -136,7 +128,6 @@ export default function CenterSecondaryNav({
     perspective ?? resolveCenterPerspective(center, null);
   const PerspectiveComponent =
     slots.dataPerspectiveSwitch ?? DataPerspectiveSwitch;
-  const WorkspaceComponent = slots.applicationWorkspace;
 
   const isSearching = query.trim().length > 0;
   const searchTerm = query.trim();
@@ -205,10 +196,10 @@ export default function CenterSecondaryNav({
   }
 
   function renderBrowseList(): JSX.Element {
-    const hasVisibleEntries = directPages.length > 0 || groups.length > 0;
-    const showWorkspaceSlot =
-      workspacePages.length > 0 &&
-      (WorkspaceComponent !== undefined || !hasVisibleEntries);
+    // Q4-C04（契约 §4.2 步骤 6 / NAV-03 §9）：`placement=workspace` 叶只用于
+    // 应用卡片、工作区局部导航（`ProcurementWorkspace`）与路由匹配，
+    // **永不渲染进二级侧栏**（此前经 applicationWorkspace 插槽重复渲染 ⇒
+    // V04–V06 与工作区局部导航重复，见 UI-V14 检查点「局部导航不重复」）。
     return (
       <>
         {directPages.length > 0 && (
@@ -243,21 +234,6 @@ export default function CenterSecondaryNav({
             onNavigate={onNavigate}
           />
         ))}
-        {showWorkspaceSlot &&
-          (WorkspaceComponent ? (
-            <WorkspaceComponent
-              center={center}
-              pages={workspacePages}
-              onNavigate={onNavigate}
-            />
-          ) : (
-            <div
-              className={styles.workspaceSlotPlaceholder}
-              data-testid="workspace-slot-placeholder"
-            >
-              {t("appLayout.workspaceSlotPending")}
-            </div>
-          ))}
       </>
     );
   }

@@ -16,7 +16,6 @@ import {
     Form,
     Input,
     Modal,
-    Space,
     Table,
     Tag,
     message,
@@ -31,6 +30,7 @@ import {
 import type { SystemConfig, SystemConfigUpdate } from "../api/systemConfig";
 import { useBrandingStore } from "../stores/brandingStore";
 import { useTablePagination } from "../utils/useTablePagination";
+import PageHeader from "../components/layout/PageHeader";
 
 /** 品牌相关键（改完要立刻刷新品牌 store，让页面当场生效）。 */
 const BRAND_KEY_PREFIX = "BRAND_";
@@ -139,18 +139,22 @@ export default function AdminSystemConfigPage(): JSX.Element {
     ];
 
     return (
-        <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16 }}>
-                <Button onClick={() => void fetchList()}>
-                    {t("systemConfig.actions.refresh")}
-                </Button>
-            </Space>
+        <div>
+            <PageHeader
+                title={t("systemConfig.title")}
+                actions={
+                    <Button onClick={() => void fetchList()}>
+                        {t("systemConfig.actions.refresh")}
+                    </Button>
+                }
+            />
             <Table
                 rowKey="key"
                 loading={loading}
                 dataSource={rows}
                 columns={columns}
                 pagination={pagination}
+                scroll={{ x: "max-content" }}
             />
             <Modal
                 title={

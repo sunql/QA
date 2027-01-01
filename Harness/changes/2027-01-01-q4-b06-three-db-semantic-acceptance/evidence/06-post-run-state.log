@@ -1,0 +1,22 @@
+# Q4-B06 evidence 06 · 运行后状态核对（隔离库 q4b06 夹具已装载；5433 未被写）
+date: 2027-01-01 08:37:39 +0800
+
+## 5434 qa_metadata_test_q4b06（本包专用隔离库）
+$ docker exec qa-pg-a1 psql -U qa_user -d qa_metadata_test_q4b06 ...
+server_version=16.14
+alembic=0235
+public_tables=187
+schemas_after=int06,int06_other,public
+order=18
+receipt=9
+other_order=1
+other_receipt=1
+
+## 5433 共享库（只读 SELECT，核对零写入）
+server_version=16.15
+alembic=0235
+int06_schemas_in_5433=(none)
+int06_schemas_in_qa_business=(none)
+PORDER=19
+PORDERQ=14
+BPSUPPLIER=5

@@ -705,8 +705,19 @@ class RecallMixin:
                     "与 Milvus 主键不同空间） scene=pinned_scope_skipped"
                 )
             else:
+                # 2027-01-02（A）：作用域**排除 ODS 业务表**（问句显式点名 ODS 表时保留，
+                # 与 ODS 闸门同口径）。生产实测：214 个活跃类里 157 个是 ODS_* 贴源表
+                # （73%）⇒ 作用域含 ODS 时向量 topK 名额被 ODS 表吃光 ⇒ 命中被 ODS 闸门
+                # 全部滤掉 ⇒ 落到「按数仓分层顺序选表」回退（前端「数据表智能召回暂不可
+                # 用」）。排除后 topK 落在非 ODS 候选上。
+                explicit_ods_recall = _isExplicitOdsRequest(question)
                 scopeIds = sorted(
-                    {cls.id for cls in allClasses if cls.id is not None}
+                    {
+                        cls.id
+                        for cls in allClasses
+                        if cls.id is not None
+                        and (explicit_ods_recall or not _isOdsBusinessTable(cls))
+                    }
                 )
         if scopeIds is not None and len(scopeIds) > _CLASS_SCOPE_MAX_IDS:
             # 作用域过大 ⇒ expr 会长到 Milvus 解析吃力（抛异常 ⇒ 被下面的
@@ -1041,6 +1052,12 @@ class RecallMixin:
             )
         if not matches:
             # 锚定没命中 ⇒ 保持原全量回退（行为逐字不变，既有断言不破）。
+            # 2027-01-02（B）：补 `scene=` 痕迹（不用 reason= —— 回退率按含 reason= 的
+            # 行聚合）。此前该分支静默 ⇒ 事后只看日志分不清「锚定没命中」与
+            # 「被闸门挡下」（anchor_rescue_unscoped / anchor_rescue_weak）。
+            logger.warning(
+                "本体类锚定救援未命中：问句片段无类名/别名命中 scene=anchor_rescue_nomatch"
+            )
             return await self._fallbackRecall(
                 session, question, allClasses, reason=reason,
                 hitCount=hitCount, view=view,

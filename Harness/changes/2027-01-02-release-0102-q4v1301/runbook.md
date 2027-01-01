@@ -157,12 +157,12 @@ docker exec qa-postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -tAc "
 
 **PRE_VER 判定**：
 
-| Phase 0 读到 | 本批迁移区间 | 处置 |
-|---|---|---|
-| `0202` | `0203`→`0235`（33 条） | **预期路径**，继续 |
-| `0225` | `0226`→`0235`（10 条） | 1221 那批若已发；继续（口径同上） |
-| `0235` | 无 | 本批已在生产 ⇒ **停**（本批无迁移增量，重新评估） |
-| 其它（如 `0216`/`0199`/分支版本） | — | **停，人工核对**（可能是未记录的中间态） |
+| Phase 0 读到               | 本批迁移区间              | 处置                           |
+| ------------------------ | ------------------- | ---------------------------- |
+| `0202`                   | `0203`→`0235`（33 条） | **预期路径**，继续                  |
+| `0225`                   | `0226`→`0235`（10 条） | 1221 那批若已发；继续（口径同上）          |
+| `0235`                   | 无                   | 本批已在生产 ⇒ **停**（本批无迁移增量，重新评估） |
+| 其它（如 `0216`/`0199`/分支版本） | —                   | **停，人工核对**（可能是未记录的中间态）       |
 
 ## Phase 1 回滚锚点（三者齐备才准进 Phase 2）
 
@@ -351,3 +351,107 @@ qa_compose up -d --no-build --no-deps --force-recreate backend agent-orchestrati
 | 2 | 生产 `business_object` 的 10 个对象 `publishStatus` 全「未知」（null 不回落） | 需发布动作授权（B03-6 数据治理） |
 | 3 | A05 正式 G2 未通过（112 键真跑：融合 1.79%）⇒ 缺陷已修但**未重跑** | 重锁候选后重跑 A05（需 D05/D08 窗口） |
 | 4 | 生产镜像与本机 Image ID 不同（load 物化）⇒ 判据只能用 sha256 + 内容自证 | 已知行为 |
+
+## §11 发版后追加操作（2027-01-02）：生产开启七中心导航（NAV-07 迁移）
+
+> 发版本身按 §8 未开任何 `ENABLE_*`；部署后 F12 出现 `GET /api/v1/menu-config/navigation 404`
+> （前端 `AppLayout` 对 404 回退旧壳），经用户确认后在生产补做 NAV-07 存量迁移并开启开关。
+
+### 11.1 生产初始状态（只读核对）
+
+- **`.env`**：`ENABLE_NAV_CENTERS` / `ENABLE_AI_APPLICATIONS` / `ENABLE_OPS_METRICS` 均未设置（= 关）；
+  `ENABLE_AGENT_ORCHESTRATION=true`（与 11-23 清单一致）。⇒ 上述 404 均为「开关默认关」的预期信号，不是回归。
+- **`menu_config`**：86 行、`center.*` = 0（从未做过 NAV-07 迁移）。
+- 三容器 Image ID 一致（`sha256:a5e5bb5b…`）。
+
+### 11.2 首次 dry-run 冲突与根因（生产数据偏离仓库基线）
+
+`dry-run`：`ok:false`、`menuRows:86`，17 条冲突，根因 = 生产有 **3 个仓库配置里不存在的自定义根**：
+
+| 自定义根（id，无 `parent_id`） | 挂在其下的叶（应挂的旧父级，均为生产已存在的可见旧根） |
+|---|---|
+| `document` (1768) | `item.documents` / `item.wikiPages` / `item.wikiImport` / `item.contractClauses` / `item.opsDashboard` / `item.retrievalEval` → `section.enterpriseWiki`；`item.documentRelationReview` → `section.foundation` |
+| `progress` (1633) | `item.workflowInstances` / `item.workflowApprovals` / `item.workflowDefinitions` → `sectionprocess` |
+| `intoSystem` (1905) | `item.semanticRelease` / `item.discoveryReview` → `ontologycon`；`item.lineage` → `serviceconfig`；`item.localImport` → `section.foundation` |
+
+- 冲突：3 条 `UNKNOWN_CUSTOM` + 14 条 `LEAF_PARENT_CONFLICT`；同一根因。
+- 同时确认：`permission_grant` / `user_menu_favorite` 对 3 个自定义根 **0 引用**（可安全删除空根）；
+  14 个叶的 code 不变 ⇒ 授权/收藏不受影响。
+- 其它已核：`item.reports` / `item.supplier360` / `item.supplierRisk` 属 `RETIRED_CODES`（正常）；
+  配置多 1 个叶 `item.aiApplications`（生产未 seed，`ENABLE_AI_APPLICATIONS` 关，不阻塞）。
+- 注：曾先跑 `UPDATE ... item.aiapplication → item.aiApplications`，结果为 `UPDATE 0`（生产无此码名漂移，与 5433 不同）。
+
+### 11.3 处置（单事务，已执行）
+
+1. 重挂 14 个叶到 `legacyParents` 对应旧父级（`UPDATE 14`）+ 删除 3 个空自定义根（`DELETE 3`）：`menu_config` 86 → **83 行**。
+2. `dry-run` 复核：**`ok:true`、`conflicts:[]`**、`createCenters:7`、`createGroups:34`、`moves:70`、
+   `visibleDowngrades:3`、`hiddenAncestorLeaves:[item.researchSession, item.agentOrchestration, item.agentTasks]`、
+   `preMenu:92bc5836…`。
+3. `apply`：`batchId=20270101T181546-72e676`，`ok:true`，`created:41`，`menuRows 83 → 124`，
+   `netChanges:73`，`postMenu:6daf4c5a69ba093b2f7e1341efe5396a0ae9925529c1421b242ba6a5522dff09`。
+4. `verify`：`ok:true`、`state:applied`，`rowDiffs/pathDiffs/effectiveDiffs/favoriteDiffs/grantDiffs` **全空**，
+   `currentMenu == postMenu`（`6daf4c5a…`）。
+5. 开关：`/opt/qa-system/docker/.env` 置 `ENABLE_NAV_CENTERS=true`（备份
+   `.env.bak_<ts>_navcenters`）→ 先改后 recreate **三消费者**
+   （`backend` + `agent-orchestration-worker` + `document-worker`，`--no-build --no-deps --force-recreate`）。
+6. 验收：容器内 `ENABLE_NAV_CENTERS=true`；三容器 Image ID 相同；`GET /api/v1/menu-config/navigation`
+   **404 → 403**（已注册、未登录被鉴权拦截）；浏览器硬刷新后返回 200、侧边栏切七中心。
+
+### 11.4 备份与回滚
+
+- 备份：`/opt/qa-system/backups/pg_pre_nav_centers_20270102_0205.sql`（137,409,242 B，迁移前基线；
+  内含 11.3 重挂前的 86 行状态）。
+- 回滚顺序：
+  1. 关开关：`.env` 置 `ENABLE_NAV_CENTERS=false` → recreate 三消费者 ⇒ 前端秒回旧壳（数据保留）；
+  2. 还原迁移：`docker exec qa-backend python -m scripts.migrate_menu_centers_v1 --allow-prod-write rollback --batch-id 20270101T181546-72e676`；
+  3. 还原 11.3 第 1 步（重挂/删根）用上述 pg 备份。
+
+### 11.5 未做 / 遗留
+
+- 未开 `ENABLE_AI_APPLICATIONS`、`ENABLE_OPS_METRICS`：`/me/ai-applications`、`/ops-metrics/summary`
+  的 404 仍属各自开关门控的预期行为（是否放行另行决策）。
+- 未 seed `item.aiApplications`（生产无该行；AI 应用功能未启用）。
+- 迁移后旧壳投影仍可用（回滚路径 1 已保证）；旧壳下 3 个自定义根消失、14 叶归并到正式旧分区。
+
+## §12 发版后生产问题（2027-01-02）：受控数据对话 403「所选模型 deepseek-chat 未获授权」
+
+> 本条推翻 §0「部署后默认行为等价今天」的一个例外：**P1-07 受控数据模型授权闸是代码级
+> 无条件生效（不看 `ENABLE_*`），只依赖数据源已有状态**，而生产 THBI Oracle 早已 `table_acl_enabled=true`。
+
+### 12.1 现象与根因
+
+- 现象：对话报 `403 当前数据源为受控数据，所选模型 deepseek-chat 未获授权处理受控数据；请改用已授权模型或联系管理员授权`。
+- 根因：`backend/app/services/model_gateway/sensitivity.py`（P1-07 D04.02/T03，提交
+  `7e83bb94`）**上一版生产 `d5b63937` 中不存在**，随 0102 首次上生产：
+  - 受控数据判据 = `data_source.table_acl_enabled`；生产 `data_source` #1 THBI Oracle = **t**
+    （#3 SRM-TH = f）；旧镜像没有该模块 ⇒ 发版前对话不拦（数据实际已发往公网 deepseek）。
+  - 外部模型（`deepseek-chat`，`openai_compatible_proxy` → `https://api.deepseek.com/v1`）只有列入
+    `system_config.LLM_CONTROLLED_DATA_ALLOWED_MODELS` 才被允许；生产该 key **0 行** ⇒ 全部拒绝。
+  - 生产 `llm_config` 唯一活跃对话模型 = `deepseek-chat`（#1 `bge-m3-mlx-8bit` 是 ollama embedding
+    且 `is_active=f` ⇒ 无内部对话模型可换；#3 `Deepseek-v4-flash` 外部、`is_active=f`）。
+- 生产只读核对：`system_config` key 0 行；`data_source`: #1 THBI Oracle `table_acl_enabled=t`；
+  `llm_config`: 仅 #2 `deepseek-chat` 活跃。
+
+### 12.2 处置（用户已确认并执行 A）
+
+- 合规拍板后写入授权名单（`system_config` 运行时 KV，每请求读取，**无需重启/recreate**）：
+
+```sql
+INSERT INTO system_config(key, value, description)
+VALUES ('LLM_CONTROLLED_DATA_ALLOWED_MODELS', 'deepseek-chat',
+        '受控数据可用外部模型授权名单（逗号分隔 model_name）')
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_time = NOW();
+```
+
+- 未采用的替代：B 换内部模型（无可用内部对话模型）；C 关 THBI Oracle 的 `table_acl_enabled`
+  （会连带关掉表级权限过滤，影响面过大）。
+- 回滚：删除该 key 行或置空 ⇒ 回到「外部模型全部拒绝」的 fail-closed 状态（下个请求生效）。
+- 后续：若启用 #3 `Deepseek-v4-flash` 处理受控数据，把 value 追加 `,Deepseek-v4-flash`
+  （大小写与 `llm_config.model_name` 完全一致）；管理 UI「系统参数」页只可改已存在 key 的 value，
+  不存在时需 SQL 插入。
+
+### 12.3 已知影响登记
+
+- 本批 `README`/`§0` 的「零行为变化」对「已开 table_acl_enabled 的数据源 + 仅外部模型」不成立；
+  后续发版预检应加一条：核对生产 `data_source.table_acl_enabled=true` 的源与
+  `system_config.LLM_CONTROLLED_DATA_ALLOWED_MODELS` 是否配套。

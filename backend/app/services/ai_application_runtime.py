@@ -371,6 +371,47 @@ def _sessionToRead(
     )
 
 
+def _runSnapshotOrganizations(run: AiApplicationRun) -> frozenset[str]:
+    """运行快照涉及的组织（结果声明组织 + 逐行组织；无结果组织 ⇒ 回退运行组织范围）。"""
+    result = run.result if isinstance(run.result, dict) else {}
+    orgs: set[str] = set()
+    declared = result.get("organizationCodes")
+    if isinstance(declared, list):
+        orgs.update(str(value) for value in declared if str(value).strip())
+    for key in ("rows", "anomaliesNoDate", "excludedClosed", "settled"):
+        entries = result.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("orgCode"):
+                orgs.add(str(entry["orgCode"]))
+    if not orgs and isinstance(run.org_scope, list):
+        orgs.update(str(value) for value in run.org_scope if str(value).strip())
+    return frozenset(orgs)
+
+
+def _assertRunSnapshotOrgScope(
+    run: AiApplicationRun, resolved: ResolvedApplication
+) -> None:
+    """历史运行快照按**现行授权组织**重鉴权（D-Q4D06-01）。
+
+    快照含当前授权范围外组织（如撤组织 B 后旧 A+B 运行含 B 行）⇒ fail-closed
+    拒绝（403 ``RUN_SNAPSHOT_OUT_OF_SCOPE``），不返回旧 140、也不静默漏掉旧行。
+    """
+    allowed = set(resolved.authorizedOrganizations)
+    outside = sorted(
+        org for org in _runSnapshotOrganizations(run) if org not in allowed
+    )
+    if outside:
+        raise PermissionDeniedError(
+            "历史运行快照超出当前授权组织范围",
+            details={
+                "code": "RUN_SNAPSHOT_OUT_OF_SCOPE",
+                "organizations": outside,
+            },
+        )
+
+
 def _runToRead(row: AiApplicationRun, *, resumed: bool = False) -> RunRead:
     return RunRead(
         run_id=row.run_id,
@@ -626,7 +667,8 @@ class AiApplicationRuntimeService:
         version = await session.get(AiApplicationVersion, run.version_id)
         if version is None:
             raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
-        await authorizePinnedVersion(session, user, appKey, version)
+        resolved = await authorizePinnedVersion(session, user, appKey, version)
+        _assertRunSnapshotOrgScope(run, resolved)
         return _runToRead(run)
 
     async def resumeRun(
@@ -638,7 +680,8 @@ class AiApplicationRuntimeService:
         version = await session.get(AiApplicationVersion, run.version_id)
         if version is None:
             raise NotFoundError(MSG_RESOURCE_NOT_VISIBLE)
-        await authorizePinnedVersion(session, user, appKey, version)
+        resolved = await authorizePinnedVersion(session, user, appKey, version)
+        _assertRunSnapshotOrgScope(run, resolved)
         return _runToRead(run, resumed=True)
 
     async def getRunEvidence(

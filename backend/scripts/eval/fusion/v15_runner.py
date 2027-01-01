@@ -53,9 +53,10 @@ from scripts.eval.fusion.v15_io import writeJson
 from scripts.eval.fusion.v15_runner_docs import (
     _allowedCitations,
     _applyFlags,
+    _constructEvalUser,
+    _evalUser,
     _executeSampleSql,
     _injectedRefs,
-    _evalUser,
     _restoreFlags,
     _sampleSummary,
     allowedCitations,

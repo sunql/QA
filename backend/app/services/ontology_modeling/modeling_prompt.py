@@ -45,6 +45,7 @@ from app.domain.ontology_modeling_models import (
     CANDIDATE_TYPE_RULE,
     CANDIDATE_TYPE_TERM,
 )
+from app.services.knowledge.draft_manifest import ALLOWED_OBJECT_TYPES
 
 #: 抽取提示的版本号（落 ``modeling_run.prompt_version`` ⇒ 可追溯哪版提示产出的）。
 #:
@@ -285,6 +286,13 @@ def _parseCandidate(item: Any) -> tuple[CandidateDraft | None, str]:
     unknown = sorted(set(payload) - allowed)
     if unknown:
         return None, f"payload 含越界字段：{'、'.join(unknown)}"
+    if candidateType == CANDIDATE_TYPE_OBJECT:
+        objectType = payload.get("objectType")
+        if objectType is not None and str(objectType) not in ALLOWED_OBJECT_TYPES:
+            return None, (
+                f"payload.objectType 非法：{objectType!r}"
+                f"（允许：{'、'.join(sorted(ALLOWED_OBJECT_TYPES))} 或 null）"
+            )
     if len(payload) > MAX_PAYLOAD_FIELDS:
         return None, f"payload 字段过多（>{MAX_PAYLOAD_FIELDS}）"
     for key, value in payload.items():

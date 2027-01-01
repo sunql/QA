@@ -297,16 +297,16 @@ def _requireRunContract(result: dict[str, Any]) -> dict[str, Any]:
     return contract
 
 
-async def resolveApplicationRunTarget(
-    session: AsyncSession, *, user: CurrentUser, runId: str
-) -> dict[str, Any]:
-    """按 A1 运行号恢复服务端快照（归属判定 + 契约校验）。
-
-    - 运行不存在 / 非本人 ⇒ 404 ``ANALYSIS_TARGET_NOT_FOUND``（不泄露存在性）；
-    - 运行未成功 / 契约缺失（历史运行未落契约）⇒ 409 ``ANALYSIS_TARGET_UNAVAILABLE``；
-    - 成功 ⇒ 返回 ``chat02-target/v1`` 目标（对象 / 指标 / 筛选 / 授权与数据快照）。
-    """
-    from app.domain.ai_application_models import AiApplicationRun
+async def _loadAuthorizedRun(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+    runId: str,
+    requireOwner: bool = True,
+):
+    """按运行号取运行 + 归属校验 + **现行应用授权**重鉴权（D-Q4D06-02）。"""
+    from app.domain.ai_application_models import AiApplicationRun, AiApplicationVersion
+    from app.services.ai_application_resolution import assertApplicationAuthorized
 
     identity = await resolveIdentity(session, user)
     run = (
@@ -314,10 +314,48 @@ async def resolveApplicationRunTarget(
             select(AiApplicationRun).where(AiApplicationRun.run_id == runId)
         )
     ).scalars().first()
-    if run is None or run.principal != identity.userId:
+    if run is None or (requireOwner and run.principal != identity.userId):
         raise NotFoundError(
             "分析目标不存在", details={"code": TARGET_NOT_FOUND_CODE}
         )
+    version = await session.get(AiApplicationVersion, run.version_id)
+    if version is None:
+        raise NotFoundError("分析目标不存在", details={"code": TARGET_NOT_FOUND_CODE})
+    await assertApplicationAuthorized(session, user, run.app_key, version)
+    return run
+
+
+async def ensureRunApplicationAuthorized(
+    session: AsyncSession,
+    *,
+    user: CurrentUser,
+    runId: str | None,
+    requireOwner: bool = True,
+) -> None:
+    """存储行（收藏 / 分析件 / 分享）携带 ``run_id`` 时按现行应用授权重鉴权。
+
+    撤应用授权后，旧链接（下钻 / 收藏重开 / 报告下载 / 复制）即使数据资产权限
+    仍在也必须拒绝（403 ``APPLICATION_NOT_AUTHORIZED``），不得按数据权限返回
+    受限内容（L1.06 第 21 行）。
+    """
+    if not (runId or "").strip():
+        return
+    await _loadAuthorizedRun(
+        session, user=user, runId=str(runId), requireOwner=requireOwner
+    )
+
+
+async def resolveApplicationRunTarget(
+    session: AsyncSession, *, user: CurrentUser, runId: str
+) -> dict[str, Any]:
+    """按 A1 运行号恢复服务端快照（归属判定 + 现行应用授权 + 契约校验）。
+
+    - 运行不存在 / 非本人 ⇒ 404 ``ANALYSIS_TARGET_NOT_FOUND``（不泄露存在性）；
+    - 现行应用授权缺失（撤授权）⇒ 403 ``APPLICATION_NOT_AUTHORIZED``；
+    - 运行未成功 / 契约缺失（历史运行未落契约）⇒ 409 ``ANALYSIS_TARGET_UNAVAILABLE``；
+    - 成功 ⇒ 返回 ``chat02-target/v1`` 目标（对象 / 指标 / 筛选 / 授权与数据快照）。
+    """
+    run = await _loadAuthorizedRun(session, user=user, runId=runId)
     if run.status != "SUCCEEDED":
         raise ConflictError(
             "运行未成功，无法建立分析目标",

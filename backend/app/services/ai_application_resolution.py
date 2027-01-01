@@ -291,6 +291,52 @@ async def authorizePinnedVersion(
     return await _resolveAuthorized(session, app, version, hitType, identity)
 
 
+async def assertApplicationAuthorized(
+    session: AsyncSession,
+    user: CurrentUser,
+    appKey: str,
+    version: AiApplicationVersion,
+) -> tuple[Identity, AiApplication]:
+    """**现行应用授权**重验（分析面 / 历史链接读取用；不重新执行应用）。
+
+    判据与 ``resolveApplication`` / ``authorizePinnedVersion`` 的**授权段**一致：
+
+    - 应用存在且未停用 / 未退役（停用/退役 ⇒ 409，与解析入口一致）；
+    - 版本归属该应用且未退役；
+    - 现行 DB 身份（角色）命中至少一条 READ 授权行；
+    - 清单 ``rolePolicy`` 允许当前身份（无 ``rolePolicy`` ⇒ fail-closed 拒绝）。
+
+    ⚠️ 不重跑 ``_assertResourcesAvailable``（不重新执行应用，只重鉴权）；组织范围
+    仍由数据权限层在取数时叠加。撤授权后调用 ⇒ 403 ``APPLICATION_NOT_AUTHORIZED``。
+    """
+    identity = await resolveIdentity(session, user)
+    app = await _loadApp(session, appKey)
+    if app is None:
+        raise PermissionDeniedError(
+            MSG_APP_UNAVAILABLE, details={"code": "APPLICATION_NOT_AUTHORIZED"}
+        )
+    if app.status == "DISABLED":
+        raise ConflictError("应用已停用", details={"code": "APP_DISABLED"})
+    if app.status == "RETIRED":
+        raise ConflictError("应用已退役", details={"code": "APP_RETIRED"})
+    if version.application_id != app.id:
+        raise NotFoundError(MSG_APP_UNAVAILABLE)
+    if version.status == "RETIRED":
+        raise ConflictError("版本已退役", details={"code": "VERSION_RETIRED"})
+    grants = await _loadGrants(session, app.id)
+    if not _grantMatches(grants, identity):
+        raise PermissionDeniedError(
+            MSG_APP_UNAVAILABLE, details={"code": "APPLICATION_NOT_AUTHORIZED"}
+        )
+    manifest = version.manifest if isinstance(version.manifest, dict) else {}
+    ok, _effectiveRoles = _policyCheck(manifest, identity)
+    if not ok:
+        raise PermissionDeniedError(
+            MSG_APP_UNAVAILABLE, details={"code": "APPLICATION_NOT_AUTHORIZED"}
+        )
+    return identity, app
+
+
 def buildCacheKey(
     resolved: ResolvedApplication,
     filters: dict[str, Any],

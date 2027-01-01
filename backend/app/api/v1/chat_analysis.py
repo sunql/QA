@@ -80,7 +80,10 @@ from app.services.chat_analysis_store import (
     readFilterDefinition,
     updateExportParams,
 )
-from app.services.chat_analysis_target import bindAnalysisTarget
+from app.services.chat_analysis_target import (
+    bindAnalysisTarget,
+    ensureRunApplicationAuthorized,
+)
 from app.services.chat_idempotency import normalizeIdempotencyKey
 
 router = APIRouter(tags=["chat-analysis"])
@@ -236,6 +239,9 @@ async def openFavorite(
     if row is None:
         raise HTTPException(status_code=404, detail="收藏不存在")
     params = exportRowToParams(row)
+    await ensureRunApplicationAuthorized(
+        session, user=user, runId=params.get("run_id")
+    )
     drilldown = await runChatDrilldown(
         session,
         user=user,
@@ -476,6 +482,12 @@ async def downloadSharedExport(
     params = exportRowToParams(row)
     if params.get("revoked"):
         raise HTTPException(status_code=410, detail="分享链接已失效")
+    await ensureRunApplicationAuthorized(
+        session,
+        user=user,
+        runId=params.get("run_id"),
+        requireOwner=False,
+    )
     drilldown = await collectAuthorizedRows(
         session,
         user=user,
@@ -528,6 +540,9 @@ async def getExport(
     if row is None:
         raise HTTPException(status_code=404, detail="分析件不存在")
     params = exportRowToParams(row)
+    await ensureRunApplicationAuthorized(
+        session, user=user, runId=params.get("run_id")
+    )
     drilldown = await runChatDrilldown(
         session,
         user=user,
@@ -563,6 +578,9 @@ async def downloadExport(
         raise HTTPException(status_code=410, detail="分析件链接已失效")
     if token is not None and token != params.get("token"):
         raise HTTPException(status_code=404, detail="分析件不存在")
+    await ensureRunApplicationAuthorized(
+        session, user=user, runId=params.get("run_id")
+    )
     drilldown = await collectAuthorizedRows(
         session,
         user=user,
@@ -618,6 +636,9 @@ async def shareExport(
     params = exportRowToParams(row)
     if params.get("revoked"):
         raise HTTPException(status_code=410, detail="分析件链接已失效")
+    await ensureRunApplicationAuthorized(
+        session, user=user, runId=params.get("run_id")
+    )
     drilldown = await runChatDrilldown(
         session,
         user=user,
@@ -664,6 +685,9 @@ async def copyExport(
     if row is None:
         raise HTTPException(status_code=404, detail="分析件不存在")
     params = exportRowToParams(row)
+    await ensureRunApplicationAuthorized(
+        session, user=user, runId=params.get("run_id")
+    )
     drilldown = await collectAuthorizedRows(
         session,
         user=user,

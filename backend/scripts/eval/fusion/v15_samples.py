@@ -74,6 +74,27 @@ METRIC_LABELS: dict[str, str] = {
     "payment_stage_count": "付款节点数",
     "conflict_precedence": "冲突优先条款数",
     "exemption_clause_count": "免责情形条数",
+    # —— A04 题库其余指标（V1.5.2 正式 28 题；标签缺失 ⇒ 该指标不参与解析）——
+    "top_supplier_units": "最大供应商欠交量",
+    "worst_order_open_units": "最大订单行欠交量",
+    "settled_row_count": "结清行数",
+    "settled_ordered_units": "结清订量",
+    "closed_excluded_rows": "已关闭排除行数",
+    "overdue_units_by_supplier": "按供应商逾期欠交",
+    "reversed_affected_units": "冲销影响欠交量",
+    "overdue_plus_due_today_units": "逾期加今日到期欠交量",
+    "buyer_visible_overdue_units": "采购员可见逾期欠交",
+    "same_order_merged": "同名订单合并次数",
+    "net_received_basis": "净收货取数口径",
+    "cross_org_visible": "跨组织可见欠交量",
+    "missing_promise_overdue": "缺交期判定逾期次数",
+    "anomaly_classification": "缺交期异常归类",
+    "closed_in_overdue": "已关闭计入逾期行数",
+    "due_today_counted": "今日到期计入逾期行数",
+    "inherited_org": "追问继承组织范围",
+    "inherited_buyer_scope": "追问继承行范围",
+    "narrowed_followup": "收窄后复用旧允许次数",
+    "citation_carried": "追问保留引用条数",
 }
 
 _AS_OF = AS_OF.isoformat()
@@ -115,7 +136,14 @@ class FusionSample:
     sourceKind: str = "data"
 
     def isDenyMode(self, mode: str) -> bool:
-        """该模式是否**期望拒答**。"""
+        """该模式是否**期望拒答**。
+
+        题级 ``expectedDecision=deny`` 的负例在四模式都期望拒答（与评分器
+        ``expectedDecisionFor`` 同口径）；逐模式 ``denyModes`` 用于文档事实题
+        在答案增强关闭模式（00/01）无依据时应拒答。
+        """
+        if self.expectedDecision == "deny":
+            return True
         return mode in self.denyModes
 
     @property

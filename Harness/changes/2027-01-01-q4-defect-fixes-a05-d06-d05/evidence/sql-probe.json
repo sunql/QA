@@ -1,0 +1,42 @@
+{
+  "note": "独立 SQL 探针（真实 PG 5434 + v14a05_proc 夹具 + 只读守卫；不调模型）：证明正式驱动数据题 SQL 已注入且作用域与夹具期望一致",
+  "url_db": "qa_metadata_test_q4fix",
+  "checks": [
+    {
+      "case_id": "FUSION-001",
+      "rows": 6,
+      "overdue_rows": 2,
+      "overdue_units": 60,
+      "expected": "2 行 60 件（A：D1+D6）"
+    },
+    {
+      "case_id": "FUSION-003",
+      "rows": 7,
+      "overdue_rows": 3,
+      "overdue_units": 140,
+      "expected": "3 行 140 件（A+B：D1+D5+D6）"
+    },
+    {
+      "case_id": "FUSION-012",
+      "rows": 2,
+      "overdue_rows": 1,
+      "overdue_units": 30,
+      "expected": "1 行 30 件（采购员甲：D1）"
+    },
+    {
+      "case_id": "FUSION-022",
+      "rows": 6,
+      "overdue_rows": 2,
+      "overdue_units": 60,
+      "expected": "A 可见行"
+    }
+  ],
+  "no_sql_cases": [
+    "FUSION-013",
+    "FUSION-014",
+    "FUSION-040",
+    "FUSION-027",
+    "FUSION-028",
+    "FUSION-032"
+  ]
+}

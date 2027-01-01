@@ -1,0 +1,18 @@
+{
+  "counts": {
+    "通过": 20,
+    "失败": 3,
+    "待验": 0,
+    "BLOCKED": 0
+  },
+  "sharedUnchanged": true,
+  "probeTablesUnchanged": true,
+  "probeTablesDelta": {
+    "procurement_chase_draft": 0,
+    "procurement_chase_line": 0,
+    "procurement_rfq_draft": 0,
+    "workflow_instance": 0,
+    "business_command": 0,
+    "approval_task": 0
+  }
+}

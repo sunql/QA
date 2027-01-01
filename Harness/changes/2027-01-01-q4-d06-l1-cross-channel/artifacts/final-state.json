@@ -1,0 +1,48 @@
+{
+  "probeTablesDelta": {
+    "procurement_chase_draft": 0,
+    "procurement_chase_line": 0,
+    "procurement_rfq_draft": 0,
+    "workflow_instance": 0,
+    "business_command": 0,
+    "approval_task": 0
+  },
+  "candidate": "c04a78ac (worktree feat/q4-d06-l1-cross-channel)",
+  "date": "2027-01-01",
+  "isolatedDb": "localhost:5434/qa_metadata_test_q4d06",
+  "shared5433": {
+    "users": 23,
+    "ai_application": 7,
+    "ai_application_version": 1,
+    "ai_application_grant": 0,
+    "ai_application_session": 0,
+    "ai_application_run": 0,
+    "ai_application_dataset_row": 0,
+    "business_rule_set": 1,
+    "ontology_class": 249,
+    "semantic_release": 9,
+    "business_object": 10,
+    "llm_config": 7
+  },
+  "shared5433MatchesBaseline": true,
+  "isolatedTables": {
+    "users": 29,
+    "ai_application": 9,
+    "ai_application_version": 6,
+    "ai_application_grant": 2,
+    "ai_application_session": 53,
+    "ai_application_run": 57,
+    "ai_application_dataset_row": 12,
+    "business_rule_set": 5,
+    "ontology_class": 252,
+    "semantic_release": 9,
+    "business_object": 12,
+    "llm_config": 7
+  },
+  "rowResults": {
+    "通过": 20,
+    "失败": 3,
+    "待验": 0,
+    "BLOCKED": 0
+  }
+}

@@ -1,0 +1,40 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+{
+  "pendingDelivery422": {
+    "path": "/api/v1/procurement/pending-delivery/lines",
+    "status": 422,
+    "body": {
+      "success": false,
+      "error": "BINDING_MISSING_STATUS：绑定缺少查询口径所需能力（BINDING_MISSING_STATUS（订单行绑定缺少行状态属性（无法排除关闭行 ⇒ 保持歧义数据不可操作）））",
+      "detail": null,
+      "details": {
+        "reason": "BINDING_MISSING_STATUS",
+        "missing": [
+          "BINDING_MISSING_STATUS"
+        ]
+      }
+    },
+    "probedOn": "pristine-5433-clone (before drilldown seeding)",
+    "shared5433ReadOnlyFact": {
+      "note": "5433 public.ontology_class id=19 无行状态属性绑定 ⇒ 口径能力缺失"
+    }
+  },
+  "counts": {
+    "users": 29,
+    "organizations": 10,
+    "roles": 9,
+    "ai_knowledge_snapshot": 3,
+    "ai_application_dataset_row": 12,
+    "kpi_catalog": 14,
+    "business_object": 12,
+    "ontology_class": 252,
+    "procurement_source_binding": 12,
+    "data_permission_asset_grant": 8,
+    "business_rule_set": 1
+  },
+  "drilldown": {
+    "orderClassId": 251,
+    "receiptClassId": 252
+  }
+}

@@ -1,0 +1,29 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+[01/01/27 13:42:46] Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+[01/01/27 13:42:47] Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+[01/01/27 13:42:48] Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+[01/01/27 13:42:49] Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+[01/01/27 13:42:50] Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+                    Error calling tool 'app_query'                              
+[row 10] L1.05 R18-CH-L1-PROC -> 通过
+[row 11] L1.05 R18-CH-L1-PROC -> 通过
+[row 12] L1.05 R18-CH-L1-PROC -> 通过
+[row 13] L1.05 R18-CH-L1-PROD -> 通过
+[row 14] L1.05 R18-CH-L1-PROD -> 通过
+[row 15] L1.05 R18-CH-L1-PROD -> 通过
+[row 16] L1.05 R18-CH-L1-CROSS -> 通过
+[row 17] L1.05 R18-CH-L1-PROD -> 通过
+[row 18] L1.05 R18-CH-L1-CROSS -> 通过

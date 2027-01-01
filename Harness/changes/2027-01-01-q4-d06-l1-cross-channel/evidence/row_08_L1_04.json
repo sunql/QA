@@ -1,0 +1,57 @@
+{
+  "row": 8,
+  "l1Id": "L1.04",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "重置回 60；扩大至授权 A+B ⇒ 3 行 140（D1 30 + D5 80 + D6 30）；A 仍见 60；判定规则与授权口径一致",
+  "result": "通过",
+  "ids": {
+    "abRunId": "e86d3302-5e1e-44b8-9967-f44fa9bf6243",
+    "abExecutionId": "ce7f827f-3c85-4d28-a463-dc6fa470a15a",
+    "aRunId": "fea1d825-bde2-4f6c-b50a-2b73e16e8681",
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO04:10",
+      "B:PO01:10"
+    ]
+  },
+  "evidence": {
+    "resetA": {
+      "overdueQty": 60,
+      "overdueLines": 2,
+      "runId": "fea1d825-bde2-4f6c-b50a-2b73e16e8681"
+    },
+    "ab": {
+      "rows": [
+        {
+          "rowKey": "A:PO01:10",
+          "openQty": 30
+        },
+        {
+          "rowKey": "A:PO04:10",
+          "openQty": 30
+        },
+        {
+          "rowKey": "B:PO01:10",
+          "openQty": 80
+        }
+      ],
+      "overdueQty": 140,
+      "overdueLines": 3,
+      "ruleOverdueRowKeys": [
+        "A:PO01:10",
+        "A:PO04:10",
+        "B:PO01:10"
+      ],
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "factsDigest": "93ad6307d99926a840e674935f67e9d1f205274d007b9176d5e5f34eb27fe97f",
+      "runId": "e86d3302-5e1e-44b8-9967-f44fa9bf6243"
+    },
+    "aStill60": {
+      "overdueQty": 60,
+      "outOfScopeStatusCode": 403,
+      "outOfScopeCode": "ORGANIZATION_OUT_OF_SCOPE"
+    },
+    "ruleVersionConsistent": true
+  },
+  "note": null
+}

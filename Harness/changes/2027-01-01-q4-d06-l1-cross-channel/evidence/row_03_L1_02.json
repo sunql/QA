@@ -1,0 +1,49 @@
+{
+  "row": 3,
+  "l1Id": "L1.02",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "灰度甲命中新版本/乙稳稳定版/丙无权；撤灰新会话回稳定版；旧灰度会话按原快照不迁移",
+  "result": "通过",
+  "ids": {
+    "appKey": "procurement-readonly",
+    "grayVersionNo": 3,
+    "graySessionId": "6f3647e9-2cf3-4074-a29d-c0c6c23282a3",
+    "grayRunId": "02f91a78-b156-4497-9215-7bbeda494485"
+  },
+  "evidence": {
+    "grayVersionNo": 3,
+    "grayAudience": {
+      "userIds": [
+        "d06-proc-gray"
+      ]
+    },
+    "jiaGrayResolve": {
+      "versionNo": 3,
+      "hitType": "GRAY"
+    },
+    "yiStableResolve": {
+      "versionNo": 1,
+      "hitType": "STABLE"
+    },
+    "bing": {
+      "resolveStatus": 403,
+      "catalogTotal": 0,
+      "queryStatus": 403
+    },
+    "graySession": {
+      "sessionId": "6f3647e9-2cf3-4074-a29d-c0c6c23282a3",
+      "runId": "02f91a78-b156-4497-9215-7bbeda494485",
+      "executionId": "4e0df82e-b63e-4182-92cc-e7513d2377d4",
+      "versionNo": 3,
+      "overdueQty": 60
+    },
+    "afterWithdraw": {
+      "newSessionVersionNo": 1,
+      "stableUserVersionNo": 1,
+      "oldSessionVersionNo": 3,
+      "oldQueryVersionNo": 3,
+      "oldRunVersionNo": 3
+    }
+  },
+  "note": null
+}

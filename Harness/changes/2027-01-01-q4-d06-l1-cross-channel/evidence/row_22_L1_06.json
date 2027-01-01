@@ -1,0 +1,68 @@
+{
+  "row": 22,
+  "l1Id": "L1.06",
+  "caseId": "R18-CH-L1-PROC",
+  "title": "回退采购版本到已知稳定版后生产 73.33% 不受影响；回退不恢复已撤权限；保留历史与审计；副本式不删历史；旧 140 不泄露",
+  "result": "失败",
+  "ids": {
+    "stagedVersion": 3,
+    "rollbackTarget": 1,
+    "abRunId": "ef80426c-e254-4c04-bcfe-83437ee4b7fd",
+    "prodRunId": "8d40ec8a-5c6e-485c-94a4-1955ff267e67"
+  },
+  "evidence": {
+    "stagedVersion": 3,
+    "publishedStagedActive": 3,
+    "prodBefore": {
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "value": 73.33
+    },
+    "prodMid": {
+      "versionNo": 1,
+      "value": 73.33
+    },
+    "rollback": {
+      "status": 200,
+      "activeVersionNo": 1
+    },
+    "versionsBeforeRollback": 4,
+    "versionsAfterRollback": 4,
+    "v1Status": "PUBLISHED",
+    "candidateStatus": "PUBLISHED",
+    "historyActions": [
+      "created",
+      "designer_draft_created",
+      "designer_draft_reused",
+      "grant_added",
+      "grant_removed",
+      "gray",
+      "gray_withdrawn",
+      "published",
+      "rolled_back",
+      "version_validated"
+    ],
+    "grantsUnchanged": true,
+    "revokedOrgBPersisted": true,
+    "abAfterRollback": {
+      "overdueQty": 60,
+      "overdueLines": 2
+    },
+    "leaks": {
+      "abQueryLeak": false,
+      "abSessionLeak": false,
+      "oldRunDetailLeak": true
+    },
+    "oldRunDetailAfterRollback": {
+      "status": 200,
+      "overdueQty": 140
+    },
+    "prodAfter": {
+      "versionNo": 1,
+      "value": 73.33,
+      "numerator": 110,
+      "denominator": 150
+    }
+  },
+  "note": "发现旧运行/分析历史仍可读旧 140 的泄漏（同第 20 行）；已登记缺陷"
+}

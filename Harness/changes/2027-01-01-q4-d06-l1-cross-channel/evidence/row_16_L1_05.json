@@ -1,0 +1,30 @@
+{
+  "row": 16,
+  "l1Id": "L1.05",
+  "caseId": "R18-CH-L1-CROSS",
+  "title": "延迟采购回包后切生产：迟到消息不串应用/不覆盖生产结果；各端 runId 不串；生产 73.33% 保持",
+  "result": "通过",
+  "ids": {
+    "procRunId": "0efabaf2-afab-4c8b-b2f5-527a46ae4409",
+    "prodRunId": "0c428cf4-4948-438e-b05e-dd371ea07d3c",
+    "prodExecutionId": "b5dbca08-008e-4920-9bb4-516bdf05939f"
+  },
+  "evidence": {
+    "procRunId": "0efabaf2-afab-4c8b-b2f5-527a46ae4409",
+    "procExecutionId": "1461c9c2-7792-450b-9412-7722e93984e2",
+    "prodRunId": "0c428cf4-4948-438e-b05e-dd371ea07d3c",
+    "prodExecutionId": "b5dbca08-008e-4920-9bb4-516bdf05939f",
+    "procDelayed": true,
+    "prodFinishedBeforeProc": true,
+    "prodValueAfterLateProc": 73.33,
+    "prodNumerator": 110,
+    "prodDenominator": 150,
+    "crossAppEvidence": {
+      "proc_to_prod": 404,
+      "prod_to_proc": 404
+    },
+    "runIdsDistinct": true,
+    "frontendStoreContractTest": "frontend/src/pages/__tests__/v152_app02_entry.test.tsx::R9 切换应用/会话时作废迟到回包（请求代次）并清空旧内容"
+  },
+  "note": null
+}

@@ -1,0 +1,168 @@
+{
+  "appKey": "production-plan-attainment",
+  "identity": "d06-prod",
+  "question": "计划达成率是多少？",
+  "ui": {
+    "runId": "4fe88a8e-995e-4a2c-87d4-6f180c943983",
+    "executionId": "31628ed1-b2f8-46ec-8bd6-a6e7ca750a6b",
+    "sessionId": "eb5011e9-a02f-492e-8f9e-650a2d0375ce",
+    "versionNo": 1,
+    "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+    "status": "OK",
+    "overdueQty": null,
+    "overdueLines": null,
+    "numerator": 110,
+    "denominator": 150,
+    "value": 73.33,
+    "displayText": "73.33%",
+    "ruleCode": null,
+    "ruleVersion": null,
+    "ruleDigest": null,
+    "facts": [
+      {
+        "rowKey": "aggregate:line1,line2",
+        "metric": "PRODUCTION_PLAN_ATTAINMENT",
+        "value": 73.33,
+        "unit": "%"
+      }
+    ]
+  },
+  "rest": {
+    "runId": "71f72170-34ea-4000-98d4-bc01f600017c",
+    "executionId": "557ce4ba-8410-4400-befe-ee7cb04d5410",
+    "appVersion": "1",
+    "outcome": "ok",
+    "facts": [
+      [
+        "aggregate:line1,line2",
+        "PRODUCTION_PLAN_ATTAINMENT",
+        "73.33",
+        "%"
+      ]
+    ],
+    "citations": [
+      {
+        "documentId": "production_plan_definition.md",
+        "versionId": "v1",
+        "locator": "section:计划达成率"
+      }
+    ]
+  },
+  "mcp": {
+    "runId": "cd745a67-3817-4391-9f03-e5bec6fa9ba9",
+    "executionId": "382ea211-fea4-443d-8ce0-9e0792ef50d0",
+    "appVersion": "1",
+    "outcome": "ok",
+    "facts": [
+      [
+        "aggregate:line1,line2",
+        "PRODUCTION_PLAN_ATTAINMENT",
+        "73.33",
+        "%"
+      ]
+    ],
+    "citations": [
+      {
+        "documentId": "production_plan_definition.md",
+        "versionId": "v1",
+        "locator": "section:计划达成率"
+      }
+    ]
+  },
+  "factsEqual": true,
+  "distinctRunIds": true,
+  "distinctExecutionIds": true,
+  "sameIdentityAndSnapshot": true,
+  "dbRuns": {
+    "ui": {
+      "appKey": "production-plan-attainment",
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "principal": "d06-prod",
+      "roles": [
+        "D06_PROD_VIEWER"
+      ],
+      "orgScope": [
+        "PLANT"
+      ]
+    },
+    "rest": {
+      "appKey": "production-plan-attainment",
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "principal": "d06-prod",
+      "roles": [
+        "D06_PROD_VIEWER"
+      ],
+      "orgScope": [
+        "PLANT"
+      ]
+    },
+    "mcp": {
+      "appKey": "production-plan-attainment",
+      "versionNo": 1,
+      "manifestDigest": "3f5f2386f41bd040a3c04299ec379d4fed2ae7998b757adee067f0caac37a23c",
+      "principal": "d06-prod",
+      "roles": [
+        "D06_PROD_VIEWER"
+      ],
+      "orgScope": [
+        "PLANT"
+      ]
+    }
+  },
+  "errorCodes": {
+    "applicationNotAuthorized": {
+      "ui": {
+        "status": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "rest": {
+        "status": 403,
+        "code": "APPLICATION_NOT_AUTHORIZED"
+      },
+      "mcp": {
+        "isError": true,
+        "text": "[SCOPE_INSUFFICIENT] APPLICATION_NOT_AUTHORIZED: 应用不存在或无权访问"
+      }
+    },
+    "organizationOutOfScope": {
+      "ui": {
+        "status": 403,
+        "code": "ORGANIZATION_OUT_OF_SCOPE"
+      },
+      "rest": {
+        "status": 403,
+        "code": "SCOPE_INSUFFICIENT"
+      },
+      "mcp": {
+        "isError": true,
+        "text": "[SCOPE_INSUFFICIENT] 授权范围不足"
+      }
+    },
+    "missingDimensionParam": {
+      "ui": {
+        "status": 422,
+        "code": null
+      },
+      "rest": {
+        "status": 422,
+        "code": "INVALID_ARGUMENT"
+      },
+      "mcp": {
+        "isError": true,
+        "text": "[INVALID_ARGUMENT] 缺少维度参数 period"
+      }
+    }
+  },
+  "audit": {
+    "total": 16,
+    "allow": 12,
+    "deny": 4,
+    "denyReasons": [
+      "APPLICATION_NOT_AUTHORIZED"
+    ],
+    "containsBearer": false,
+    "containsSk": false
+  }
+}

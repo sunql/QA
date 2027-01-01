@@ -1,0 +1,47 @@
+# Q4-B06 evidence 01 · 环境基线（2027-01-01）
+
+date: 2027-01-01T00:36:32Z / 2027-01-01 08:36:32 +0800
+
+## git
+$ git rev-parse --abbrev-ref HEAD
+feat/q4-b06-three-db-semantic-acceptance
+$ git rev-parse HEAD origin/main
+f004db42b7ff478c099be8904f272cadd24f5e35
+f004db42b7ff478c099be8904f272cadd24f5e35
+$ git log -1 --format='%H %ci %s'
+f004db42b7ff478c099be8904f272cadd24f5e35 2027-01-01 08:34:27 +0800 fix(test): CHAT-02 收藏重开断言改去时间戳后再核 140（时间戳微秒含 140 的假红）
+$ git status --short (仅本包目录)
+?? Harness/changes/2027-01-01-q4-b06-three-db-semantic-acceptance/
+
+## 候选 K 基线（引用 B04 K清单）
+K 候选代码 SHA: e3255fdb880e106651b32f470e050e16d93bdef5（R19/INT-06 参照摘要由该候选及之前版本复现）
+本包执行 HEAD: f004db42b7ff478c099be8904f272cadd24f5e35（main tip；2027-01-01）
+diff e3255fdb..HEAD (INT-06 相关脚本/夹具):
+(空 = INT-06 相关脚本/夹具与 K 候选逐字相同)
+
+## INT-06 参照摘要文件
+$ shasum -a 256 Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+568dcc5c8378633ec59598a3bdd3f69e69b45831354f9f3400989a2179a00fb5  Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+scenarios in reference:
+15 ['count_A', 'count_EMPTY', 'instants', 'lines_AB_overdue', 'lines_A_overdue', 'lines_JIA_overdue', 'lines_Z_page1', 'lines_Z_page2', 'lines_Z_page3', 'lines_Z_page4', 'shadow_rows', 'summary_A', 'summary_EMPTY', 'summary_Z_default', 'summary_Z_window']
+
+## 5434 隔离库 qa_metadata_test_q4b06（本包专用，可写夹具）
+$ docker exec qa-pg-a1 psql -U qa_user -d qa_metadata_test_q4b06 ... (before)
+server_version=16.14
+alembic=0235
+public_tables=187
+schemas_before=public
+
+## 5433 共享库（只读 SELECT，零写入）
+$ docker exec qa-postgres psql -U qa_user -d qa_metadata ... (只读)
+server_version=16.15
+alembic=0235
+llm_config_total=7; active=4
+agent_tool_config_total=17; enabled=13; disabled=4
+agent_tool_disabled=coverage_status,rule_evaluate,wiki_read,wiki_search
+llm_config_active=deepseek-chat(id=1),Qwen3.8-27B-4bit(id=3),MiniMax-M3(id=9),Qwen4-35B-A3B-4bit(id=12)
+
+## 5433 qa_business 行数（只读 SELECT；仅核对参照库未被改动）
+PORDER=19
+PORDERQ=14
+BPSUPPLIER=5

@@ -1,0 +1,52 @@
+# Q4-B06 evidence 04 · Oracle / MySQL 两库 15 例：BLOCKED / not_executed（如实登记）
+date: 2027-01-01 08:37:01 +0800
+
+## 0 结论先行
+Oracle 15 例: not_executed（未获准：无获准隔离实例 / 无只读与装载账号 / 无 INT06·INT06_OTHER owner；已登记源为生产业务库且 THBI 持 DBA 角色）
+MySQL 15 例: not_executed（未获准：无获准隔离实例 / 无 int06·int06_other 库 / 只读账号无 CREATE·DROP 装载权；demo 口令未交付）
+⇒ 本包未对任何 Oracle / MySQL 实例执行 --load、DDL、DML 或业务查询；未用 PG 结果替代；未 mock。
+依据：B05 evidence/01、04 与 deliverables/b06-precheck-table.md；D01 deliverables/approval-checklist.csv（B4/B05-ORA、B4/B05-MYSQL、B4/B05-300）
+
+## 1 端口可达性复核（仅 TCP socket 握手，不登录、不发送 SQL）
+  Oracle THBI 生产源(未获准)               192.168.205.70:1521 -> OPEN
+  Oracle LQ-Supply(未获准)              10.179.1.81:1522 -> TIMEOUT
+  MySQL SRM-TH-01 生产源(未获准)           10.10.101.55:3306 -> OPEN
+  MySQL 本地 demo(口令未交付)               127.0.0.1:3306 -> OPEN
+  本机 Oracle(无实例)                     127.0.0.1:1521 -> CLOSED(61)
+
+## 2 两方言 --dry-run（编译级；仅证明 SQL 可生成 ⇒ 不等于运行通过，不记成绩）
+$ cd backend && .venv/bin/python scripts/int06_crossdb_drill.py --dialect oracle --dry-run | head -3
+EXIT_CODE=0
+== INT-06 三库对照 · 方言 oracle ==
+── DDL ──
+  DROP TABLE INT06.dwd_purchase_order_dtl PURGE
+$ cd backend && .venv/bin/python scripts/int06_crossdb_drill.py --dialect mysql --dry-run | head -3
+EXIT_CODE=0
+== INT-06 三库对照 · 方言 mysql ==
+── DDL ──
+  DROP DATABASE IF EXISTS int06
+
+## 3 不可达负例（本机 127.0.0.1:1521 拒绝连接；仅本地地址，非任何生产实例）
+$ cd backend && INT06_DIALECT=oracle INT06_DSN='oracledb://<user>:<redacted>@127.0.0.1:1521/?service_name=FREE' .venv/bin/python scripts/int06_crossdb_drill.py --load --emit-csv /tmp/q4b06_ora_negative.csv --compare ../Harness/changes/2026-12-27-v152-int-06/deliverables/pg-reference-digests.json
+执行失败：DPY-6005: cannot connect to database (CONNECTION_ID=PG2Pr59mgpvCIOAZTQGwNg==).
+[Errno 61] Connection refused
+EXIT_CODE=1
+CSV 不存在（符合「失败不伪造产物」）
+
+## 4 缺口与责任角色 / 补验条件（逐库）
+Oracle:
+  - 缺：获准隔离实例（非生产业务库）、只读/装载账号、预建 owner INT06 与 INT06_OTHER、11g 适用性裁定
+  - 现状：THBI@192.168.205.70:1521/X3V71ORA 为生产业务库且持 DBA 角色（严禁写入）；LQ-Supply@10.179.1.81:1522 服务层不可达
+  - 责任角色：DBA（实例+账号+owner）+ 发布负责人（11g 裁定）+ 安全/业务负责人（授权）
+  - 补验条件：获准实例与账号到位后执行 int06_crossdb_drill.py --dialect oracle --load --emit-csv ... --compare pg-reference-digests.json，要求 exit 0 且 15 行 status 全 match
+MySQL:
+  - 缺：获准隔离实例、int06 与 int06_other 库、具备 CREATE/DROP 的装载账号；demo qa_readonly 口令未交付（且 demo 不得代替 R19 获准实例）
+  - 现状：mdm_sync@10.10.101.55 实测只读（仅 USAGE + 单库 SELECT），无写/建库权限；无 int06* 库
+  - 责任角色：DBA（实例+库+装载账号）+ 安全负责人（授权）；业务/环境方确认 demo 不得替代
+  - 补验条件：同上（--dialect mysql），要求 exit 0 且 15 行 status 全 match
+
+## 5 引用上游（不重做探测）
+  - Harness/changes/2026-12-31-q4-b05-three-db-semantic/evidence/01-port-probe.log
+  - Harness/changes/2026-12-31-q4-b05-three-db-semantic/evidence/04-readonly-env-inventory.log
+  - Harness/changes/2026-12-31-q4-b05-three-db-semantic/deliverables/b06-precheck-table.md
+  - Harness/changes/2026-12-31-q4-d01-authorization-continuation/deliverables/approval-checklist.csv (B4/B05-ORA, B4/B05-MYSQL, B4/B05-300)

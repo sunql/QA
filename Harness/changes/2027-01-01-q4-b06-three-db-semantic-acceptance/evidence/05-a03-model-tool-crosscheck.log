@@ -1,0 +1,35 @@
+# Q4-B06 evidence 05 · 与 A03 核对模型/工具停用与恢复（只读 + 文档交叉）
+date: 2027-01-01 08:37:14 +0800
+候选代码 HEAD: f004db42b7ff478c099be8904f272cadd24f5e35
+
+## 1 候选树内 A03 修复与测试在案（代码级核对，不重跑测试）
+$ grep -n '_addFailedRoundUsage' backend/app/services/agent_runtime_service.py
+612:def _addFailedRoundUsage(
+1138:            _addFailedRoundUsage(
+$ ls backend/app/tests/integration/test_l4_failure_path_metering.py
+-rw-r--r--@ 1 sunql  staff  8536 Jan  1 08:35 backend/app/tests/integration/test_l4_failure_path_metering.py
+$ git diff --stat e3255fdb..HEAD -- backend/app/services/agent_runtime_service.py backend/app/tests/integration/test_l4_failure_path_metering.py
+(空 = 与 K 候选一致)
+
+## 2 工具停用/恢复实现点（代码只读核对，引用 A03 结论）
+$ grep -n 'invalidate\|reload_one\|populate_existing' backend/app/services/agent_tool_config_registry.py | head
+6:- invalidate(name|name=None)：写时失效（sync，不查 DB）；下次 _resolveTool 触发 reload_one
+7:- reload_one(session, name)：async，asyncio.Lock 防并发 reload_one 竞态
+58:    def invalidate(self, name: str | None = None) -> None:
+67:    async def reload_one(self, session: AsyncSession, name: str) -> None:
+70:        asyncio.Lock 防并发 reload_one 竞态：若两个请求同时触发 reload_one，
+73:        ``populate_existing=True``（D08 · V9）：本会话 identity map 里若已持有
+83:                    .execution_options(populate_existing=True)
+
+## 3 共享 5433 真实登记现状（只读 SELECT，零写入）
+llm_config_total=7; active=4
+agent_tool_config_total=17; enabled=13; disabled=4
+agent_tool_disabled=coverage_status,rule_evaluate,wiki_read,wiki_search
+llm_active=deepseek-chat(id=1,cost_in=0.001400,cost_out=0.002800),Qwen3.8-27B-4bit(id=3,cost_in=0.000000,cost_out=0.000000),MiniMax-M3(id=9,cost_in=0.000000,cost_out=0.000000),Qwen4-35B-A3B-4bit(id=12,cost_in=0.000000,cost_out=0.000000)
+
+## 4 与 A03 交付的逐项交叉（引用不重做）
+- A03 summary.md §2.1：llm_config 7 行 / 4 active；无 approver 字段、无 model_approval 表 ⇒ 4 个 active 端点全部未获准登记；MiniMax-M3 不在 LLM_CONTROLLED_DATA_ALLOWED_MODELS 白名单。
+- A03 summary.md §2.2 / verification.md T2：agent_tool_config 17 行（13 enabled / 4 disabled：wiki_search, wiki_read, rule_evaluate, coverage_status）；停用跨进程立即生效（invalidate + reload_one(populate_existing=True)），直跑 fail-closed 409 tool_unbound_or_disabled，编排 AGENT_UNAVAILABLE 暂停。
+- A03 summary.md §2.3：37 条 LLM 调用路径均有落库记录点；已修 L4 失败轮 Token 漏记（agent_runtime_service.py）；四套 cost_source 口径；3/4 active 模型单价为 0；MiniMax-M3 单价 0 且不在受控白名单。
+- A03 verification.md §5 W-7：工具停用后的旧会话/缓存不可绕过 = 代码已确认，但「跨进程运行时实测」未做，责任方 B06 / D08；本包（B06）受授权面限制未做该跨进程运行时实测 ⇒ 仍记 待验，补验条件：在获准环境停用工具后用旧会话/旧缓存再调并核对 409/AGENT_UNAVAILABLE，再恢复 enabled 并核对恢复调用成功。
+- 本包未改任何 llm_config / agent_tool_config / system_config 行；未做模型或工具停用/恢复操作。

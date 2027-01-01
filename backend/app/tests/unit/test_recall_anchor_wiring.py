@@ -836,3 +836,86 @@ class TestAnchorMaxClassesConfig:
                 await svc._getAnchorMaxClasses(self._sessionReturning(badRaw))
                 == _ANCHOR_MAX_CLASSES_DEFAULT
             )
+
+
+class TestRecallOdsScopeAndAnchorNomatch:
+    """2027-01-02 生产 ods_only_hits 降级处置（A + B）。
+
+    生产实测（2027-01-01）：`reason=ods_only_hits total=214 kept=30 odsFiltered=157`，
+    且无 `scene=anchor_rescue_*` 日志 ⇒ 锚定没命中（不是被闸门挡）。
+    214 个活跃类里 157 个是 ODS_* 贴源表（73%）⇒ 向量 topK 名额被 ODS 表吃光。
+
+    A：向量检索的作用域里**排除 ODS 业务表**（问句显式点名 ODS 时保留，与 ODS 闸门同口径）。
+    B：锚定 `not matches` 分支补 `scene=anchor_rescue_nomatch` 痕迹（此前静默）。
+    """
+
+    @pytest.mark.asyncio
+    async def test_scope_excludes_ods_business_tables(self) -> None:
+        """作用域不含 ODS 业务表（ODS_DIM_* 是维度兜底 ⇒ 保留）。"""
+        supplier = _cls(1, "DIM_SUPPLIER", "供应商主数据")
+        ods = _cls(2, "ODS_BPARTNER", "供应商伙伴表", src="ODS_BPARTNER")
+        odsDim = _cls(3, "ODS_DIM_DATE", "日期维表", src="ODS_DIM_DATE")
+        ontology = _FakeOntologyService(
+            [supplier, ods, odsDim], searchHits=[SimpleNamespace(id=1)],
+        )
+        service = _buildService(ontology=ontology)[0]
+
+        await service._selectRelevantClasses(
+            _FakeSession(), "公司目前有多少供应商", [supplier, ods, odsDim],
+            isDatasourceScoped=True,
+        )
+
+        scope = ontology.searchCalls[0]["classOntologyIds"]
+        assert scope == [1, 3], "ODS_BPARTNER 不应进作用域；ODS_DIM_* 保留"
+        assert 2 not in scope
+
+    @pytest.mark.asyncio
+    async def test_scope_keeps_ods_tables_when_question_explicitly_names_ods(
+        self,
+    ) -> None:
+        """问句显式点名 ODS 表 ⇒ 作用域保留 ODS 类（与 ODS 闸门同口径）。"""
+        supplier = _cls(1, "DIM_SUPPLIER", "供应商主数据")
+        ods = _cls(2, "ODS_BPARTNER", "供应商伙伴表", src="ODS_BPARTNER")
+        ontology = _FakeOntologyService(
+            [supplier, ods], searchHits=[SimpleNamespace(id=2)],
+        )
+        service = _buildService(ontology=ontology)[0]
+
+        await service._selectRelevantClasses(
+            _FakeSession(), "ODS_BPARTNER 里有什么供应商", [supplier, ods],
+            isDatasourceScoped=True,
+        )
+
+        assert ontology.searchCalls[0]["classOntologyIds"] == [1, 2]
+
+    @pytest.mark.asyncio
+    async def test_scope_all_ods_stays_empty_not_unlimited(self) -> None:
+        """候选集全是 ODS 业务表（且未显式点名 ODS）⇒ 作用域 = 空集（deny-all），不是不限。
+
+        空集 ⇒ 作用域窗口为空 ⇒ 既有 `class_scope_bypass` 无作用域重试路径接管
+        （行为与本改动前一致，不会把「没有可用类」误读成「全局都能看」）。
+        """
+        ods = _cls(2, "ODS_BPARTNER", "供应商伙伴表", src="ODS_BPARTNER")
+        ontology = _FakeOntologyService([ods], searchHits=[SimpleNamespace(id=2)])
+        service = _buildService(ontology=ontology)[0]
+
+        await service._selectRelevantClasses(
+            _FakeSession(), "公司目前有多少供应商", [ods],
+            isDatasourceScoped=True,
+        )
+
+        assert ontology.searchCalls[0]["classOntologyIds"] == []
+
+    @pytest.mark.asyncio
+    async def test_anchor_nomatch_logs_scene_marker(self, caplog) -> None:
+        """锚定也没命中（不是被闸门挡）⇒ 必须留 `scene=anchor_rescue_nomatch` 痕迹。"""
+        classes = [_cls(1, "C1"), _cls(2, "C2")]
+        service = _service(classes, hits=[999])
+
+        with caplog.at_level(logging.WARNING, logger="app.services.chat_recall"):
+            result, recall = await service._selectRelevantClasses(
+                _FakeSession(), "收货数量", classes, isDatasourceScoped=True,
+            )
+
+        assert recall.mode == "fallback"
+        assert "scene=anchor_rescue_nomatch" in caplog.text

@@ -1,0 +1,31 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a05/backend/scripts/eval/run_fusion_v15.py", line 267, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a05/backend/scripts/eval/run_fusion_v15.py", line 253, in main
+    return int(args.func(args))
+               ^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a05/backend/scripts/eval/run_fusion_v15.py", line 187, in <lambda>
+    revoke.set_defaults(func=lambda a: asyncio.run(runRevoke(a)))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a05/backend/scripts/eval/fusion/v15_runner.py", line 119, in runRevoke
+    before = await _answerOnce(
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a05/backend/scripts/eval/fusion/v15_runner.py", line 199, in _answerOnce
+    else _constructEvalUser(sample)
+         ^^^^^^^^^^^^^^^^^^
+NameError: name '_constructEvalUser' is not defined
+revoke-policy exit=1

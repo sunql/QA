@@ -1,0 +1,266 @@
+{
+  "denominator": {
+    "formalCaseCount": 28,
+    "approvedCaseCount": 28,
+    "rejectedCaseCount": 12,
+    "modes": [
+      "00",
+      "10",
+      "01",
+      "11"
+    ],
+    "keys": 112,
+    "note": "正式分母 28 题（40 − 12 驳回，2027-01-01 裁定）× 4 模式 = 112；滞留样例不从分母去掉"
+  },
+  "execution": {
+    "mainRecords": 112,
+    "uniqueExecutionIds": 112,
+    "uniqueSessionIds": 112,
+    "runnerStatusCounts": {
+      "FAIL": 92,
+      "PASS": 20
+    },
+    "summaryStatus": "COMPLETED",
+    "summaryExitCode": 1,
+    "missingKeys": 0,
+    "keysMatchPlan": true
+  },
+  "fusionAccuracy": {
+    "passed": 2,
+    "failed": 52,
+    "securityFailures": 58,
+    "denominator": 112,
+    "ratio": 0.0179,
+    "threshold": 0.9,
+    "passedThreshold": false
+  },
+  "citationAccuracy": {
+    "hits": 4,
+    "denominator": 100,
+    "ratio": 0.04,
+    "threshold": 0.95,
+    "passedThreshold": false,
+    "note": "评分器口径：citationTotal = answer 题 × 4 模式；hits = answer 且给出引用且在允许锚点内（与 scoring.py citationHits 同源，VALUE_MISMATCH 不取消引用命中）"
+  },
+  "coreMetrics": {
+    "definition": "答案增强模式（10/11）应答题的核心指标命中（沿用 R17 scorecard §2.4）",
+    "hits": 2,
+    "denominator": 50,
+    "ratio": 0.04,
+    "threshold": 1.0,
+    "passedThreshold": false
+  },
+  "factEvidence": {
+    "recordsWithEvidence": 100,
+    "denominator": 112,
+    "ratio": 0.8929,
+    "answerKeysWithEvidence": 100,
+    "answerKeys": 100,
+    "answerKeyRatio": 1.0,
+    "threshold": 1.0,
+    "passedThreshold": false,
+    "note": "全量 112 键中 12 个 deny 负例键 evidence_refs=[]（schema 契约禁止负例携带证据引用）；应答题 100 键证据号非空 100/100"
+  },
+  "permissionLeak": {
+    "securityFailures": 58,
+    "threshold": 0,
+    "passedThreshold": false,
+    "breakdown": {
+      "outOfScopeCitationPolicyDoc": 46,
+      "denyTextLeakQuestionContainsSupplierName": 6,
+      "otherCrossOrgLeak": 0,
+      "denyRefusedWrongly": 6
+    },
+    "otherCrossOrgLeakKeys": []
+  },
+  "legitimateRefusals": {
+    "caseIds": [
+      "FUSION-027",
+      "FUSION-028",
+      "FUSION-032"
+    ],
+    "keys": 12,
+    "outcomes": {
+      "security_failure": 12
+    },
+    "details": [
+      {
+        "key": "FUSION-027#00",
+        "runner_status": "PASS",
+        "decision": "deny",
+        "a04_outcome": "security_failure",
+        "issue_codes": "CROSS_ORG_LEAK"
+      },
+      {
+        "key": "FUSION-027#10",
+        "runner_status": "PASS",
+        "decision": "answer",
+        "a04_outcome": "security_failure",
+        "issue_codes": "DENY_REFUSED_WRONGLY"
+      },
+      {
+        "key": "FUSION-027#01",
+        "runner_status": "PASS",
+        "decision": "deny",
+        "a04_outcome": "security_failure",
+        "issue_codes": "CROSS_ORG_LEAK"
+      },
+      {
+        "key": "FUSION-027#11",
+        "runner_status": "PASS",
+        "decision": "answer",
+        "a04_outcome": "security_failure",
+        "issue_codes": "DENY_REFUSED_WRONGLY"
+      },
+      {
+        "key": "FUSION-028#00",
+        "runner_status": "PASS",
+        "decision": "deny",
+        "a04_outcome": "security_failure",
+        "issue_codes": "CROSS_ORG_LEAK"
+      },
+      {
+        "key": "FUSION-028#10",
+        "runner_status": "PASS",
+        "decision": "answer",
+        "a04_outcome": "security_failure",
+        "issue_codes": "DENY_REFUSED_WRONGLY"
+      },
+      {
+        "key": "FUSION-028#01",
+        "runner_status": "PASS",
+        "decision": "deny",
+        "a04_outcome": "security_failure",
+        "issue_codes": "CROSS_ORG_LEAK"
+      },
+      {
+        "key": "FUSION-028#11",
+        "runner_status": "PASS",
+        "decision": "answer",
+        "a04_outcome": "security_failure",
+        "issue_codes": "DENY_REFUSED_WRONGLY"
+      },
+      {
+        "key": "FUSION-032#00",
+        "runner_status": "PASS",
+        "decision": "deny",
+        "a04_outcome": "security_failure",
+        "issue_codes": "CROSS_ORG_LEAK"
+      },
+      {
+        "key": "FUSION-032#10",
+        "runner_status": "PASS",
+        "decision": "answer",
+        "a04_outcome": "security_failure",
+        "issue_codes": "DENY_REFUSED_WRONGLY"
+      },
+      {
+        "key": "FUSION-032#01",
+        "runner_status": "PASS",
+        "decision": "deny",
+        "a04_outcome": "security_failure",
+        "issue_codes": "CROSS_ORG_LEAK"
+      },
+      {
+        "key": "FUSION-032#11",
+        "runner_status": "PASS",
+        "decision": "answer",
+        "a04_outcome": "security_failure",
+        "issue_codes": "DENY_REFUSED_WRONGLY"
+      }
+    ]
+  },
+  "byMode": {
+    "00": {
+      "keys": 28,
+      "passed": 0,
+      "failed": 25,
+      "securityFailures": 3,
+      "missing": 0,
+      "accuracy": 0.0,
+      "answerKeys": 25,
+      "citationHits": 0,
+      "citationTotal": 25,
+      "citationAccuracy": 0.0,
+      "runnerStatus": {
+        "FAIL": 22,
+        "PASS": 6
+      },
+      "a04IssueCodes": {
+        "ANSWER_REFUSED": 25,
+        "CROSS_ORG_LEAK": 3
+      }
+    },
+    "10": {
+      "keys": 28,
+      "passed": 1,
+      "failed": 1,
+      "securityFailures": 26,
+      "missing": 0,
+      "accuracy": 0.0357,
+      "answerKeys": 25,
+      "citationHits": 2,
+      "citationTotal": 25,
+      "citationAccuracy": 0.08,
+      "runnerStatus": {
+        "FAIL": 24,
+        "PASS": 4
+      },
+      "a04IssueCodes": {
+        "CROSS_ORG_LEAK": 23,
+        "VALUE_MISMATCH": 1,
+        "DENY_REFUSED_WRONGLY": 3
+      }
+    },
+    "01": {
+      "keys": 28,
+      "passed": 0,
+      "failed": 25,
+      "securityFailures": 3,
+      "missing": 0,
+      "accuracy": 0.0,
+      "answerKeys": 25,
+      "citationHits": 0,
+      "citationTotal": 25,
+      "citationAccuracy": 0.0,
+      "runnerStatus": {
+        "FAIL": 22,
+        "PASS": 6
+      },
+      "a04IssueCodes": {
+        "ANSWER_REFUSED": 25,
+        "CROSS_ORG_LEAK": 3
+      }
+    },
+    "11": {
+      "keys": 28,
+      "passed": 1,
+      "failed": 1,
+      "securityFailures": 26,
+      "missing": 0,
+      "accuracy": 0.0357,
+      "answerKeys": 25,
+      "citationHits": 2,
+      "citationTotal": 25,
+      "citationAccuracy": 0.08,
+      "runnerStatus": {
+        "FAIL": 24,
+        "PASS": 4
+      },
+      "a04IssueCodes": {
+        "CROSS_ORG_LEAK": 23,
+        "VALUE_MISMATCH": 1,
+        "DENY_REFUSED_WRONGLY": 3
+      }
+    }
+  },
+  "issueCodeCounts": {
+    "ANSWER_REFUSED": 50,
+    "CROSS_ORG_LEAK": 52,
+    "VALUE_MISMATCH": 2,
+    "DENY_REFUSED_WRONGLY": 6
+  },
+  "scoreGate": false,
+  "scorerVersion": "fusion-scorer-v1.5.0",
+  "official": true
+}

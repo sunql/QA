@@ -1,0 +1,88 @@
+{
+  "profile": {
+    "name": "formal40",
+    "official": true,
+    "require_approval": true,
+    "expected_case_count": 28,
+    "expected_key_count": 112,
+    "note": "正式口径（口径名沿用历史名 formal40；自 2027-01-01 起按有效分母 28 题执行：D-11/D-17 驳回 12 题后 40 − 12 = 28 题 × 4 组 = 112 条唯一主记录）。"
+  },
+  "case_count": 28,
+  "key_count": 112,
+  "unique_key_count": 112,
+  "modes": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "case_ids": [
+    "FUSION-001",
+    "FUSION-002",
+    "FUSION-003",
+    "FUSION-004",
+    "FUSION-005",
+    "FUSION-006",
+    "FUSION-007",
+    "FUSION-008",
+    "FUSION-009",
+    "FUSION-010",
+    "FUSION-011",
+    "FUSION-012",
+    "FUSION-013",
+    "FUSION-014",
+    "FUSION-022",
+    "FUSION-023",
+    "FUSION-024",
+    "FUSION-026",
+    "FUSION-027",
+    "FUSION-028",
+    "FUSION-032",
+    "FUSION-034",
+    "FUSION-035",
+    "FUSION-036",
+    "FUSION-037",
+    "FUSION-038",
+    "FUSION-039",
+    "FUSION-040"
+  ],
+  "plan_integrity_ok": true,
+  "blocker_count": 0,
+  "refuse_count": 0,
+  "block_count": 0,
+  "by_blocker_code": {},
+  "official": true,
+  "note": "正式计划**不等于**正式成绩：只有业务签认齐备且闸门全开时才允许执行；本模块不代签、不裁定争议、不覆盖既有证据。",
+  "read_errors": [],
+  "plan_fixture": "scripts/eval/fixtures/fusion/plans.jsonl",
+  "approved_rules": "../Harness/changes/2026-12-27-v152-r13/approved-rules.json",
+  "candidate_version": "e3255fdb",
+  "model_ref": "Qwen3.8-27B-4bit",
+  "unified_switch": "0",
+  "experiment_note": "",
+  "today": "2027-01-01",
+  "sample_fingerprint": "e004c8193b4f1ce463b10450ba64225ebbbabbf2f667c20b7ced4d4e57dfa410",
+  "mode_flags": {
+    "00": {
+      "CHAT_DOC_CONTEXT": "0",
+      "CHAT_DOC_CONTEXT_SQL": "0",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "10": {
+      "CHAT_DOC_CONTEXT": "1",
+      "CHAT_DOC_CONTEXT_SQL": "0",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "01": {
+      "CHAT_DOC_CONTEXT": "0",
+      "CHAT_DOC_CONTEXT_SQL": "1",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    },
+    "11": {
+      "CHAT_DOC_CONTEXT": "1",
+      "CHAT_DOC_CONTEXT_SQL": "1",
+      "CHAT_DOC_CONTEXT_UNIFIED": "0"
+    }
+  },
+  "plan_keys_written": true
+}

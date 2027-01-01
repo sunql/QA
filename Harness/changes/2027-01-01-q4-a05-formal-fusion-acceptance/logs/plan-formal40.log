@@ -1,0 +1,6 @@
+口径：formal40（正式=True）；正式口径（口径名沿用历史名 formal40；自 2027-01-01 起按有效分母 28 题执行：D-11/D-17 驳回 12 题后 40 − 12 = 28 题 × 4 组 = 112 条唯一主记录）。
+题数 28（期望 28）；计划键 112（期望 112）
+计划本体：成立；阻断 refuse 0 / block 0
+输出目录：../Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/artifacts/plan-formal40
+结论：计划成立且闸门全开 ⇒ 可进入执行（仍不得代替业务签认）
+plan exit=0

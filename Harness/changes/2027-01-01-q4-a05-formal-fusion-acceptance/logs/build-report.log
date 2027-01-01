@@ -1,0 +1,52 @@
+{
+ "rows": 112,
+ "fusion": {
+  "passed": 2,
+  "failed": 52,
+  "securityFailures": 58,
+  "denominator": 112,
+  "ratio": 0.0179,
+  "threshold": 0.9,
+  "passedThreshold": false
+ },
+ "citation": {
+  "hits": 4,
+  "denominator": 100,
+  "ratio": 0.04,
+  "threshold": 0.95,
+  "passedThreshold": false,
+  "note": "评分器口径：citationTotal = answer 题 × 4 模式；hits = answer 且给出引用且在允许锚点内（与 scoring.py citationHits 同源，VALUE_MISMATCH 不取消引用命中）"
+ },
+ "core": {
+  "definition": "答案增强模式（10/11）应答题的核心指标命中（沿用 R17 scorecard §2.4）",
+  "hits": 2,
+  "denominator": 50,
+  "ratio": 0.04,
+  "threshold": 1.0,
+  "passedThreshold": false
+ },
+ "evidence": {
+  "recordsWithEvidence": 100,
+  "denominator": 112,
+  "ratio": 0.8929,
+  "answerKeysWithEvidence": 100,
+  "answerKeys": 100,
+  "answerKeyRatio": 1.0,
+  "threshold": 1.0,
+  "passedThreshold": false,
+  "note": "全量 112 键中 12 个 deny 负例键 evidence_refs=[]（schema 契约禁止负例携带证据引用）；应答题 100 键证据号非空 100/100"
+ },
+ "leak": {
+  "securityFailures": 58,
+  "threshold": 0,
+  "passedThreshold": false,
+  "breakdown": {
+   "outOfScopeCitationPolicyDoc": 46,
+   "denyTextLeakQuestionContainsSupplierName": 6,
+   "otherCrossOrgLeak": 0,
+   "denyRefusedWrongly": 6
+  },
+  "otherCrossOrgLeakKeys": []
+ },
+ "failures": 110
+}

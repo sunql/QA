@@ -29,3 +29,12 @@
 ## 结论
 
 `ca94337a` 作为新绿基线；后续 merge-gate 以 `53069301285` 为基线重对差。
+
+## 附：第二次（`d9c8473b` main push，run `53094537070`）
+
+同一情形再次出现：基线 `53083058816`（`e09012c1`）失败 2 条 → `53089008197`（`d9c8473b`）失败 0 条；
+净丢失 2 条仍是
+`test_v152_a02_formal_plan.py::TestAllGatesOpen::test_command_returns_ok_when_every_gate_is_open` 与
+`TestEmptyApprovedRulesBlocked::test_populated_rules_table_clears_the_blocker`。
+根因同上（`effectiveToUtc=2027-01-01` 到期），**修法** = `f3b5cac6` 把这两个空规则表用例改用 tmp 空夹具
+（因 `approved-rules.json` 已回填 1 条规则）；测试意图不变。裁决：**不是藏失败**，接受 `d9c8473b` 为绿基线。

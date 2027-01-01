@@ -1,0 +1,64 @@
+{
+  "row": 13,
+  "l3Id": "L3.06",
+  "result": "通过",
+  "unknownDependency": {
+    "opsHealthSiteStatus": "abnormal",
+    "unknownProbes": [
+      "backup",
+      "service_version"
+    ],
+    "statuses": {
+      "postgresql": "normal",
+      "milvus": "abnormal",
+      "minio": "normal",
+      "neo4j": "abnormal",
+      "external_datasource": "normal",
+      "llm": "normal",
+      "embedding": "normal",
+      "document_queue": "normal",
+      "index_latency": "normal",
+      "background_task": "normal",
+      "backup": "unknown",
+      "migration": "normal",
+      "service_version": "unknown"
+    },
+    "snapshotUnknown": [
+      "backup",
+      "service_version"
+    ],
+    "unknownNeverNormal": true,
+    "scanErrorNotZeroRef": {
+      "errorCategoryState": "ERROR",
+      "existingIssuesKeptOpen": true,
+      "assetOwnerVisibleCount": 243
+    }
+  },
+  "ownerlessHistory": {
+    "issueId": 444,
+    "objectKey": "class:D07-OWNERLESS-ADMINONLY",
+    "owner": null,
+    "responsibleUser": null,
+    "adminVisible": true,
+    "userAVisible": [],
+    "userBVisible": [],
+    "userNoneVisible": [],
+    "userADetailStatus": 404,
+    "nonAdminAcknowledgeStatus": 403,
+    "autoClaimed": false,
+    "autoAssigned": false
+  },
+  "j07j08": {
+    "J07": {
+      "status": "待验（保守隔离）",
+      "signature": "unsigned",
+      "rulingFound": false
+    },
+    "J08": {
+      "status": "待验（保守隔离）",
+      "signature": "unsigned",
+      "rulingFound": false
+    }
+  },
+  "j07j08Note": "仓库内无 J07/J08 新裁定/签认文件（R14/J07-J08.md 仍为待验）；本包不代签、不认定已解决，仅验证保守隔离行为"
+}

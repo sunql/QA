@@ -1,0 +1,6 @@
+{
+  "filesScanned": 77,
+  "hits": [],
+  "clean": true,
+  "note": "evidence/artifacts/deliverables/logs 全局扫描：无 JWT / API key / DB 口令；请求日志不记录 Authorization 头"
+}

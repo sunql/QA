@@ -1,0 +1,4 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+[row 09] pass retestIssue=246 newExec=ded2adcc-88be-42a1-84f2-afb3b54ad9ea replayCase=2
+[row 11] pass

@@ -1,0 +1,96 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+{
+  "ok": true,
+  "fakeLlmCalls": 3,
+  "proc": {
+    "resolveStatus": 200,
+    "versionNo": 1,
+    "manifestDigest": "0d9adca77044a406ff190163ffb489a7f083bd1859b9f3f5b597de743a087636",
+    "hitType": "STABLE",
+    "sessionId": "55d4c20e-704f-4293-a90b-c49a783ab189",
+    "runId": "93e5a66f-a894-4859-b6c8-52e17933b29c",
+    "executionId": "1f658db4-a513-4b96-8092-7c9da1624d7a",
+    "overdueQty": 60,
+    "overdueLines": 2,
+    "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+    "ruleVersion": 1,
+    "ruleEvaluation": {
+      "ruleCode": "PROCUREMENT_LINE_JUDGEMENT",
+      "ruleVersion": 1,
+      "ruleDigest": "d51192c962ff0bf04548f29f9983c2a2caf6fb35cdee786eb5d635261cedd2ef",
+      "factsDigest": "9e9ae35837eb8c862404402bb72ddffe9067d2162559bd92a53c6ff69a2186ca",
+      "asOfDate": "2026-12-14",
+      "factCount": 6,
+      "overdueRowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ],
+      "conclusions": [
+        {
+          "rowKey": "A:PO01:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO01:20",
+          "conclusion": "DUE_TODAY",
+          "matchedRowId": "due-today",
+          "severity": "MEDIUM",
+          "explanation": "承诺日 = 当天且未交量 > 0 ⇒ 临界交期；等于当天不判逾期"
+        },
+        {
+          "rowKey": "A:PO02:10",
+          "conclusion": "SETTLED",
+          "matchedRowId": "settled",
+          "severity": "INFO",
+          "explanation": "未交量 = 0 ⇒ 已收齐"
+        },
+        {
+          "rowKey": "A:PO03:10",
+          "conclusion": "MISSING_DATE",
+          "matchedRowId": "missing-date-anomaly",
+          "severity": "HIGH",
+          "explanation": "缺少承诺到货日 ⇒ 标异常单列，不并入逾期"
+        },
+        {
+          "rowKey": "A:PO04:10",
+          "conclusion": "OVERDUE",
+          "matchedRowId": "overdue",
+          "severity": "HIGH",
+          "explanation": "承诺日早于当天、未关闭且未交量 > 0 ⇒ 逾期"
+        },
+        {
+          "rowKey": "A:PO05:10",
+          "conclusion": "CLOSED_EXCLUDED",
+          "matchedRowId": "closed-excluded",
+          "severity": "INFO",
+          "explanation": "订单行已关闭或已取消 ⇒ 排除，不参与逾期判定"
+        }
+      ]
+    },
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ]
+  },
+  "prod": {
+    "resolveStatus": 200,
+    "versionNo": 1,
+    "manifestDigest": "60805fd66f3664d1f14a4a3e6f82b805fa69639d35a752202a882fb8dbb7e583",
+    "sessionId": "44e2a8c0-2002-4c01-a5b4-3bcab9bbcc47",
+    "runId": "d86cee49-4cad-423a-9095-4d088b436830",
+    "executionId": "411e2b8a-6105-4d3d-aacc-2510b935e7f2",
+    "numerator": 110,
+    "denominator": 150,
+    "value": 73.33,
+    "displayText": "73.33%",
+    "status": "OK",
+    "zeroPlan": {
+      "status": "NO_DATA",
+      "displayText": "无数据"
+    }
+  }
+}

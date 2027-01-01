@@ -1,0 +1,347 @@
+{
+  "row": 3,
+  "l3Id": "L3.02",
+  "result": "失败",
+  "failureDefect": "D-Q4D07-01",
+  "failureSummary": "case→feedback→execution→run 关联通过；但 /data-quality 无 answer:<executionId> 问题（无生产产生链路）⇒ trace.linkedIssues 为空，case→issue 环节断裂",
+  "trace": {
+    "caseId": 1,
+    "state": "OPEN",
+    "identifiers": {
+      "sampleKey": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "questionKey": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "feedbackId": 1,
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "sessionId": "53e3f172-c450-43a5-b5f9-b570d8bfab12",
+      "runId": "043fc826-6569-4704-b11e-b14d292cb043",
+      "answerObjectKey": "answer:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "replayOfCaseId": null,
+      "replayExecutionId": null
+    },
+    "linkedIssues": [],
+    "backLink": {
+      "protocolVersion": "gov01-quality-link/v1",
+      "objectKey": "answer:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "versionKey": "exec:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "caseId": 1,
+      "issueId": null,
+      "path": "/data-quality?tab=governanceQuality&objectKey=answer%3A134bab30-a3c1-41a0-a7c5-bded1b5cce69&versionKey=exec%3A134bab30-a3c1-41a0-a7c5-bded1b5cce69&executionId=134bab30-a3c1-41a0-a7c5-bded1b5cce69&caseId=1"
+    }
+  },
+  "dataQualityLookup": {
+    "objectKey": "answer:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+    "versionKey": "exec:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+    "reply": [],
+    "replyByObjectKeyOnly": [],
+    "answerObjectIssuesInLedger": [
+      {
+        "id": 384,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#1",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 385,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#2",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 386,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#3",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 387,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#4",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 388,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#5",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 389,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#6",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 390,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#7",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 391,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#8",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 392,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#9",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 393,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#10",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 394,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#11",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 395,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#12",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 396,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#13",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 397,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#14",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 398,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#15",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 399,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#16",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 400,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#17",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 401,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#18",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 402,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#19",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 403,
+        "objectKey": "answer:PAGE-UNTITLED-6777F927#20",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 404,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#21",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 405,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#22",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 406,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#23",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 407,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#24",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 408,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#25",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 409,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#26",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 410,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#27",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 411,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#28",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 412,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#29",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 413,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#30",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 414,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#31",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 415,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#32",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 416,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#33",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 417,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#34",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 418,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#35",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 419,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#36",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 420,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#37",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 421,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#38",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 422,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#39",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 423,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#40",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 424,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#41",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 425,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#42",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 426,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#43",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 427,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#44",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 428,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#45",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 429,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#46",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 430,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#47",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 431,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#48",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 432,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#49",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 433,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#50",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 434,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#51",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 435,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#52",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 436,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#53",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 437,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#54",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 438,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#55",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 439,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#56",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 440,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#57",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 441,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#58",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 442,
+        "objectKey": "answer:PAGE-ICS35-240-0F75D91A#59",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      },
+      {
+        "id": 443,
+        "objectKey": "answer:D07-PAGE-A#60",
+        "ruleKey": "ANSWER_EVIDENCE_MISSING"
+      }
+    ],
+    "note": "扫描只产 wiki 结论对象 answer:<pageId>#<claimId>；无 answer:<executionId> 生产者"
+  },
+  "backLinkPrecisionControl": {
+    "objectKey": "class:D07-ORPHAN-BAD",
+    "versionKey": "v1",
+    "matchedIssueId": 248,
+    "wrongVersionResult": []
+  }
+}

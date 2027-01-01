@@ -1,0 +1,85 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+Service health probe failed: Username is not supported in the URI
+Traceback (most recent call last):
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/services/service_status_service.py", line 144, in _checkNeo4j
+    await _probeInThread(_pingNeo4j)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/services/service_status_service.py", line 93, in _probeInThread
+    await asyncio.wait_for(
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/services/service_status_service.py", line 137, in _pingNeo4j
+    neo4j_client.getDriver().verify_connectivity()
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/infrastructure/neo4j_client.py", line 108, in getDriver
+    _DRIVER = _getDriver()
+              ^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/infrastructure/neo4j_client.py", line 93, in _getDriver
+    return GraphDatabase.driver(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/neo4j/_sync/driver.py", line 193, in driver
+    driver_type, security_type, parsed = parse_neo4j_uri(uri)
+                                         ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/neo4j/_api.py", line 66, in parse_neo4j_uri
+    raise ConfigurationError("Username is not supported in the URI")
+neo4j.exceptions.ConfigurationError: Username is not supported in the URI
+2027-01-01 23:49:38,231 [ERROR][handler]: RPC error: [__internal_register], <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>, <Time:{'RPC start': '2027-01-01 23:49:38.228997', 'RPC error': '2027-01-01 23:49:38.231123'}> (decorators.py:145)
+Service health probe failed: <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>
+Traceback (most recent call last):
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/services/service_status_service.py", line 162, in _checkMilvus
+    await _probeInThread(milvus_client.checkHealth)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/services/service_status_service.py", line 93, in _probeInThread
+    await asyncio.wait_for(
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/infrastructure/milvus_client.py", line 157, in checkHealth
+    _connect()
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/infrastructure/milvus_client.py", line 202, in _connect
+    connections.connect(alias=_connAlias(), host=host, port=port, db_name=desiredDb)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/orm/connections.py", line 461, in connect
+    connect_milvus(**kwargs, user=user, password=password, token=token, db_name=db_name)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/orm/connections.py", line 411, in connect_milvus
+    gh._wait_for_channel_ready(timeout=timeout)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/grpc_handler.py", line 160, in _wait_for_channel_ready
+    raise e from e
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/grpc_handler.py", line 151, in _wait_for_channel_ready
+    self._setup_identifier_interceptor(self._user, timeout=timeout)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/grpc_handler.py", line 273, in _setup_identifier_interceptor
+    self._identifier = self.__internal_register(user, host, timeout=timeout)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 146, in handler
+    raise e from e
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 142, in handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 181, in handler
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 121, in handler
+    raise e from e
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 87, in handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 221, in handler
+    raise e from e
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/decorators.py", line 211, in handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/grpc_handler.py", line 2199, in __internal_register
+    check_status(response.status)
+  File "/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/utils.py", line 63, in check_status
+    raise MilvusException(status.code, status.reason, status.error_code)
+pymilvus.exceptions.MilvusException: <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>
+2027-01-01 23:49:38,483 [ERROR][handler]: RPC error: [__internal_register], <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>, <Time:{'RPC start': '2027-01-01 23:49:38.482094', 'RPC error': '2027-01-01 23:49:38.483725'}> (decorators.py:145)
+neo4j probe failed: Username is not supported in the URI
+milvus probe failed: <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>
+gov quality check failed: category=ASSET_OWNER error=in-process injected scan timeout
+[row 06] pass issues=443 checks=10

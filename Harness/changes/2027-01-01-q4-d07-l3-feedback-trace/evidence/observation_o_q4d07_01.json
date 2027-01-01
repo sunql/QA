@@ -1,0 +1,9 @@
+{
+  "id": "O-Q4D07-01",
+  "title": "POST /answer-feedback 不校验 executionId 的归属与存在性",
+  "crossUserExecutionFeedbackStatus": 201,
+  "nonexistentExecutionFeedbackStatus": 201,
+  "impact": "普通用户可对他人执行号或不存在的执行号写反馈行（actor 服务端派生，不冒充他人；但执行归属未校验）；OPS-01 导入后可能产生无运行行的案件（trace.runId=null）",
+  "owner": "CHAT-01 / OPS-01（D3/A 线）",
+  "severity": "低-中（观察）"
+}

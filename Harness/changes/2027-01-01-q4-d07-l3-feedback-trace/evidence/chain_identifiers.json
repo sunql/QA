@@ -1,0 +1,20 @@
+{
+  "caseId": 1,
+  "feedbackId": 1,
+  "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+  "runId": "043fc826-6569-4704-b11e-b14d292cb043",
+  "sessionId": "53e3f172-c450-43a5-b5f9-b570d8bfab12",
+  "versionNo": 1,
+  "manifestDigest": "0d9adca77044a406ff190163ffb489a7f083bd1859b9f3f5b597de743a087636",
+  "question": "哪些订单逾期？",
+  "truth": {
+    "asOfDate": "2026-12-14",
+    "rows": 2,
+    "qty": 60,
+    "rowKeys": [
+      "A:PO01:10",
+      "A:PO04:10"
+    ],
+    "detail": "D1 30 + D6 30"
+  }
+}

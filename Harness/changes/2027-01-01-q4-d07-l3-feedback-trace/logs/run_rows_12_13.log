@@ -1,0 +1,7 @@
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/pymilvus/client/__init__.py:6: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+2027-01-01 23:52:32,521 [ERROR][handler]: RPC error: [__internal_register], <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>, <Time:{'RPC start': '2027-01-01 23:52:32.519918', 'RPC error': '2027-01-01 23:52:32.521006'}> (decorators.py:145)
+neo4j probe failed: Username is not supported in the URI
+milvus probe failed: <MilvusException: (code=800, message=database not found[database=qa_metadata_test_q4d07])>
+[row 12] pass
+[row 13] pass

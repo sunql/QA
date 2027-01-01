@@ -1,0 +1,10 @@
+{
+  "defect": "D-Q4D07-02",
+  "title": "规则版本对比端点 GET /api/v1/business-rules/{code}/diff 关键字参数名不匹配（500）",
+  "route": "backend/app/api/v1/business_rules.py:265-279",
+  "service": "backend/app/services/business_rule/rule_catalog_service.py:618-620",
+  "request": "GET /api/v1/business-rules/D07_FEEDBACK_FIX_RULE/diff?from_version=1&to_version=2",
+  "exception": "TypeError",
+  "message": "BusinessRuleService.versionDiff() got an unexpected keyword argument 'to_version'",
+  "traceback": "stem/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 144, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 706, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 352, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-d07/backend/app/api/v1/business_rules.py\", line 276, in diffBusinessRuleSet\n    result = await business_rule_service.versionDiff(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: BusinessRuleService.versionDiff() got an unexpected keyword argument 'to_version'\n"
+}

@@ -15,6 +15,8 @@
 ⚠️ **只判定不执行**：本组端点不发起任何外部动作（不催交、不发送、不写回业务系统）。
 """
 
+# ruff: noqa: B008 -- 全仓 API 层统一使用 FastAPI 的 Depends 默认参数写法。
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -274,7 +276,7 @@ async def diffBusinessRuleSet(
     """两个版本的结构差异。"""
     _noStore(response)
     result = await business_rule_service.versionDiff(
-        session, code=code, fromVersion=from_version, to_version=to_version
+        session, code=code, fromVersion=from_version, toVersion=to_version
     )
     return VersionDiffRead.model_validate(result)
 

@@ -1,0 +1,63 @@
+{
+  "row": 7,
+  "l3Id": "L3.03",
+  "result": "通过",
+  "assignments": [
+    {
+      "domain": "data",
+      "maintainer": "d07-maint-data",
+      "issueId": 1,
+      "objectKey": "class:D07-Q-BAD",
+      "ruleKey": "DQ_RULE_DUPLICATE",
+      "versionKey": "rules",
+      "nonAdminStatus": 403,
+      "statusAfterAssign": "IN_PROGRESS",
+      "responsibleUserPersisted": "d07-maint-data"
+    },
+    {
+      "domain": "rule",
+      "maintainer": "d07-maint-rule",
+      "issueId": 3,
+      "objectKey": "class:D07-Q-RECUR",
+      "ruleKey": "DQ_SCORE_LOW",
+      "versionKey": "rules",
+      "nonAdminStatus": 403,
+      "statusAfterAssign": "IN_PROGRESS",
+      "responsibleUserPersisted": "d07-maint-rule"
+    },
+    {
+      "domain": "ontology",
+      "maintainer": "d07-maint-ontology",
+      "issueId": 241,
+      "objectKey": "class:D07-OWNER-BAD",
+      "ruleKey": "OWNER_MISSING",
+      "versionKey": "v1",
+      "nonAdminStatus": 403,
+      "statusAfterAssign": "IN_PROGRESS",
+      "responsibleUserPersisted": "d07-maint-ontology"
+    },
+    {
+      "domain": "knowledge",
+      "maintainer": "d07-maint-knowledge",
+      "issueId": 443,
+      "objectKey": "answer:D07-PAGE-A#60",
+      "ruleKey": "ANSWER_EVIDENCE_MISSING",
+      "versionKey": "exec:D07-PAGE-A#60",
+      "nonAdminStatus": 403,
+      "statusAfterAssign": "IN_PROGRESS",
+      "responsibleUserPersisted": "d07-maint-knowledge"
+    }
+  ],
+  "sameKeyOpenDuplicates": 0,
+  "attribution": {
+    "defaultBeforeAttribution": null,
+    "invalidAttributionStatus": 422,
+    "stateAfterInvalid": "OPEN",
+    "explicit": {
+      "attribution": "DATA_QUALITY",
+      "ownerPackage": "D07",
+      "state": "ATTRIBUTED",
+      "noteRecorded": true
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "row": 10,
+  "l3Id": "L3.05",
+  "result": "失败",
+  "failureDefect": "D-Q4D07-01",
+  "failureSummary": "反馈→质量页回链参数/深链/审计可复核均通过（含组件级导航），但问题页→原运行不可达：无 answer:<executionId> 问题，sourceRun=None、linkedIssues=[]",
+  "feedbackToQuality": {
+    "caseId": 1,
+    "traceBackLink": {
+      "protocolVersion": "gov01-quality-link/v1",
+      "objectKey": "answer:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "versionKey": "exec:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "caseId": 1,
+      "issueId": null,
+      "path": "/data-quality?tab=governanceQuality&objectKey=answer%3A134bab30-a3c1-41a0-a7c5-bded1b5cce69&versionKey=exec%3A134bab30-a3c1-41a0-a7c5-bded1b5cce69&executionId=134bab30-a3c1-41a0-a7c5-bded1b5cce69&caseId=1"
+    },
+    "pathParsed": {
+      "path": "/data-quality",
+      "tab": "governanceQuality",
+      "objectKey": "answer:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "versionKey": "exec:134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "caseId": "1"
+    },
+    "issuesByBacklink": []
+  },
+  "qualityToRun": {
+    "scannedIssueId": 248,
+    "detailBackLink": {
+      "protocolVersion": "gov01-quality-link/v1",
+      "objectKey": "class:D07-ORPHAN-BAD",
+      "versionKey": "v1",
+      "executionId": null,
+      "caseId": null,
+      "issueId": 248,
+      "path": "/data-quality?tab=governanceQuality&objectKey=class%3AD07-ORPHAN-BAD&versionKey=v1&issueId=248"
+    },
+    "sourceRun": null,
+    "feedbackLinks": [],
+    "note": "扫描问题无显式执行号 ⇒ sourceRun=None（不猜）；应用回答对象问题缺失 ⇒ 无法回到原运行"
+  },
+  "audit": {
+    "caseAEvents": [
+      "INGESTED",
+      "ATTRIBUTED",
+      "APPROVED",
+      "REPLAY_REGISTERED"
+    ],
+    "caseBEvents": [
+      "INGESTED"
+    ],
+    "issueEvents": [
+      "DETECTED"
+    ],
+    "replayCase": 2
+  },
+  "frontendComponentEvidence": {
+    "vitestLog": "logs/vitest_feedback_quality.log",
+    "files": [
+      "frontend/src/tests/GovernanceQualityPanel.test.tsx",
+      "frontend/src/pages/__tests__/v15_ops_01.test.tsx",
+      "frontend/src/tests/governanceQualityApi.test.ts"
+    ],
+    "result": "57 passed / exit 0",
+    "covers": [
+      "回链参数 objectKey/versionKey 精确过滤",
+      "问题详情去反馈页带 caseId（返回原反馈并自动打开追踪）",
+      "深链 caseId 自动打开对应反馈追踪；非法 caseId 不发请求",
+      "追溯弹窗消费 backLink 站内导航（href 与导航后 URL 精确等于契约路径）",
+      "切换记录与迟到响应不串单",
+      "撤权 403 清空旧证据"
+    ],
+    "realBrowser": "待验（本环境无真实浏览器驱动；jsdom 组件级 + 真实 API 链路）"
+  }
+}

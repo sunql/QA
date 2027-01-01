@@ -1,0 +1,26 @@
+row,request,identity,expected,actual,verdict
+row2,POST /api/v1/answer-feedback 携带 actor=admin,d07-user-a,422 extra forbid,422,通过
+row2,POST /api/v1/ops-feedback/ingest,d07-user-a(非 admin),403,403,通过
+row2,GET /api/v1/ops-feedback/cases/1,d07-user-a,403,403,通过
+row2,POST /api/v1/ops-feedback/cases/1/attribution,d07-user-a,403,403,通过
+row4,POST /governance/quality/issues/{id}/confirm-link?caseId=1,d07-user-a,403,403,通过
+row4,confirm-link 缺 caseId,d07-ops,422,422,通过
+row4,confirm-link caseId=99999999,d07-ops,404,404,通过
+row4,confirm-link executionId 不一致,d07-ops,422 LINK_EXECUTION_MISMATCH,422,通过
+row4,confirm-link 非 answer 对象/版本不一致,d07-ops,422 LINK_OBJECT_MISMATCH,422,通过
+row5,GET /ops-feedback/cases/1/trace,d07-user-a,403 无标识泄露,403,通过
+row5,GET /ops-feedback/cases/99999999/trace,d07-ops,404,404,通过
+row5,GET quality issues?objectKey=class:D07-ORPHAN-BAD&versionKey=v1,d07-user-b(跨部门),空集 [],[],通过
+row5,GET quality issues/{ownerA},d07-user-b,404 无标题/版本/回链,404,通过
+row5,GET quality issues/{ownerA},d07-user-none(无部门),404,404,通过
+row7,POST issues/{id}/acknowledge,d07-user-a,403 零写入,403,通过
+row7,POST /ops-feedback/cases/1/attribution {AUTO_BLAME_DATA},d07-ops,422 不默认归错数据,422,通过
+row8,POST/PUT/approve/publish /business-rules,d07-user-a,403 零写入,403,通过
+row12,GET quality issues/{ownerA},d07-user-b,404 无泄露,404,通过
+row12,GET /ops-feedback/cases/1/trace,d07-user-b,403,403,通过
+row12,POST /ops-feedback/cases/1/replay,d07-user-b,403,403,通过
+row12,GET /ops-metrics/export（撤权后）,d07-user-revoked,401/403,401,通过
+row12,GET quality issues/summary/detail/trace/replay/深链（撤权后）,d07-user-revoked,401/403,401,通过
+row13,POST issues/{ownerless}/acknowledge,d07-user-a,403 不扩权,403,通过
+row13,GET issues/{ownerless},d07-user-a,404 无泄露,404,通过
+row13,GET /ops-health/report,d07-user-b,403,403,通过

@@ -1,0 +1,36 @@
+{
+  "embeddingActiveModel": "bge-m3-mlx-8bit",
+  "datasourceId": 12,
+  "classes": {
+    "Q_BAD": 253,
+    "Q_OK": 254,
+    "Q_RECUR": 255,
+    "OWNER_BAD": 256,
+    "OWNER_OK": 257,
+    "ORPHAN_BAD": 258,
+    "B_ORPHAN": 259,
+    "RETEST": 263,
+    "TOMB": 262,
+    "ALIVE": 260
+  },
+  "answerClaim": {
+    "pageId": "D07-PAGE-A",
+    "claimId": 60,
+    "objectKey": "answer:D07-PAGE-A#60"
+  },
+  "documents": {
+    "EXPIRED": "D07-DOC-EXPIRED",
+    "PARSE_BAD": "D07-DOC-PARSE-BAD",
+    "VEC_BAD": "D07-DOC-VEC-BAD",
+    "VEC_OK": "D07-DOC-VEC-OK",
+    "OK": "D07-DOC-OK"
+  },
+  "joins": [
+    "D07-JOIN-BAD",
+    "D07-JOIN-GOOD"
+  ],
+  "metrics": [
+    "D07_M_BAD",
+    "D07_M_OK"
+  ]
+}

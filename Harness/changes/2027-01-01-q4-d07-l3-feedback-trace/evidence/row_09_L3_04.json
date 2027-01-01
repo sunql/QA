@@ -1,0 +1,163 @@
+{
+  "row": 9,
+  "l3Id": "L3.04",
+  "result": "通过",
+  "note": "问题页复检（仍错保持开放→修复后 NOT_HIT 关单）与真实新会话重放（业务真值命中）均通过后关单",
+  "retest": {
+    "issueId": 246,
+    "objectKey": "class:D07-RETEST-CLASS",
+    "versionKey": "v1",
+    "resolvedStatus": "RESOLVED（上一轮已执行，事件留痕）",
+    "stillHitStatus": "IN_PROGRESS",
+    "stillHitOutcome": "STILL_HIT",
+    "fixedClassId": 263,
+    "fixedClassVersion": 1,
+    "ontologyFixStatus": "resumed",
+    "ontologyVersionNote": "本体类原地更新（版本管理已移除；id 稳定 v1），责任人已落库",
+    "closedStatus": "CLOSED",
+    "closeEvidence": {
+      "recheck": "NOT_HIT",
+      "ruleKey": "OWNER_MISSING",
+      "category": "ASSET_OWNER",
+      "checkedAt": "2027-01-01T15:52:05+00:00",
+      "objectKey": "class:D07-RETEST-CLASS",
+      "versionKey": "v1"
+    },
+    "events": [
+      "DETECTED",
+      "RESOLVED",
+      "IN_PROGRESS",
+      "RECHECK_CLOSED"
+    ]
+  },
+  "replay": {
+    "question": "哪些订单逾期？",
+    "filters": {
+      "organizationCodes": [
+        "A"
+      ]
+    },
+    "snapshot": "ont06-policy-v1",
+    "original": {
+      "runId": "043fc826-6569-4704-b11e-b14d292cb043",
+      "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "sessionId": "53e3f172-c450-43a5-b5f9-b570d8bfab12",
+      "factRowKeys": [
+        "A:PO01:10",
+        "A:PO02:10",
+        "A:PO04:10"
+      ],
+      "factQty": 110,
+      "resultHash": "850d98027d7b49e340a876d2aacea2a1ae8f855f5e31a4ca6cc82d800f839b73"
+    },
+    "new": {
+      "runId": "511d7936-6772-4e1c-914a-f4b68b62b51f",
+      "executionId": "ded2adcc-88be-42a1-84f2-afb3b54ad9ea",
+      "sessionId": "e1cfff5e-e51b-4dc3-87ef-74a087952d48",
+      "versionNo": 1,
+      "manifestDigest": "0d9adca77044a406ff190163ffb489a7f083bd1859b9f3f5b597de743a087636",
+      "factRowKeys": [
+        "A:PO01:10",
+        "A:PO04:10"
+      ],
+      "factQty": 60,
+      "ruleVersion": 1
+    },
+    "originalNotOverwritten": {
+      "resultHashBefore": "850d98027d7b49e340a876d2aacea2a1ae8f855f5e31a4ca6cc82d800f839b73",
+      "resultHashAfter": "850d98027d7b49e340a876d2aacea2a1ae8f855f5e31a4ca6cc82d800f839b73",
+      "same": true
+    },
+    "uniqueExpectedChange": {
+      "rowKey": "A:PO02:10",
+      "before": [
+        {
+          "qty": 10
+        }
+      ],
+      "after": [
+        {
+          "qty": 60
+        }
+      ],
+      "resumed": true,
+      "note": "恢复为真值口径（D3 已结清 60/60）；唯一预期变化（上一轮已恢复）"
+    },
+    "newVersionNote": "应用版本 v1 / manifestDigest 不变（唯一变化是隔离副本数据集行恢复）；本体类原地更新（id 稳定 v1）已补责任人",
+    "truthMatch": true,
+    "replayCaseId": 2,
+    "duplicateReplayStatus": 409,
+    "officialSamples": {
+      "before": {
+        "approvedCaseCount": 1,
+        "officialSampleCount": 1,
+        "pendingCaseCount": 0
+      },
+      "after": {
+        "approvedCaseCount": 1,
+        "officialSampleCount": 1,
+        "pendingCaseCount": 1
+      }
+    },
+    "comparison": {
+      "before": {
+        "executionId": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+        "runId": "043fc826-6569-4704-b11e-b14d292cb043",
+        "classification": "DEGRADED",
+        "latencyMs": null,
+        "primaryModel": "unknown",
+        "modelCallCount": 0,
+        "totalTokens": 0,
+        "totalCost": "0",
+        "routingLayer": null,
+        "semanticReleaseId": null,
+        "applicationId": 8,
+        "versionNo": 1,
+        "hasSql": false,
+        "hasCitations": false,
+        "runStatus": "SUCCEEDED",
+        "errorCode": null,
+        "degraded": true,
+        "degradationKnown": true,
+        "degradationReasons": [
+          "UNIFIED_QUERY_NOT_BOUND",
+          "STATIC_DATASET_NO_REFRESH"
+        ]
+      },
+      "after": {
+        "executionId": "ded2adcc-88be-42a1-84f2-afb3b54ad9ea",
+        "runId": "511d7936-6772-4e1c-914a-f4b68b62b51f",
+        "classification": "DEGRADED",
+        "latencyMs": null,
+        "primaryModel": "unknown",
+        "modelCallCount": 0,
+        "totalTokens": 0,
+        "totalCost": "0",
+        "routingLayer": null,
+        "semanticReleaseId": null,
+        "applicationId": 8,
+        "versionNo": 1,
+        "hasSql": false,
+        "hasCitations": false,
+        "runStatus": "SUCCEEDED",
+        "errorCode": null,
+        "degraded": true,
+        "degradationKnown": true,
+        "degradationReasons": [
+          "UNIFIED_QUERY_NOT_BOUND",
+          "STATIC_DATASET_NO_REFRESH"
+        ]
+      },
+      "delta": {
+        "latencyMs": null,
+        "totalTokens": 0,
+        "modelCallCount": 0,
+        "totalCost": "0"
+      },
+      "classificationChanged": false,
+      "sampleKey": "134bab30-a3c1-41a0-a7c5-bded1b5cce69",
+      "beforeCaseId": 1,
+      "afterCaseId": 2
+    }
+  }
+}

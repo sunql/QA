@@ -1,0 +1,8 @@
+{
+  "database": "localhost:5433/qa_metadata (read-only; zero writes)",
+  "tablesCounted": 194,
+  "beforeSha256": "d021c7304753d9dd4744adab5b970873742ecd4027ef5a91b42c213d4df4ac85",
+  "afterSha256": "d021c7304753d9dd4744adab5b970873742ecd4027ef5a91b42c213d4df4ac85",
+  "unchanged": true,
+  "method": "per-table row counts over all 193 public tables + alembic_version, before and after all Q4-D07 execution"
+}

@@ -1,0 +1,100 @@
+{
+  "row": 8,
+  "l3Id": "L3.04",
+  "result": "通过",
+  "defectResolved": {
+    "defect": "D-Q4D07-02",
+    "summary": "规则版本对比端点关键字参数名不匹配（to_version → toVersion）已最小修复并复验 200",
+    "file": "backend/app/api/v1/business_rules.py",
+    "before": "TypeError: BusinessRuleService.versionDiff() got an unexpected keyword argument 'to_version'",
+    "after": "200 + 结构差异"
+  },
+  "ruleCode": "D07_FEEDBACK_FIX_RULE",
+  "revision": {
+    "1": {
+      "status": "PUBLISHED",
+      "createdBy": "d07-ops",
+      "approvedBy": "d07-maint-rule",
+      "approvedAt": "2027-01-01T15:50:35.806830+00:00",
+      "publishedBy": "d07-ops",
+      "publishedAt": "2027-01-01T15:50:35.820098+00:00",
+      "digest": "444a8dab5cb3d8a61d6f8fabc46ed0dd3b4013409509f6cdecc1f9e7f4b0ce0b",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2028-01-01"
+    },
+    "2": {
+      "status": "PUBLISHED",
+      "createdBy": "d07-ops",
+      "approvedBy": "d07-maint-rule",
+      "approvedAt": "2027-01-01T15:50:35.859710+00:00",
+      "publishedBy": "d07-ops",
+      "publishedAt": "2027-01-01T15:50:35.870827+00:00",
+      "digest": "42803252767eed5b3fd236cc30384e984b7a8a4cada4c70a5cd722ade6c137a7",
+      "effectiveFrom": "2028-01-01",
+      "effectiveTo": "2029-01-01"
+    },
+    "3": {
+      "status": "PUBLISHED",
+      "createdBy": "d07-ops",
+      "approvedBy": "d07-maint-rule",
+      "approvedAt": "2027-01-01T15:54:20.612424+00:00",
+      "publishedBy": "d07-ops",
+      "publishedAt": "2027-01-01T15:54:20.626158+00:00",
+      "digest": "97d283da4d00ed79603a8300443c41487cc411181fd1a74631ff50f5b69c652d",
+      "effectiveFrom": "2029-01-01",
+      "effectiveTo": "2030-01-01"
+    }
+  },
+  "fourEyes": {
+    "creator": "d07-ops",
+    "approver": "d07-maint-rule",
+    "publisher": "d07-ops"
+  },
+  "beforeAfterDiff": {
+    "code": "D07_FEEDBACK_FIX_RULE",
+    "fromVersion": 1,
+    "toVersion": 2,
+    "table": {
+      "addedRows": [],
+      "changedRows": [],
+      "defaultConclusionChanged": false,
+      "removedRows": [],
+      "unchangedRows": [
+        "closed-excluded",
+        "due-today",
+        "missing-date-anomaly",
+        "normal-open",
+        "overdue",
+        "settled"
+      ]
+    }
+  },
+  "unauthorizedZeroWriteRecheck": {
+    "create": 403,
+    "update": 403,
+    "approve": 403,
+    "publish": 403
+  },
+  "ruleRowsAfter": 2,
+  "structuralDiff": {
+    "code": "D07_FEEDBACK_FIX_RULE",
+    "fromVersion": 2,
+    "toVersion": 3,
+    "table": {
+      "addedRows": [],
+      "changedRows": [
+        "overdue"
+      ],
+      "defaultConclusionChanged": false,
+      "removedRows": [],
+      "unchangedRows": [
+        "closed-excluded",
+        "due-today",
+        "missing-date-anomaly",
+        "normal-open",
+        "settled"
+      ]
+    }
+  },
+  "note": "v1→v2 文案修订（结构不变）；v2→v3 结构修订（changedRows 含 overdue），整改前后差异可查"
+}

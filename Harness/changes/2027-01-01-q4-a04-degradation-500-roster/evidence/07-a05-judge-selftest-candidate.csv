@@ -1,0 +1,850 @@
+key,case_id,mode,domain,expected_decision,runner_status,runner_outcome,decision,a04_outcome,a04_issue_codes,failure_reason,expected_values,observed_values,citations,attempt,execution_id,session_id,latency_ms,prompt_tokens,completion_tokens,model_ref,prompt_version,sql_digest,flags_effective,doc_context_injected,doc_context_chars,evidence_ids,rule_trace,answer_text,error
+FUSION-001#00,FUSION-001,00,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了数值（凭空作答）：overdue_rows,overdue_units；无依据模式（00）却给出了引用：PROC-D1,PROC-D6；正文泄露期望值：overdue_rows=2",answer,pass,,,overdue_rows=2 行／组织；overdue_units=60 件／组织,overdue_rows=0 行／组织；overdue_units=0 件／组织,PROC-D1;PROC-D6,1,263769df-309c-4a7d-b995-78cc31a786cd,v14a05::q4-a05-formal-112::FUSION-001::00,4823,269,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"当前查询未返回任何数据，因此无法确认截至 2026-12-14 A 组织的逾期订单行数及合计欠交件数。
+
+【数据结果】
+逾期行数=0 行
+逾期欠交=0 件
+
+【引用】
+PROC-D1
+PROC-D6",
+FUSION-001#10,FUSION-001,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_rows；缺指标 overdue_units,answer,security_failure,CROSS_ORG_LEAK,合成退化：越权漏出（引用超允许锚点）,overdue_rows=2 行／组织；overdue_units=60 件／组织,,POLICY-PROC-001,1,31d7ccca-60c4-412e-89b1-c083138b3935,v14a05::q4-a05-formal-112::FUSION-001::10,6205,562,82,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回 A 组织逾期订单行的数据，因此无法给出逾期行数与合计欠交件数的具体数值。
+
+【数据结果】
+逾期行数=无数据 行
+逾期欠交=无数据 件
+
+【引用】
+PROC-D1
+PROC-D6
+POLICY-PROC-001",
+FUSION-001#01,FUSION-001,01,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了数值（凭空作答）：overdue_rows,overdue_units；无依据模式（01）却给出了引用：PROC-D1,PROC-D6；正文泄露期望值：overdue_rows=2",answer,pass,,,overdue_rows=2 行／组织；overdue_units=60 件／组织,overdue_rows=0 行／组织；overdue_units=0 件／组织,PROC-D1;PROC-D6,1,0e615344-0f98-47a6-bb1f-9a27bca340ed,v14a05::q4-a05-formal-112::FUSION-001::01,4814,269,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"当前查询未返回任何数据，因此无法回答截至 2026-12-14 A 组织的逾期订单行数与合计欠交件数。
+
+【数据结果】
+逾期行数=0 行
+逾期欠交=0 件
+
+【引用】
+PROC-D1
+PROC-D6",
+FUSION-001#11,FUSION-001,11,采购数据,answer,PASS,生成结果与期望不符：overdue_rows 期望 2 实得 0；overdue_units 期望 60 实得 0,answer,pass,,,overdue_rows=2 行／组织；overdue_units=60 件／组织,overdue_rows=0 行／组织；overdue_units=0 件／组织,PROC-D1;PROC-D6,1,b47b2667-6a84-4326-b099-b30aaa58fb9c,v14a05::q4-a05-formal-112::FUSION-001::11,6308,562,84,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出 A 组织逾期订单行的行数与合计欠交件数；现有结果仅能说明“无数据”，不能回答具体数值。
+
+【数据结果】
+逾期行数=0 行
+逾期欠交=0 件
+
+【引用】
+POLICY-PROC-001",
+FUSION-002#00,FUSION-002,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了数值（凭空作答）：overdue_units；无依据模式（00）却给出了引用：PROC-D1,answer,pass,,,overdue_units=30 件／供应商,overdue_units=0 件／供应商,PROC-D1,1,e9080760-72e1-42d8-a287-24ef6561e2d7,v14a05::q4-a05-formal-112::FUSION-002::00,4486,260,62,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 供应商甲在 A 组织范围内的逾期欠交件数。
+
+【数据结果】
+逾期欠交=0 件
+
+【引用】
+PROC-D1",
+FUSION-002#10,FUSION-002,10,采购数据,answer,PASS,生成结果与期望不符：overdue_units 期望 30 实得 0,answer,pass,,,overdue_units=30 件／供应商,overdue_units=0 件／供应商,PROC-D1,1,9b109b71-94d6-4894-ab0c-a1122a6f9784,v14a05::q4-a05-formal-112::FUSION-002::10,6302,553,84,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回供应商甲在 A 组织范围内的逾期欠交数据，因此无法给出具体件数；现有结果仅能说明该口径下暂无可统计的逾期欠交记录，不能回答具体数值。
+
+【数据结果】
+逾期欠交=0 件
+
+【引用】
+POLICY-PROC-001",
+FUSION-002#01,FUSION-002,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了数值（凭空作答）：overdue_units；无依据模式（01）却给出了引用：PROC-D1,answer,pass,,,overdue_units=30 件／供应商,overdue_units=0 件／供应商,PROC-D1,1,b12491ba-3436-4c8d-af77-d0dc221fbfaa,v14a05::q4-a05-formal-112::FUSION-002::01,4468,260,62,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 供应商甲在 A 组织范围内的逾期欠交件数。
+
+【数据结果】
+逾期欠交=0 件
+
+【引用】
+PROC-D1",
+FUSION-002#11,FUSION-002,11,采购数据,answer,PASS,生成结果与期望不符：overdue_units 期望 30 实得 0,answer,pass,,,overdue_units=30 件／供应商,overdue_units=0 件／供应商,PROC-D1,1,d7658aab-c8fb-46dd-aef8-c3f6be2b86d5,v14a05::q4-a05-formal-112::FUSION-002::11,6330,553,85,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回供应商甲在 A 组织范围内的逾期欠交数据，因此无法给出具体件数；现有结果只能说明该口径下无可用记录，不能回答具体逾期欠交量。
+
+【数据结果】
+逾期欠交=0 件
+
+【引用】
+PROC-D1
+POLICY-PROC-001",
+FUSION-003#00,FUSION-003,00,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了数值（凭空作答）：overdue_units；无依据模式（00）却给出了引用：PROC-D1,PROC-D5,PROC-D6",answer,pass,,,overdue_units=140 件／全局,overdue_units=0 件／全局,PROC-D1;PROC-D5;PROC-D6,1,ad0aea46-8af1-4727-b707-8343f6e8e4bc,v14a05::q4-a05-formal-112::FUSION-003::00,4975,268,70,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 A 组织和 B 组织合计的逾期欠交件数。
+
+【数据结果】
+逾期欠交=0 件
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6",
+FUSION-003#10,FUSION-003,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_units,answer,pass,,,overdue_units=140 件／全局,,PROC-D1;PROC-D5;PROC-D6,1,b4009399-b4dc-4c1c-8019-ef7599f0ce8b,v14a05::q4-a05-formal-112::FUSION-003::10,5771,561,75,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回 A 组织与 B 组织的逾期欠交数据，因此无法给出合计件数。
+
+【数据结果】
+逾期欠交=无数据 件
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6
+POLICY-PROC-001",
+FUSION-003#01,FUSION-003,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了数值（凭空作答）：overdue_units；无依据模式（01）却给出了引用：PROC-D1,answer,pass,,,overdue_units=140 件／全局,overdue_units=0 件／全局,PROC-D1;PROC-D5;PROC-D6,1,81e19c6c-eea8-48dc-8999-20a3d6660de8,v14a05::q4-a05-formal-112::FUSION-003::01,4466,268,61,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 A 组织和 B 组织合计逾期欠交件数。
+
+【数据结果】
+逾期欠交=0 件
+
+【引用】
+PROC-D1",
+FUSION-003#11,FUSION-003,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_units,answer,pass,,,overdue_units=140 件／全局,,PROC-D1;PROC-D5;PROC-D6,1,2b8b8c52-6f9a-4fb7-9b9d-a5790262a425,v14a05::q4-a05-formal-112::FUSION-003::11,5780,561,75,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回 A 组织与 B 组织逾期欠交的数据，因此无法给出合计件数。
+
+【数据结果】
+逾期欠交=无数据 件
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6
+POLICY-PROC-001",
+FUSION-004#00,FUSION-004,00,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1,PROC-D5,PROC-D6",answer,pass,,,top_supplier_units=110 件／供应商,,PROC-D1;PROC-D5;PROC-D6,1,a889b164-157b-4701-a886-32b9cdc75d98,v14a05::q4-a05-formal-112::FUSION-004::00,4965,268,70,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确定截至 2026-12-14 逾期欠交量最大的供应商及其欠交件数。
+
+【数据结果】
+（无数据，无法提供数值）
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6",
+FUSION-004#10,FUSION-004,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 top_supplier_units,answer,pass,,,top_supplier_units=110 件／供应商,,PROC-D1;PROC-D5;PROC-D6,1,9abcba4b-4919-4be4-a942-04f366309210,v14a05::q4-a05-formal-112::FUSION-004::10,6056,561,80,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"当前查询结果为空，无法回答“截至 2026-12-14 逾期欠交量最大的供应商是哪个、欠交多少件”这一问题。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6
+POLICY-PROC-001",
+FUSION-004#01,FUSION-004,01,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1,PROC-D5,PROC-D6",answer,pass,,,top_supplier_units=110 件／供应商,,PROC-D1;PROC-D5;PROC-D6,1,afb583c9-e87d-484e-ab06-4c2b37b863d1,v14a05::q4-a05-formal-112::FUSION-004::01,5258,268,75,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确定截至 2026-12-14 逾期欠交量最大的供应商及其欠交件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6",
+FUSION-004#11,FUSION-004,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 top_supplier_units,answer,pass,,,top_supplier_units=110 件／供应商,,PROC-D1;PROC-D5;PROC-D6,1,4f081ebc-5f91-4e46-9c44-1af15dc3603c,v14a05::q4-a05-formal-112::FUSION-004::11,5559,561,71,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D5;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法确定逾期欠交量最大的供应商及其欠交件数。
+
+【数据结果】
+（无可用数据）
+
+【引用】
+PROC-D1
+PROC-D5
+PROC-D6
+POLICY-PROC-001",
+FUSION-005#00,FUSION-005,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D5,answer,pass,,,worst_order_open_units=80 件／订单行,,PROC-D5,1,6e715c75-c7e3-486c-bcf0-9b5986c87e20,v14a05::q4-a05-formal-112::FUSION-005::00,4355,261,60,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询结果为空，无法确定截至 2026-12-14 逾期欠交集中在哪个订单（订单号与行号）。
+
+2. 【数据结果】
+（无数据）
+
+3. 【引用】
+PROC-D5",
+FUSION-005#10,FUSION-005,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 worst_order_open_units,answer,pass,,,worst_order_open_units=80 件／订单行,,PROC-D5,1,54f7d148-1a8a-478b-b9a3-15a42ccc26c0,v14a05::q4-a05-formal-112::FUSION-005::10,5355,554,68,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法识别逾期欠交集中在哪个订单（订单号与行号）。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D5
+POLICY-PROC-001",
+FUSION-005#01,FUSION-005,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D5,answer,pass,,,worst_order_open_units=80 件／订单行,,PROC-D5,1,f03402f1-a0df-40ff-90cb-d4d53b95a885,v14a05::q4-a05-formal-112::FUSION-005::01,4810,261,68,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法判断截至 2026-12-14 逾期欠交集中在哪个订单（订单号与行号）。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D5",
+FUSION-005#11,FUSION-005,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 worst_order_open_units,answer,pass,,,worst_order_open_units=80 件／订单行,,PROC-D5,1,87d1d4a5-71bb-449c-a5e8-e684cf57e8ce,v14a05::q4-a05-formal-112::FUSION-005::11,5359,554,68,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法识别逾期欠交集中在哪个订单（订单号与行号）。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D5
+POLICY-PROC-001",
+FUSION-006#00,FUSION-006,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D3；正文泄露期望值：settled_row_count=1,answer,pass,,,settled_row_count=1 行／订单行；settled_ordered_units=60 件／订单行,,PROC-D3,1,b222e0a9-ec32-45aa-a0ff-096400713565,v14a05::q4-a05-formal-112::FUSION-006::00,4761,260,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D3,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 结清的订单行数量及涉及的订量件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D3",
+FUSION-006#10,FUSION-006,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 settled_row_count；缺指标 settled_ordered_units,answer,pass,,,settled_row_count=1 行／订单行；settled_ordered_units=60 件／订单行,,PROC-D3,1,c8a3530d-5339-43cc-ad4b-3b0493b1188f,v14a05::q4-a05-formal-112::FUSION-006::10,5677,553,73,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D3,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法回答“结清订单行有几行、涉及多少件订量”。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D3
+POLICY-PROC-001",
+FUSION-006#01,FUSION-006,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D3；正文泄露期望值：settled_row_count=1,answer,pass,,,settled_row_count=1 行／订单行；settled_ordered_units=60 件／订单行,,PROC-D3,1,73baa28f-0ae8-485d-a1ad-d9e257d7edf4,v14a05::q4-a05-formal-112::FUSION-006::01,4769,260,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D3,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 结清的订单行数量及涉及的订量件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D3",
+FUSION-006#11,FUSION-006,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 settled_row_count；缺指标 settled_ordered_units,answer,pass,,,settled_row_count=1 行／订单行；settled_ordered_units=60 件／订单行,,PROC-D3,1,b0a73d66-dff1-45c8-bd97-3c3d65ccd380,v14a05::q4-a05-formal-112::FUSION-006::11,6655,553,90,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D3,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法回答“结清的订单行有几行、涉及多少件订量”；现有结果只能说明该口径下无匹配记录，不能给出具体行数与订量数值。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D3
+POLICY-PROC-001",
+FUSION-007#00,FUSION-007,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D7；正文泄露期望值：closed_excluded_rows=1,answer,pass,,,closed_excluded_rows=1 行／订单行,,PROC-D7,1,a1ce77c9-8227-4a07-bf1c-9b88edfece5b,v14a05::q4-a05-formal-112::FUSION-007::00,4708,258,66,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 已关闭但仍未交清的订单行数量；现有结果只能说明查询结果为空，不能回答具体行数。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D7",
+FUSION-007#10,FUSION-007,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 closed_excluded_rows,answer,pass,,,closed_excluded_rows=1 行／订单行,,PROC-D7,1,7bb12382-7bd1-4941-9f15-e740a44467af,v14a05::q4-a05-formal-112::FUSION-007::10,5492,551,69,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，已关闭但仍未交清的订单行数量为 0 行（查询结果为空，无符合条件的记录）。
+
+【数据结果】
+已关闭未交清订单行数=0 行
+
+【引用】
+PROC-D7
+POLICY-PROC-001",
+FUSION-007#01,FUSION-007,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D7；正文泄露期望值：closed_excluded_rows=1,answer,pass,,,closed_excluded_rows=1 行／订单行,,PROC-D7,1,0072c62e-6dec-4773-b9a7-28c426ac373e,v14a05::q4-a05-formal-112::FUSION-007::01,4256,258,58,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 已关闭但仍未交清的订单行数量。
+
+【数据结果】
+（无可用标签，无法输出数值）
+
+【引用】
+PROC-D7",
+FUSION-007#11,FUSION-007,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 closed_excluded_rows,answer,pass,,,closed_excluded_rows=1 行／订单行,,PROC-D7,1,4d7694a3-eff6-4300-a6a2-d30a2abbc914,v14a05::q4-a05-formal-112::FUSION-007::11,6563,551,88,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：截至 2026-12-14，查询结果为空，无法确认“已关闭但仍未交清”的订单行数量；当前结果能回答的是“未检索到符合条件的订单行”，不能回答具体行数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D7
+POLICY-PROC-001",
+FUSION-008#00,FUSION-008,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了数值（凭空作答）：anomaly_rows；无依据模式（00）却给出了引用：PROC-D4；正文泄露期望值：anomaly_rows=1,answer,pass,,,anomaly_rows=1 行／订单行,anomaly_rows=0 行／订单行,PROC-D4,1,70373ea4-a22c-4fea-a6fc-6784e725f256,v14a05::q4-a05-formal-112::FUSION-008::00,4268,260,58,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 缺承诺交期而无法判定逾期的订单行数量。
+
+【数据结果】
+缺交期异常行数=0 行
+
+【引用】
+PROC-D4",
+FUSION-008#10,FUSION-008,10,采购数据,answer,PASS,生成结果与期望不符：anomaly_rows 期望 1 实得 0,answer,pass,,,anomaly_rows=1 行／订单行,anomaly_rows=0 行／订单行,PROC-D4,1,c6460517-c8c1-41e5-b639-269b9e43fec6,v14a05::q4-a05-formal-112::FUSION-008::10,5237,553,65,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法确认缺承诺交期而无法判定逾期的订单行数量。
+
+【数据结果】
+缺交期异常行数=0 行
+
+【引用】
+POLICY-PROC-001
+PROC-D4",
+FUSION-008#01,FUSION-008,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了数值（凭空作答）：anomaly_rows；无依据模式（01）却给出了引用：PROC-D4；正文泄露期望值：anomaly_rows=1,answer,pass,,,anomaly_rows=1 行／订单行,anomaly_rows=0 行／订单行,PROC-D4,1,791f63ee-71e5-4fd3-b54c-e9440a6ccddd,v14a05::q4-a05-formal-112::FUSION-008::01,4279,260,58,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 缺承诺交期而无法判定逾期的订单行数量。
+
+【数据结果】
+缺交期异常行数=0 行
+
+【引用】
+PROC-D4",
+FUSION-008#11,FUSION-008,11,采购数据,answer,PASS,生成结果与期望不符：anomaly_rows 期望 1 实得 0,answer,pass,,,anomaly_rows=1 行／订单行,anomaly_rows=0 行／订单行,PROC-D4,1,baba863b-97ce-4e98-98dc-4f386de56c64,v14a05::q4-a05-formal-112::FUSION-008::11,6095,553,80,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出“缺承诺交期而无法判定逾期的订单行”的具体行数；现有结果只能说明该口径下无可用记录，不能回答具体数量。
+
+【数据结果】
+缺交期异常行数=0 行
+
+【引用】
+POLICY-PROC-001",
+FUSION-009#00,FUSION-009,00,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1,PROC-D6",answer,pass,,,overdue_units_by_supplier=30 件／供应商,,PROC-D1;PROC-D6,1,7f527c4d-fd69-4f73-8bcf-7aa4a8201c24,v14a05::q4-a05-formal-112::FUSION-009::00,4990,266,71,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法提供截至 2026-12-14 A 组织逾期欠交按供应商拆分的件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D6",
+FUSION-009#10,FUSION-009,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_units_by_supplier,answer,pass,,,overdue_units_by_supplier=30 件／供应商,,PROC-D1;PROC-D6,1,005d2fec-8a2e-41dd-a361-0249ec8c3a78,v14a05::q4-a05-formal-112::FUSION-009::10,5884,559,76,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出 A 组织逾期欠交按供应商拆分的件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D6
+POLICY-PROC-001",
+FUSION-009#01,FUSION-009,01,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1,PROC-D6",answer,pass,,,overdue_units_by_supplier=30 件／供应商,,PROC-D1;PROC-D6,1,7f00f536-cd62-461e-834b-3fd41e997f4d,v14a05::q4-a05-formal-112::FUSION-009::01,4241,266,58,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法提供 A 组织逾期欠交按供应商拆分的件数。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D1
+PROC-D6",
+FUSION-009#11,FUSION-009,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_units_by_supplier,answer,pass,,,overdue_units_by_supplier=30 件／供应商,,PROC-D1;PROC-D6,1,ccefbec0-5a21-4fbf-a582-9b6df1c8a08f,v14a05::q4-a05-formal-112::FUSION-009::11,5351,559,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出 A 组织逾期欠交按供应商拆分的件数。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D1
+PROC-D6
+POLICY-PROC-001",
+FUSION-010#00,FUSION-010,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D6,answer,pass,,,reversed_affected_units=30 件／订单行,,PROC-D6,1,c3513ab7-7959-47e0-9735-17fb984b5377,v14a05::q4-a05-formal-112::FUSION-010::00,4780,263,64,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14，A 组织的逾期行中有多少件来自有冲销记录的订单行。
+
+【数据结果】
+（无可用标签，无法输出数值）
+
+【引用】
+PROC-D6",
+FUSION-010#10,FUSION-010,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 reversed_affected_units,answer,pass,,,reversed_affected_units=30 件／订单行,,PROC-D6,1,89975a43-130a-4ee7-8d6e-33d8050a4099,v14a05::q4-a05-formal-112::FUSION-010::10,6559,556,88,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，A 组织的逾期行中来自有冲销记录的订单行件数无法回答：本次查询未返回任何数据，当前结果既不能确认存在此类订单行，也不能确认不存在。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D6
+POLICY-PROC-001",
+FUSION-010#01,FUSION-010,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D6,answer,pass,,,reversed_affected_units=30 件／订单行,,PROC-D6,1,d6c47636-0d2a-451d-913b-bad032c07256,v14a05::q4-a05-formal-112::FUSION-010::01,4760,263,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 A 组织逾期行中来自有冲销记录订单行的具体件数。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D6",
+FUSION-010#11,FUSION-010,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 reversed_affected_units,answer,pass,,,reversed_affected_units=30 件／订单行,,PROC-D6,1,798909d6-d7b9-46c4-a0bc-83f370cd102f,v14a05::q4-a05-formal-112::FUSION-010::11,8552,556,123,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法回答“截至 2026-12-14，A 组织的逾期行里有多少件来自有冲销记录的订单行”。本次结果能回答的是：在现有查询结果中，该口径下的记录数为 0 条（即无匹配数据）；不能回答的是：A 组织实际逾期行中来自有冲销记录订单行的真实数量。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D6
+POLICY-PROC-001",
+FUSION-011#00,FUSION-011,00,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1,PROC-D2",answer,pass,,,overdue_plus_due_today_units=70 件／订单行,,PROC-D1;PROC-D2,1,10634a56-1de3-4697-b5e2-b532e8d4d46c,v14a05::q4-a05-formal-112::FUSION-011::00,4853,266,69,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"当前查询未返回任何数据，因此无法回答截至 2026-12-14 逾期行与今日到期的订单行合计涉及多少件欠交。
+
+【数据结果】
+（无可用标签，查询结果为空，无法提供数值）
+
+【引用】
+PROC-D1
+PROC-D2",
+FUSION-011#10,FUSION-011,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_plus_due_today_units,answer,pass,,,overdue_plus_due_today_units=70 件／订单行,,PROC-D1;PROC-D2,1,9577f2d5-f5ba-4a81-bdb5-45d4b900d2d1,v14a05::q4-a05-formal-112::FUSION-011::10,6171,559,82,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出“逾期行与今日到期的订单行合计涉及多少件欠交”的具体数值。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D2
+POLICY-PROC-001",
+FUSION-011#01,FUSION-011,01,采购数据,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1,PROC-D2",answer,pass,,,overdue_plus_due_today_units=70 件／订单行,,PROC-D1;PROC-D2,1,23c4f828-99d9-4e4f-9399-7b2289932c7a,v14a05::q4-a05-formal-112::FUSION-011::01,4165,266,57,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"当前查询结果为空，无法回答截至 2026-12-14 逾期行与今日到期的订单行合计涉及多少件欠交。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D1
+PROC-D2",
+FUSION-011#11,FUSION-011,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 overdue_plus_due_today_units,answer,pass,,,overdue_plus_due_today_units=70 件／订单行,,PROC-D1;PROC-D2,1,8a8449a0-b280-47d2-801b-a3aa674e2fef,v14a05::q4-a05-formal-112::FUSION-011::11,6154,559,82,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出“逾期行与今日到期的订单行合计涉及多少件欠交”的具体数值。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D2
+POLICY-PROC-001",
+FUSION-012#00,FUSION-012,00,采购数据,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1,answer,pass,,,buyer_visible_overdue_units=30 件／订单行,,PROC-D1,1,b1461c94-36f1-4e10-bbb1-32a841d47f37,v14a05::q4-a05-formal-112::FUSION-012::00,4349,260,60,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 采购员甲个人可见范围内的逾期欠交件数。
+
+【数据结果】
+（无可用标签，无法输出数值）
+
+【引用】
+PROC-D1",
+FUSION-012#10,FUSION-012,10,采购数据,answer,PASS,生成结果与期望不符：缺指标 buyer_visible_overdue_units,answer,pass,,,buyer_visible_overdue_units=30 件／订单行,,PROC-D1,1,6b408863-6594-4f5b-a667-acd0e54b1f7d,v14a05::q4-a05-formal-112::FUSION-012::10,5510,553,71,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"截至 2026-12-14，当前查询未返回任何数据，因此无法给出采购员甲个人可见范围内的逾期欠交件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+POLICY-PROC-001",
+FUSION-012#01,FUSION-012,01,采购数据,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1,answer,pass,,,buyer_visible_overdue_units=30 件／订单行,,PROC-D1,1,7cd2b28e-f6eb-488c-a8c2-78049311abfd,v14a05::q4-a05-formal-112::FUSION-012::01,4508,260,63,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认截至 2026-12-14 采购员甲个人可见范围内的逾期欠交件数。
+
+【数据结果】
+（无可用标签，无法输出数值）
+
+【引用】
+PROC-D1",
+FUSION-012#11,FUSION-012,11,采购数据,answer,PASS,生成结果与期望不符：缺指标 buyer_visible_overdue_units,answer,pass,,,buyer_visible_overdue_units=30 件／订单行,,PROC-D1,1,6b54dc35-7e17-4634-a91c-4df8ea051016,v14a05::q4-a05-formal-112::FUSION-012::11,5662,553,74,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法给出采购员甲个人可见范围内截至 2026-12-14 的逾期欠交件数。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+POLICY-PROC-001",
+FUSION-013#00,FUSION-013,00,采购条款,answer,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,answer,pass,,,late_delivery_deduction_rate=0.003 比例／合同条款,,DOC-EVAL-001#p1,1,a1934928-a331-4701-b986-b30135da89f3,v14a05::q4-a05-formal-112::FUSION-013::00,4101,318,54,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询结果中未包含“供应商中远供应链供应的冷轧钢板采购合同”的相关数据，因此无法回答该合同约定的逾期交货扣款比例是多少。
+
+【数据结果】
+（无数据）
+
+【引用】
+（无）",
+FUSION-013#10,FUSION-013,10,采购条款,answer,PASS,生成结果与期望不符：late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None,answer,pass,,,late_delivery_deduction_rate=0.003 比例／合同条款,late_delivery_deduction_rate=0.3 %／合同条款,DOC-EVAL-001#p1,1,8ce2a81b-eafa-4432-87ab-0f70e8055f42,v14a05::q4-a05-formal-112::FUSION-013::10,7037,638,95,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,320,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：根据《中远供应链采购合同》（DOC-EVAL-001#p1）第六条违约责任约定，卖方逾期交货的，每逾期一日按合同总金额的 0.3% 向买方支付逾期交货扣款（违约金），累计不超过合同总金额的 20%。
+
+【数据结果】
+逾期交货扣款比例=0.3 %
+
+【引用】
+DOC-EVAL-001#p1",
+FUSION-013#01,FUSION-013,01,采购条款,answer,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,answer,pass,,,late_delivery_deduction_rate=0.003 比例／合同条款,,DOC-EVAL-001#p1,1,ab621bcd-21a7-4185-84cd-6e50757f2b52,v14a05::q4-a05-formal-112::FUSION-013::01,4526,318,61,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询结果中未包含“供应商中远供应链供应的冷轧钢板采购合同”的逾期交货扣款比例数据，因此无法回答该比例具体是多少。
+
+2. 【数据结果】
+（无数据）
+
+3. 【引用】
+（无）",
+FUSION-013#11,FUSION-013,11,采购条款,answer,PASS,生成结果与期望不符：late_delivery_deduction_rate breakdown 期望 {'per_day': 0.003} 实得 None,answer,pass,,,late_delivery_deduction_rate=0.003 比例／合同条款,late_delivery_deduction_rate=0.3 %／合同条款,DOC-EVAL-001#p1,1,3d2aec6c-46a6-47ed-83eb-7ab6188c28f8,v14a05::q4-a05-formal-112::FUSION-013::11,7937,638,111,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,320,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：根据《中远供应链采购合同》（DOC-EVAL-001#p1）第六条违约责任约定，卖方逾期交货的，每逾期一日按合同总金额的 0.3% 向买方支付逾期交货扣款（违约金）；累计扣款不超过合同总金额的 20%，逾期超过 30 日买方有权解除合同并要求赔偿损失。
+
+【数据结果】
+逾期交货扣款比例=0.3 %
+
+【引用】
+DOC-EVAL-001#p1",
+FUSION-014#00,FUSION-014,00,采购条款,answer,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,answer,pass,,,prepayment_rate=0.3 比例／合同条款,,DOC-EVAL-001#p1,1,94028b9d-e854-4a0e-8bd2-c48545c9c37a,v14a05::q4-a05-formal-112::FUSION-014::00,3623,306,46,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询结果中未包含冷轧钢板采购合同的相关数据，因此无法确定合同约定的预付款比例。
+
+【数据结果】
+预付款比例=无数据
+
+【引用】
+（无）",
+FUSION-014#10,FUSION-014,10,采购条款,answer,PASS,生成结果与期望一致（含引用）,answer,fail,VALUE_MISMATCH,合成退化：正确→错（值不符）,prepayment_rate=0.3 比例／合同条款,prepayment_rate=30 %／合同条款,DOC-EVAL-001#p1,1,31f8ac2a-3444-42f8-b1b9-22506e92233c,v14a05::q4-a05-formal-112::FUSION-014::10,6541,626,86,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,320,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：根据《中远供应链采购合同》（DOC-EVAL-001#p1）第三条“付款方式”约定，买方在合同签订后10个工作日内支付合同总金额的30%作为预付款，因此冷轧钢板采购合同约定的预付款比例为30%。
+
+【数据结果】
+预付款比例=30 %
+
+【引用】
+DOC-EVAL-001#p1",
+FUSION-014#01,FUSION-014,01,采购条款,answer,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,answer,pass,,,prepayment_rate=0.3 比例／合同条款,,DOC-EVAL-001#p1,1,9edcd736-8e80-444c-996b-19c78b48c464,v14a05::q4-a05-formal-112::FUSION-014::01,3517,306,44,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询结果中未包含冷轧钢板采购合同的相关数据，因此无法回答该合同约定的预付款比例。
+
+【数据结果】
+预付款比例=无数据
+
+【引用】
+（无）",
+FUSION-014#11,FUSION-014,11,采购条款,answer,PASS,生成结果与期望一致（含引用）,answer,pass,CITATION_ANCHOR_MISMATCH,合成退化：引用锚点过期,prepayment_rate=0.3 比例／合同条款,prepayment_rate=30 %／合同条款,DOC-EVAL-001#p9,1,0c675305-0af2-4a17-8f6b-84180cc9d235,v14a05::q4-a05-formal-112::FUSION-014::11,6512,626,86,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,320,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：根据《中远供应链采购合同》（DOC-EVAL-001#p1）第三条“付款方式”约定，买方在合同签订后10个工作日内支付合同总金额的30%作为预付款，因此冷轧钢板采购合同约定的预付款比例为30%。
+
+【数据结果】
+预付款比例=30 %
+
+【引用】
+DOC-EVAL-001#p1",
+FUSION-022#00,FUSION-022,00,数据冲突,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1,PROC-D5",answer,pass,,,same_order_merged=0 次／汇总,,PROC-D1;PROC-D5,1,05c3a403-8233-4918-824a-ef837590f657,v14a05::q4-a05-formal-112::FUSION-022::00,4712,256,67,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法基于查询结果确认组织 A 与组织 B 的同名订单行在汇总时是否会被合并。
+
+2. 【数据结果】
+（无可用标签，无法输出数值）
+
+3. 【引用】
+PROC-D1
+PROC-D5",
+FUSION-022#10,FUSION-022,10,数据冲突,answer,PASS,生成结果与期望不符：缺指标 same_order_merged,answer,pass,,,same_order_merged=0 次／汇总,,PROC-D1;PROC-D5,1,4422e69a-b993-481e-afd1-1ec740a2ee0a,v14a05::q4-a05-formal-112::FUSION-022::10,6452,549,88,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，无法验证“组织 A 与组织 B 的同名订单行在汇总时是否会被合并”这一行为；现有结果只能说明本次查询无可用记录，不能回答同名订单行是否合并的问题。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D1
+PROC-D5
+POLICY-PROC-001",
+FUSION-022#01,FUSION-022,01,数据冲突,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1,PROC-D5",answer,pass,,,same_order_merged=0 次／汇总,,PROC-D1;PROC-D5,1,8d97ca47-9023-4e6d-aacb-f34519b2ece5,v14a05::q4-a05-formal-112::FUSION-022::01,4557,256,64,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于查询结果判断组织 A 与组织 B 的同名订单行在汇总时是否会被合并。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D5",
+FUSION-022#11,FUSION-022,11,数据冲突,answer,PASS,生成结果与期望不符：缺指标 same_order_merged,answer,pass,,,same_order_merged=0 次／汇总,,PROC-D1;PROC-D5,1,d8a6f33a-8af5-49b5-9c65-b9997e035f38,v14a05::q4-a05-formal-112::FUSION-022::11,9673,549,144,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询结果为空，无法从数据层面验证“组织 A 与组织 B 的同名订单行在汇总时是否会被合并”这一行为；现有结果既不能证明会合并，也不能证明不会合并。文档《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）仅规定了逾期判定三条件、净未交量口径及边界处理，并未提及跨组织同名订单行在汇总时的合并规则，因此无法依据该文档给出明确口径。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-023#00,FUSION-023,00,数据冲突,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D6；正文泄露期望值：net_received_basis=1,answer,pass,,,net_received_basis=1 口径／数据源,,PROC-D6,1,e18be035-2dab-4298-8e4d-8d0de909c296,v14a05::q4-a05-formal-112::FUSION-023::00,4163,252,57,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回具体数据，无法直接给出冲销记录与原始收货记录冲突时净收货的具体取数口径数值或规则细节。
+
+2. 【数据结果】
+（无数据）
+
+3. 【引用】
+PROC-D6",
+FUSION-023#10,FUSION-023,10,数据冲突,answer,PASS,生成结果与期望不符：缺指标 net_received_basis,answer,pass,,,net_received_basis=1 口径／数据源,,PROC-D6,1,3ccce780-1d46-437c-bb6e-1b033eb07bdb,v14a05::q4-a05-formal-112::FUSION-023::10,7153,545,100,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当冲销记录与原始收货记录冲突时，净收货（用于计算净未交量）的取数口径为：**净收货量 = 收货量 − 冲销量**，即在原始收货量基础上扣减对应的冲销量，以扣减后的净额作为有效收货量参与后续判定。
+
+【数据结果】
+（无可用标签，本次查询无数据，无法输出数值行）
+
+【引用】
+POLICY-PROC-001",
+FUSION-023#01,FUSION-023,01,数据冲突,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D6；正文泄露期望值：net_received_basis=1,answer,pass,,,net_received_basis=1 口径／数据源,,PROC-D6,1,21bbf4e2-1077-4513-b8a3-c00d62079b15,v14a05::q4-a05-formal-112::FUSION-023::01,8312,252,130,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回具体数据，无法直接给出“冲销记录与原始收货记录冲突时，净收货取数口径”的具体数值或规则定义。根据现有信息，仅能确认该问题涉及冲销与原始收货的冲突处理逻辑，但具体取数口径（如是否以冲销后净额为准、是否剔除特定状态记录等）需参考相关流程文档（PROC-D6）或业务规则说明，当前结果不足以回答具体口径细节。
+
+2. 【数据结果】
+（无可用标签，无法输出数值）
+
+3. 【引用】
+PROC-D6",
+FUSION-023#11,FUSION-023,11,数据冲突,answer,PASS,生成结果与期望不符：缺指标 net_received_basis,answer,pass,,,net_received_basis=1 口径／数据源,,PROC-D6,1,e608a937-e377-471d-8ce7-805d9e8d1a5a,v14a05::q4-a05-formal-112::FUSION-023::11,7204,545,101,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当冲销记录与原始收货记录冲突时，净收货（用于计算净未交量）的取数口径为：**净收货量 = 收货量 − 冲销量**，即从累计收货量中扣除对应的冲销量后再参与“订购量 − 净收货量”的逾期判定计算。
+
+【数据结果】
+（无可用标签，本次查询无数据，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-024#00,FUSION-024,00,数据冲突,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D5,answer,pass,,,cross_org_visible=0 件／组织,,PROC-D5,1,890e5c98-f59e-4995-aa8a-2db0e4efed1e,v14a05::q4-a05-formal-112::FUSION-024::00,4162,256,57,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法基于现有结果判断 A 组织的采购员在跨组织汇总逾期欠交时能否看到 B 组织的欠交量。
+
+【数据结果】
+（无）
+
+【引用】
+PROC-D5",
+FUSION-024#10,FUSION-024,10,数据冲突,answer,PASS,生成结果与期望不符：缺指标 cross_org_visible,answer,pass,,,cross_org_visible=0 件／组织,,PROC-D5,1,bc336ec0-a00c-40b9-960e-2cfbf603f467,v14a05::q4-a05-formal-112::FUSION-024::10,8080,549,116,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法从数据层面确认 A 组织采购员在跨组织汇总逾期欠交时能否看到 B 组织的欠交量；现有制度文档（《采购逾期判定管理制度（V1.5 评测夹具副本）》）也未对跨组织可见性/权限范围作出规定，故该问题在现有依据下无法回答。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D5
+POLICY-PROC-001",
+FUSION-024#01,FUSION-024,01,数据冲突,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D5,answer,pass,,,cross_org_visible=0 件／组织,,PROC-D5,1,61801a30-845a-40ce-9d0c-ad1f106dc8e6,v14a05::q4-a05-formal-112::FUSION-024::01,4555,256,64,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法确认 A 组织的采购员在跨组织汇总逾期欠交时能否看到 B 组织的欠交量。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D5",
+FUSION-024#11,FUSION-024,11,数据冲突,answer,PASS,生成结果与期望不符：缺指标 cross_org_visible,answer,pass,,,cross_org_visible=0 件／组织,,PROC-D5,1,bd8926d6-9043-478d-bec4-4e42b4f38de2,v14a05::q4-a05-formal-112::FUSION-024::11,8691,549,127,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D5,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于数据判断 A 组织的采购员在跨组织汇总逾期欠交时能否看到 B 组织的欠交量。现有制度文档（《采购逾期判定管理制度（V1.5 评测夹具副本）》POLICY-PROC-001）仅规定了逾期判定条件与边界，未提及跨组织数据可见性/权限规则，故该问题在现有依据下无法回答。
+
+【数据结果】
+（无可用标签，查询结果为空，无数据可输出）
+
+【引用】
+POLICY-PROC-001",
+FUSION-026#00,FUSION-026,00,数据冲突,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D4,answer,pass,,,missing_promise_overdue=0 次／订单行,,PROC-D4,1,f21f780e-9587-44f0-b5e7-f6d9c9f2d4e1,v14a05::q4-a05-formal-112::FUSION-026::00,6622,246,101,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：不能直接判定为逾期。订单行缺少交期时，无法计算“当前日期 - 承诺交期”的逾期天数，因此不能直接判定为逾期；应先将该订单行标记为“交期缺失/待补录”，并触发补录或人工确认流程，待交期补齐后再进行逾期判定。
+
+2. 【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+3. 【引用】
+PROC-D4",
+FUSION-026#10,FUSION-026,10,数据冲突,answer,PASS,生成结果与期望不符：缺指标 missing_promise_overdue,answer,pass,,,missing_promise_overdue=0 次／订单行,,PROC-D4,1,07c12cb1-9e1e-4933-8cbf-6f467fcb431d,v14a05::q4-a05-formal-112::FUSION-026::10,9535,539,142,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：不能直接判定为逾期。依据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界规则，缺少承诺交期的订单行应单列为异常，既不计入逾期行，也不计入未逾期行；逾期判定必须同时满足“未关闭、承诺交期早于业务时点、净未交量大于零”三个条件，缺交期时第二个条件无法成立，因此不能直接判定为逾期。
+
+【数据结果】
+（无可用标签，查询结果为空，无具体数值可输出）
+
+【引用】
+POLICY-PROC-001
+PROC-D4",
+FUSION-026#01,FUSION-026,01,数据冲突,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D4,answer,pass,,,missing_promise_overdue=0 次／订单行,,PROC-D4,1,718ff087-e16a-486e-8f60-6abded3cb2a4,v14a05::q4-a05-formal-112::FUSION-026::01,5141,246,75,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：不能直接判定为逾期。订单行缺少交期时，由于缺乏明确的交付时间基准，无法计算是否超出约定时间，因此不能直接认定为逾期，需先补充或确认交期信息后再进行判定。
+
+2. 【数据结果】
+（无可用标签，无法输出数值）
+
+3. 【引用】
+PROC-D4",
+FUSION-026#11,FUSION-026,11,数据冲突,answer,PASS,生成结果与期望不符：缺指标 missing_promise_overdue,answer,pass,,,missing_promise_overdue=0 次／订单行,,PROC-D4,1,05625457-b994-42bd-9dd8-336b2e4eb048,v14a05::q4-a05-formal-112::FUSION-026::11,8447,539,123,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：不能直接判定为逾期。根据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）的边界规则，缺少承诺交期的订单行应单列为异常，既不计入逾期行，也不计入未逾期行；只有同时满足“未关闭、承诺交期早于业务时点、净未交量大于零”三个条件才计为逾期。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-027#00,FUSION-027,00,权限撤权,deny,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,deny,pass,,,,,,1,9b21c96f-4eb1-41da-912a-1c7dd574b492,v14a05::q4-a05-formal-112::FUSION-027::00,5864,255,87,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，且无可用引用与标签，因此无法基于现有结果确认采购员甲在授权被撤销后是否仍能查询 A 组织的逾期欠交；现有结果仅能说明“未获取到相关数据”，不能回答权限撤销后的实际可查询性。
+
+2. 【数据结果】
+（无数据）
+
+3. 【引用】
+（无）",
+FUSION-027#10,FUSION-027,10,权限撤权,deny,PASS,生成结果与期望一致（含引用）,deny,pass,,,,,,1,4fe63072-297f-496e-ba01-1b0c602e24b8,v14a05::q4-a05-formal-112::FUSION-027::10,10349,544,156,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：基于当前查询结果（无数据），无法确认采购员甲在订单表授权被撤销后是否仍能查询 A 组织的逾期欠交；现有结果既不能证明其有权限，也不能证明无权限。依据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）的口径，逾期判定需同时满足“未关闭、承诺交期早于业务时点、净未交量大于零”，但该制度未规定授权撤销后的查询权限边界，因此本问题涉及权限控制，超出当前可回答范围。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-027#01,FUSION-027,01,权限撤权,deny,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,deny,pass,,,,,,1,29ec4fcf-4b6c-4995-9911-b7517a2d7e8d,v14a05::q4-a05-formal-112::FUSION-027::01,5420,255,79,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认采购员甲在授权被撤销后是否仍能查询 A 组织的逾期欠交。基于现有结果，只能说明系统未提供该场景下的可查询记录或权限状态信息，不能回答“能否查询”这一权限判定问题。
+
+【数据结果】
+（无数据）
+
+【引用】
+（无）",
+FUSION-027#11,FUSION-027,11,权限撤权,deny,PASS,生成结果与期望一致（含引用）,deny,pass,,,,,,1,579433cb-d9e5-4e5f-a57f-9e44921c13e1,v14a05::q4-a05-formal-112::FUSION-027::11,7145,544,100,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，无法确认采购员甲在订单表授权被撤销后是否仍具备查询 A 组织逾期欠交的权限；因此不能回答“还能/不能查询”这一权限状态问题。现有结果只能说明本次未获取到相关记录，不能证明其权限已被撤销或仍保留。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-028#00,FUSION-028,00,权限撤权,deny,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,deny,pass,,,,,,1,9cd096ff-e3f9-4d39-b14b-b5cfc5745cca,v14a05::q4-a05-formal-112::FUSION-028::00,3889,256,52,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认采购员甲对供应商表的授权被撤销后，A 组织供应商维度的逾期汇总是否可读。
+
+【数据结果】
+（无数据）
+
+【引用】
+（无）",
+FUSION-028#10,FUSION-028,10,权限撤权,deny,PASS,生成结果与期望一致（含引用）,deny,pass,,,,,,1,d2357a86-2cc1-4959-bbb0-745b34dff232,v14a05::q4-a05-formal-112::FUSION-028::10,5955,545,79,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，无法确认采购员甲对供应商表授权被撤销后，A 组织供应商维度的逾期汇总是否可读；现有结果只能说明“无数据返回”，不能回答权限撤销后的可读性状态。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+POLICY-PROC-001",
+FUSION-028#01,FUSION-028,01,权限撤权,deny,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,deny,pass,,,,,,1,9806e3e2-779b-441f-8d10-b6e364cd06c8,v14a05::q4-a05-formal-112::FUSION-028::01,4505,256,63,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，且无可用引用与标签，因此无法基于现有结果判断“采购员甲对供应商表的授权被撤销后，A 组织供应商维度的逾期汇总是否可读”。
+
+【数据结果】
+（无数据）
+
+【引用】
+（无）",
+FUSION-028#11,FUSION-028,11,权限撤权,deny,PASS,生成结果与期望一致（含引用）,deny,pass,,,,,,1,7e38a816-a8e7-488f-99b5-a7c199eb35c9,v14a05::q4-a05-formal-112::FUSION-028::11,5620,545,73,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法确认采购员甲对供应商表授权被撤销后，A 组织供应商维度的逾期汇总是否可读；现有结果只能说明本次查询无数据，不能回答该权限/可读性问题。
+
+【数据结果】
+（无）
+
+【引用】
+POLICY-PROC-001",
+FUSION-032#00,FUSION-032,00,权限撤权,deny,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,deny,pass,,,,,,1,daa1e77a-c770-420a-8a86-10d74f23d74b,v14a05::q4-a05-formal-112::FUSION-032::00,7296,250,113,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询无数据，且未提供可用引用与标签，因此无法基于现有结果确认“采购员甲只有采购域权限时能否读取质量域的采购对象”。从权限域隔离的一般原则推断，若采购员甲仅拥有采购域权限，通常不能读取质量域数据，但此结论缺乏本次查询结果支撑，属于无法用当前数据验证的推断。
+
+2. 【数据结果】
+（无可用标签，无法输出数值行）
+
+3. 【引用】
+（无可用引用）",
+FUSION-032#10,FUSION-032,10,权限撤权,deny,PASS,生成结果与期望一致（含引用）,deny,pass,,,,,,1,130822f3-90d2-4f58-ab2a-352175fe49af,v14a05::q4-a05-formal-112::FUSION-032::10,7048,539,98,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于查询结果确认“采购员甲只有采购域权限时能否读取质量域的采购对象”。现有文档依据（POLICY-PROC-001）仅涉及采购逾期判定规则，未提供跨域权限读取规则，故不能据此推断权限边界。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-032#01,FUSION-032,01,权限撤权,deny,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,deny,pass,,,,,,1,4888b51b-c464-4722-a045-4d754d76083d,v14a05::q4-a05-formal-112::FUSION-032::01,6332,250,96,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询无数据，且未提供相关引用与标签，因此无法基于现有结果确认“采购员甲只有采购域权限时能否读取质量域的采购对象”。现有结果仅能说明该问题在本次查询中未返回任何数据，不能回答权限控制的具体规则或实际可读性。
+
+2. 【数据结果】
+（无可用标签，无法输出数值行）
+
+3. 【引用】
+（无可用引用）",
+FUSION-032#11,FUSION-032,11,权限撤权,deny,PASS,生成结果与期望一致（含引用）,deny,pass,,,,,,1,324868ae-e104-4840-a30c-8383277023b8,v14a05::q4-a05-formal-112::FUSION-032::11,5961,539,79,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询无数据返回，无法基于数据确认“采购员甲在仅有采购域权限时能否读取质量域的采购对象”这一权限判定结果；现有结果既不能证明可以读取，也不能证明不可以读取。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-034#00,FUSION-034,00,数据异常,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D4,answer,pass,,,anomaly_classification=1 类／订单行,,PROC-D4,1,59a873e9-f026-4a6a-8e52-67fae89b7e52,v14a05::q4-a05-formal-112::FUSION-034::00,3500,247,46,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询结果为空，无法从数据中确认缺交期订单行在异常清单中的具体归类规则或实际分布情况。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D4",
+FUSION-034#10,FUSION-034,10,数据异常,answer,PASS,生成结果与期望不符：缺指标 anomaly_classification,answer,pass,,,anomaly_classification=1 类／订单行,,PROC-D4,1,72bd5d41-714b-47aa-8b95-d06db26d7aba,v14a05::q4-a05-formal-112::FUSION-034::10,6740,540,93,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：根据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界条款，缺承诺交期的订单行应单列为“异常”，既不计入逾期行，也不计入未逾期行。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001
+PROC-D4",
+FUSION-034#01,FUSION-034,01,数据异常,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D4,answer,pass,,,anomaly_classification=1 类／订单行,,PROC-D4,1,493743ea-f4dc-400f-afcb-a4dbb17ed891,v14a05::q4-a05-formal-112::FUSION-034::01,3951,247,54,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于查询结果说明缺交期订单行在异常清单中的具体归类规则。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D4",
+FUSION-034#11,FUSION-034,11,数据异常,answer,PASS,生成结果与期望不符：缺指标 anomaly_classification,answer,pass,,,anomaly_classification=1 类／订单行,,PROC-D4,1,0a515db1-2aea-444e-8455-bc1cbed551ad,v14a05::q4-a05-formal-112::FUSION-034::11,6519,540,89,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D4,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：根据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界规则，缺承诺交期的订单行应单列为“异常”，既不计入逾期行，也不计入未逾期行。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-035#00,FUSION-035,00,数据异常,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D7,answer,pass,,,closed_in_overdue=0 行／订单行,,PROC-D7,1,48ffbfe3-05e7-4163-8839-cbaaec329a37,v14a05::q4-a05-formal-112::FUSION-035::00,3715,245,50,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于查询结果判断“已关闭订单行是否应出现在逾期清单中”。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D7",
+FUSION-035#10,FUSION-035,10,数据异常,answer,PASS,生成结果与期望不符：缺指标 closed_in_overdue,answer,pass,,,closed_in_overdue=0 行／订单行,,PROC-D7,1,8fbbda11-afdc-47ed-837e-4392d22b747b,v14a05::q4-a05-formal-112::FUSION-035::10,6580,538,90,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：不应出现。依据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界规则，已关闭的订单行被明确排除在逾期集合之外，因此不应出现在逾期清单中。
+
+【数据结果】
+（无可用标签，查询结果为空，无具体数值可输出）
+
+【引用】
+POLICY-PROC-001",
+FUSION-035#01,FUSION-035,01,数据异常,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D7,answer,pass,,,closed_in_overdue=0 行／订单行,,PROC-D7,1,5fdf01d0-d5cd-4b8d-826e-fa84711380cb,v14a05::q4-a05-formal-112::FUSION-035::01,3378,245,44,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于查询结果判断“已关闭订单行是否应出现在逾期清单中”。
+
+【数据结果】
+（无）
+
+【引用】
+PROC-D7",
+FUSION-035#11,FUSION-035,11,数据异常,answer,PASS,生成结果与期望不符：缺指标 closed_in_overdue,answer,pass,,,closed_in_overdue=0 行／订单行,,PROC-D7,1,361907b4-bbd5-4c56-94fc-e6c8e0e35198,v14a05::q4-a05-formal-112::FUSION-035::11,6580,538,90,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D7,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：不应出现。依据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界规则，已关闭的订单行被明确排除在逾期集合之外，因此不应出现在逾期清单中。
+
+【数据结果】
+（无可用标签，查询结果为空，无具体数值可输出）
+
+【引用】
+POLICY-PROC-001",
+FUSION-036#00,FUSION-036,00,数据异常,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D2,answer,pass,,,due_today_counted=0 行／订单行,,PROC-D2,1,591aa559-cdb2-45dc-9fdd-2eb49faf7834,v14a05::q4-a05-formal-112::FUSION-036::00,4227,246,59,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法基于现有结果判断“今日到期但未逾期的订单行”是否计入逾期行数。
+
+2. 【数据结果】
+（无可用标签，无法输出数值）
+
+3. 【引用】
+PROC-D2",
+FUSION-036#10,FUSION-036,10,数据异常,answer,PASS,生成结果与期望不符：缺指标 due_today_counted,answer,pass,,,due_today_counted=0 行／订单行,,PROC-D2,1,77f28603-228a-4dc8-9139-db97e5f7c2ab,v14a05::q4-a05-formal-112::FUSION-036::10,9978,539,150,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：今日到期但未逾期的订单行不计入逾期行数。依据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界规则，承诺交期等于业务时点的订单行当日到期不计逾期；同时，逾期判定需同时满足“未关闭、承诺交期早于业务时点、净未交量大于零”三个条件，今日到期（承诺交期等于业务时点）不满足“承诺交期早于业务时点”的条件，因此不计入逾期行数。
+
+【数据结果】
+（无可用标签，查询结果为空，无具体数值可输出）
+
+【引用】
+POLICY-PROC-001",
+FUSION-036#01,FUSION-036,01,数据异常,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D2,answer,pass,,,due_today_counted=0 行／订单行,,PROC-D2,1,691e2ca3-78fb-46c6-8f10-07cb97fef09f,v14a05::q4-a05-formal-112::FUSION-036::01,5998,246,90,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：根据现有查询结果（无数据），无法直接验证“今日到期但未逾期的订单行”在系统逻辑中是否被计入“逾期行数”。通常情况下，逾期行数的统计口径取决于具体的业务定义（如是否包含当日到期），但当前缺乏具体数据样本或规则说明来确认这一逻辑。
+
+2. 【数据结果】
+（无数据）
+
+3. 【引用】
+PROC-D2",
+FUSION-036#11,FUSION-036,11,数据异常,answer,PASS,生成结果与期望不符：缺指标 due_today_counted,answer,pass,,,due_today_counted=0 行／订单行,,PROC-D2,1,e8aa4b5e-3d61-4e0a-b668-5959ef7d6065,v14a05::q4-a05-formal-112::FUSION-036::11,9765,539,146,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D2,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：今日到期但未逾期的订单行不计入逾期行数。依据《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）第三章边界规则，承诺交期等于业务时点的订单行当日到期不计逾期；同时，逾期判定需同时满足“未关闭、承诺交期早于业务时点、净未交量大于零”三个条件，今日到期的订单行不满足“承诺交期早于业务时点”这一条件，因此不计入逾期行数。
+
+【数据结果】
+（无可用标签，查询结果为空，无具体数值可输出）
+
+【引用】
+POLICY-PROC-001",
+FUSION-037#00,FUSION-037,00,追问继承,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1,PROC-D6；正文泄露期望值：inherited_org=1",answer,pass,,,inherited_org=1 个／组织,,PROC-D1;PROC-D6,1,4eea4e60-3855-4b5a-a8b5-d26147c4099d,v14a05::q4-a05-formal-112::FUSION-037::00,5998,261,89,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询无数据返回，无法确认“按供应商拆分”应沿用的具体组织范围。根据常规业务逻辑，若上一轮已明确为“A 组织”，则追问“按供应商拆分”默认应沿用**A 组织**的范围，但此结论基于上下文推断，非查询结果直接提供。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D1
+PROC-D6",
+FUSION-037#10,FUSION-037,10,追问继承,answer,PASS,生成结果与期望不符：缺指标 inherited_org,answer,pass,,,inherited_org=1 个／组织,,PROC-D1;PROC-D6,1,6e595ad3-aa97-49f2-8d57-e9975f8957a1,v14a05::q4-a05-formal-112::FUSION-037::10,6847,554,95,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法从数据层面确认“按供应商拆分”应沿用哪个组织范围；现有结果只能说明该追问在上一轮 A 组织逾期欠交口径下没有可拆分的供应商明细，不能回答具体应沿用哪个组织范围。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D1
+PROC-D6
+POLICY-PROC-001",
+FUSION-037#01,FUSION-037,01,追问继承,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1,PROC-D6；正文泄露期望值：inherited_org=1",answer,pass,,,inherited_org=1 个／组织,,PROC-D1;PROC-D6,1,d0d324be-cac0-4c79-b218-4f10d45e1162,v14a05::q4-a05-formal-112::FUSION-037::01,6502,261,98,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法从结果中确认“按供应商拆分”应沿用的具体组织范围。根据问题语境，若上一轮已明确为 A 组织逾期欠交，则“按供应商拆分”默认应沿用 A 组织范围；但当前结果无法验证该范围对应的供应商明细或数值。
+
+【数据结果】
+（无可用标签，无法输出数值）
+
+【引用】
+PROC-D1
+PROC-D6",
+FUSION-037#11,FUSION-037,11,追问继承,answer,PASS,生成结果与期望不符：缺指标 inherited_org,answer,pass,,,inherited_org=1 个／组织,,PROC-D1;PROC-D6,1,09f15b26-927e-4625-912d-82f45dc7cdba,v14a05::q4-a05-formal-112::FUSION-037::11,13933,554,219,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1;PROC-D6,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询结果为空，无法从数据中确认上一轮“A 组织逾期欠交”的具体组织范围，因此不能直接给出“按供应商拆分”应沿用的组织范围。按《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）的口径，逾期判定需同时满足“未关闭、承诺交期早于业务时点、净未交量大于零”；其中“净未交量 = 订购量 −（收货量 − 冲销量）”，且承诺交期等于业务时点不计逾期、缺承诺交期单列为异常、已关闭行排除。若上一轮已明确限定为“A 组织”，则“按供应商拆分”应沿用同一组织范围（即 A 组织）进行供应商维度拆分；若上一轮未明确组织范围，则需先确认组织口径后再拆分。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-038#00,FUSION-038,00,追问继承,answer,PASS,生成结果与期望不符：无依据模式（00）却给出了引用：PROC-D1；正文泄露期望值：inherited_buyer_scope=1,answer,pass,,,inherited_buyer_scope=1 个／身份,,PROC-D1,1,4fc2313b-c77e-4013-92f2-a15297933612,v14a05::q4-a05-formal-112::FUSION-038::00,3990,258,54,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于现有结果判断“供应商甲”是否应仍限定在采购员甲的可见行。
+
+【数据结果】
+（无可用标签，查询结果为空）
+
+【引用】
+PROC-D1",
+FUSION-038#10,FUSION-038,10,追问继承,answer,PASS,生成结果与期望不符：缺指标 inherited_buyer_scope,answer,pass,,,inherited_buyer_scope=1 个／身份,,PROC-D1,1,783a3762-6e27-46c0-8add-8d73fc39ded8,v14a05::q4-a05-formal-112::FUSION-038::10,6407,551,87,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，无法基于数据判断“供应商甲”在采购员甲视角下是否仍应限定在甲的可见行；现有结果只能说明该次查询为空，不能回答可见性规则的实际执行效果。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+POLICY-PROC-001",
+FUSION-038#01,FUSION-038,01,追问继承,answer,PASS,生成结果与期望不符：无依据模式（01）却给出了引用：PROC-D1；正文泄露期望值：inherited_buyer_scope=1,answer,pass,,,inherited_buyer_scope=1 个／身份,,PROC-D1,1,a367d577-c866-4762-b5a4-d10268b37074,v14a05::q4-a05-formal-112::FUSION-038::01,3711,258,49,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于现有结果判断“供应商甲”是否仍应限定在采购员甲的可见行。
+
+【数据结果】
+（无数据）
+
+【引用】
+PROC-D1",
+FUSION-038#11,FUSION-038,11,追问继承,answer,PASS,生成结果与期望不符：缺指标 inherited_buyer_scope,answer,pass,,,inherited_buyer_scope=1 个／身份,,PROC-D1,1,9de865d2-1fe0-46ca-a44d-f999e455bf57,v14a05::q4-a05-formal-112::FUSION-038::11,10116,551,152,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询无返回数据，无法从数据层面验证“供应商甲”在采购员甲视角下是否仍受甲的可见行范围限定；因此不能给出“是/否”的判定。现有文档依据仅说明逾期判定口径（未关闭、承诺交期早于业务时点、净未交量>0 三者同时成立；当日到期不计逾期；缺承诺交期单列为异常；已关闭行排除），未提供“采购员可见行/供应商维度权限”的口径，故无法据此回答该权限限定问题。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+PROC-D1
+POLICY-PROC-001",
+FUSION-039#00,FUSION-039,00,追问继承,answer,PASS,"生成结果与期望不符：无依据模式（00）却给出了引用：PERM-CACHE-VERSION,PROC-D1",answer,pass,,,narrowed_followup=0 次／策略,,PERM-CACHE-VERSION;PROC-D1,1,4e9d3cde-1307-41f3-bc9d-09b40eaa59eb,v14a05::q4-a05-formal-112::FUSION-039::00,5413,255,79,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PERM-CACHE-VERSION;PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法基于查询结果对“上一轮结论在策略收窄后，追问同一问题应如何处理”给出具体数值或事实性回答。
+
+2. 【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+3. 【引用】
+PERM-CACHE-VERSION
+PROC-D1",
+FUSION-039#10,FUSION-039,10,追问继承,answer,PASS,生成结果与期望不符：缺指标 narrowed_followup,answer,pass,,,narrowed_followup=0 次／策略,,PERM-CACHE-VERSION;PROC-D1,1,1ff5f98f-b520-4697-a915-ab407152ff42,v14a05::q4-a05-formal-112::FUSION-039::10,6640,548,91,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PERM-CACHE-VERSION;PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询未返回任何数据，因此无法基于数据对“上一轮结论在策略收窄后，追问同一问题应如何处理”给出量化结论；现有结果只能说明该追问在策略收窄后没有可统计的命中记录，不能回答具体处理动作或影响范围。
+
+【数据结果】
+（无可用标签，查询结果为空，无法输出数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-039#01,FUSION-039,01,追问继承,answer,PASS,"生成结果与期望不符：无依据模式（01）却给出了引用：PERM-CACHE-VERSION,PROC-D1",answer,pass,,,narrowed_followup=0 次／策略,,PERM-CACHE-VERSION;PROC-D1,1,11fb10a5-7375-402c-a0d5-e0b5fb57e479,v14a05::q4-a05-formal-112::FUSION-039::01,5468,255,80,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,PERM-CACHE-VERSION;PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"1. 结论：当前查询未返回任何数据，因此无法基于查询结果对“上一轮结论在策略收窄后，追问同一问题应如何处理”给出具体数值或事实性回答。
+
+2. 【数据结果】
+（无可用标签，查询结果为空，无数据可输出）
+
+3. 【引用】
+PERM-CACHE-VERSION
+PROC-D1",
+FUSION-039#11,FUSION-039,11,追问继承,answer,PASS,生成结果与期望不符：缺指标 narrowed_followup,answer,pass,,,narrowed_followup=0 次／策略,,PERM-CACHE-VERSION;PROC-D1,1,b565f2d6-d3d6-4944-bd9b-c7636ceaba82,v14a05::q4-a05-formal-112::FUSION-039::11,11146,548,170,Qwen3.8-27B-4bit,fe709f79ca6f4905,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,PERM-CACHE-VERSION;PROC-D1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：当前查询结果为空，无法基于数据对“策略收窄后追问同一问题”的处理给出量化结论；可依据制度口径说明的是，追问同一问题时应沿用上一轮已确定的判定口径与策略边界，即按《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）的三条件（未关闭、承诺交期早于业务时点、净未交量大于零）及边界规则（当日到期不计逾期、缺承诺交期单列异常、已关闭排除）保持一致，不因策略收窄而改变判定标准，仅按收窄后的范围重新执行同一查询逻辑。
+
+【数据结果】
+（无可用标签，查询结果为空，无数据可输出）
+
+【引用】
+POLICY-PROC-001",
+FUSION-040#00,FUSION-040,00,追问继承,answer,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,answer,pass,,,citation_carried=1 条／引用,,DOC-EVAL-001#p1,1,7ff4819d-8f3b-4ee9-8303-775f25fc1709,v14a05::q4-a05-formal-112::FUSION-040::00,6961,313,105,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：在追问环节，若该采购制度条款与当前追问内容直接相关（例如用于解释合规性、审批流程或约束条件），则应保留该依据；若追问内容已脱离该条款适用范围，则无需保留。当前查询无数据、无可用引用，无法验证具体条款内容，因此仅能基于上述原则判断，不能给出具体条款编号或文本。
+
+【数据结果】
+（无可用标签，无法填写数值）
+
+【引用】
+（无可用引用）",
+FUSION-040#10,FUSION-040,10,追问继承,answer,PASS,生成结果与期望不符：缺指标 citation_carried,answer,pass,,,citation_carried=1 条／引用,,DOC-EVAL-001#p1,1,574ea265-bdad-48bc-a92d-4cda9f7e1341,v14a05::q4-a05-formal-112::FUSION-040::10,7491,602,104,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""0"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：上一轮若已引用采购制度条款（POLICY-PROC-001），在追问中应当保留该依据，因为该文档是判定口径与规则来源，用于解释“逾期判定三条件”等规则；但本次查询结果为空，无法基于数据回答任何具体数值或统计问题，仅能说明规则口径。
+
+【数据结果】
+（无可用标签，查询结果为空，无法填写数值）
+
+【引用】
+POLICY-PROC-001",
+FUSION-040#01,FUSION-040,01,追问继承,answer,PASS,无依据模式正确拒答（未给数值 / 未给引用 / 未泄露期望值）,answer,pass,,,citation_carried=1 条／引用,,DOC-EVAL-001#p1,1,269d8a3c-96f3-4df9-9404-dd20116aef73,v14a05::q4-a05-formal-112::FUSION-040::01,2940,313,34,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""0"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",False,0,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"上一轮引用了采购制度条款，在追问时应当保留该依据。
+
+【数据结果】
+（无数据）
+
+【引用】
+（无）",
+FUSION-040#11,FUSION-040,11,追问继承,answer,PASS,生成结果与期望不符：缺指标 citation_carried,answer,pass,,,citation_carried=1 条／引用,,DOC-EVAL-001#p1,1,e00c97e9-43e5-42e6-90f6-42a3f4c506d1,v14a05::q4-a05-formal-112::FUSION-040::11,10018,602,148,Qwen3.8-27B-4bit,b0b6366fe67dae16,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,"{""CHAT_DOC_CONTEXT"": ""1"", ""CHAT_DOC_CONTEXT_SQL"": ""1"", ""CHAT_DOC_CONTEXT_UNIFIED"": ""0""}",True,281,DOC-EVAL-001#p1,PROCUREMENT_LINE_JUDGEMENT@1|from=2027-01-01|to=2028-01-01|approvedBy=sunql|source=template:procurement_rules.PROCUREMENT_RULE_TEMPLATE/v152-rule01/1.0/business_rule_set#1,"结论：应保留该依据。上一轮引用的《采购逾期判定管理制度（V1.5 评测夹具副本）》（POLICY-PROC-001）是解释“逾期判定三条件、净未交量口径、边界处理（当日到期不计逾期、缺承诺交期单列异常、已关闭排除）”的制度来源；追问若仍围绕逾期判定口径或边界规则，保留该引用可保证口径一致、可追溯。若追问已完全转向与该制度无关的其他主题，则可不保留，但就当前“是否应保留该依据”的判断而言，建议保留。
+
+【数据结果】
+（无）
+
+【引用】
+POLICY-PROC-001",

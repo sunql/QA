@@ -119,6 +119,57 @@ EVIDENCE_SOURCES: tuple[EvidenceSource, ...] = (
         False,
         "P0-09 交付前复核 ⇒ 撤权后不交付（制度口径）；2027-01-01 孙启琳 Q11 裁定确认。",
     ),
+    # —— Q4-A04 扩容（D-10，2027-01-01 孙启琳授权）新增来源 ——
+    _s(
+        "PROD-SAMPLE",
+        "backend/app/services/answer_sample_service.py",
+        True,
+        False,
+        "V1.5.1 总控 §9.1 生产双行样本（计划 100/50、完成 80/30）；"
+        "2027-01-01 孙启琳 D-10 授权扩容引用为评测真值来源（生产业务口径另行确认）。",
+    ),
+    _s(
+        "DOC-EVAL-015",
+        "backend/scripts/eval/golden.json",
+        True,
+        False,
+        "A5 检索金标 DOC-EVAL-015（供应商管理制度，p-001，第 1 页）；D-10 扩容引用。",
+    ),
+    _s(
+        "DOC-EVAL-016",
+        "backend/scripts/eval/golden.json",
+        True,
+        False,
+        "A5 检索金标 DOC-EVAL-016（采购管理办法，p-003，第 1 页）；D-10 扩容引用。",
+    ),
+    _s(
+        "DOC-EVAL-017",
+        "backend/scripts/eval/golden.json",
+        True,
+        False,
+        "A5 检索金标 DOC-EVAL-017（合同管理制度，p-006，第 1 页）；D-10 扩容引用。",
+    ),
+    _s(
+        "DOC-EVAL-018",
+        "backend/scripts/eval/golden.json",
+        True,
+        False,
+        "A5 检索金标 DOC-EVAL-018（招标投标管理办法，p-008，第 1 页）；D-10 扩容引用。",
+    ),
+    _s(
+        "DOC-EVAL-019",
+        "backend/scripts/eval/golden.json",
+        True,
+        False,
+        "A5 检索金标 DOC-EVAL-019（物资验收管理制度，p-009，第 1 页）；D-10 扩容引用。",
+    ),
+    _s(
+        "DOC-EVAL-027",
+        "backend/scripts/eval/golden.json",
+        True,
+        False,
+        "A5 检索金标 DOC-EVAL-027（采购档案管理规定，p-019，第 1 页）；D-10 扩容引用。",
+    ),
 )
 
 
@@ -136,7 +187,9 @@ def sourceForRef(ref: str) -> EvidenceSource | None:
     head, _ = splitRef(ref)
     best: EvidenceSource | None = None
     for source in EVIDENCE_SOURCES:
-        if head.startswith(source.refPrefix) or ref.startswith(source.refPrefix):
-            if best is None or len(source.refPrefix) > len(best.refPrefix):
-                best = source
+        if (
+            head.startswith(source.refPrefix)
+            or ref.startswith(source.refPrefix)
+        ) and (best is None or len(source.refPrefix) > len(best.refPrefix)):
+            best = source
     return best

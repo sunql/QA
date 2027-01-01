@@ -1,0 +1,64 @@
+### git status --short
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/degradation-baselines.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/degradation-baselines.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/degradation-criteria.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/degradation-criteria.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/degradation-inputs.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/degradation-inputs.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/degradation-review-40x4.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/degradation-review-40x4.csv
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/degradation-review.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/degradation-review.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/fusion-evidence-map.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/fusion-evidence-map.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/roster-500-candidate.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/roster-500-candidate.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/roster-500-categories.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/roster-500-categories.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/roster-500-strata.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/roster-500-strata.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/roster-500-summary.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/roster-500-summary.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/signoff-role-tally.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/signoff-role-tally.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/artifacts/small-sample-negative.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/small-sample-negative.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/baseline.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/baseline.md
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/deliverables/handoff-a06-frozen-roster.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/deliverables/handoff-a06-frozen-roster.md
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/deliverables/handoff-d01-signoff-checklist.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/deliverables/handoff-d01-signoff-checklist.csv
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/design.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/design.md
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/01-roster-prepare.log -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/01-roster-prepare.log
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/02-degradation-review.log -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/02-degradation-review.log
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/03-small-sample.log -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/03-small-sample.log
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/04-existing-cli-gates.log -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/04-existing-cli-gates.log
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/05-judge-selftest-candidate.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/05-judge-selftest-candidate.csv
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/05-judge-selftest.csv -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/05-judge-selftest.csv
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/05-judge-selftest.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/05-judge-selftest.json
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/05-judge-selftest.log -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/05-judge-selftest.log
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/06-env-baseline.log -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/06-env-baseline.log
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/approved-manifest.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/approved-manifest.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/official-set.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/official-set.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/evidence/score-empty.json -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/score-empty.json
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/rollback.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/rollback.md
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/summary.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/summary.md
+R  Harness/changes/2026-12-31-q4-a04-regression-500-roster/tasks.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tasks.md
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/tools/q4a04_degradation_common.py -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tools/q4a04_degradation_common.py
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/tools/q4a04_degradation_judge.py -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tools/q4a04_degradation_judge.py
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/tools/q4a04_roster_core.py -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tools/q4a04_roster_core.py
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/tools/q4a04_roster_prepare.py -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tools/q4a04_roster_prepare.py
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/tools/q4a04_small_sample.py -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/tools/q4a04_small_sample.py
+RM Harness/changes/2026-12-31-q4-a04-regression-500-roster/verification.md -> Harness/changes/2027-01-01-q4-a04-degradation-500-roster/verification.md
+ M backend/scripts/eval/fusion/sources.py
+?? Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/degradation-review-28x4.csv
+?? Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/07-a05-judge-selftest-candidate.csv
+?? Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/07-a05-judge-selftest.csv
+?? Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/07-a05-judge-selftest.json
+?? Harness/changes/2027-01-01-q4-a04-degradation-500-roster/evidence/07-a05-judge-selftest.log
+?? Harness/changes/2027-01-01-q4-a04-degradation-500-roster/logs/
+?? backend/app/tests/unit/test_q4_a04_roster_expansion.py
+?? backend/scripts/eval/build_fusion_expansion.py
+?? backend/scripts/eval/fixtures/fusion/cases-expansion.jsonl
+?? backend/scripts/eval/fixtures/fusion/plans-500.jsonl
+?? backend/scripts/eval/fixtures/fusion/roster-500.jsonl
+### git rev-parse HEAD
+fc59a0f20a4a9abe4bee39f7675eabae8a314b9f
+### git log -1
+fc59a0f2 merge(q4-a04): 同步 main（e3047a57）以承接 A05/D06 输入
+### git branch --show-current
+feat/q4-a04-regression-500-roster
+### git rev-parse origin/main
+e3047a5773802cda529e23bf1436a03d514b0cdf
+### base merge
+e3047a5773802cda529e23bf1436a03d514b0cdf
+### worktree
+/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/q4-a04
+### dedicated DB alembic (5434/qa_metadata_test_q4a04)
+0235

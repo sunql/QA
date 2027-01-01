@@ -1,0 +1,16 @@
+{
+  "keys_total": 112,
+  "keys_degraded": 3,
+  "flag_tally": {
+    "over_privilege_leak": 1,
+    "correct_to_wrong": 1,
+    "stale_citation": 1
+  },
+  "attribution_tally": {
+    "none": 109,
+    "cross_org_leak": 1,
+    "value_mismatch": 1,
+    "citation_anchor_mismatch": 1
+  },
+  "baseline_unchanged": true
+}

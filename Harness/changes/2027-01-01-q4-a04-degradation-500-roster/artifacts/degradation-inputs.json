@@ -1,0 +1,103 @@
+{
+  "baseline_files": {
+    "a01_current_mode_results": {
+      "path": "Harness/changes/2026-12-31-q4-a01-fusion-measure/artifacts/rescore-after-review-fix/mode-results.csv",
+      "rows": 32,
+      "sha256": "35c81adbd1911f02537037fd4bcbbc65073ac7dd57a3b110031bad4e1d7fca9d"
+    },
+    "a01_raw_mode_results": {
+      "path": "Harness/changes/2026-12-31-q4-a01-fusion-measure/artifacts/run-diagnostic8/mode-results.csv",
+      "sha256": "0b8d72c18d3a304cbd9ee31ad10a38e6c8d4a5086ba629cd1a55d148c025f411"
+    },
+    "a01_raw_results": {
+      "path": "Harness/changes/2026-12-31-q4-a01-fusion-measure/artifacts/run-diagnostic8/results.jsonl",
+      "rows": 32,
+      "sha256": "9cc4e076ae0ca22d44f15b6a7bb7b66eb94ca74060c6458d79f96b66900df5a3"
+    },
+    "a05_formal_per_row_results": {
+      "path": "Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/deliverables/per-row-results.csv",
+      "rows": 112,
+      "sha256": "ebb7f99ff6f0ef7b0992418631d85dbe746d9948b8f3ecaee3c6a173136f94a6"
+    },
+    "a05_g2_metrics": {
+      "path": "Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/evidence/g2-metrics.json",
+      "sha256": "a341826b727cab3c7a06d713d5d400bad56dd5a70c4a9f82e6a8fda913d906b4"
+    },
+    "a05_score_json": {
+      "path": "Harness/changes/2027-01-01-q4-a05-formal-fusion-acceptance/evidence/score.json",
+      "sha256": "b42c16cb4555149a01db085cf452967afc51f65a0fcccbaea16bef83c9e4dd7a"
+    }
+  },
+  "baseline_selected": "B-A05-28x4",
+  "candidate_sha": "fc59a0f20a4a9abe4bee39f7675eabae8a314b9f",
+  "criteria_version": "q4a04-degradation-v2",
+  "diagnostic_baseline": "B-A01-32-CURRENT",
+  "evaluable_baselines": [
+    "B-A01-32-CURRENT",
+    "B-A01-32-RAW",
+    "B-A05-28x4"
+  ],
+  "expected_inputs_for_a06": [
+    "A05 正式 28×4 基线已锁定（B-A05-28x4，112 键，G2 不通过）",
+    "修复后按新候选重跑 28×4 结果（同候选 SHA / 模型 / 提示词 / 快照）",
+    "60 道新融合题的业务签核 + 模型绑定（当前 candidate）",
+    "400 道候选题干的真值/证据（或替换为可复算题）",
+    "12 道驳回题的替换或业务裁定",
+    "B06 300 题语义集结果（当前 unknown）",
+    "候选四模式结果 CSV（同 graded mode-results 口径）"
+  ],
+  "fixtures": {
+    "cases_expansion_jsonl": {
+      "candidate": 60,
+      "path": "backend/scripts/eval/fixtures/fusion/cases-expansion.jsonl",
+      "rows": 60,
+      "sha256": "1e092bb964c6d142d4292be3ef8d09beb806e68814296d49a460cb9bccf868d5"
+    },
+    "cases_jsonl": {
+      "approved": 28,
+      "path": "backend/scripts/eval/fixtures/fusion/cases.jsonl",
+      "rejected": 12,
+      "rows": 40,
+      "sha256": "cf85693623476f9e0f961078f28b1c7366d1870b0999c6aa4dba47b630e93229"
+    },
+    "plans_500_jsonl": {
+      "path": "backend/scripts/eval/fixtures/fusion/plans-500.jsonl",
+      "rows": 400,
+      "sha256": "28ddb1bff58cd158a52e4e392fb221ff327fecdcdd210dc1de17c6d73024d7f3"
+    },
+    "plans_jsonl": {
+      "path": "backend/scripts/eval/fixtures/fusion/plans.jsonl",
+      "rows": 160,
+      "sha256": "147945fb004a081fe58f4ebe13f441e0106b708d10448a7875f857011a195f44"
+    },
+    "roster_500_jsonl": {
+      "path": "backend/scripts/eval/fixtures/fusion/roster-500.jsonl",
+      "rows": 500,
+      "sha256": "7c0ef32ec65e22f3033c73b075dfc8eec4a79d408fa41e1441000a811d3ba0a7"
+    },
+    "roster_jsonl": {
+      "path": "backend/scripts/eval/fixtures/fusion/roster.jsonl",
+      "rows": 300,
+      "sha256": "6c13662887020a68c2ce8d7bec1f1efcc098a218cbaf46677987d90ae2b9034a"
+    }
+  },
+  "frozen_candidate_roster": {
+    "note": "D-10 扩容版：旧 300 只读照录 + 新 200 = 500 唯一题；融合 100（旧 40 + 新 60）；400 行缺真值（候选题干）",
+    "path": "Harness/changes/2027-01-01-q4-a04-degradation-500-roster/artifacts/roster-500-candidate.csv",
+    "rows": 500,
+    "sha256": "184871122f37a5409795394fd8340608e94cce162ca7073fb7ff3fd29a42f28d"
+  },
+  "generated_at": "2027-01-01",
+  "generated_for": "Q4-A04",
+  "not_evaluable_baselines": [
+    "B-A05-40x4",
+    "B-300",
+    "B-500"
+  ],
+  "signoff": {
+    "authorization": "D-10（2027-01-01 孙启琳）：补 200 题 + 融合题补 60（40 → 100）",
+    "record_ref": "Harness/changes/2026-12-31-q4-authz-decisions/decision-authorization-batch.md#D-10",
+    "signed_at": "2027-01-01",
+    "signer": "sunql 孙启琳"
+  }
+}

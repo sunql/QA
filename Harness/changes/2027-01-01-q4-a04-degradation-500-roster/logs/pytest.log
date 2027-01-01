@@ -1,0 +1,16 @@
+# Q4-A04 · 测试记录（worktree backend，2027-01-02）
+# 1) 指定相关单测 + 新扩容单测（152 passed，87.04s）
+cd backend && .venv/bin/python -m pytest \
+  app/tests/unit/test_q4_a04_roster_expansion.py \
+  app/tests/unit/test_p1_09_cases.py \
+  app/tests/unit/test_p1_09_review_gate.py \
+  app/tests/unit/test_v152_a02_formal_plan.py \
+  app/tests/unit/test_v14_a04_recompute.py -q -p no:randomly
+# => 152 passed, 1 warning
+
+# 2) 退化单测（17 passed，10.65s）
+cd backend && .venv/bin/python -m pytest app/tests/unit/test_v15_int03_degradation.py -q -p no:randomly
+# => 17 passed, 1 warning
+
+# 3) 备注：test_v15_int03_roster.py 曾出现 asyncpg DeadlockDetectedError（与并行工作的
+#    .worktrees/q4-fix 同时跑 pytest 相关；单测单跑通过）。不是本包改动导致（本包未改 DB 代码/迁移）。

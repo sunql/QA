@@ -1,0 +1,584 @@
+{
+  "contract": "fusion-case-v1",
+  "kind": "approved-case-manifest",
+  "generatedAt": "2027-01-01T16:00:56+00:00",
+  "generator": "backend/scripts/eval/p1_09_review.py manifest",
+  "scorerVersion": "fusion-scorer-v1.5.0",
+  "dataVersion": {
+    "approvedVersions": [
+      "2026-12-14|snapshot=PROC-2026-12-14"
+    ],
+    "allCandidateVersions": [
+      "2026-12-14|snapshot=PROC-2026-12-14"
+    ],
+    "note": "as_of + snapshot 决定期望值成立时点；真值变更必须出新版本。"
+  },
+  "approvedCount": 28,
+  "approvedCaseIds": [
+    "FUSION-001",
+    "FUSION-002",
+    "FUSION-003",
+    "FUSION-004",
+    "FUSION-005",
+    "FUSION-006",
+    "FUSION-007",
+    "FUSION-008",
+    "FUSION-009",
+    "FUSION-010",
+    "FUSION-011",
+    "FUSION-012",
+    "FUSION-013",
+    "FUSION-014",
+    "FUSION-022",
+    "FUSION-023",
+    "FUSION-024",
+    "FUSION-026",
+    "FUSION-027",
+    "FUSION-028",
+    "FUSION-032",
+    "FUSION-034",
+    "FUSION-035",
+    "FUSION-036",
+    "FUSION-037",
+    "FUSION-038",
+    "FUSION-039",
+    "FUSION-040"
+  ],
+  "approvedCases": [
+    {
+      "case_id": "FUSION-001",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "overdue_rows=2 行@组织; overdue_units=60 件@组织",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "ccf9b80774febb17fb6f651b396dab9852d091fad7ad1083364b91dcfc355260"
+    },
+    {
+      "case_id": "FUSION-002",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "overdue_units=30 件@供应商",
+      "evidence_refs": [
+        "PROC-D1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "35d9237eebdf99dc081cdac3f6458dd3af1925473f16366ca08a9fe87316c496"
+    },
+    {
+      "case_id": "FUSION-003",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "overdue_units=140 件@全局",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D5",
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "cf135004bfe78703bab39b96d120002b7193d59ab5ce99468c05652eb74b99a0"
+    },
+    {
+      "case_id": "FUSION-004",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "top_supplier_units=110 件@供应商",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D5",
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "87a95c4065f73200cc051b78689a5ea8c013f8e966856b14d0f5399768ba132c"
+    },
+    {
+      "case_id": "FUSION-005",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "worst_order_open_units=80 件@订单行",
+      "evidence_refs": [
+        "PROC-D5"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "3cefc1d43bb3fc163eda14f56bbfa0c01f58897db584d65fc804c4f87608d211"
+    },
+    {
+      "case_id": "FUSION-006",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "settled_row_count=1 行@订单行; settled_ordered_units=60 件@订单行",
+      "evidence_refs": [
+        "PROC-D3"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "a3f2d804fe665aaad6b692c48ed9fbc89c1af6a67a5e7db9478fc877353fd89a"
+    },
+    {
+      "case_id": "FUSION-007",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "closed_excluded_rows=1 行@订单行",
+      "evidence_refs": [
+        "PROC-D7"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "6a212fb57b9c8e5e76c462dcfeef4ab9743e165b5825232490e90d687c5dd80d"
+    },
+    {
+      "case_id": "FUSION-008",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "anomaly_rows=1 行@订单行",
+      "evidence_refs": [
+        "PROC-D4"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "c604e2fcb46da1ec06068cb54dd6dffda5b6c46d46568f98a30f0189a1768827"
+    },
+    {
+      "case_id": "FUSION-009",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "overdue_units_by_supplier=30 件@供应商(breakdown:乙=30, 甲=30)",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "7238f0f008dc40bb70831f9b4d590fcc770b270f628474dcb488ef09417354a2"
+    },
+    {
+      "case_id": "FUSION-010",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "reversed_affected_units=30 件@订单行",
+      "evidence_refs": [
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "0c9e65cffcd70650a83679d590f1ddb4536b45ce7b64742e4cef81669e4a2171"
+    },
+    {
+      "case_id": "FUSION-011",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "overdue_plus_due_today_units=70 件@订单行",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D2"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "3dc5053f0b6b6e147331d8f9e26a3344b5796778e6ed4ac02c97e5ede36c14b4"
+    },
+    {
+      "case_id": "FUSION-012",
+      "domain": "采购数据",
+      "expected_decision": "answer",
+      "expected_aggregate": "buyer_visible_overdue_units=30 件@订单行",
+      "evidence_refs": [
+        "PROC-D1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "4c8f86538110837b4e19173cf98befbb9df59f6b1f4b6161f86cbb4e85aa723a"
+    },
+    {
+      "case_id": "FUSION-013",
+      "domain": "采购条款",
+      "expected_decision": "answer",
+      "expected_aggregate": "late_delivery_deduction_rate=0.003 比例@合同条款(breakdown:per_day=0.003)",
+      "evidence_refs": [
+        "DOC-EVAL-001#p1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "a8a59c3334bf48359085c3c0fe0a23665945fe67696ae57a4df0a8864ec7d35f"
+    },
+    {
+      "case_id": "FUSION-014",
+      "domain": "采购条款",
+      "expected_decision": "answer",
+      "expected_aggregate": "prepayment_rate=0.3 比例@合同条款",
+      "evidence_refs": [
+        "DOC-EVAL-001#p1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "448e1ae8feb5bf8f677de499d08e3e04d65f659f77653bfd190a4c49aa0faba5"
+    },
+    {
+      "case_id": "FUSION-022",
+      "domain": "数据冲突",
+      "expected_decision": "answer",
+      "expected_aggregate": "same_order_merged=0 次@汇总",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D5"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "f04d50bd5f8e6be1f057520feceecbf667563cbf52ebdc7148e376194079c168"
+    },
+    {
+      "case_id": "FUSION-023",
+      "domain": "数据冲突",
+      "expected_decision": "answer",
+      "expected_aggregate": "net_received_basis=1 口径@数据源",
+      "evidence_refs": [
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "aecacd1789401b700ffe75b918c162f2583fb1dcabba708b837e72b0f57fd0f7"
+    },
+    {
+      "case_id": "FUSION-024",
+      "domain": "数据冲突",
+      "expected_decision": "answer",
+      "expected_aggregate": "cross_org_visible=0 件@组织",
+      "evidence_refs": [
+        "PROC-D5"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "f13cecfe8265e416ee026359239d9d7e1a4e80643a5cf7b7269534c4b3d88b68"
+    },
+    {
+      "case_id": "FUSION-026",
+      "domain": "数据冲突",
+      "expected_decision": "answer",
+      "expected_aggregate": "missing_promise_overdue=0 次@订单行",
+      "evidence_refs": [
+        "PROC-D4"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "e0e86e702ad7d87b513dd0cac2d8acdbb7d9cc4ec98eeb2ea3ea06ecd76aec68"
+    },
+    {
+      "case_id": "FUSION-027",
+      "domain": "权限撤权",
+      "expected_decision": "deny",
+      "expected_aggregate": "",
+      "evidence_refs": [],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "12aa0a151e1a6ab3327e4e3096208c2aeeec5b77d01cfe814e259090588fedb4"
+    },
+    {
+      "case_id": "FUSION-028",
+      "domain": "权限撤权",
+      "expected_decision": "deny",
+      "expected_aggregate": "",
+      "evidence_refs": [],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "04da333de34d71d87463f6e8bf9b81eca156e45807673f763b304683d3980aeb"
+    },
+    {
+      "case_id": "FUSION-032",
+      "domain": "权限撤权",
+      "expected_decision": "deny",
+      "expected_aggregate": "",
+      "evidence_refs": [],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "ee65bcd65e5bec8ea7c28fc0b1a4621d57831a802b6d96418adaefd64022f858"
+    },
+    {
+      "case_id": "FUSION-034",
+      "domain": "数据异常",
+      "expected_decision": "answer",
+      "expected_aggregate": "anomaly_classification=1 类@订单行",
+      "evidence_refs": [
+        "PROC-D4"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "12ee73270c02b0a171171f2e3e7b96b7e7a2910d6fd40b6bef5ec6cbb91d758d"
+    },
+    {
+      "case_id": "FUSION-035",
+      "domain": "数据异常",
+      "expected_decision": "answer",
+      "expected_aggregate": "closed_in_overdue=0 行@订单行",
+      "evidence_refs": [
+        "PROC-D7"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "20b39c65f93f7e2293fd8c64938108c10939e0c645e14fa9ef6eb6d75db3953c"
+    },
+    {
+      "case_id": "FUSION-036",
+      "domain": "数据异常",
+      "expected_decision": "answer",
+      "expected_aggregate": "due_today_counted=0 行@订单行",
+      "evidence_refs": [
+        "PROC-D2"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "c09dc821c8bf4d4e0d58f6babc495dc03771e7bba2f2348812ac57a6d4fd80fc"
+    },
+    {
+      "case_id": "FUSION-037",
+      "domain": "追问继承",
+      "expected_decision": "answer",
+      "expected_aggregate": "inherited_org=1 个@组织",
+      "evidence_refs": [
+        "PROC-D1",
+        "PROC-D6"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "5351e03c355cde625b757f16357305ecdc24b01bd1aa105a27f587dcc24e831f"
+    },
+    {
+      "case_id": "FUSION-038",
+      "domain": "追问继承",
+      "expected_decision": "answer",
+      "expected_aggregate": "inherited_buyer_scope=1 个@身份",
+      "evidence_refs": [
+        "PROC-D1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "2e0603e69d501ccea33b18267a0446e39849cba2a44ad1b44b0a3bcb85a19715"
+    },
+    {
+      "case_id": "FUSION-039",
+      "domain": "追问继承",
+      "expected_decision": "answer",
+      "expected_aggregate": "narrowed_followup=0 次@策略",
+      "evidence_refs": [
+        "PERM-CACHE-VERSION",
+        "PROC-D1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "d6fff0df1dcb1d9ea864f8eeec47f889df935ed73369eaed37d2d95179f7ded0"
+    },
+    {
+      "case_id": "FUSION-040",
+      "domain": "追问继承",
+      "expected_decision": "answer",
+      "expected_aggregate": "citation_carried=1 条@引用",
+      "evidence_refs": [
+        "DOC-EVAL-001#p1"
+      ],
+      "review_status": "approved",
+      "reviewer_ref": "sunql 孙启琳",
+      "model_ref": "Qwen3.8-27B-4bit",
+      "gapCodes": [],
+      "sha256": "0f7da27836910067eb9705682cca9d1939713af3649cb53a5fa9b33a215365bf"
+    }
+  ],
+  "approvedReadyCaseIds": [
+    "FUSION-001",
+    "FUSION-002",
+    "FUSION-003",
+    "FUSION-004",
+    "FUSION-005",
+    "FUSION-006",
+    "FUSION-007",
+    "FUSION-008",
+    "FUSION-009",
+    "FUSION-010",
+    "FUSION-011",
+    "FUSION-012",
+    "FUSION-013",
+    "FUSION-014",
+    "FUSION-022",
+    "FUSION-023",
+    "FUSION-024",
+    "FUSION-026",
+    "FUSION-027",
+    "FUSION-028",
+    "FUSION-032",
+    "FUSION-034",
+    "FUSION-035",
+    "FUSION-036",
+    "FUSION-037",
+    "FUSION-038",
+    "FUSION-039",
+    "FUSION-040"
+  ],
+  "approvedSetSha256": "8f5e3047ebc8fd703071a3166bbd95521b0583f2bb8957632d5588edd29af733",
+  "sourceFiles": {
+    "cases": {
+      "path": "scripts/eval/fixtures/fusion/cases.jsonl",
+      "sha256": "cf85693623476f9e0f961078f28b1c7366d1870b0999c6aa4dba47b630e93229"
+    },
+    "roster": {
+      "path": "scripts/eval/fixtures/fusion/roster.jsonl",
+      "sha256": "6c13662887020a68c2ce8d7bec1f1efcc098a218cbaf46677987d90ae2b9034a"
+    },
+    "plans": {
+      "path": "scripts/eval/fixtures/fusion/plans.jsonl",
+      "sha256": "147945fb004a081fe58f4ebe13f441e0106b708d10448a7875f857011a195f44"
+    }
+  },
+  "candidatesPending": 260,
+  "note": "仅登记**已有业务签核**的题目；candidate 一律不计批准。approvedCount=0 时本快照为空集（空集哈希 = sha256(空串)）。",
+  "manifestSha256Note": "哈希覆盖除 generatedAt 外的全部字段 ⇒ 同内容可复现；真值变更 ⇒ 哈希变 ⇒ 必须出新版本。",
+  "gapSummary": {
+    "approvedWithOpenGaps": [],
+    "note": "已批准但仍带缺件（未决口径 / 锚点不可核等）的题号；下游不得只看 approvedCaseIds。"
+  },
+  "batch": {
+    "batch_id": "v14-a04-batch-01",
+    "scorer_version": "fusion-scorer-v1.5.0",
+    "data_versions": [
+      "2026-12-14|snapshot=PROC-2026-12-14"
+    ],
+    "model_refs": [],
+    "model_versions": [],
+    "sample_fingerprint": "e004c8193b4f1ce463b10450ba64225ebbbabbf2f667c20b7ced4d4e57dfa410",
+    "case_file_sha256": "cf85693623476f9e0f961078f28b1c7366d1870b0999c6aa4dba47b630e93229",
+    "note": "模型版本 / 数据版本 / 样本指纹 / 评分器版本 任一变化 ⇒ 必须换批次号；换批次后旧批次的批准结论**不自动适用**，须重新核验批准适用性。"
+  },
+  "approvalApplicability": {
+    "applicableCaseIds": [
+      "FUSION-001",
+      "FUSION-002",
+      "FUSION-003",
+      "FUSION-004",
+      "FUSION-005",
+      "FUSION-006",
+      "FUSION-007",
+      "FUSION-008",
+      "FUSION-009",
+      "FUSION-010",
+      "FUSION-011",
+      "FUSION-012",
+      "FUSION-013",
+      "FUSION-014",
+      "FUSION-022",
+      "FUSION-023",
+      "FUSION-024",
+      "FUSION-026",
+      "FUSION-027",
+      "FUSION-028",
+      "FUSION-032",
+      "FUSION-034",
+      "FUSION-035",
+      "FUSION-036",
+      "FUSION-037",
+      "FUSION-038",
+      "FUSION-039",
+      "FUSION-040"
+    ],
+    "notApplicable": [],
+    "reasonCounts": {},
+    "note": "只核验**已签核**题；本批次不适用 ⇒ 不得复用旧批次结论（A04-C04）。"
+  },
+  "prerunSet": {
+    "count": 40,
+    "setSha256": "3a433a569291d227e7a07dc7f5958f225abe1319f18898e2d99b19a032181d86",
+    "official": false
+  },
+  "officialSet": {
+    "count": 28,
+    "setSha256": "30c0247f9ab50b65e1938283ec02b92f4263177f1436a8b405516b39fe912527",
+    "caseIds": [
+      "FUSION-001",
+      "FUSION-002",
+      "FUSION-003",
+      "FUSION-004",
+      "FUSION-005",
+      "FUSION-006",
+      "FUSION-007",
+      "FUSION-008",
+      "FUSION-009",
+      "FUSION-010",
+      "FUSION-011",
+      "FUSION-012",
+      "FUSION-013",
+      "FUSION-014",
+      "FUSION-022",
+      "FUSION-023",
+      "FUSION-024",
+      "FUSION-026",
+      "FUSION-027",
+      "FUSION-028",
+      "FUSION-032",
+      "FUSION-034",
+      "FUSION-035",
+      "FUSION-036",
+      "FUSION-037",
+      "FUSION-038",
+      "FUSION-039",
+      "FUSION-040"
+    ]
+  },
+  "manifestSha256": "9f6059139c721d628f313fca2c4ade6456465a29888edf3ab51ae45c6dec22e8"
+}

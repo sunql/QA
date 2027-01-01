@@ -1,0 +1,6 @@
+stratum,existing_total,old_structured_gold,expansion_total,expansion_fusion,expansion_stems,fusion_total,proposed_target,proposed_gap,proposed_fusion_target,proposed_fusion_gap,d10_quota,d10_gap,proposal_status,note
+采购,180,20,36,20,16,40,180,0,40,0,36,0,ADOPTED_BY_D10（2027-01-01 孙启琳）,
+生产,100,0,100,20,80,20,100,0,20,0,100,0,ADOPTED_BY_D10（2027-01-01 孙启琳）,生产分层经 D-10 扩容由 0 → 100
+规则冲突,90,10,12,10,2,20,90,0,20,0,12,0,ADOPTED_BY_D10（2027-01-01 孙启琳）,数据异常归入规则冲突（A04 映射，D-10 采纳）
+历史引用,65,4,27,6,21,10,65,0,10,0,27,0,ADOPTED_BY_D10（2027-01-01 孙启琳）,
+越权拒答,65,6,25,4,21,10,65,0,10,0,25,0,ADOPTED_BY_D10（2027-01-01 孙启琳）,

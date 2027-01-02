@@ -1,0 +1,8 @@
+﻿场景,路由,视口,scrollWidth/clientWidth,溢出量,是否横滚,最宽溢出元素,证据
+V11,/agents,1440x900,1185/1116,69,是,table w=1161 overBy=69,docs/nav/evidence/NAV-F04/02_browser_measure.json#/agents@1440x900
+V32,/kpi-catalog,1440x900,1804/1116,688,是,table w=1780 overBy=688,docs/nav/evidence/NAV-F04/02_browser_measure.json#/kpi-catalog@1440x900
+V32,/kpi-catalog,1920x1080,1804/1596,208,是,table w=1780 overBy=208,docs/nav/evidence/NAV-F04/02_browser_measure.json#/kpi-catalog@1920x1080
+V40,/features,1440x900,1326/1116,210,是,div w=266 overBy=210,docs/nav/evidence/NAV-F04/02_browser_measure.json#/features@1440x900
+V43,/data-quality,1440x900,1331/1116,215,是,table w=1283 overBy=215,docs/nav/evidence/NAV-F04/02_browser_measure.json#/data-quality@1440x900
+V44,/data-quality/rule-params,1440x900,1502/1116,386,是,table w=1454 overBy=386,docs/nav/evidence/NAV-F04/02_browser_measure.json#/data-quality/rule-params@1440x900
+V46,/data-quality/reports,1440x900,1432/1116,316,是,table w=1360 overBy=316,docs/nav/evidence/NAV-F04/02_browser_measure.json#/data-quality/reports@1440x900

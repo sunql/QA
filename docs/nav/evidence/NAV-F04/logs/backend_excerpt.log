@@ -1,0 +1,5 @@
+INFO:     Started server process [59321]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8071 (Press CTRL+C to quit)
+--- nav anomaly OUTSIDE_CENTER (legacy section rows, non-blocking) count: 11609 ---
+--- Fernet key warning (stack env SECRET_KEY 未配置为合法 Fernet 密钥；非布局缺陷) count: 426 ---

@@ -1,0 +1,39 @@
+﻿文件,涉及路由,涉及场景,F04分类,独占性,F05批次,备注
+frontend/src/pages/AdminFeatureRulesPage.tsx,/admin/feature-rules,V42,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/AdminWikiConflictsPage.tsx,/admin/wiki-conflicts,V25,P1视觉,独占（仅本线 F05 改）,批次 2（知识问答）,
+frontend/src/pages/AdminWikiCoveragePage.tsx,/admin/wiki-coverage,V27,P1视觉,独占（仅本线 F05 改）,批次 2（知识问答）,
+frontend/src/pages/AdminWikiSuggestionsPage.tsx,/admin/wiki-suggestions,V26,P1视觉,独占（仅本线 F05 改）,批次 2（知识问答）,
+frontend/src/pages/AgentOrchestrationPage.tsx,/agent-orchestrations,V13,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/AgentRegistryPage.tsx,/agents,V11,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/AgentRuntimePage.tsx,/agents/run,V12,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/AgentTaskPage.tsx,/agent-tasks,V14,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/BusinessObjectPage.tsx,/business-objects/:code,V73,P1视觉,半独占：同文件含已达标列表路由 V31,批次 1（应用与数据）,只改详情分支，禁止回归列表 V31（PageHeader 已达标）
+frontend/src/pages/DataDomainPage.tsx,/data-domains,V30,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/DataQualityPage.tsx,/data-quality；/data-quality/generate；/data-quality/reports,V43/V45/V46,P1视觉,半独占：同文件承载 V44/V45/V46 嵌入页,批次 1（应用与数据）,同文件承载 V43 容器与 V45/V46 嵌入页；须一次性设计（根 padding / tab 内层 / 标题 / 表格 scroll.x）
+frontend/src/pages/DataQualityReportComparePage.tsx,/data-quality/reports/compare,—,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/DataQualityReportCreatePage.tsx,/data-quality/reports/new,—,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/DataQualityReportDetailPage.tsx,/data-quality/reports/:id,—,待权限（阻塞）,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/DataQualityReportPublicSharePage.tsx,/data-quality/reports/share/:token,—,待权限（阻塞）,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/DataQualityRuleBatchCreatePage.tsx,/data-quality/rules/batch-create,—,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/DataQualityRuleParamsPage.tsx,/data-quality/rule-params,V44,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/EntityMappingPage.tsx,/entity-mapping,V41,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/FeatureCatalogPage.tsx,/features,V40,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/HomeDashboardPage.tsx,/home,V02,P1视觉,独占（仅本线 F05 改）,批次 2（知识问答）,
+frontend/src/pages/KpiCatalogPage.tsx,/kpi-catalog,V32,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/KpiGovernancePage.tsx,/kpi-governance,V33,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/LineagePage.tsx,/lineage,V47,仅缺证据,独占（canvas 模式，口径待 D 裁定）,批次 1（应用与数据）,仅缺证据/口径待裁定；若 D 裁定需 PageHeader 再排 F05
+frontend/src/pages/LocalImportInitPage.tsx,/local-import,V35,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/OntologyDiscoveryPage.tsx,/discovery-review,V38,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/OntologyPage.tsx,/ontology,V36/V74,仅缺证据,独占（canvas 模式，口径待 D 裁定）,批次 1（应用与数据）,仅缺证据/口径待裁定；若 D 裁定需 PageHeader 再排 F05
+frontend/src/pages/OntologyPropertyAdminPage.tsx,/ontology-properties,V37,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/ProcurementBindingsPage.tsx,/procurement/bindings,V09,P1视觉,独占（F05）；但属采购工作区嵌入页,批次 1（应用与数据）,父级工作区已有 h4 标题（真实重复）；去双留白 + PageHeader
+frontend/src/pages/ProcurementKnowledgePage.tsx,/procurement/knowledge,V10,待权限（阻塞）,独占（隐藏项，阻塞待 F06）,批次 1（应用与数据）,存量隐藏 + outOfScope；F06 裁定后再排 F05
+frontend/src/pages/ProcurementRfqPage.tsx,/procurement/rfq,V08,待权限（阻塞）,独占（隐藏项，阻塞待 F06）,批次 1（应用与数据）,存量隐藏 + outOfScope；F06 裁定后再排 F05
+frontend/src/pages/SemanticReleasePage.tsx,/semantic-release,V39,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/WorkInstructionReviewPage.tsx,/documents/workbook-review/:catalogId,—,P1视觉,独占（仅本线 F05 改）,批次 2（知识问答）,
+frontend/src/pages/object-workbench/ObjectWorkbenchListPage.tsx,/object-workbench,V34,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/research/ResearchComparePage.tsx,/research/compare,V16,仅缺证据,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/research/ResearchHistoryPage.tsx,/research/history,—,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/research/ResearchListPage.tsx,/research,V15,P1视觉,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/research/ResearchReportPage.tsx,/research/:id/report,—,待权限（阻塞）,独占（仅本线 F05 改）,批次 1（应用与数据）,
+frontend/src/pages/research/ResearchSessionPage.tsx,/research/:id,—,待权限（阻塞）,独占（仅本线 F05 改）,批次 1（应用与数据）,

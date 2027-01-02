@@ -1,0 +1,20 @@
+﻿场景,路由,视口(2),F03行数,F04分类,F04问题摘要,组件文件,F03交集说明
+V11,/agents,2,2,P1视觉,无唯一可见h1；横向溢出 1185/1116 (+69),frontend/src/pages/AgentRegistryPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V12,/agents/run,2,2,P1视觉,无唯一可见h1,frontend/src/pages/AgentRuntimePage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V13,/agent-orchestrations,2,2,P1视觉,无唯一可见h1,frontend/src/pages/AgentOrchestrationPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V14,/agent-tasks,2,2,P1视觉,无唯一可见h1,frontend/src/pages/AgentTaskPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V15,/research,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 40px）,frontend/src/pages/research/ResearchListPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V16,/research/compare,2,2,仅缺证据,空态（无真实对比报告数据）：页面仅 Empty 空态、无页标题；单层 24；真实有数据态标题与布局需补证据（F03 亦列待验）,frontend/src/pages/research/ResearchComparePage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V30,/data-domains,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）,frontend/src/pages/DataDomainPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V33,/kpi-governance,2,2,P1视觉,无唯一可见h1,frontend/src/pages/KpiGovernancePage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V35,/local-import,2,2,P1视觉,无唯一可见h1,frontend/src/pages/LocalImportInitPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V37,/ontology-properties,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）,frontend/src/pages/OntologyPropertyAdminPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V38,/discovery-review,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）,frontend/src/pages/OntologyDiscoveryPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V39,/semantic-release,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）,frontend/src/pages/SemanticReleasePage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V40,/features,2,2,P1视觉,无唯一可见h1；横向溢出 1326/1116 (+210),frontend/src/pages/FeatureCatalogPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V41,/entity-mapping,2,2,P1视觉,无唯一可见h1,frontend/src/pages/EntityMappingPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V42,/admin/feature-rules,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）,frontend/src/pages/AdminFeatureRulesPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V43,/data-quality,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）；横向溢出 1331/1116 (+215),frontend/src/pages/DataQualityPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V44,/data-quality/rule-params,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 48px）；横向溢出 1502/1116 (+386),frontend/src/pages/DataQualityRuleParamsPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V45,/data-quality/generate,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 72px）,frontend/src/pages/DataQualityPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑
+V46,/data-quality/reports,2,2,P1视觉,无唯一可见h1；双留白/多层边距（累计 72px）；横向溢出 1432/1116 (+316),frontend/src/pages/DataQualityPage.tsx,该场景 1440/1920 两行属 F03 待验，且被 F04 纳入盘点；F05 若改此页，F03 先存改前基线、F07 重跑

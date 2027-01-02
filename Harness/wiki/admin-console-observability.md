@@ -57,6 +57,7 @@ tags: [业务域, 管理台, 可观测性, 运维]
 | （侧边栏） | `GET /api/v1/menu-config` | `menu_config` + `permission_grant` | 当前调用方可见菜单（嵌套 `sections` + `children`） |
 | `/admin/system-config`（`AdminSystemConfigPage`） | `GET /api/v1/admin/system-config` | `system_config` | 全量列表（**任何登录用户**可读；admin-only 靠菜单 grant 隐式约束） |
 | 同上 | `GET /api/v1/admin/system-config/{key}` | `system_config` | 按 key 查（**admin-only**）；不存在 ⇒ 404 |
+| 同上 | `POST /api/v1/admin/system-config` | `system_config` + `audit_log` | 新增一行（**admin-only**，201）；key 已存在 ⇒ **409**；key 规则 `^[A-Za-z][A-Za-z0-9_.-]*$` ≤64；audit_log 同事务写 CREATE |
 | 同上 | `PUT /api/v1/admin/system-config/{key}` | `system_config` + `audit_log` | 改 value（**admin-only**）；audit_log 同事务写入 |
 | （登录页） | `GET /api/v1/branding` | `system_config`（4 键） | **公开**只读品牌配置；`Cache-Control: no-store` |
 | `/admin/audit`（`AdminAuditPage`） | `GET /api/v1/audit` | `audit_log` | 全局查询（entity_type / action / actor / entity_id / 时间窗） |
@@ -139,6 +140,7 @@ tags: [业务域, 管理台, 可观测性, 运维]
 |---|---|---|
 | `GET ""`（列表） | `getCurrentUser` | **任何登录用户**都能看；admin-only 限制由**菜单 grant 在 `GET /menu-config` 过滤阶段**做（普通用户根本看不到 `/admin/system-config` 菜单项）。这样后续若要开放给「能改 value 但不能改 description」的角色也好扩展 |
 | `GET /{key}` | `getAdminOnlyActor` | admin-only |
+| `POST ""`（新增） | `getAdminOnlyActor` | admin-only；key 已存在 ⇒ 409（不覆盖）；audit_log 同事务写 CREATE；key/description 创建后不可改 |
 | `PUT /{key}` | `getAdminOnlyActor` | admin-only；audit_log 同事务写入 |
 
 ⚠️ **写操作的运行时副作用**（`system_config.py:90-127` `_applyRuntimeSideEffect`）：
@@ -154,6 +156,11 @@ tags: [业务域, 管理台, 可观测性, 运维]
 service 层提交，前端拿到 200 + 最新 value 后自行提示「需重启」。
 
 `updateValue` 即使 value 没变也**走审计**（admin 操作留痕优于「无变化跳过」）。
+
+**新增（方案 A，2027-01-02）**：`POST ""` 由 `SystemConfigService.createRow` 落库 ——
+key 已存在（含并发唯一约束冲突）⇒ `ConflictError` 409；成功写 `audit_log` `action=CREATE`
+（`after={key,value,description}`）；前端「新增参数」按钮入口在 `/admin/system-config` 页，
+key 校验与服务端 `SYSTEM_CONFIG_KEY_PATTERN` 一致。
 
 ### ⚠️ 品牌参数化：SSOT = `system_config` 4 键
 
@@ -355,6 +362,8 @@ app.include_router(
   AdminSystemConfigPage
     ├─ GET  /admin/system-config（登录即可读）
     ├─ GET  /admin/system-config/{key}（admin）
+    ├─ POST /admin/system-config（admin；key 已存在 409）
+    │    └─ SystemConfigService.createRow（audit_log CREATE 同事务）
     └─ PUT  /admin/system-config/{key}（admin）
          ├─ SystemConfigService.updateValue（audit_log 同事务）
          ├─ commit
@@ -400,6 +409,7 @@ app.include_router(
 | `DELETE /api/v1/menu-config/{code}` | `getAdminOnlyActor` | 204；**section 含子项 ⇒ 409**；FK 级联清 `permission_grant` |
 | `GET /api/v1/admin/system-config` | `getCurrentUser` | 按 key 升序，无分页（行数 < 100） |
 | `GET /api/v1/admin/system-config/{key}` | `getAdminOnlyActor` | 不存在 ⇒ **404** |
+| `POST /api/v1/admin/system-config` | `getAdminOnlyActor` | 201；key 已存在 ⇒ **409**；key 不合规则 ⇒ 422；audit 同事务（CREATE）；副作用失败**不阻断响应** |
 | `PUT /api/v1/admin/system-config/{key}` | `getAdminOnlyActor` | 不存在 ⇒ 404；audit 同事务；副作用失败**不阻断响应** |
 | `GET /api/v1/branding` | **公开** | **永远 200**；`Cache-Control: no-store` |
 | `GET /api/v1/audit` | `getAdminOnlyActor` | `limit` 1–1000；`offset ≥ 0`；`entity_id`/`actor`/`actor_departments` 是**模糊**匹配（`ilike`） |

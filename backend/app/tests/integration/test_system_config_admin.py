@@ -175,3 +175,140 @@ class TestSystemConfigAdmin:
         )
         assert put_resp.status_code == status.HTTP_200_OK
         assert put_resp.json()["value"] is None
+
+
+@pytest.mark.asyncio
+class TestSystemConfigCreate:
+    """POST /admin/system-config — 新增配置项（方案 A）。"""
+
+    NEW_KEY = "LLM_CONTROLLED_DATA_ALLOWED_MODELS"
+    NEW_DESC = "受控数据可用外部模型授权名单（逗号分隔 model_name）"
+
+    async def test_post_create_row_returns_201_and_persists(
+        self, client, dbSession
+    ) -> None:
+        """admin 新增：201 + 返回完整行 + GET 可读回。"""
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={
+                "key": self.NEW_KEY,
+                "value": "deepseek-chat",
+                "description": self.NEW_DESC,
+            },
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_201_CREATED
+        body = resp.json()
+        assert body["key"] == self.NEW_KEY
+        assert body["value"] == "deepseek-chat"
+        assert body["description"] == self.NEW_DESC
+        assert body["updatedTime"]
+
+        get_resp = await client.get(
+            f"/api/v1/admin/system-config/{self.NEW_KEY}",
+            headers=ADMIN_HEADERS,
+        )
+        assert get_resp.status_code == status.HTTP_200_OK
+        assert get_resp.json()["value"] == "deepseek-chat"
+
+    async def test_post_create_writes_audit(self, client, dbSession) -> None:
+        """新增成功：同事务 audit_log 写入 CREATE，含 after 快照。"""
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={"key": self.NEW_KEY, "value": "deepseek-chat", "description": self.NEW_DESC},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_201_CREATED
+
+        from app.domain.models import AuditLog
+
+        stmt = (
+            select(AuditLog)
+            .where(
+                AuditLog.entity_type == "system_config",
+                AuditLog.action == "CREATE",
+            )
+            .order_by(AuditLog.id.desc())
+            .limit(1)
+        )
+        latest = (await dbSession.execute(stmt)).scalars().first()
+        assert latest is not None
+        assert latest.actor == "sysconfig-admin"
+        assert latest.before_json is None
+        assert latest.after_json == {
+            "key": self.NEW_KEY,
+            "value": "deepseek-chat",
+            "description": self.NEW_DESC,
+        }
+
+    async def test_post_omits_value_and_description(self, client, dbSession) -> None:
+        """value / description 可省略：落库为 NULL。"""
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={"key": "NEW_FLAG_WITHOUT_VALUE"},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_201_CREATED
+        body = resp.json()
+        assert body["value"] is None
+        assert body["description"] is None
+
+    async def test_post_duplicate_key_returns_409(self, client, dbSession) -> None:
+        """key 已存在 ⇒ 409，不覆盖既有值。"""
+        await _seedSystemConfig(dbSession, SEED_KEY, value="false")
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={"key": SEED_KEY, "value": "true", "description": "dup"},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_409_CONFLICT
+        check = await client.get(
+            f"/api/v1/admin/system-config/{SEED_KEY}",
+            headers=ADMIN_HEADERS,
+        )
+        assert check.json()["value"] == "false"
+
+    async def test_post_non_admin_forbidden(self, client, dbSession) -> None:
+        """非 admin ⇒ 403，且未写入。"""
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={"key": self.NEW_KEY, "value": "deepseek-chat"},
+            headers=NON_ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_403_FORBIDDEN
+        check = await client.get(
+            f"/api/v1/admin/system-config/{self.NEW_KEY}",
+            headers=ADMIN_HEADERS,
+        )
+        assert check.status_code == status.HTTP_404_NOT_FOUND
+
+    @pytest.mark.parametrize(
+        "bad_key",
+        [
+            "",
+            "has space",
+            "中文键",
+            "9starts-with-digit",
+            "k" * 65,
+            "key/slash",
+        ],
+    )
+    async def test_post_invalid_key_rejected(
+        self, client, dbSession, bad_key: str
+    ) -> None:
+        """非法 key（空/空白/中文/数字开头/超长/含斜杠）⇒ 422，不落库。"""
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={"key": bad_key, "value": "x"},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    async def test_post_value_too_long_rejected(self, client, dbSession) -> None:
+        """value 超过 4096 字符 ⇒ 422。"""
+        resp = await client.post(
+            "/api/v1/admin/system-config",
+            json={"key": "LONG_VALUE_KEY", "value": "x" * 4097},
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY

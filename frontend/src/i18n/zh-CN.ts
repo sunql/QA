@@ -3630,6 +3630,7 @@ export const zhCN = {
 },
   systemConfig: {
   title: "系统参数",
+  pageHelp: "管理运行时参数表（system_config）：可新增参数、修改参数值；参数名与说明创建后不可修改；每次新增/修改都会记入审计日志。",
   columns: {
     key: "参数名",
     value: "值",
@@ -3639,22 +3640,33 @@ export const zhCN = {
   },
   actions: {
     edit: "编辑",
+    create: "新增参数",
     refresh: "刷新",
     save: "保存",
     cancel: "取消"
   },
   modal: {
     editTitle: "编辑系统参数",
-    keyReadonlyHelp: "key 为不可变主键，需新增请走 alembic 迁移 + 种子脚本",
+    createTitle: "新增系统参数",
+    keyReadonlyHelp: "参数名为不可变主键，创建后不可修改",
+    keyPlaceholder: "如 LLM_CONTROLLED_DATA_ALLOWED_MODELS",
+    keyCreateHelp: "字母开头，仅可含字母、数字、下划线、点、连字符，最长 64 字符；创建后不可修改",
+    descriptionPlaceholder: "说明该参数用途（选填）",
     valuePlaceholder: "支持空串（清空）、布尔字符串、JSON-like 文本"
   },
   messages: {
+    created: "新增成功",
     updated: "更新成功"
   },
   errors: {
     loadFailed: "加载失败",
+    createFailed: "新增失败",
     updateFailed: "更新失败",
-    valueTooLong: "value 最长 4096 字符"
+    valueTooLong: "value 最长 4096 字符",
+    keyRequired: "请输入参数名",
+    keyInvalid: "参数名须以字母开头，仅可含字母、数字、下划线、点、连字符",
+    keyTooLong: "参数名最长 64 字符",
+    descriptionTooLong: "说明最长 512 字符"
   },
   empty: "空"
 },

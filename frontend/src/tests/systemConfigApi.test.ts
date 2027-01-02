@@ -10,6 +10,7 @@ const httpMock = vi.hoisted(() => ({
 vi.mock("../api/client", () => ({ httpClient: httpMock }));
 
 import {
+  createSystemConfig,
   listSystemConfig,
   getSystemConfig,
   updateSystemConfig,
@@ -78,5 +79,27 @@ describe("api/systemConfig", () => {
     expect(httpMock.put).toHaveBeenCalledWith("/admin/system-config/SOME_KEY", {
       value: null,
     });
+  });
+
+  it("createSystemConfig POST /admin/system-config", async () => {
+    httpMock.post.mockResolvedValue({
+      data: {
+        key: "NEW_KEY",
+        value: "v",
+        description: "说明",
+        updatedTime: "2026-10-30T00:00:00Z",
+      },
+    });
+    const result = await createSystemConfig({
+      key: "NEW_KEY",
+      value: "v",
+      description: "说明",
+    });
+    expect(httpMock.post).toHaveBeenCalledWith("/admin/system-config", {
+      key: "NEW_KEY",
+      value: "v",
+      description: "说明",
+    });
+    expect(result.key).toBe("NEW_KEY");
   });
 });

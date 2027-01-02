@@ -3630,6 +3630,7 @@ export const enUS = {
 },
   systemConfig: {
   title: "System Config",
+  pageHelp: "Manage runtime parameters (system_config): add parameters and edit values. Parameter key and description are immutable after creation. Every change is written to the audit log.",
   columns: {
     key: "Key",
     value: "Value",
@@ -3639,22 +3640,33 @@ export const enUS = {
   },
   actions: {
     edit: "Edit",
+    create: "Add Parameter",
     refresh: "Refresh",
     save: "Save",
     cancel: "Cancel"
   },
   modal: {
     editTitle: "Edit System Config",
-    keyReadonlyHelp: "key is immutable; add new keys via alembic + seed",
+    createTitle: "Add System Config",
+    keyReadonlyHelp: "Parameter key is immutable after creation",
+    keyPlaceholder: "e.g. LLM_CONTROLLED_DATA_ALLOWED_MODELS",
+    keyCreateHelp: "Start with a letter; letters, digits, underscore, dot, hyphen only; max 64 chars; immutable after creation",
+    descriptionPlaceholder: "Describe what this parameter controls (optional)",
     valuePlaceholder: "Empty / boolean string / JSON-like text supported"
   },
   messages: {
+    created: "Created",
     updated: "Updated"
   },
   errors: {
     loadFailed: "Load failed",
+    createFailed: "Create failed",
     updateFailed: "Update failed",
-    valueTooLong: "value must be <= 4096 chars"
+    valueTooLong: "value must be <= 4096 chars",
+    keyRequired: "Please enter a parameter key",
+    keyInvalid: "Key must start with a letter and contain only letters, digits, underscore, dot or hyphen",
+    keyTooLong: "Key must be at most 64 characters",
+    descriptionTooLong: "Description must be at most 512 characters"
   },
   empty: "empty"
 },

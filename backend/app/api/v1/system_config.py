@@ -4,6 +4,7 @@
 
   GET  ""                全量列表（登录用户；admin-only 限制走 menu grant 隐式约束）
   GET  "/{key}"          按 key 查询（admin-only，404 if not found）
+  POST ""                新增一行（admin-only；key 已存在 409；audit_log 同事务写入）
   PUT  "/{key}"          更新 value（admin-only；audit_log 同事务写入）
 
 设计要点：
@@ -27,7 +28,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, getAdminOnlyActor, getCurrentUser, getDb
-from app.domain.schemas import SystemConfigRead, SystemConfigUpdate
+from app.domain.schemas import SystemConfigCreate, SystemConfigRead, SystemConfigUpdate
 from app.services.system_config_service import SystemConfigService
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,30 @@ async def getSystemConfig(
 ) -> SystemConfigRead:
     """按 key 查询 system_config 行；不存在 → 404（NotFoundError）。"""
     row = await _svc().getByKey(session, key)
+    return SystemConfigRead.model_validate(row)
+
+
+@router.post("", response_model=SystemConfigRead, status_code=201)
+async def createSystemConfig(
+    payload: SystemConfigCreate,
+    admin: CurrentUser = Depends(getAdminOnlyActor),
+    session: AsyncSession = Depends(getDb),
+) -> SystemConfigRead:
+    """新增 system_config 行（admin-only）。
+
+    - key 已存在 → 409（ConflictError）。
+    - audit_log 由 service 层同事务写入（CREATE）。
+    """
+    row = await _svc().createRow(
+        session=session,
+        key=payload.key,
+        value=payload.value,
+        description=payload.description,
+        actor=admin,
+    )
+    await session.commit()
+    await session.refresh(row)
+    _applyRuntimeSideEffect(payload.key, payload.value)
     return SystemConfigRead.model_validate(row)
 
 

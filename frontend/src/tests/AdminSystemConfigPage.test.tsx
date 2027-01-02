@@ -28,6 +28,12 @@ vi.mock("../api/systemConfig", () => ({
         description: "L4 LangGraph agent loop switch",
         updatedTime: "2026-09-11T01:00:00Z",
     }),
+    createSystemConfig: vi.fn().mockResolvedValue({
+        key: "NEW_FLAG",
+        value: "true",
+        description: null,
+        updatedTime: "2026-09-11T02:00:00Z",
+    }),
     getSystemConfig: vi.fn(),
 }));
 
@@ -41,24 +47,39 @@ i18next.use(initReactI18next).init({
         "zh-CN": {
             translation: {
                 "systemConfig.title": "系统参数",
+                "systemConfig.pageHelp": "管理运行时参数表（system_config）",
                 "systemConfig.columns.key": "参数名",
                 "systemConfig.columns.value": "值",
                 "systemConfig.columns.description": "说明",
                 "systemConfig.columns.updatedTime": "更新时间",
                 "systemConfig.columns.actions": "操作",
                 "systemConfig.actions.edit": "编辑",
+                "systemConfig.actions.create": "新增参数",
                 "systemConfig.actions.refresh": "刷新",
                 "systemConfig.actions.save": "保存",
                 "systemConfig.actions.cancel": "取消",
                 "systemConfig.modal.editTitle": "编辑系统参数",
+                "systemConfig.modal.createTitle": "新增系统参数",
                 "systemConfig.modal.keyReadonlyHelp":
-                    "key 为不可变主键，需新增请走 alembic 迁移 + 种子脚本",
+                    "参数名为不可变主键，创建后不可修改",
+                "systemConfig.modal.keyPlaceholder":
+                    "如 LLM_CONTROLLED_DATA_ALLOWED_MODELS",
+                "systemConfig.modal.keyCreateHelp":
+                    "字母开头，仅可含字母、数字、下划线、点、连字符，最长 64 字符；创建后不可修改",
+                "systemConfig.modal.descriptionPlaceholder": "说明该参数用途（选填）",
                 "systemConfig.modal.valuePlaceholder":
                     "支持空串（清空）、布尔字符串、JSON-like 文本",
+                "systemConfig.messages.created": "新增成功",
                 "systemConfig.messages.updated": "更新成功",
                 "systemConfig.errors.loadFailed": "加载失败",
+                "systemConfig.errors.createFailed": "新增失败",
                 "systemConfig.errors.updateFailed": "更新失败",
                 "systemConfig.errors.valueTooLong": "value 最长 4096 字符",
+                "systemConfig.errors.keyRequired": "请输入参数名",
+                "systemConfig.errors.keyInvalid":
+                    "参数名须以字母开头，仅可含字母、数字、下划线、点、连字符",
+                "systemConfig.errors.keyTooLong": "参数名最长 64 字符",
+                "systemConfig.errors.descriptionTooLong": "说明最长 512 字符",
                 "systemConfig.empty": "空",
             },
         },
@@ -167,5 +188,78 @@ describe("AdminSystemConfigPage", () => {
                 document.querySelector(".ant-message-error"),
             ).toBeTruthy();
         });
+    });
+
+    it("exposes 新增参数 button in toolbar", async () => {
+        renderWithProviders(<AdminSystemConfigPage />);
+        await screen.findAllByText("ENABLE_L4_AGENT_LOOP");
+        const buttons = screen
+            .getAllByRole("button")
+            .map((b) => (b.textContent || "").replace(/\s+/g, ""));
+        expect(buttons).toContain("新增参数");
+    });
+
+    it("opens create modal and calls createSystemConfig", async () => {
+        const { createSystemConfig } = await import("../api/systemConfig");
+        renderWithProviders(<AdminSystemConfigPage />);
+        await screen.findAllByText("ENABLE_L4_AGENT_LOOP");
+
+        const createButton = screen
+            .getAllByRole("button")
+            .find((b) => (b.textContent || "").replace(/\s+/g, "") === "新增参数");
+        expect(createButton).toBeTruthy();
+        fireEvent.click(createButton!);
+        await screen.findByText("新增系统参数");
+
+        // 新增态：key 可输入（edit 态是只读的）
+        const keyInput = screen.getByPlaceholderText(
+            /LLM_CONTROLLED_DATA_ALLOWED_MODELS/,
+        );
+        fireEvent.change(keyInput, { target: { value: "NEW_FLAG" } });
+        const textareas = document.querySelectorAll("textarea");
+        // create 态：第 1 个是说明，最后 1 个是 value
+        fireEvent.change(textareas[textareas.length - 1], {
+            target: { value: "true" },
+        });
+
+        const okButton = screen
+            .getAllByRole("button")
+            .find((b) => (b.textContent || "").replace(/\s+/g, "") === "保存");
+        fireEvent.click(okButton!);
+
+        await waitFor(() => {
+            expect(createSystemConfig).toHaveBeenCalledWith({
+                key: "NEW_FLAG",
+                value: "true",
+                description: null,
+            });
+        });
+    });
+
+    it("does not call createSystemConfig when key is invalid", async () => {
+        const { createSystemConfig } = await import("../api/systemConfig");
+        renderWithProviders(<AdminSystemConfigPage />);
+        await screen.findAllByText("ENABLE_L4_AGENT_LOOP");
+
+        const createButton = screen
+            .getAllByRole("button")
+            .find((b) => (b.textContent || "").replace(/\s+/g, "") === "新增参数");
+        fireEvent.click(createButton!);
+        await screen.findByText("新增系统参数");
+
+        const keyInput = screen.getByPlaceholderText(
+            /LLM_CONTROLLED_DATA_ALLOWED_MODELS/,
+        );
+        fireEvent.change(keyInput, { target: { value: "has space" } });
+
+        const okButton = screen
+            .getAllByRole("button")
+            .find((b) => (b.textContent || "").replace(/\s+/g, "") === "保存");
+        fireEvent.click(okButton!);
+
+        await waitFor(() => {
+            expect(screen.getByText(/参数名须以字母开头/)).toBeTruthy();
+        });
+        expect(createSystemConfig).not.toHaveBeenCalled();
     });
 });

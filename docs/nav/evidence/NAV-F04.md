@@ -90,6 +90,7 @@
 
 - 唯一可见 h1：`document.querySelectorAll("h1")` 可见性过滤（宽高>0、非 display:none/visibility:hidden/opacity:0）；记录文本、字号、字重、颜色、是否位于 `[data-testid="page-header"]`。
 - 外壳/页面边距：`[data-testid="center-workspace-scroll"]` 的 computed padding-left 为外壳边距；`scroll.firstElementChild` 链的 padding-left 为页面根边距；另取标题/内容锚点相对工作区左缘的实际偏移（累计左内缩）作经验校核；三层 padding（V45/V46）按 DOM 实测 72px 记录。
+- **口径说明（按 D 审计 §6.2）**：以 `effectiveInset`（= 标题/内容锚点 `contentLeftDelta`，无标题时取链累计）作为「实际内容左内缩」的**权威读数**——V45/V46 = **72**（三层：外壳24 + Tabs根24 + tab内容24）、V09 `/procurement/bindings` = **48**（外壳24 + 工作区内容块24）、`/research/history` = **40**（锚点 130 受返回按钮影响，非边距读数）；`cumulativePaddingLeft`（scroll+首子链）仅作 chain 引用记录（V45/V46 = 48、V09 = 24），不可用于判定实际内容左内缩。
 - 宽度/横滚：工作区 `scrollWidth/clientWidth`、`documentElement.scrollWidth`；列出越出工作区右缘的顶层元素（tag/宽度/overBy）。
 - 异常/阻塞：`outOfScope`、`centerEmpty`、`authDenied`、alerts、toasts、console/pageerror 计数（不用于布局判定，仅辅助）。
 
@@ -280,7 +281,7 @@
 
 ### 供 F05 批次 1（应用与数据）
 
-**批次范围**：应用中心 + 数据中心（41 路由：P1 26 / 仅缺证据 3 / 阻塞 6 / 已达标 8）。
+**批次范围**：应用中心 + 数据中心（**43 路由**：P1 26 / 仅缺证据 3 / 阻塞 6 / 已达标 8；26+3+6+8=43，43+17+21=81）。
 
 **已审 — 待 F05 整改（26 P1视觉）**：
 

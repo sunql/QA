@@ -67,6 +67,32 @@
 
 > **为什么「7 与 17 的差 ≠ 差集」**：`17 − 7 = 10`，但 7 与 17 有 **6 个重叠**（交集），所以真正只在存量隐藏的有 **11** 个、只在设计隐藏的有 **1** 个；集合运算必须 `|S−D|=11`、`|D−S|=1`，不能拿 10 当差集。逐码明细：`docs/nav/evidence/NAV-F06/hidden-diff.csv`（21 行 = 18 规范并集 + 3 退役）与 `hidden-diff.json`。
 >
+> **逐码表（7 项设计隐藏 ∪ 17 项存量隐藏 ∪ 3 退役；`hidden-diff.csv` 原样）**
+>
+> |菜单码|V场景|名称|路径|设计基线|存量|分类|
+> |---|---|---|---|---|---|---|
+> |item.changePassword|V68|修改密码|/change-password|hidden|hidden|交集（设计隐藏 ∧ 存量隐藏，6 个）|
+> |item.dataQualityGenerate|V45|质量生成|/data-quality/generate|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.dataQualityReport|V46|质量报告|/data-quality/reports|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.dataQualityRuleParams|V44|规则参数|/data-quality/rule-params|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.kpiGovernance|V33|指标治理|/kpi-governance|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.opsDashboard|V61|运行看板|/ops-dashboard|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.procurementBindings|V09|采购源绑定|/procurement/bindings|hidden|visible|设计隐藏 ∧ 存量可见（反向可见，1 个）|
+> |item.procurementKnowledge|V10|采购知识检索|/procurement/knowledge|hidden|hidden|交集（设计隐藏 ∧ 存量隐藏，6 个）|
+> |item.procurementRfq|V08|询价草稿|/procurement/rfq|hidden|hidden|交集（设计隐藏 ∧ 存量隐藏，6 个）|
+> |item.reports|—|—|—|hidden|hidden|退役墓碑（设计下线+存量 visible=false；不计入 68 码，3 个）|
+> |item.researchCompare|V16|研究对比|/research/compare|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.researchSession|V15|研究分析|/research|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.retrievalEval|V24|检索评估|/retrieval-evals|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.supplier360|—|—|—|hidden|hidden|退役墓碑（设计下线+存量 visible=false；不计入 68 码，3 个）|
+> |item.supplierRisk|—|—|—|hidden|hidden|退役墓碑（设计下线+存量 visible=false；不计入 68 码，3 个）|
+> |item.wikiConflicts|V25|冲突检测|/admin/wiki-conflicts|hidden|hidden|交集（设计隐藏 ∧ 存量隐藏，6 个）|
+> |item.wikiCoverage|V27|覆盖度看板|/admin/wiki-coverage|hidden|hidden|交集（设计隐藏 ∧ 存量隐藏，6 个）|
+> |item.wikiGraph|V22|知识图谱|/admin/wiki-graph|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.wikiImport|V28|知识导入|/admin/wiki-import|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.wikiPages|V18|知识条目|/admin/wiki-pages|visible|hidden|设计可见 ∧ 存量隐藏（增量隐藏，11 个）|
+> |item.wikiSuggestions|V26|结构化建议|/admin/wiki-suggestions|hidden|hidden|交集（设计隐藏 ∧ 存量隐藏，6 个）|
+>
 > 原因（既有记录，非本包新造）：`DRIFT-Q4D02-02`（D02 baseline §5.3 / UI-V14-FULLSITE §4.3/§10 D04-C5）：设计基线 `hidden` 是 seed 默认口径（7）；存量库为历史 seed/人工调整后的现场值（17）；本包只读克隆核对，未改任何 `menu_config.visible`，未放开/恢复任何隐藏菜单。**11 个增量隐藏 + V09 反向可见如何统一（按存量口径豁免或对齐基线）须业务负责人裁定（本包不代签）。**
 
 **逐项结论（优先项 + 集合分类，证据：`nav-probe.json` / `ui-probe.json` / `page-probe-matrix.csv` / `shots/`）**

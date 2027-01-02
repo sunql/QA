@@ -1,0 +1,82 @@
+﻿批次,路由,场景,F04分类,组件文件,A_h1数,A_字号字重,A_有效内缩effectiveInset,A_横滚1440,A_横滚1920,D独立复测一致,审计结论,责任线/备注
+批次 1（应用与数据）,/admin/feature-rules,V42,P1视觉,frontend/src/pages/AdminFeatureRulesPage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/agent-orchestrations,V13,P1视觉,frontend/src/pages/AgentOrchestrationPage.tsx,0,无 h1；h4 20px/600（Agent 编排配置）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/agent-tasks,V14,P1视觉,frontend/src/pages/AgentTaskPage.tsx,0,无 h1；h4 20px/600（Agent 任务）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/agents,V11,P1视觉,frontend/src/pages/AgentRegistryPage.tsx,0,无 h1/无可见页标题,,1185/1116,1596/1596,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/agents/run,V12,P1视觉,frontend/src/pages/AgentRuntimePage.tsx,0,无 h1；h4 20px/600（Agent 运行时 · 直接调用）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/business-objects/:code,V73,P1视觉,frontend/src/pages/BusinessObjectPage.tsx,0,无 h1；h2 21px/700（报价）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-domains,V30,P1视觉,frontend/src/pages/DataDomainPage.tsx,0,无 h1；h2 21px/700（业务域管理）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality,V43,P1视觉,frontend/src/pages/DataQualityPage.tsx,0,无 h1/无可见页标题,,1331/1116,1596/1596,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality/generate,V45,P1视觉,frontend/src/pages/DataQualityPage.tsx,0,无 h1；h2 21px/700（规则生成向导）,,1116/1116,—,是,确认转F05（P1视觉）,嵌入 DataQualityPage Tabs；按 effectiveInset=72（三层）处理；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality/reports,V46,P1视觉,frontend/src/pages/DataQualityPage.tsx,0,无 h1；h2 21px/700（评估报告）,,1432/1116,1596/1596,是,确认转F05（P1视觉）,嵌入 DataQualityPage Tabs；按 effectiveInset=72（三层）处理；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality/reports/compare,—（动态/子路由）,P1视觉,frontend/src/pages/DataQualityReportComparePage.tsx,0,无 h1；h3 24px/600（报告对比）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality/reports/new,—（动态/子路由）,P1视觉,frontend/src/pages/DataQualityReportCreatePage.tsx,0,无 h1；h2 21px/700（新建评估报告）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality/rule-params,V44,P1视觉,frontend/src/pages/DataQualityRuleParamsPage.tsx,0,无 h1；h2 21px/700（规则配置(结构化)）,,1502/1116,1596/1596,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/data-quality/rules/batch-create,—（动态/子路由）,P1视觉,frontend/src/pages/DataQualityRuleBatchCreatePage.tsx,0,无 h1；h3 24px/600（批量新建规则）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/discovery-review,V38,P1视觉,frontend/src/pages/OntologyDiscoveryPage.tsx,0,无 h1；h2 21px/700（本体发现（发现源 → 快照 → 运行 → 评审））,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/entity-mapping,V41,P1视觉,frontend/src/pages/EntityMappingPage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/features,V40,P1视觉,frontend/src/pages/FeatureCatalogPage.tsx,0,无 h1/无可见页标题,,1326/1116,1596/1596,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/kpi-catalog,V32,P1视觉,frontend/src/pages/KpiCatalogPage.tsx,0,无 h1/无可见页标题,,1804/1116,1804/1596,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/kpi-governance,V33,P1视觉,frontend/src/pages/KpiGovernancePage.tsx,0,无 h1；h2 21px/700（KPI 治理看板）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/local-import,V35,P1视觉,frontend/src/pages/LocalImportInitPage.tsx,0,无 h1；span 14px/400（数据源）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/object-workbench,V34,P1视觉,frontend/src/pages/object-workbench/ObjectWorkbenchListPage.tsx,0,无 h1；h2 21px/700（对象工作台）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/ontology-properties,V37,P1视觉,frontend/src/pages/OntologyPropertyAdminPage.tsx,0,无 h1；h3 24px/600（本体属性管理）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/procurement/bindings,V09,P1视觉,frontend/src/pages/ProcurementBindingsPage.tsx,0,无 h1；h2 21px/700（采购源绑定（管理台））,,1116/1116,1596/1596,是,确认转F05（P1视觉）,按存量可见口径确认（V09 存量隐藏口径差待 F06/D09 裁定；不改菜单/授权）；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/research,V15,P1视觉,frontend/src/pages/research/ResearchListPage.tsx,0,无 h1；h4 20px/600（研究分析）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/research/history,—（动态/子路由）,P1视觉,frontend/src/pages/research/ResearchHistoryPage.tsx,0,无 h1；h4 20px/600（历史会话）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/semantic-release,V39,P1视觉,frontend/src/pages/SemanticReleasePage.tsx,0,无 h1；h2 21px/700（语义发布管理）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 1（应用与数据）,/lineage,V47,仅缺证据,frontend/src/pages/LineagePage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,不排F05（待裁定/补数据）,口径/数据待 D/F06
+批次 1（应用与数据）,/ontology,V36/V74,仅缺证据,frontend/src/pages/OntologyPage.tsx,0,无 h1；h4 20px/600（业务语义管理）,,1116/1116,—,是,不排F05（待裁定/补数据）,口径/数据待 D/F06
+批次 1（应用与数据）,/research/compare,V16,仅缺证据,frontend/src/pages/research/ResearchComparePage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,不排F05（待裁定/补数据）,口径/数据待 D/F06
+批次 1（应用与数据）,/admin/ai-applications,V03/V76,已达标,frontend/src/pages/AiApplicationsPage.tsx,1,20px/600（AI 应用管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/applications,V69,已达标,frontend/src/components/applications/ApplicationDirectoryPage.tsx,1,20px/600（应用目录）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/business-objects,V31,已达标,frontend/src/pages/BusinessObjectPage.tsx,1,20px/600（业务对象管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/procurement,V70,已达标,frontend/src/pages/ProcurementCopilotPage.tsx,1,20px/600（采购 Copilot）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/procurement/agents,V05,已达标,frontend/src/pages/ProcurementAgentCatalogPage.tsx,1,20px/600（采购 Agent 场景目录）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/procurement/chase,V07,已达标,frontend/src/pages/ProcurementChasePage.tsx,1,20px/600（催货管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/procurement/copilot,V04,已达标,frontend/src/pages/ProcurementCopilotPage.tsx,1,20px/600（采购 Copilot）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/procurement/pending-delivery,V06,已达标,frontend/src/pages/ProcurementPendingDeliveryPage.tsx,1,20px/600（待到货明细）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 1（应用与数据）,/data-quality/reports/:id,—（动态/子路由）,待权限（阻塞）,frontend/src/pages/DataQualityReportDetailPage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,不排F05（阻塞）,待 F06/真实数据
+批次 1（应用与数据）,/data-quality/reports/share/:token,—（动态/子路由）,待权限（阻塞）,frontend/src/pages/DataQualityReportPublicSharePage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,不排F05（阻塞）,待 F06/真实数据
+批次 1（应用与数据）,/procurement/knowledge,V10,待权限（阻塞）,frontend/src/pages/ProcurementKnowledgePage.tsx,0,无 h1；h2 21px/700（采购知识检索）,,1116/1116,—,是,不排F05（阻塞）,待 F06/真实数据
+批次 1（应用与数据）,/procurement/rfq,V08,待权限（阻塞）,frontend/src/pages/ProcurementRfqPage.tsx,0,无 h1；h2 21px/700（询价草稿）,,1116/1116,—,是,不排F05（阻塞）,待 F06/真实数据
+批次 1（应用与数据）,/research/:id,—（动态/子路由）,待权限（阻塞）,frontend/src/pages/research/ResearchSessionPage.tsx,0,无 h1/无可见页标题,,1116/1116,—,是,不排F05（阻塞）,待 F06/真实数据
+批次 1（应用与数据）,/research/:id/report,—（动态/子路由）,待权限（阻塞）,frontend/src/pages/research/ResearchReportPage.tsx,0,无 h1；h4 20px/600（研究报告）,,1116/1116,—,是,不排F05（阻塞）,待 F06/真实数据
+批次 2（知识问答）,/admin/wiki-conflicts,V25,P1视觉,frontend/src/pages/AdminWikiConflictsPage.tsx,0,无 h1；h2 21px/700（冲突检测）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 2（知识问答）,/admin/wiki-coverage,V27,P1视觉,frontend/src/pages/AdminWikiCoveragePage.tsx,0,无 h1；h2 21px/700（覆盖度看板）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 2（知识问答）,/admin/wiki-suggestions,V26,P1视觉,frontend/src/pages/AdminWikiSuggestionsPage.tsx,0,无 h1；h2 21px/700（结构化建议）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 2（知识问答）,/documents/workbook-review/:catalogId,—（动态/子路由）,P1视觉,frontend/src/pages/WorkInstructionReviewPage.tsx,0,无 h1；span 14px/400（文档 ID：303）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 2（知识问答）,/home,V02,P1视觉,frontend/src/pages/HomeDashboardPage.tsx,1,20px/600（早上好，NAV-F04 合成管理员）,,1116/1116,—,是,确认转F05（P1视觉）,待 F05 整改；F05 改后由 F07 复测；责任：A 公共层接口/样板 + C 页面（F05）
+批次 2（知识问答）,/admin/document-relations-review,V23,已达标,frontend/src/pages/DocumentRelationReviewPage.tsx,1,20px/600（文档关联待复核）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/admin/wiki-categories,V20,已达标,frontend/src/pages/AdminWikiCategoriesPage.tsx,1,20px/600（Wiki 分类管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/admin/wiki-graph,V22,已达标,frontend/src/pages/AdminWikiGraphPage.tsx,1,20px/600（知识图谱）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/admin/wiki-import,V28,已达标,frontend/src/pages/AdminWikiImportPage.tsx,1,20px/600（知识导入）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/admin/wiki-links,V21,已达标,frontend/src/pages/WikiLinksPage.tsx,1,20px/600（Wiki ↔ Ontology 链接管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/admin/wiki-pages,V18,已达标,frontend/src/pages/AdminWikiPagesPage.tsx,1,20px/600（知识条目）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/chat,V01/V71,已达标,frontend/src/pages/ChatPage.tsx,1,20px/600（AIChatService）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/contract-clauses,V29,已达标,frontend/src/pages/ContractClauseReviewPage.tsx,1,20px/600（合同条款候选复核）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/documents,V17,已达标,frontend/src/pages/DocumentsPage.tsx,1,20px/600（文档中心）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/preview,V75,已达标,frontend/src/pages/DocumentPreviewPage.tsx,1,20px/600（文档预览）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/retrieval-evals,V24,已达标,frontend/src/pages/RetrievalEvalPage.tsx,1,20px/600（检索评估）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 2（知识问答）,/wiki-chat,V19,已达标,frontend/src/pages/WikiChatPage.tsx,1,20px/600（Wiki Chat）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/audit,V62,已达标,frontend/src/pages/AdminAuditPage.tsx,1,20px/600（审计日志）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/menus,V66,已达标,frontend/src/pages/AdminMenusPage.tsx,1,20px/600（菜单管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/organizations,V63,已达标,frontend/src/pages/AdminOrganizationsPage.tsx,1,20px/600（组织管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/roles,V65/V72,已达标,frontend/src/pages/AdminRolesPage.tsx,1,20px/600（角色管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/system-config,V53,已达标,frontend/src/pages/AdminSystemConfigPage.tsx,1,20px/600（系统参数）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/tools,V56,已达标,frontend/src/pages/AdminToolsPage.tsx,1,20px/600（工具配置管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/admin/users,V64,已达标,frontend/src/pages/AdminUsersPage.tsx,1,20px/600（用户管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/change-password,V68,已达标,frontend/src/pages/ChangePasswordPage.tsx,1,20px/600（修改密码）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/datasource,V51,已达标,frontend/src/pages/DatasourcePage.tsx,1,20px/600（数据源管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/dictionaries,V52,已达标,frontend/src/pages/DictionaryConfigPage.tsx,1,20px/600（字典配置）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/embeddings,V55,已达标,frontend/src/pages/EmbeddingProvidersPage.tsx,1,20px/600（Embedding 服务管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/graph,V57,已达标,frontend/src/pages/Neo4jGraphPage.tsx,1,20px/600（Neo4j 图库）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/models,V54,已达标,frontend/src/pages/ModelConfigPage.tsx,1,20px/600（模型配置管理）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/ops-dashboard,V61,已达标,frontend/src/pages/OpsDashboardPage.tsx,1,20px/600（运行看板）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/profile,V67,已达标,frontend/src/pages/ProfilePage.tsx,1,20px/600（个人信息）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/status,V59,已达标,frontend/src/pages/ServiceStatusPage.tsx,1,20px/600（服务状态）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/usage,V60,已达标,frontend/src/pages/UsagePage.tsx,1,20px/600（用量看板）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/vectors,V58,已达标,frontend/src/pages/MilvusVectorsPage.tsx,1,20px/600（Milvus 向量库）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/workflow,V49,已达标,frontend/src/pages/WorkflowInstancesPage.tsx,1,20px/600（工作流实例）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/workflow/approvals,V50,已达标,frontend/src/pages/WorkflowApprovalsPage.tsx,1,20px/600（我的待办审批）,,1116/1116,—,是,确认（复用不改）,REUSE
+批次 3（运维安全系统）,/workflow/definitions,V48,已达标,frontend/src/pages/WorkflowDefinitionsPage.tsx,1,20px/600（工作流定义）,,1116/1116,—,是,确认（复用不改）,REUSE

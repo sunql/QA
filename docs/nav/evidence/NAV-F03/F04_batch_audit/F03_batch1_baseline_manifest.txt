@@ -1,0 +1,53 @@
+# F03 改前基线清单（F05 批次 1 开工前）
+baseline_commit=7484ac38e4fea98f4dcf1cc277e319e166cca2cd
+baseline_branch=nav/nav-f03 (Draft PR #409)
+baseline_date=2027-01-02
+scope=19 场景 × 2 视口 = 38 行（V11–V16、V30、V33、V35、V37–V46）
+note=本清单记录 F05 批次 1 开工前 F03 改前基线；后续提交只新增审计证据，不修改下列基线文件。F05 改后由 F07 按 F03_batch1_F07_retest_map.csv 重跑对应行。
+
+[files]
+32bc4ed91b8417c24ff2d6c408f501adfc8b25a382a3053a038ce30a7eb4143a  212183  docs/nav/evidence/NAV-F03/run-results.json
+c6d3d5cc819f1179984a5a6de7cbe028dad404053e20c4a150f74ad3a280810a  48181  docs/nav/evidence/NAV-F03/F03交互38项.filled.csv
+e691c704cc74ad8f2a5e7653030959cc29aff5acb75f789921ac0c7301dce960  3529  docs/nav/evidence/NAV-F03/run.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  2  docs/nav/evidence/NAV-F03/exit-code.txt
+871b7f60be3ab2c896fd4fdfba789fed731b9645b03c54b4f4506d65a6854a44  18323  docs/nav/evidence/NAV-F03.md
+
+[shots] count=38
+8c8d51ae050c50e7b9395db3737aaa3e441a2a8d64e571e7e5af59b57f61c1a1  158237  docs/nav/evidence/NAV-F03/shots/V11_1440x900_entry.png
+e69de615862f4802ae9f8686e942256007d0a79ff278756162acd9ba5571fe3a  298374  docs/nav/evidence/NAV-F03/shots/V11_1920x1080_entry.png
+a48def7bae4c0b805fbf215547a7d8d810b064e28dac3da5ad818396bb3bcdb1  95613  docs/nav/evidence/NAV-F03/shots/V12_1440x900_entry.png
+ad47644efffd0eab614b83edee4494c4bf48da201b93fc5caa2f34bc9574aadb  98781  docs/nav/evidence/NAV-F03/shots/V12_1920x1080_entry.png
+362bc9903377416bf7527671de832d5d4e8166dd4f5b5e071935ed46509c57dd  151637  docs/nav/evidence/NAV-F03/shots/V13_1440x900_entry.png
+b0adcea7b10c7426c7c78485e52295754d9bee0a2fe31dde5d4609c9786b2dd8  157597  docs/nav/evidence/NAV-F03/shots/V13_1920x1080_entry.png
+9e8be54c1b709f22239fd756794cb27b86074a8c8c66ffc53e67e0e3f4def032  76905  docs/nav/evidence/NAV-F03/shots/V14_1440x900_entry.png
+b4ffae92213b48a10f96b41e352c2fadcf6cbb601e01cd2921702e4ae404db3e  80091  docs/nav/evidence/NAV-F03/shots/V14_1920x1080_entry.png
+73716dca5613ba7930058a0488dd1b9cfae5497e77b2b8ff0bd2d3eb7cb6d5e9  63241  docs/nav/evidence/NAV-F03/shots/V15_1440x900_direct.png
+22906c00a09c796512479bc3cda36afeed390481733e38bda4c5a55f161c27f5  66820  docs/nav/evidence/NAV-F03/shots/V15_1920x1080_direct.png
+ef33a435e913525fd3cbe02a9ce131ae523a28b7e5ba64959d137184f27eb5e8  54431  docs/nav/evidence/NAV-F03/shots/V16_1440x900_direct.png
+7fdc9f626169aab8949c04b8caa5ebf0b8a203ca70405287e699b6f8800cb4b6  57640  docs/nav/evidence/NAV-F03/shots/V16_1920x1080_direct.png
+47061d34a00e9bfb681a20e1e9c2c5d0397f4191be690a42e6d9d067b90d8098  135981  docs/nav/evidence/NAV-F03/shots/V30_1440x900_state.png
+0ece3282e4f9839e3fc5230e42d48a890783ce0adb8f8aeec3a1c39cbfcddd1d  141002  docs/nav/evidence/NAV-F03/shots/V30_1920x1080_state.png
+1301c0abac005580151c483317476c623ed9272f8b0983bdbc013b9e0c550e1b  124267  docs/nav/evidence/NAV-F03/shots/V33_1440x900_state.png
+fc7daf4123dc1600adc96cb8cd894a76762b81e6a673e36351c5a7720a3fc02c  128343  docs/nav/evidence/NAV-F03/shots/V33_1920x1080_state.png
+2c21a108263e1e25ea977a6b18822cf27a576ad54c1d350353925834170d26bc  73160  docs/nav/evidence/NAV-F03/shots/V35_1440x900_state.png
+abd92ff586f4c3c3b885f976d882ac0ab7397dbda2febc928e9765a4e2a91ad3  76435  docs/nav/evidence/NAV-F03/shots/V35_1920x1080_state.png
+8939368d8135e7755e8bf2c2221c8709e5bca93aa7fb1e0adced433e40d0e01f  159826  docs/nav/evidence/NAV-F03/shots/V37_1440x900_state.png
+ebe04212f0c3049bbc12a56705d1b522601d8cfba4932c124a033f3b61d46c24  188405  docs/nav/evidence/NAV-F03/shots/V37_1920x1080_state.png
+85ac638826ff0f323080ce79528a1eefd193af1c5a54daabc3707e4844658395  140701  docs/nav/evidence/NAV-F03/shots/V38_1440x900_state.png
+c2532be3cd42fafcfd6cbaaa37739df3d2ea0e1676c6a85a4c084a8af64a5183  141387  docs/nav/evidence/NAV-F03/shots/V38_1920x1080_state.png
+34acf6ceaba4ece9cb76c7d40bd32e161a1d9b1443ebc1d5379d549584bb508d  164029  docs/nav/evidence/NAV-F03/shots/V39_1440x900_state.png
+d4406ebaf2780cc0939d1a5f477372efd2c8a5cf883030f9fd519767d76d9298  166471  docs/nav/evidence/NAV-F03/shots/V39_1920x1080_state.png
+c63a2e6bc57d0e1334704eafc8a29b5e610679b69b0ee0584c33951313ef8080  124097  docs/nav/evidence/NAV-F03/shots/V40_1440x900_state.png
+cf64e31770c6228b633c417dd5f02144b1ffceac8fc182a0b1a572d02e59610a  130218  docs/nav/evidence/NAV-F03/shots/V40_1920x1080_state.png
+7a17f610f690e9d3691467dd7d8369bee136d0a4614ea6b64f4a260c45e7542c  188705  docs/nav/evidence/NAV-F03/shots/V41_1440x900_state.png
+ab7aefbe104ffb1d56db167edeb1a47a2faa3ae11cb5671d4e7f8f66f2c7effb  267480  docs/nav/evidence/NAV-F03/shots/V41_1920x1080_state.png
+54d3fc63b7fd11bfe98ba98feab2f6cfa1ba2426488fe830adc6af48922c30fd  119325  docs/nav/evidence/NAV-F03/shots/V42_1440x900_state.png
+88a9ca2149245983581e6037531deeda27a20cffa8e98d7dfd6f4e55c0672a6e  126779  docs/nav/evidence/NAV-F03/shots/V42_1920x1080_state.png
+e69262231b9b480ea7fe7216223a63d1a73add01de35570f2165ed7adad64eea  159457  docs/nav/evidence/NAV-F03/shots/V43_1440x900_state.png
+ba186dc14f57be2b5181b4c72344198f6847c0d68b35049a9ce53bf4a7416fcd  193879  docs/nav/evidence/NAV-F03/shots/V43_1920x1080_state.png
+d66a3f0c857e1cd8515f584b52022cc1bc034668d04ae28fbbccf15fbb981112  123568  docs/nav/evidence/NAV-F03/shots/V44_1440x900_state.png
+6882b8b979c1279e55c74fd3fefbd0c4155d0c320ba2cf13341343838cb846a8  169846  docs/nav/evidence/NAV-F03/shots/V44_1920x1080_state.png
+8395138eca66ca0b026711cbe23af409c69255c2613d5a6fba98f17f83ba887d  62510  docs/nav/evidence/NAV-F03/shots/V45_1440x900_state.png
+aedb2171145174d5cff5f10fc4038b7e0fd6fa2f2d7fe2bc47cca56b7588df1d  65866  docs/nav/evidence/NAV-F03/shots/V45_1920x1080_state.png
+24e237ba6a21419713203930295a0fbf74c6b930fd130610c2225f99df5a43ea  59699  docs/nav/evidence/NAV-F03/shots/V46_1440x900_state.png
+ea5811e93644a554fc6cba40169d518d472b3198d1f61bdba5858e6a760eaa0a  64584  docs/nav/evidence/NAV-F03/shots/V46_1920x1080_state.png

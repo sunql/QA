@@ -1,0 +1,112 @@
+{
+  "schema": "navf05-c-table-scroll/v1",
+  "date": "2027-01-02",
+  "baseUrl": "http://127.0.0.1:5225",
+  "results": {
+    "/agents@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1320,
+          "maxScrollLeft": 252,
+          "scrolledTo": 252,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    },
+    "/features@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1300,
+          "maxScrollLeft": 232,
+          "scrolledTo": 232,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    },
+    "/kpi-catalog@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1780,
+          "maxScrollLeft": 712,
+          "scrolledTo": 712,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    },
+    "/kpi-catalog@1920": {
+      "pageScrollWidth": 1596,
+      "pageClientWidth": 1596,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1548,
+          "scrollWidth": 1780,
+          "maxScrollLeft": 232,
+          "scrolledTo": 232,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    },
+    "/data-quality@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1400,
+          "maxScrollLeft": 332,
+          "scrolledTo": 332,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    },
+    "/data-quality/rule-params@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1680,
+          "maxScrollLeft": 612,
+          "scrolledTo": 612,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    },
+    "/data-quality/reports@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1360,
+          "maxScrollLeft": 292,
+          "scrolledTo": 292,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true
+        }
+      ]
+    }
+  }
+}

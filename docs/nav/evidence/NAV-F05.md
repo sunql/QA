@@ -1,6 +1,6 @@
 # NAV-F05 · 标题边距与模板整改 ｜ Harness V1.3
 
-> 状态：**A 线完成（公共层 API/共享翻译锁定 + 2 个样板页验证；证据就绪，待 D 复测/交 C 接续）** ｜ 责任：**A 线（公共层/样板）+ C 线（余下页面）** ｜ 日期：**2027-01-02**
+> 状态：**A 线公共层/样板完成 + C 线批次 1 余 24 页 / 批次 2 5 页完成（改后实测 84 项断言 0 失败；待 D 复测 / F07 统一候选重跑）** ｜ 责任：**A 线（公共层/样板）+ C 线（余下页面）** ｜ 日期：**2027-01-02**
 > 任务书：`docs/1230/QA_NAV_F01-F08_Harness_V1.3/任务/NAV-F05_标题边距与模板整改.md`
 > 总控：`docs/1230/QA_NAV_F01-F08_Harness_V1.3/00_总控与派单顺序.md`
 > 上游审计：D 线 `F04_batch_audit.md`（`.worktrees/nav-f03/docs/nav/evidence/NAV-F03/F04_batch_audit.md`，Draft PR #409，只读引用，未改 D 分支）——A 证据内部一致性 0 矛盾、D 独立复测 88/88 一致、无 P1 退回；批次 1 43 路由 = 26 P1 确认转 F05 + 3 仅缺证据不排 + 6 阻塞不排 + 8 已达标复用；批次 2 17 = 5 P1 确认（附约束）+ 12 已达标；批次 3 21 = 0 P1。
@@ -237,3 +237,99 @@
 - **批次回退**：按文件小批回退 C 的页面提交；共享层有回归先回退共享层变更（本轮未触共享层）。
 - **F07 复测口径**：批次 1 的 18 场景 / 36 行 F03 必须重跑（映射见 D 审计 `F03_batch1_F07_retest_map.csv`）；非 F03 的 8 条 P1（V32/V34/V09/V73 + 3 个 DQ 子路由 + `/research/history`）按 F04 复测口径 1440/1920；另暗色/英文/窄屏/返回状态随 F07 统一候选。
 - **复测通过标准**：唯一可见 h1 `20px/600`（PageHeader）、工作区单层 24px 主边距（无 48/72 多层）、无新增页面横滚（1440/1920 与改前一致或更好）。
+
+---
+
+## 9. C 线 · 批次 1 余 24 页（应用与数据）改前 → 改后实测
+
+> 时间：2027-01-02 ｜ 代码：`nav/nav-f05`（基线 `96dbb8e6` + A `ecc457ee` + C 批次 1/2 提交）｜ 改后实测：`docs/nav/evidence/NAV-F05/03_c_batch_measure.json`（真实浏览器、隔离栈 8075/5225 → 5434 `qa_metadata_test_navf05`，合成 admin `navf05_admin`，禁 mock）｜ 改前读数引用 D/F04 `docs/nav/evidence/NAV-F04/02_browser_measure.json`（提取副本 `03_c_before_ref.json`）。
+> 口径：浅色中文 1440×900 / 1920×1080；`h1` = 可见 h1 文本/字号/字重/是否在 PageHeader 内；`inset` = 工作区内容左内缩（`effectiveInset`）；`scroll` = 工作区 `scrollWidth/clientWidth`。**所有 29 路由改后 1440/1920 均通过：可见 h1=1（`/home` 保持自有 h1）、20px/600（暗色既有 22px）、inset=24、无页面横滚**（脚本断言 84/84 项 0 失败）。
+
+| # | 路由 | 场景 | 修改文件 | 改前（1440） | 改后（1440） | 改后图（1440） |
+|---:|---|---|---|---|---|---|
+| 1 | `/admin/feature-rules` | V42 | `AdminFeatureRulesPage.tsx` | h1=0；inset=48；无横滚 1116/1116 | h1=1「Feature 规则」20/600 inPH；inset=24；1116/1116 | `c_admin_feature_rules_after_1440x900.png` |
+| 2 | `/agent-tasks` | V14 | `AgentTaskPage.tsx` | h1=0（Card 内 h4 20/600）；inset=24 | h1=1「Agent 任务」20/600 inPH；inset=24 | `c_agent_tasks_after_1440x900.png` |
+| 3 | `/agents` | V11 | `AgentRegistryPage.tsx` | h1=0；inset=24；**横滚 1185/1116** | h1=1「Agent Registry」20/600；inset=24；1116/1116；表内 scroll.x=1320（max 252，末列可达） | `c_agents_after_1440x900.png`（+1920） |
+| 4 | `/agents/run` | V12 | `AgentRuntimePage.tsx` | h1=0（Card 内 h4 20/600）；inset=24 | h1=1「Agent 运行时 · 直接调用」20/600；inset=24 | `c_agents_run_after_1440x900.png` |
+| 5 | `/business-objects/QUOT` | V73 | `object-workbench/ObjectWorkbenchPage.tsx` + `ObjectWorkbenchIntro.tsx`（V73 详情分支；**仅详情分支，V31 列表未动**） | h1=0（h2「报价」21/700）；inset=48 | h1=1「报价」20/600 inPH；inset=24；1116/1116；tag/actions 在 PageHeader toolbar/actions | `c_business_object_detail_after_1440x900.png` |
+| 6 | `/data-quality` | V43 | `DataQualityPage.tsx` | h1=0；inset=48；**横滚 1331/1116** | h1=1「数据质量管理」20/600；inset=24；1116/1116；规则表 scroll.x=1400（max 332，末列可达） | `c_data_quality_after_1440x900.png`（+1920） |
+| 7 | `/data-quality/generate` | V45（隐藏只改模板） | `DataQualityPage.tsx` + `DataQualityRuleGeneratePage.tsx` | h1=0（h2 21/700）；inset=**72** | h1=1「数据质量管理」20/600；inset=**24**；1116/1116（嵌入页去根 24） | `c_data_quality_generate_after_1440x900.png` |
+| 8 | `/data-quality/reports` | V46（隐藏只改模板） | `DataQualityPage.tsx` + `DataQualityReportListPage.tsx` | h1=0（h2 21/700）；inset=**72**；**横滚 1432/1116** | h1=1「数据质量管理」20/600；inset=**24**；1116/1116；报告表 scroll.x=1360（max 292，末列可达） | `c_data_quality_reports_after_1440x900.png`（+1920） |
+| 9 | `/data-quality/reports/compare` | 子路由 | `DataQualityReportComparePage.tsx` | h1=0（h3「报告对比」24px，硬编码）；inset=24 | h1=1「报告对比」（`t("dataQuality.reports.compare.title")` 新 key）20/600；inset=24 | `c_data_quality_report_compare_after_1440x900.png` |
+| 10 | `/data-quality/reports/new` | 子路由 | `DataQualityReportCreatePage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「新建评估报告」20/600；inset=24 | `c_data_quality_report_new_after_1440x900.png` |
+| 11 | `/data-quality/rule-params` | V44（隐藏只改模板） | `DataQualityRuleParamsPage.tsx` | h1=0（h2 21/700）；inset=48；**横滚 1502/1116** | h1=1「规则配置(结构化)」20/600；inset=24；1116/1116；表 scroll.x=1680（max 612，末列可达） | `c_data_quality_rule_params_after_1440x900.png`（+1920） |
+| 12 | `/data-quality/rules/batch-create` | 子路由 | `DataQualityRuleBatchCreatePage.tsx` | h1=0（h3 24px）；inset=48 | h1=1「批量新建规则」20/600；inset=24；加载/成功分支同步去根 padding | `c_data_quality_rule_batch_create_after_1440x900.png` |
+| 13 | `/discovery-review` | V38 | `OntologyDiscoveryPage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「本体发现（发现源 → 快照 → 运行 → 评审）」20/600；inset=24；Tabs 保留 | `c_discovery_review_after_1440x900.png` |
+| 14 | `/entity-mapping` | V41 | `EntityMappingPage.tsx` | h1=0/无页标题；inset=24 | h1=1「编码映射」（`t("entityMapping.title")` 新 key）20/600；inset=24；筛选/新建/导入/删除确认保留 | `c_entity_mapping_after_1440x900.png` |
+| 15 | `/features` | V40 | `FeatureCatalogPage.tsx` | h1=0；inset=24；**横滚 1326/1116** | h1=1「特征目录」（`t("feature.title")` 新 key）20/600；inset=24；1116/1116；表 scroll.x=1300（max 232，末列可达；操作 `Space wrap`） | `c_features_after_1440x900.png`（+1920） |
+| 16 | `/kpi-catalog` | V32 | `KpiCatalogPage.tsx` | h1=0；inset=24；**横滚 1804/1116（1920 仍 1804/1596）** | h1=1「KPI 业务目录」20/600；inset=24；1116/1116（1920 1596/1596）；表 **scroll.x=1780**（1440 max 712，1920 max 232，末列可达） | `c_kpi_catalog_after_1440x900.png`（+1920） |
+| 17 | `/kpi-governance` | V33（隐藏只改模板） | `KpiGovernancePage.tsx` | h1=0（h2 21/700）；inset=24 | h1=1「KPI 治理看板」20/600；inset=24；看板卡片/刷新保留 | `c_kpi_governance_after_1440x900.png` |
+| 18 | `/local-import` | V35 | `LocalImportInitPage.tsx` | h1=0（Card 标题 16/600）；inset=24 | h1=1「本地数据初始化」20/600；inset=24；数据源选择/开始导入保留 | `c_local_import_after_1440x900.png` |
+| 19 | `/object-workbench` | V34 | `object-workbench/ObjectWorkbenchListPage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「对象工作台」20/600；inset=24；说明 Alert/卡片/新建建模保留 | `c_object_workbench_after_1440x900.png` |
+| 20 | `/ontology-properties` | V37 | `OntologyPropertyAdminPage.tsx` | h1=0（h3 24px）；inset=48 | h1=1「本体属性管理」20/600；inset=24；属性表/编辑弹窗保留 | `c_ontology_properties_after_1440x900.png` |
+| 21 | `/procurement/bindings` | V09（不改可见性/授权/菜单） | `ProcurementBindingsPage.tsx` | h1=0（父 h4 + 页 h2 重复）；inset=48 | h1=1「采购源绑定（管理台）」20/600；inset=24；向导/确认/过期危险操作保留 | `c_procurement_bindings_after_1440x900.png` |
+| 22 | `/research` | V15（隐藏只改模板） | `research/ResearchListPage.tsx` | h1=0（h4 20/600）；inset=40 | h1=1「研究分析」20/600；inset=24；历史入口/表单/开始研究保留 | `c_research_list_after_1440x900.png` |
+| 23 | `/research/history` | 子路由 | `research/ResearchHistoryPage.tsx` | h1=0（h4 20/600）；inset=40 | h1=1「历史会话」20/600；inset=24；返回/对比行与列表保留 | `c_research_history_after_1440x900.png` |
+| 24 | `/semantic-release` | V39 | `SemanticReleasePage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「语义发布管理」20/600；inset=24；只读提示/列表/回滚危险操作保留 | `c_semantic_release_after_1440x900.png` |
+
+**批次 1 共同说明**：
+- 全部复用共享 `PageHeader`（`title` 唯一 h1；按需 `actions/help/toolbar`），未改 `PageHeader.tsx` / CSS / token / scope / `App.tsx` / 菜单权限 / i18n 文件。
+- 页面根重复 `padding: 24/16` 全部移除（外壳独占 24px）；`DataQualityPage` 三层 72 → 24（容器去 Tabs 左右 24 + 嵌入页去根 24 + PageHeader）。
+- 6 个原 1440 横滚路由（`/agents`、`/features`、`/kpi-catalog`、`/data-quality`、`/data-quality/rule-params`、`/data-quality/reports`）均改为**表内局部横滚**（显式列宽合计 `scroll.x` = 1320/1300/**1780**/1400/1680/1360，不用 `max-content`）；`03_c_table_scroll.json` 实测 7 项（含 `/kpi-catalog@1920`）：页面 `scrollWidth=clientWidth`，`.ant-table-content` 为 `overflow-x:auto`，滚到最右末列表头「操作」可达（1440 max 252/232/712/332/612/292；1920 kpi 232）。
+- V31 列表 `/business-objects` 未回归（仍唯一 h1「业务对象管理」20/600、inset 24、1116/1116）；V09/隐藏页只改模板，未改 `menu_config.visible`/授权。
+- 额外必要文件（超出 24 页清单 22 文件）：`object-workbench/ObjectWorkbenchPage.tsx`、`object-workbench/ObjectWorkbenchIntro.tsx`（V73 详情分支实际实现，`BusinessObjectPage.tsx` 只做分支委托，**未改** V31 列表）；`DataQualityRuleGeneratePage.tsx`、`DataQualityReportListPage.tsx`（V45/V46 嵌入页去根 24，否则 effectiveInset 只能到 48）。
+
+---
+
+## 10. C 线 · 批次 2（知识问答）5 页 改前 → 改后实测
+
+| # | 路由 | 场景 | 修改文件 | 改前（1440） | 改后（1440） | 改后图（1440） |
+|---:|---|---|---|---|---|---|
+| 1 | `/home` | V02 | `HomeDashboardPage.module.css`（仅去 `.page` 的 `padding: 24px`） | h1=1（自有问候 20/600）；inset=**48**（壳 24 + 页根 24） | h1=1「下午好，NAV-F05 合成管理员」**20/600**（非 PageHeader）；inset=**24**；V02 指标卡/快捷入口保留；无横滚 1116/1116 | `c_home_after_1440x900.png` |
+| 2 | `/admin/wiki-conflicts` | V25 隐藏 | `AdminWikiConflictsPage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「冲突检测」20/600 inPH；inset=24；筛选/解决弹窗保留；未改菜单/授权 | `c_admin_wiki_conflicts_after_1440x900.png` |
+| 3 | `/admin/wiki-suggestions` | V26 隐藏 | `AdminWikiSuggestionsPage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「结构化建议」20/600 inPH；inset=24；筛选/生成/接受拒绝确认保留；未改菜单/授权 | `c_admin_wiki_suggestions_after_1440x900.png` |
+| 4 | `/admin/wiki-coverage` | V27 隐藏 | `AdminWikiCoveragePage.tsx` | h1=0（h2 21/700）；inset=48 | h1=1「覆盖度看板」20/600 inPH；inset=24；缺口 Alert/矩阵/映射删除确认保留；未改菜单/授权 | `c_admin_wiki_coverage_after_1440x900.png` |
+| 5 | `/documents/workbook-review/303` | 动态（真实 `catalogId=303`） | `WorkInstructionReviewPage.tsx` | h1=0（strong/span 行；无页标题）；inset=48 | h1=1「作业指导书复核」20/600 inPH；inset=24；**版式告警保留**（实测 Alert：「版式未识别或置信度不足，请人工指定版式后重跑关联」+ 版式选择/重跑关联/批量确认/批量拒绝按钮）；1116/1116 | `c_workbook_review_303_after_1440x900.png` |
+
+- 批次 2 已达标 12 路由未改（复用）；批次 3 21 路由 0 P1 未改（登记复用）。
+- 抽查覆盖：**暗色** 7 路由（h1=1、PageHeader 22px/600 既有规则、inset=24、无横滚）；**英文** 7 路由（含长英文标题如 `Work Instruction Review`/`Feature Catalog`，h1 20/600、inset=24、无横滚）；**窄屏 1024** 7 路由（h1=1 20/600、inset=24、无横滚，表内局部滚动）；**返回状态** `/features → /data-quality → 后退` 回 `/features` 标题/inset/无横滚均正确；**回归** A 样板 `/agent-orchestrations`、`/data-domains`、`/business-objects`、`/applications` 仍为唯一 h1 20/600、inset 24、无横滚。
+
+---
+
+## 11. C 线验证命令、退出码与证据
+
+- 新增守卫测试：`frontend/src/tests/navF05PageTemplateGuard.test.ts`（24 批次 1 + 4 批次 2 页面的 PageHeader/无根 padding/6 表 scroll.x/3 新 key/Home 不接 PageHeader/V73 只改详情分支；32 用例）。
+- 必要测试适配：`DataQualityRuleParamsPage.test.tsx` 列头断言改用 `getByRole("columnheader", …)`（`scroll.x` 的 `aria-hidden` measure row 会复制表头文本）。
+- 日志：`docs/nav/evidence/NAV-F05/logs/c_checks.log`、`c_full_vitest_summary.log`、`c_measure.log`、`c_env_snapshot.json`（无口令）、`c_backend_excerpt.log`、`c_frontend_excerpt.log`。
+
+| 命令 | 退出码 | 实际 |
+|---|---:|---|
+| `cd frontend && npx vitest run PageHeader navSampleScope` | **0** | 3 文件 / **35 passed** |
+| `cd frontend && npx vitest run navF05PageTemplateGuard` | **0** | 1 文件 / **32 passed** |
+| `cd frontend && npx vitest run DataQualityRuleParamsPage` | **0** | 1 文件 / 19 passed |
+| `cd frontend && npx vitest run`（全量，含新增守卫） | **0** | **412 文件 / 4324 tests passed** |
+| `cd frontend && npx tsc -b` | **0** | 无类型错误 |
+| `cd frontend && npm run build` | **0** | built in 4.18s |
+| `git diff --check` | **0** | 无空白错误 |
+| `node docs/nav/evidence/NAV-F05/nav_f05_measure_c.mjs` | **0** | **84 项断言 0 失败**；57 张新截图（追加到 `docs/nav/ui/shots/nav-f05/`，未覆盖 A 10 张）；输出 `03_c_batch_measure.json` |
+| `node docs/nav/evidence/NAV-F05/nav_f05_measure_c_tables.mjs` | **0** | 7 项表内横滚检查全可达；输出 `03_c_table_scroll.json` |
+| 隔离栈/清理 | 0 | 8075/5225 health 200；用毕停进程、删 `/tmp/navf05_*` 临时口令/日志、DROP `qa_metadata_test_navf05`；未写 5433/生产 |
+
+**C 证据索引（追加，不覆盖 A）**：
+- `docs/nav/evidence/NAV-F05/03_c_batch_measure.json`（84 项改后实测 + 断言）
+- `docs/nav/evidence/NAV-F05/03_c_table_scroll.json`（6 原横滚路由表内末列可达）
+- `docs/nav/evidence/NAV-F05/03_c_before_ref.json`（F04 改前读数提取）
+- `docs/nav/evidence/NAV-F05/nav_f05_measure_c.mjs` / `nav_f05_measure_c_tables.mjs`
+- `docs/nav/ui/shots/nav-f05/c_*_after_*.png`（57 张：29 路由 1440 + 7 张 1920 + 7 暗色 + 7 英文 + 7 窄屏 1024）；改前图引用 `.worktrees/nav-f04/docs/nav/ui/shots/nav-f04/`（46 张，对应 `*_1440x900.png`）不放本分支。
+- `docs/nav/evidence/NAV-F05/logs/c_*`（本线日志/退出码/脱敏环境快照）
+
+---
+
+## 12. C 线剩余风险 / 交接 / 回退
+
+1. **共享翻译**：本批仅消费 A 已加的 3 个 key（`feature.title`、`entityMapping.title`、`dataQuality.reports.compare.title`）与既有 key；**未发现需 A 补的新 i18n key**，未改 `frontend/src/i18n/*.ts`。
+2. **未改 / 例外**：批次 1 已达标 8（含 V07 属 F02）、批次 2 已达标 12、批次 3 21 路由（0 P1）均未改；`/ontology`、`/lineage`、`/research/compare` 仅缺证据/待 canvas 口径未排；6 阻塞路由（V08/V10、DQ 报告详情/分享、research 会话/报告）未排；D5 与 DEV-17 已批准例外未触碰。V09 未改可见性/授权/菜单；隐藏页 V15/V25–V27/V33/V44/V45/V46 只改模板。
+3. **窄屏口径**：本批验收按 F04 1440/1920 与任务书「1024 或已批准口径」；未声称 390 通过（本批未做 390 五档，F07 统一候选按五档复测）。表内局部横滚在 1024/1440 部分页存在（显式列宽合计 > 容器宽），页面 `scrollWidth=clientWidth` 无新增页面横滚。
+4. **F03 交集**：批次 1 的 18 场景 / 36 行 F03 须由 F07 重跑（D 审计映射）；V45/V46/V44/V33/V15 隐藏项保持「待 F06」标记；本线未改 D 基线。
+5. **回退**：按文件小批回退（`git revert` 批次 1/批次 2 提交）；共享层（PageHeader/CSS/token/scope/i18n）本轮零改动无需回退；V73 回退仅恢复 `ObjectWorkbenchPage/Intro` 两文件，不影响 V31 列表与 `BusinessObjectPage.tsx`。
+6. **交接 D/F07**：改后读数见 `03_c_batch_measure.json`；需复核 6 原横滚页 1440/1920 页面不横滚且表内末列可达（`03_c_table_scroll.json`）、暗色/英文/1024/返回抽查、V73 列表未回归、`/home` 保持 h1=1 20/600 与指标卡。

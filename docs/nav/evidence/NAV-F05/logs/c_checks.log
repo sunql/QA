@@ -1,0 +1,78 @@
+### NAV-F05 C 线检查 2027-01-02T04:42:20Z HEAD=ecc457ee
+
+$ cd frontend && npx vitest run PageHeader navSampleScope
+    at AppLayout (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f05/frontend/src/components/common/AppLayout.tsx:32:39)
+    at RenderedRoute (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at Router (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at NavigationSlotsProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f05/frontend/src/navigation/navigationSlots.tsx:8:3)
+    at div
+    at App (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/antd/lib/app/App.js:21:16)
+    at LocaleProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/antd/lib/locale/index.js:24:5)
+    at MotionWrapper (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/antd/lib/config-provider/MotionWrapper.js:17:30)
+    at ProviderChildren (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/antd/lib/config-provider/index.js:142:5)
+    at ConfigProvider (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/antd/lib/config-provider/index.js:444:25)
+    at ThemedRoot (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f05/frontend/src/components/common/ThemedRoot.tsx:17:23)
+
+ ✓ src/tests/navSampleScopeApply.test.tsx (3 tests) 194ms
+
+ Test Files  3 passed (3)
+      Tests  35 passed (35)
+   Start at  12:42:21
+   Duration  1.57s (transform 277ms, setup 482ms, collect 1.46s, tests 292ms, environment 417ms, prepare 88ms)
+EXIT=0
+
+$ cd frontend && npx vitest run navF05PageTemplateGuard
+
+ RUN  v2.1.9 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f05/frontend
+
+ ✓ src/tests/navF05PageTemplateGuard.test.ts (32 tests) 4ms
+
+ Test Files  1 passed (1)
+      Tests  32 passed (32)
+   Start at  12:42:23
+   Duration  412ms (transform 115ms, setup 150ms, collect 4ms, tests 4ms, environment 113ms, prepare 25ms)
+EXIT=0
+
+$ cd frontend && npx vitest run DataQualityRuleParamsPage
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/DataQualityRuleParamsPage.test.tsx (19 tests) 3916ms
+   ✓ DataQualityRuleParamsPage — 行操作与新建弹窗 > 新建弹窗：结构化模式提交后 createRule 收到完整 payload 762ms
+   ✓ DataQualityRuleParamsPage — 行操作与新建弹窗 > 新建弹窗：切到自定义 SQL 模式后提交，payload 带表达式且不带结构化参数 862ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  12:42:23
+   Duration  4.84s (transform 161ms, setup 149ms, collect 509ms, tests 3.92s, environment 114ms, prepare 25ms)
+EXIT=0
+
+$ cd frontend && npx tsc -b
+EXIT=0
+
+$ cd frontend && npm run build
+
+> qa-system-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 4666 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.72 kB │ gzip:     0.49 kB
+dist/assets/index-DTTlEeDi.css     38.04 kB │ gzip:     7.17 kB
+dist/assets/index-nxRiwZq8.js   4,642.97 kB │ gzip: 1,444.50 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.18s
+EXIT=0
+
+$ git diff --check
+EXIT=0

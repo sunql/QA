@@ -1,0 +1,925 @@
+{
+  "source": "nav/nav-f04 docs/nav/evidence/NAV-F04/02_browser_measure.json (head 52b730d8)",
+  "routes": {
+    "/admin/feature-rules": {
+      "1440x900": {
+        "f04_key": "/admin/feature-rules@1440x900",
+        "url": "/admin/feature-rules",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/agent-tasks": {
+      "1440x900": {
+        "f04_key": "/agent-tasks@1440x900",
+        "url": "/agent-tasks",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "Agent 任务",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "div",
+            "text": "创建一次 Agent 编排运行，逐步查看执行轨迹；运行暂停时可补充输入或预算后恢复。",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 37,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/agents": {
+      "1440x900": {
+        "f04_key": "/agents@1440x900",
+        "url": "/agents",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1185,
+        "clientWidth": 1116,
+        "horizontalOverflow": true
+      },
+      "1920x1080": {
+        "f04_key": "/agents@1920x1080",
+        "url": "/agents",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false
+      }
+    },
+    "/agents/run": {
+      "1440x900": {
+        "f04_key": "/agents/run@1440x900",
+        "url": "/agents/run",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "Agent 运行时 · 直接调用",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "div",
+            "text": "选择已绑定工具的 Agent（仅展示 runnable=true 的），输入自然语言（含供应商 enterprise_c",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 37,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/business-objects/QUOT": {
+      "1440x900": {
+        "f04_key": "/business-objects/:code@1440x900",
+        "url": "/business-objects/QUOT",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "报价",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "对象代码",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality": {
+      "1440x900": {
+        "f04_key": "/data-quality@1440x900",
+        "url": "/data-quality",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1331,
+        "clientWidth": 1116,
+        "horizontalOverflow": true
+      },
+      "1920x1080": {
+        "f04_key": "/data-quality@1920x1080",
+        "url": "/data-quality",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality/generate": {
+      "1440x900": {
+        "f04_key": "/data-quality/generate@1440x900",
+        "url": "/data-quality?tab=generate",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "规则生成向导",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 72,
+        "effectiveInset": 72,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality/reports": {
+      "1440x900": {
+        "f04_key": "/data-quality/reports@1440x900",
+        "url": "/data-quality?tab=reports",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "评估报告",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 72,
+        "effectiveInset": 72,
+        "scrollWidth": 1432,
+        "clientWidth": 1116,
+        "horizontalOverflow": true
+      },
+      "1920x1080": {
+        "f04_key": "/data-quality/reports@1920x1080",
+        "url": "/data-quality?tab=reports",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "评估报告",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 72,
+        "effectiveInset": 72,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality/reports/compare": {
+      "1440x900": {
+        "f04_key": "/data-quality/reports/compare@1440x900",
+        "url": "/data-quality/reports/compare",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "报告对比",
+            "fontSize": "24px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality/reports/new": {
+      "1440x900": {
+        "f04_key": "/data-quality/reports/new@1440x900",
+        "url": "/data-quality/reports/new",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "新建评估报告",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "选择本次评估的对象（本体类），可多选。后续为每个对象单独挑选规则。",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality/rule-params": {
+      "1440x900": {
+        "f04_key": "/data-quality/rule-params@1440x900",
+        "url": "/data-quality/rule-params",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "规则配置(结构化)",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1502,
+        "clientWidth": 1116,
+        "horizontalOverflow": true
+      },
+      "1920x1080": {
+        "f04_key": "/data-quality/rule-params@1920x1080",
+        "url": "/data-quality/rule-params",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "规则配置(结构化)",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false
+      }
+    },
+    "/data-quality/rules/batch-create": {
+      "1440x900": {
+        "f04_key": "/data-quality/rules/batch-create@1440x900",
+        "url": "/data-quality/rules/batch-create",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "批量新建规则",
+            "fontSize": "24px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "为某个类的若干列批量配置规则，自动生成编码 / 名称 / 简单表达式",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/discovery-review": {
+      "1440x900": {
+        "f04_key": "/discovery-review@1440x900",
+        "url": "/discovery-review",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "本体发现（发现源 → 快照 → 运行 → 评审）",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/entity-mapping": {
+      "1440x900": {
+        "f04_key": "/entity-mapping@1440x900",
+        "url": "/entity-mapping",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/features": {
+      "1440x900": {
+        "f04_key": "/features@1440x900",
+        "url": "/features",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1326,
+        "clientWidth": 1116,
+        "horizontalOverflow": true
+      },
+      "1920x1080": {
+        "f04_key": "/features@1920x1080",
+        "url": "/features",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false
+      }
+    },
+    "/kpi-catalog": {
+      "1440x900": {
+        "f04_key": "/kpi-catalog@1440x900",
+        "url": "/kpi-catalog",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1804,
+        "clientWidth": 1116,
+        "horizontalOverflow": true
+      },
+      "1920x1080": {
+        "f04_key": "/kpi-catalog@1920x1080",
+        "url": "/kpi-catalog",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1804,
+        "clientWidth": 1596,
+        "horizontalOverflow": true
+      }
+    },
+    "/kpi-governance": {
+      "1440x900": {
+        "f04_key": "/kpi-governance@1440x900",
+        "url": "/kpi-governance",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "KPI 治理看板",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/local-import": {
+      "1440x900": {
+        "f04_key": "/local-import@1440x900",
+        "url": "/local-import",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "span",
+            "text": "数据源",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 45,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/object-workbench": {
+      "1440x900": {
+        "f04_key": "/object-workbench@1440x900",
+        "url": "/object-workbench",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "对象工作台",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/ontology-properties": {
+      "1440x900": {
+        "f04_key": "/ontology-properties@1440x900",
+        "url": "/ontology-properties",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "本体属性管理",
+            "fontSize": "24px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/procurement/bindings": {
+      "1440x900": {
+        "f04_key": "/procurement/bindings@1440x900",
+        "url": "/procurement/bindings",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h2",
+            "text": "采购源绑定（管理台）",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 48,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      },
+      "1920x1080": {
+        "f04_key": "/procurement/bindings@1920x1080",
+        "url": "/procurement/bindings",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h2",
+            "text": "采购源绑定（管理台）",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 48,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false
+      }
+    },
+    "/research": {
+      "1440x900": {
+        "f04_key": "/research@1440x900",
+        "url": "/research",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "研究分析",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "三者共用同一条研究流水线，仅改变报告的章节组织，不改变分析行为。",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 40,
+        "contentLeftDelta": 40,
+        "effectiveInset": 40,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/research/history": {
+      "1440x900": {
+        "f04_key": "/research/history@1440x900",
+        "url": "/research/history",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "历史会话",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 40,
+        "contentLeftDelta": 130,
+        "effectiveInset": 40,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/semantic-release": {
+      "1440x900": {
+        "f04_key": "/semantic-release@1440x900",
+        "url": "/semantic-release",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "语义发布管理",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "58508b21ba45…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/home": {
+      "1440x900": {
+        "f04_key": "/home@1440x900",
+        "url": "/home",
+        "visibleH1Count": 1,
+        "pageHeaderCount": 0,
+        "h1s": [
+          {
+            "text": "早上好，NAV-F04 合成管理员",
+            "visible": true,
+            "inPageHeader": false,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/admin/wiki-conflicts": {
+      "1440x900": {
+        "f04_key": "/admin/wiki-conflicts@1440x900",
+        "url": "/admin/wiki-conflicts",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "冲突检测",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/admin/wiki-suggestions": {
+      "1440x900": {
+        "f04_key": "/admin/wiki-suggestions@1440x900",
+        "url": "/admin/wiki-suggestions",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "结构化建议",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/admin/wiki-coverage": {
+      "1440x900": {
+        "f04_key": "/admin/wiki-coverage@1440x900",
+        "url": "/admin/wiki-coverage",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "覆盖度看板",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h3",
+            "text": "知识缺口",
+            "fontSize": "16.38px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    },
+    "/documents/workbook-review/303": {
+      "1440x900": {
+        "f04_key": "/documents/workbook-review/:catalogId@1440x900",
+        "url": "/documents/workbook-review/303",
+        "visibleH1Count": 0,
+        "pageHeaderCount": 0,
+        "h1s": [],
+        "headings": [
+          {
+            "tag": "span",
+            "text": "文档 ID：303",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "已选 0 条",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false
+      }
+    }
+  }
+}

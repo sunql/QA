@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Modal, Select, Space, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { listWikiConflicts, resolveWikiConflict } from "../api/wikiConflicts";
 import {
     CONFLICT_ACTIONS,
@@ -167,8 +168,8 @@ export default function AdminWikiConflictsPage() {
     );
 
     return (
-        <div style={{ padding: 24 }}>
-            <h2 style={{ marginBottom: 16 }}>{t("wikiConflicts.title")}</h2>
+        <div>
+            <PageHeader title={t("wikiConflicts.title")} />
 
             {errorMsg && (
                 <Alert

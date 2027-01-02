@@ -1,0 +1,95 @@
+navCheck {"status":200,"leafCount":51,"centers":["center.qa","center.app","center.knowledge","center.data","center.ops","center.security","center.system"],"hiddenPresent":[]}
+measure /admin/feature-rules@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /admin/feature-rules@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /agent-orchestrations@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /agent-orchestrations@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /agent-tasks@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /agent-tasks@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /agents@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /agents@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /agents/run@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /agents/run@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /business-objects/QUOT@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /business-objects/QUOT@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-domains@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-domains@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality/generate@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality/generate@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality/reports@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality/reports@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality/reports/compare@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality/reports/compare@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality/reports/new@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality/reports/new@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality/rule-params@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality/rule-params@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /data-quality/rules/batch-create@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /data-quality/rules/batch-create@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /discovery-review@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /discovery-review@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /entity-mapping@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /entity-mapping@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /features@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /features@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /kpi-catalog@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /kpi-catalog@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /kpi-governance@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /kpi-governance@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /local-import@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /local-import@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /object-workbench@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /object-workbench@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /ontology-properties@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /ontology-properties@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /procurement/bindings@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /procurement/bindings@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /research@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /research@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /research/history@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /research/history@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /semantic-release@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /semantic-release@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /home@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /home@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /admin/wiki-conflicts@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /admin/wiki-conflicts@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /admin/wiki-suggestions@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /admin/wiki-suggestions@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /admin/wiki-coverage@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /admin/wiki-coverage@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /documents/workbook-review/303@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /documents/workbook-review/303@1920x1080 h1=1 inset=24 scroll=1596/1596
+measure /business-objects@1440x900 h1=1 inset=24 scroll=1116/1116
+measure /business-objects@1920x1080 h1=1 inset=24 scroll=1596/1596
+tablescroll /agents 1440 {"pageScrollWidth":1116,"pageClientWidth":1116,"tables":[{"overflowX":"auto","clientWidth":1068,"scrollWidth":1320,"maxScrollLeft":252,"scrolledTo":252,"lastHeaderText":"操作","lastHeaderReachable":true
+tablescroll /features 1440 {"pageScrollWidth":1116,"pageClientWidth":1116,"tables":[{"overflowX":"auto","clientWidth":1068,"scrollWidth":1300,"maxScrollLeft":232,"scrolledTo":232,"lastHeaderText":"操作","lastHeaderReachable":true
+tablescroll /kpi-catalog 1440 {"pageScrollWidth":1116,"pageClientWidth":1116,"tables":[{"overflowX":"auto","clientWidth":1068,"scrollWidth":1780,"maxScrollLeft":712,"scrolledTo":712,"lastHeaderText":"操作","lastHeaderReachable":true
+tablescroll /kpi-catalog 1920 {"pageScrollWidth":1596,"pageClientWidth":1596,"tables":[{"overflowX":"auto","clientWidth":1548,"scrollWidth":1780,"maxScrollLeft":232,"scrolledTo":232,"lastHeaderText":"操作","lastHeaderReachable":true
+tablescroll /data-quality 1440 {"pageScrollWidth":1116,"pageClientWidth":1116,"tables":[{"overflowX":"auto","clientWidth":1068,"scrollWidth":1400,"maxScrollLeft":332,"scrolledTo":332,"lastHeaderText":"操作","lastHeaderReachable":true
+tablescroll /data-quality/rule-params 1440 {"pageScrollWidth":1116,"pageClientWidth":1116,"tables":[{"overflowX":"auto","clientWidth":1068,"scrollWidth":1680,"maxScrollLeft":612,"scrolledTo":612,"lastHeaderText":"操作","lastHeaderReachable":true
+tablescroll /data-quality/reports 1440 {"pageScrollWidth":1116,"pageClientWidth":1116,"tables":[{"overflowX":"auto","clientWidth":1068,"scrollWidth":1360,"maxScrollLeft":292,"scrolledTo":292,"lastHeaderText":"操作","lastHeaderReachable":true
+dark /home h1=1 size=22px inset=24 scroll=1116/1116
+dark /features h1=1 size=22px inset=24 scroll=1116/1116
+dark /kpi-catalog h1=1 size=22px inset=24 scroll=1116/1116
+dark /data-quality h1=1 size=22px inset=24 scroll=1116/1116
+dark /agents h1=1 size=22px inset=24 scroll=1116/1116
+dark /business-objects/QUOT h1=1 size=22px inset=24 scroll=1116/1116
+dark /documents/workbook-review/303 h1=1 size=22px inset=24 scroll=1116/1116
+en /home h1=Good afternoon, NAV-F03 合成管理员 inset=24 scroll=1116/1116
+en /features h1=Feature Catalog inset=24 scroll=1116/1116
+en /kpi-catalog h1=KPI Catalog inset=24 scroll=1116/1116
+en /data-quality h1=Data Quality Management inset=24 scroll=1116/1116
+en /agents h1=Agent Registry inset=24 scroll=1116/1116
+en /business-objects/QUOT h1=报价 inset=24 scroll=1116/1116
+en /documents/workbook-review/303 h1=Work Instruction Review inset=24 scroll=1116/1116
+1024 /home h1=1 inset=24 scroll=936/936
+1024 /features h1=1 inset=24 scroll=936/936
+1024 /kpi-catalog h1=1 inset=24 scroll=936/936
+1024 /data-quality h1=1 inset=24 scroll=936/936
+1024 /agents h1=1 inset=24 scroll=936/936
+1024 /business-objects/QUOT h1=1 inset=24 scroll=936/936
+1024 /documents/workbook-review/303 h1=1 inset=24 scroll=936/936
+DONE keys=85 checked=93 failures=1
+[{"key":"/home@en_1440x900","route":"/home","issues":["/home问候条缺失"]}]

@@ -1108,9 +1108,17 @@ describe("dataPerspective · 业务域与指标目录挂接", () => {
         </Routes>
       </Harness>,
     );
-    expect(await screen.findByText("业务域管理")).toBeInTheDocument();
-    expect(screen.getByTestId("nav05-perspective-switcher")).toBeInTheDocument();
-    expect(screen.getByText("业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。")).toBeInTheDocument();
+    const headings = await screen.findAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("业务域管理");
+    const pageHeader = screen.getByTestId("page-header");
+    expect(pageHeader).toContainElement(headings[0]);
+    const actions = pageHeader.querySelector('[data-slot="actions"]') as HTMLElement;
+    expect(actions).toContainElement(screen.getByTestId("nav05-perspective-switcher"));
+    const toolbar = pageHeader.querySelector('[data-slot="toolbar"]') as HTMLElement;
+    expect(toolbar.textContent).toContain("业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。");
+    // 页面根节点不再叠加自身 padding（外壳已提供 24px 内容边距）
+    expect(pageHeader.parentElement?.style.padding).toBe("");
   });
 
   it("对象工作台落地页保留视角上下文（切换器 + 详情链接带 perspective）", async () => {

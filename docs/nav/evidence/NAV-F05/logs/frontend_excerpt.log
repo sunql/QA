@@ -1,0 +1,11 @@
+Re-optimizing dependencies because vite config has changed
+
+  VITE v5.4.21  ready in 95 ms
+
+  ➜  Local:   http://127.0.0.1:5225/
+12:30:20 PM [vite] hmr update /src/pages/DataDomainPage.tsx
+12:30:20 PM [vite] hmr update /src/pages/AgentOrchestrationPage.tsx
+12:30:20 PM [vite] hmr update /src/components/agent/OrchestrationProfileHeader.tsx
+12:30:31 PM [vite] hmr update /src/components/agent/OrchestrationProfileHeader.tsx
+12:30:31 PM [vite] hmr update /src/pages/AgentOrchestrationPage.tsx
+12:30:31 PM [vite] hmr update /src/pages/DataDomainPage.tsx

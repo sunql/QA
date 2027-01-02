@@ -1599,6 +1599,9 @@ export const enUS = {
   reports: {
     title: "Evaluation Reports",
     newReport: "New Report",
+    compare: {
+      title: "Report Comparison"
+    },
     empty: "No reports yet",
     columns: {
       name: "Name",
@@ -1833,6 +1836,7 @@ export const enUS = {
   }
 },
   entityMapping: {
+  title: "Code Mapping",
   id: "ID",
   entityType: "Entity Type",
   enterpriseKey: "Enterprise Key",
@@ -2786,6 +2790,7 @@ export const enUS = {
   generatedAt: "Generated at (UTC): {time}"
 },
   feature: {
+  title: "Feature Catalog",
   newButton: "New Feature",
   createTitle: "New Feature",
   editTitle: "Edit Feature",

@@ -1,4 +1,5 @@
-import { Button, Card, Space, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
+import PageHeader from "../layout/PageHeader";
 import { useTranslation } from "../../i18n";
 
 export interface OrchestrationProfileHeaderProps {
@@ -8,22 +9,22 @@ export interface OrchestrationProfileHeaderProps {
   onRefresh: () => void;
 }
 
-/** 编排配置页的页头：标题、说明与新建 / 刷新按钮。 */
+/**
+ * 编排配置页的页头：标题、说明与新建 / 刷新按钮。
+ *
+ * NAV-F05：接入共享 `PageHeader`（唯一可见 h1 20px/600）；标题、说明与
+ * 新建/刷新操作分别复用 title / help / actions 插槽，不再自绘 h4 标题。
+ */
 export default function OrchestrationProfileHeader({
   onCreate,
   onRefresh,
 }: OrchestrationProfileHeaderProps) {
   const { t } = useTranslation();
   return (
-    <Card size="small">
-      <Space direction="vertical" size="small" style={{ width: "100%" }}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {t("agentOrchestration.title")}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary">
-          {t("agentOrchestration.subtitle")}
-        </Typography.Paragraph>
-        <Space>
+    <PageHeader
+      title={t("agentOrchestration.title")}
+      actions={
+        <Space wrap>
           <Button type="primary" onClick={onCreate}>
             {t("agentOrchestration.createButton")}
           </Button>
@@ -31,7 +32,12 @@ export default function OrchestrationProfileHeader({
             {t("agentOrchestration.refreshButton")}
           </Button>
         </Space>
-      </Space>
-    </Card>
+      }
+      help={
+        <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+          {t("agentOrchestration.subtitle")}
+        </Typography.Paragraph>
+      }
+    />
   );
 }

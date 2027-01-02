@@ -20,6 +20,8 @@ import {
 } from "./centerNavigationAdapter";
 import { KNOWN_LEAF_ROUTES } from "./knownRoutes";
 import { isRouteMatch, normalizePath } from "./routeMatcher";
+import { APPLICATION_DIRECTORY_PATH } from "../components/applications/applicationDirectoryModel";
+import { APP_CENTER_CODE } from "./centerNavigationAdapter";
 
 export interface BreadcrumbSegment {
   kind: "center" | "group" | "leaf";
@@ -47,6 +49,9 @@ const ONTOLOGY_PATH = "/ontology";
 const ONTOLOGY_CODE = "item.ontology";
 const BUSINESS_PROPERTY_PRESENTATION = "item.ontologyProperties#business-property";
 const DOCUMENTS_CODE = "item.documents";
+
+/** 应用目录页（`/applications`）在导航匹配中的虚拟叶码（非菜单授权码，不参与收藏）。 */
+export const APPLICATION_DIRECTORY_LEAF_CODE = "center.app.applications";
 
 const REPORT_DETAIL_PATTERN =
   /^\/data-quality\/reports\/(?:new|compare|share\/[^/]+|[^/]+)$/;
@@ -392,6 +397,31 @@ function toMatch(
   };
 }
 
+/** `/applications` 归属应用中心（center.app）的虚拟叶匹配；无 center.app 授权 ⇒ 空匹配。 */
+function applicationDirectoryMatch(
+  nav: NormalizedNavigation,
+  parsed: ParsedLocation,
+): CenterRouteMatch {
+  const center = nav.centers.find((item) => item.code === APP_CENTER_CODE) ?? null;
+  if (!center) return emptyMatch(parsed.pathname);
+  const page: NavPage = {
+    code: APPLICATION_DIRECTORY_LEAF_CODE,
+    kind: "page",
+    labelKey: "applicationDirectory.title",
+    iconCode: "appstore",
+    sortOrder: 0,
+    path: APPLICATION_DIRECTORY_PATH,
+    placement: "global",
+    flag: null,
+    presentationId: `${APPLICATION_DIRECTORY_LEAF_CODE}#applications`,
+    canonical: true,
+    aliasOf: null,
+    presentations: [],
+  };
+  const entry: CenterLeafEntry = { page, center, group: null, groupPath: [] };
+  return toMatch(entry, parsed, {});
+}
+
 /** 归一化 location 字符串（例如 "/data-quality?tab=reports" 或 "/preview"）。 */
 export function resolveCenterRouteMatch(
   navInput: NormalizedNavigation | NavigationConfig,
@@ -404,6 +434,9 @@ export function resolveCenterRouteMatch(
       : normalizeNavigation(navInput as NavigationConfig);
   const parsed = applyRegisteredRedirect(parseLocation(location));
   if (parsed.pathname === "/login") return emptyMatch(parsed.pathname);
+  if (parsed.pathname === APPLICATION_DIRECTORY_PATH) {
+    return applicationDirectoryMatch(nav, parsed);
+  }
   const target = findTargetEntries(nav, parsed, preferredByCenter);
   if (!target || target.entries.length === 0) {
     return emptyMatch(parsed.pathname);

@@ -567,6 +567,24 @@ describe("workspace / utility 与中心边界", () => {
     expect(m.entry?.page.placement).toBe("workspace");
   });
 
+  it("/applications 归属 center.app 虚拟叶（面包屑带中心；无 center.app 则为空匹配）", () => {
+    const nav = normalizeNavigation(loadNavFixture("procurement"));
+    const m = resolveCenterRouteMatch(nav, "/applications");
+    expect(m.activeCenter?.code).toBe("center.app");
+    expect(m.activeLeafCode).toBe("center.app.applications");
+    expect(m.matchedPath).toBe("/applications");
+    expect(m.breadcrumb.map((segment) => segment.kind)).toEqual([
+      "center",
+      "leaf",
+    ]);
+    expect(
+      isPathForCenter(nav, "/applications", "center.app", null),
+    ).toBe(true);
+    // 无 center.app 授权（business fixture 只有 center.data）⇒ 空匹配，不冒充中心
+    const noApp = normalizeNavigation(loadNavFixture("business"));
+    expect(resolveCenterRouteMatch(noApp, "/applications").activeCenter).toBeNull();
+  });
+
   it("utility 首页命中时无中心，仅叶子面包屑", () => {
     const m = match("/home");
     expect(m.activeLeafCode).toBe("item.home");

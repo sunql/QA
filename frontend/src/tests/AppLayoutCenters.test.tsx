@@ -228,15 +228,85 @@ describe("AppLayout 七中心外壳", () => {
     expect(screen.getByTestId("center-breadcrumb").textContent).toContain("采购协同");
   });
 
-  it("采购-only：中心点击默认进入优先级最高的 workspace 子功能（copilot）", async () => {
+  it("应用中心：中心点击固定先落应用目录 /applications（采购-only 也一样）", async () => {
     navMock.mockResolvedValue(mergeProcurementWithHome());
     const user = userEvent.setup();
     renderShell({ path: "/home" });
     await waitFor(() => expect(railCenter("center.app")).not.toBeNull());
     await user.click(railCenter("center.app")!);
     await waitFor(() =>
+      expect(screen.getByTestId("page-path").textContent).toBe("/applications"),
+    );
+  });
+
+  it("应用中心：/applications 归属应用中心（轨高亮 + 面包屑 + 侧栏固定入口）", async () => {
+    navMock.mockResolvedValue(mergeProcurementWithHome());
+    renderShell({ path: "/applications" });
+    await waitFor(() => expect(railCenter("center.app")).not.toBeNull());
+    expect(railCenter("center.app")?.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByTestId("center-breadcrumb").textContent).toContain("应用中心");
+    expect(screen.getByTestId("center-breadcrumb").textContent).toContain("应用目录");
+    // 固定入口：应用目录（当前页高亮）+ 采购协同（有效 workspace 叶存在时才出现）
+    const directoryItem = document.querySelector(
+      '[data-nav-item="center.app.applications"]',
+    );
+    const procurementItem = document.querySelector(
+      '[data-nav-item="nav.pinned.procurement"]',
+    );
+    expect(directoryItem).not.toBeNull();
+    expect(directoryItem?.getAttribute("aria-current")).toBe("page");
+    expect(procurementItem).not.toBeNull();
+    expect(procurementItem?.textContent).toContain("采购协同");
+  });
+
+  it("应用中心：点侧栏「采购协同」固定入口进入工作区（优先 copilot）", async () => {
+    navMock.mockResolvedValue(mergeProcurementWithHome());
+    const user = userEvent.setup();
+    renderShell({ path: "/applications" });
+    await waitFor(() =>
+      expect(document.querySelector('[data-nav-item="nav.pinned.procurement"]')).not.toBeNull(),
+    );
+    await user.click(
+      document.querySelector('[data-nav-item="nav.pinned.procurement"]') as HTMLElement,
+    );
+    await waitFor(() =>
       expect(screen.getByTestId("page-path").textContent).toBe("/procurement/copilot"),
     );
+    expect(
+      document
+        .querySelector('[data-nav-item="nav.pinned.procurement"]')
+        ?.getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("应用中心：有全局叶时点中心仍先落 /applications；无采购叶不显示采购固定入口", async () => {
+    navMock.mockResolvedValue(
+      navConfig([
+        center("center.app", 20, [
+          {
+            code: "group.app.design",
+            kind: "group",
+            labelKey: "nav.group.app.design",
+            sortOrder: 10,
+            perspectives: [],
+            children: [leaf("item.aiApplications", "/admin/ai-applications", 10)],
+          },
+        ]),
+      ]),
+    );
+    const user = userEvent.setup();
+    renderShell({ path: "/home" });
+    await waitFor(() => expect(railCenter("center.app")).not.toBeNull());
+    await user.click(railCenter("center.app")!);
+    await waitFor(() =>
+      expect(screen.getByTestId("page-path").textContent).toBe("/applications"),
+    );
+    expect(
+      document.querySelector('[data-nav-item="nav.pinned.procurement"]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-nav-item="center.app.applications"]'),
+    ).not.toBeNull();
   });
 
   it("只有首页权限：可访问首页、无中心轨、不显示空态", async () => {

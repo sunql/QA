@@ -307,8 +307,29 @@ describe("单页中心与默认入口", () => {
     ).toBe("/business-objects/SUPPLIER?tab=fields");
   });
 
+  it("应用中心（center.app）：点中心固定先落应用目录 /applications（有记忆路径也一样）", () => {
+    const appCenter = center("center.app", 20, [
+      group("group.app.procurement", 30, [
+        page("item.procurementCopilot", "/procurement/copilot", 9, {
+          placement: "workspace",
+        }),
+      ]),
+      group("group.app.design", 10, [
+        page("item.aiApplications", "/admin/ai-applications", 1),
+      ]),
+    ]);
+    expect(resolveCenterEntryPath(appCenter, null)).toBe("/applications");
+    expect(
+      resolveCenterEntryPath(appCenter, null, "/procurement/copilot"),
+    ).toBe("/applications");
+    const fixture = normalizeNavigation(loadNavFixture("procurement"));
+    expect(resolveCenterEntryPath(fixture.centers[0], null)).toBe(
+      "/applications",
+    );
+  });
+
   it("仅 workspace 子功能：默认入口按 D3 优先级（copilot > agents > pending > chase）", () => {
-    const reordered = center("center.app", 20, [
+    const reordered = center("center.procurementOnly", 20, [
       group(
         "group.app.procurement",
         30,
@@ -329,7 +350,7 @@ describe("单页中心与默认入口", () => {
     expect(resolveCenterEntryPath(reordered, null)).toBe(
       "/procurement/agents",
     );
-    const withCopilot = center("center.app", 20, [
+    const withCopilot = center("center.procurementOnly", 20, [
       group(
         "group.app.procurement",
         30,
@@ -345,10 +366,6 @@ describe("单页中心与默认入口", () => {
       ),
     ]);
     expect(resolveCenterEntryPath(withCopilot, null)).toBe(
-      "/procurement/copilot",
-    );
-    const fixture = normalizeNavigation(loadNavFixture("procurement"));
-    expect(resolveCenterEntryPath(fixture.centers[0], null)).toBe(
       "/procurement/copilot",
     );
   });

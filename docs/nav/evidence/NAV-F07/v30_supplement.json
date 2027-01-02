@@ -1,0 +1,34 @@
+{
+  "business": {
+    "url": "/data-domains?perspective=business",
+    "title": "企业通用AI底座",
+    "h1": [
+      {
+        "text": "业务域管理",
+        "inPH": true,
+        "fontSize": "20px",
+        "fontWeight": "600"
+      }
+    ],
+    "h2": [],
+    "alerts": [
+      "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+    ],
+    "rows": 5
+  },
+  "technical": {
+    "url": "/data-domains?perspective=technical",
+    "title": "企业通用AI底座",
+    "h1": [
+      {
+        "text": "数据域",
+        "inPH": true,
+        "fontSize": "20px",
+        "fontWeight": "600"
+      }
+    ],
+    "h2": [],
+    "alerts": [],
+    "rows": 5
+  }
+}

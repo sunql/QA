@@ -1,0 +1,68 @@
+{
+  "candidate": "17854a48",
+  "G1": {
+    "title": "待验 19 场景 38 行交互检查点",
+    "status": "部分闭合（12 行待业务裁定 R1）",
+    "detail": "F03 38 行在 17854a48 重跑：原 spec 36/38 通过（24 可见 pass + 12 隐藏 pending_f06）；V30 2 行旧断言 tech h2=数据域 因 F05 改 PageHeader h1 触发失败 → D 补测 v30_supplement.json 确认 business h1=业务域管理+提示 / technical h1=数据域 无提示 → 计入 26 通过 / 12 待业务裁定（F06 R1 DRIFT-Q4D02-02，不关闭）。",
+    "evidence": [
+      "docs/nav/evidence/NAV-F07/f03_rerun/run-results.json",
+      "docs/nav/evidence/NAV-F07/f03_rerun/run.log",
+      "docs/nav/evidence/NAV-F07/f03_rerun/exit-code.txt",
+      "docs/nav/evidence/NAV-F07/v30_supplement.json"
+    ]
+  },
+  "G2": {
+    "title": "V07 390 横向溢出（历史失败 1 行）",
+    "status": "闭合",
+    "detail": "F02 49e3c53f 修复；F07 在 17854a48 五档复测 assertionsOk=true（0 失败）；390 页面 workspace 390/390、ChaseDraft content 342/1220 overflow auto、maxScrollLeft 878、末列表头「操作」与末列单元格可达；详情弹层 modalContent 374/374、ChaseLine content 326/890 overflow auto；菜单开/关 toggled=true（open=true→closed=false）。",
+    "evidence": [
+      "docs/nav/evidence/NAV-F07/v07_recheck/baseline_after_17854a48.json",
+      "docs/nav/evidence/NAV-F07/v07_recheck/summary.json"
+    ]
+  },
+  "G3": {
+    "title": "既有横向溢出（6 页 1440 及 V32 1920）",
+    "status": "闭合",
+    "detail": "F05 6 页改表内 scroll.x；F07 f05_layout_recheck 7/7 表内可滚至末列「操作」，页面无横滚；V32@1920 1596/1596；F05 31 路由 73 断言 0 失败。",
+    "evidence": [
+      "docs/nav/evidence/NAV-F07/f05_layout_recheck.json"
+    ]
+  },
+  "G4": {
+    "title": "模板对齐（无 PageHeader/双留白）",
+    "status": "部分闭合（canvas/空态待口径）",
+    "detail": "F05 批次1 26 + 批次2 5 路由独立复测通过（F05_recheck PASS + F07 f05_layout_recheck 73/0）；/home 保留自有 h1 与指标卡；剩余 canvas /ontology（V36/V74）、/lineage（V47）与 V16 空态待 D09/F06 口径，F07 相关 8 行标待核。",
+    "evidence": [
+      "docs/nav/evidence/NAV-F03/F05_recheck.md",
+      "docs/nav/evidence/NAV-F07/f05_layout_recheck.json"
+    ]
+  },
+  "G5": {
+    "title": "存量隐藏口径差（DRIFT-Q4D02-02）",
+    "status": "未闭合（待业务裁定 R1）",
+    "detail": "F06 矩阵已交付：设计隐藏 7 / 存量隐藏 17 / 交集 6 / 仅设计 V09 / 仅存量 11；F03/F07 12 行（V15/V16/V33/V44/V45/V46）保持待业务裁定不关闭；V09 反向可见待 R2。",
+    "evidence": [
+      "docs/nav/evidence/NAV-F06.md",
+      "docs/nav/evidence/NAV-F06/hidden-diff.csv",
+      "docs/nav/evidence/NAV-F06/f03-permission-matrix.csv"
+    ]
+  },
+  "G6": {
+    "title": "既有权限/观察项",
+    "status": "既有未闭合（引用 F06，不重复裁决）",
+    "detail": "StrictMode 网络异常 toast 在 V74 1440/1920 复现（C04 C3 既有观察）；分页白名单欠账 5 页仍硬编码 pagination={{pageSize}}（V63 AdminOrganizations、V64 AdminUsers、V56 AdminTools、V54 ModelConfig、V55 EmbeddingProviders）；F06 DEF-NAVF06-01..04 与 OBS-05 仍待业务/安全裁定，未修。",
+    "evidence": [
+      "docs/nav/evidence/NAV-F07/fullsite_measure.json#V74@1440x900",
+      "docs/nav/evidence/NAV-F06.md §5/§8"
+    ]
+  },
+  "G7": {
+    "title": "批准例外 2 项",
+    "status": "授权存在、期限缺失 → 待核（冻结前置）",
+    "detail": "D5：C01-g 分组首排 274px 暂时保持（用户 2026-12-30 决定；V31 分组视图）；DEV-17：英文态叶标签/数据域名保留中文（用户 2026-12-29/30 决定）；均缺到期/复测条件，按 F07 口径列入冻结前置待核。",
+    "evidence": [
+      "docs/nav/evidence/UI-V15-G1-签认单.md",
+      "docs/nav/evidence/UI-V14-FULLSITE.md §2.2/§7.3"
+    ]
+  }
+}

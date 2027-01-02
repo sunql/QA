@@ -1,0 +1,115 @@
+
+Running 38 tests using 1 worker
+
+  ✓   1 e2e/nav-f03-interaction.spec.ts:21:5 › V11 Agent 注册/管理 1440x900 (22.7s)
+  ✓   2 e2e/nav-f03-interaction.spec.ts:21:5 › V11 Agent 注册/管理 1920x1080 (21.9s)
+  ✓   3 e2e/nav-f03-interaction.spec.ts:21:5 › V12 Agent 运行 1440x900 (21.2s)
+  ✓   4 e2e/nav-f03-interaction.spec.ts:21:5 › V12 Agent 运行 1920x1080 (6.3s)
+  ✓   5 e2e/nav-f03-interaction.spec.ts:21:5 › V13 Agent 编排 1440x900 (22.3s)
+  ✓   6 e2e/nav-f03-interaction.spec.ts:21:5 › V13 Agent 编排 1920x1080 (21.9s)
+  ✓   7 e2e/nav-f03-interaction.spec.ts:21:5 › V14 Agent 任务 1440x900 (6.8s)
+  ✓   8 e2e/nav-f03-interaction.spec.ts:21:5 › V14 Agent 任务 1920x1080 (22.8s)
+  ✓   9 e2e/nav-f03-interaction.spec.ts:21:5 › V15 研究分析 1440x900 (19.6s)
+  ✓  10 e2e/nav-f03-interaction.spec.ts:21:5 › V15 研究分析 1920x1080 (20.4s)
+  ✓  11 e2e/nav-f03-interaction.spec.ts:21:5 › V16 研究对比 1440x900 (20.5s)
+  ✓  12 e2e/nav-f03-interaction.spec.ts:21:5 › V16 研究对比 1920x1080 (5.0s)
+  ✘  13 e2e/nav-f03-interaction.spec.ts:21:5 › V30 业务域管理 1440x900 (30.8s)
+  ✘  14 e2e/nav-f03-interaction.spec.ts:21:5 › V30 业务域管理 1920x1080 (34.9s)
+  ✓  15 e2e/nav-f03-interaction.spec.ts:21:5 › V33 指标治理 1440x900 (37.1s)
+  ✓  16 e2e/nav-f03-interaction.spec.ts:21:5 › V33 指标治理 1920x1080 (33.2s)
+  ✓  17 e2e/nav-f03-interaction.spec.ts:21:5 › V35 本地数据初始化 1440x900 (28.1s)
+  ✓  18 e2e/nav-f03-interaction.spec.ts:21:5 › V35 本地数据初始化 1920x1080 (22.5s)
+  ✓  19 e2e/nav-f03-interaction.spec.ts:21:5 › V37 本体属性管理 1440x900 (30.9s)
+  ✓  20 e2e/nav-f03-interaction.spec.ts:21:5 › V37 本体属性管理 1920x1080 (26.5s)
+  ✓  21 e2e/nav-f03-interaction.spec.ts:21:5 › V38 本体发现 1440x900 (32.1s)
+  ✓  22 e2e/nav-f03-interaction.spec.ts:21:5 › V38 本体发现 1920x1080 (9.8s)
+  ✓  23 e2e/nav-f03-interaction.spec.ts:21:5 › V39 语义发布 1440x900 (31.4s)
+  ✓  24 e2e/nav-f03-interaction.spec.ts:21:5 › V39 语义发布 1920x1080 (10.6s)
+  ✓  25 e2e/nav-f03-interaction.spec.ts:21:5 › V40 Feature 目录 1440x900 (27.8s)
+  ✓  26 e2e/nav-f03-interaction.spec.ts:21:5 › V40 Feature 目录 1920x1080 (30.0s)
+  ✓  27 e2e/nav-f03-interaction.spec.ts:21:5 › V41 编码映射 1440x900 (28.4s)
+  ✓  28 e2e/nav-f03-interaction.spec.ts:21:5 › V41 编码映射 1920x1080 (24.5s)
+  ✓  29 e2e/nav-f03-interaction.spec.ts:21:5 › V42 Feature 规则 1440x900 (25.7s)
+  ✓  30 e2e/nav-f03-interaction.spec.ts:21:5 › V42 Feature 规则 1920x1080 (26.8s)
+  ✓  31 e2e/nav-f03-interaction.spec.ts:21:5 › V43 数据质量管理 1440x900 (31.9s)
+  ✓  32 e2e/nav-f03-interaction.spec.ts:21:5 › V43 数据质量管理 1920x1080 (31.3s)
+  ✓  33 e2e/nav-f03-interaction.spec.ts:21:5 › V44 规则参数 1440x900 (28.0s)
+  ✓  34 e2e/nav-f03-interaction.spec.ts:21:5 › V44 规则参数 1920x1080 (29.2s)
+  ✓  35 e2e/nav-f03-interaction.spec.ts:21:5 › V45 质量生成 1440x900 (28.5s)
+  ✓  36 e2e/nav-f03-interaction.spec.ts:21:5 › V45 质量生成 1920x1080 (23.5s)
+  ✓  37 e2e/nav-f03-interaction.spec.ts:21:5 › V46 质量报告 1440x900 (24.1s)
+  ✓  38 e2e/nav-f03-interaction.spec.ts:21:5 › V46 质量报告 1920x1080 (29.3s)
+
+
+  1) e2e/nav-f03-interaction.spec.ts:21:5 › V30 业务域管理 1440x900 ─────────────────────────────────────
+
+    Error: V30 1440x900 断言失败 → V30 业务/技术字段分离（业务视角有业务标题与提示，技术视角为技术标题且无业务提示） 断言失败：预期 business: 业务域管理+提示；technical: 数据域、无提示；实测 tech h2= alerts=0
+
+       at support/navF03Handlers.ts:988
+
+
+        at runScenarioRow (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f07/frontend/e2e/support/navF03Handlers.ts:988:11)
+        at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f07/frontend/e2e/nav-f03-interaction.spec.ts:23:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1440x900/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1440x900/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1440x900/test-failed-3.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/nav-f03-interaction-V30-业务域管理-1440x900/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1440x900/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/nav-f03-interaction-V30-业务域管理-1440x900/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e/nav-f03-interaction.spec.ts:21:5 › V30 业务域管理 1920x1080 ────────────────────────────────────
+
+    Error: V30 1920x1080 断言失败 → V30 业务/技术字段分离（业务视角有业务标题与提示，技术视角为技术标题且无业务提示） 断言失败：预期 business: 业务域管理+提示；technical: 数据域、无提示；实测 tech h2= alerts=0
+
+       at support/navF03Handlers.ts:988
+
+
+        at runScenarioRow (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f07/frontend/e2e/support/navF03Handlers.ts:988:11)
+        at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f07/frontend/e2e/nav-f03-interaction.spec.ts:23:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1920x1080/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1920x1080/test-failed-3.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1920x1080/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1920x1080/test-failed-4.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/nav-f03-interaction-V30-业务域管理-1920x1080/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/nav-f03-interaction-V30-业务域管理-1920x1080/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/nav-f03-interaction-V30-业务域管理-1920x1080/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    e2e/nav-f03-interaction.spec.ts:21:5 › V30 业务域管理 1440x900 ──────────────────────────────────────
+    e2e/nav-f03-interaction.spec.ts:21:5 › V30 业务域管理 1920x1080 ─────────────────────────────────────
+  36 passed (15.5m)

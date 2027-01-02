@@ -1,0 +1,25 @@
+{
+  "url": "http://127.0.0.1:5227",
+  "enabledNavCenters": false,
+  "navApi": {
+    "status": 404,
+    "body": {
+      "detail": {
+        "code": "NAV_CENTERS_DISABLED",
+        "message": "新导航未启用"
+      }
+    }
+  },
+  "dom": {
+    "url": "/business-objects",
+    "centerWorkspace": 0,
+    "centerRail": 0,
+    "antLayout": 0,
+    "sideMenus": 0,
+    "menuItems": [],
+    "h1": [
+      "业务对象管理"
+    ],
+    "body": "AI AI 企业通用AI底座 AI Agent SI智脑 ★ 首页 ★ 企业 Wiki 采购协同 本体配置 业务指标 ☆ 特征目录 ☆ Feature 规则 ☆ 业务对象管理 ☆ 对象工作台 ☆ 本体治理 数据治理 流程管理 Agent 管理 业务基础信息 审计安全 系统管理 暗 亮 中文 N navf07_admin 本体配置 / 业务对象管理 业务对象管理 新建 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 代码 名称 主数据域 附加数据域 状态 责任归属 图标签 描述 操作 AR 对象代码 到"
+  }
+}

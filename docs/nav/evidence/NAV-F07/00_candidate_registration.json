@@ -1,0 +1,205 @@
+{
+  "schema": "nav-f07-candidate-registration/v1",
+  "date": "2027-01-02",
+  "candidate": {
+    "productSha": "17854a482c7095234fed8bcea2365414029316a5",
+    "productShaShort": "17854a48",
+    "baseMerge": "Merge pull request #410 from sunql/fix/nav-f02-v07-mobile-overflow",
+    "mainTipAfter": {
+      "sha": "757c41a921aaeabcfb1b5cdaf869ed5483b5d509",
+      "note": "docs-only release 0102-navf01（runbook.md/summary.md 2 文件；产品树同 17854a48；[skip ci]）"
+    },
+    "evidenceDocSha": "按本包最终提交（nav/nav-f07，PR #414）；骨架提交 0875cfd9，产品树未改",
+    "images": {
+      "backend": {
+        "ref": "qa-system-backend:17854a48",
+        "id": "sha256:045fd8d36c9439e4882d096eca779692d97e9efbf2c79402d4280efc2a0703f4",
+        "short": "045fd8d36c94",
+        "createdAt": "2027-01-02T09:47:55Z",
+        "source": "docker image inspect（D 实测）"
+      },
+      "frontend": {
+        "ref": "qa-system-frontend:17854a48",
+        "id": "sha256:bcd9cbed546a096729b2224104b1117e6505bbf180bd6c0f476ed300b62604d1",
+        "short": "bcd9cbed546a",
+        "createdAt": "2027-01-02T09:43:52Z",
+        "source": "docker image inspect（D 实测）"
+      },
+      "frontendBundle": "index-BZo-dRDY.js（docker run --rm --entrypoint sh qa-system-frontend:17854a48 列 /usr/share/nginx/html/assets 实测）；另 index-DTTlEeDi.css"
+    },
+    "ciObservation": {
+      "runId": "53279910627",
+      "event": "push",
+      "headBranch": "main",
+      "headSha": "17854a482c7095234fed8bcea2365414029316a5",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": "9/9 success（无 skip/cancel；Frontend / typecheck + coverage + Backend unit/integration shard 0-3）",
+      "requiredCheck": {
+        "name": "merge-gate / failure-set-diff",
+        "checkId": "165021245192",
+        "headSha": "17854a482c7095234fed8bcea2365414029316a5",
+        "conclusion": "success",
+        "title": "净新增 0 ⇒ 可合并",
+        "basis": "基线 run 53272870816（a8140403）失败 0 / PR run 53279910627 失败 0 / 净新增 0 / 净丢失 0"
+      },
+      "gateRuns": [
+        "53286477480",
+        "53286272234"
+      ],
+      "source": "D 首轮观察为 in_progress（2027-01-02 实测 run 53279910627 status=in_progress），随后主控补给终态事实并 D 复核 gh run/check-runs API 一致；B 线同 SHA 正式复核结论以其证据为准，本包不代判 F01"
+    }
+  },
+  "environment": {
+    "worktree": ".worktrees/nav-f07",
+    "branch": "nav/nav-f07",
+    "code": "worktree HEAD 产品树 = 17854a48（仅 docs/nav/evidence/NAV-F07 差异）",
+    "dedicatedDb": {
+      "instance": "5434 qa-pg-a1",
+      "name": "qa_metadata_test_navf07",
+      "template": "qa_metadata_test_q4d04",
+      "alembic": "0235"
+    },
+    "backend": "127.0.0.1:8076（uvicorn，本 worktree 17854a48 代码）",
+    "frontend": "127.0.0.1:5226（vite，VITE_API_BASE_URL=http://127.0.0.1:8076/api/v1）",
+    "switches": {
+      "ENABLE_NAV_CENTERS": "true",
+      "ENABLE_AI_APPLICATIONS": "true",
+      "ENABLE_AI_APP_DESIGNER": "true",
+      "ENABLE_AGENT_ORCHESTRATION": "true",
+      "ENABLE_SEMANTIC_RELEASE": "true",
+      "ENABLE_WORKFLOW": "true",
+      "ENABLE_KNOWLEDGE_FACADE": "true",
+      "ENABLE_KNOWLEDGE_DRAFT": "true",
+      "ENABLE_OBJECT_KNOWLEDGE": "true",
+      "ENABLE_ONTOLOGY_MODELING": "true",
+      "ENABLE_ONTOLOGY_GOVERNANCE": "true",
+      "ENABLE_ANSWER_SAMPLES": "true",
+      "ENABLE_CHAT_ANALYSIS": "true",
+      "ENABLE_GOV_QUALITY_SCAN": "true",
+      "ENABLE_OPEN_API_DOMAIN_PORT": "true",
+      "ENABLE_OPS_METRICS": "true",
+      "ENABLE_SEMANTIC_REGISTRY_NL2SQL": "true",
+      "ENABLE_SEMANTIC_REGISTRY_RAG": "true",
+      "AUTH_MODE": "real",
+      "RATE_LIMIT_ENABLED": "false",
+      "WIKI_VECTOR_SYNC_ENABLED": "false",
+      "KNOWLEDGE_VECTOR_SYNC_ENABLED": "false",
+      "DOCS_EMBEDDING_ENABLED": "false"
+    },
+    "syntheticIdentities": [
+      {
+        "username": "navf07_admin",
+        "role": "admin",
+        "grants": 0,
+        "note": "合成 admin；口令仅临时文件/环境变量，已删"
+      },
+      {
+        "username": "navf07_biz",
+        "role": "user",
+        "grants": [
+          "item.home",
+          "item.dataDomains",
+          "item.kpiGovernance",
+          "item.ontology",
+          "item.businessObjects",
+          "item.chat"
+        ],
+        "note": "业务视角冒烟（F03 同口径 6 叶）"
+      },
+      {
+        "username": "navf07_tech",
+        "role": "user",
+        "grants": [
+          "item.home",
+          "item.localImport",
+          "item.ontologyProperties",
+          "item.discoveryReview",
+          "item.semanticRelease",
+          "item.features",
+          "item.entityMapping",
+          "item.adminFeatureRules",
+          "item.dataQuality",
+          "item.ontology",
+          "item.businessObjects",
+          "item.chat"
+        ],
+        "note": "技术视角冒烟（F03 同口径 12 叶）"
+      },
+      {
+        "username": "navf07_none",
+        "role": "user",
+        "grants": [],
+        "note": "无授权身份冒烟"
+      }
+    ]
+  },
+  "menuSnapshot": {
+    "db": {
+      "alembic": "0235",
+      "menu_total": 125,
+      "menu_hidden": 22,
+      "roles": 7,
+      "organizations": 7,
+      "users": 28,
+      "llm_config": 7
+    },
+    "navApi": {
+      "status": 200,
+      "admin": {
+        "centers": 7,
+        "uniqueLeafEntrances": 51,
+        "note": "50 唯一叶 + item.home utility"
+      },
+      "biz": {
+        "centers": 2,
+        "uniqueLeafEntrances": 5
+      },
+      "tech": {
+        "centers": 2,
+        "uniqueLeafEntrances": 12
+      },
+      "none": {
+        "centers": 0,
+        "uniqueLeafEntrances": 0
+      }
+    },
+    "migration": {
+      "current": "0235",
+      "newMigrationsInCandidate": "0"
+    }
+  },
+  "roles": [
+    "admin",
+    "user",
+    "procurement_business",
+    "legal_contract",
+    "security_permission",
+    "data_semantics",
+    "session_product"
+  ],
+  "models": {
+    "table": "llm_config",
+    "total": 7,
+    "activeNames": [
+      "deepseek-chat",
+      "Qwen3.8-27B-4bit",
+      "MiniMax-M3",
+      "Qwen4-35B-A3B-4bit"
+    ]
+  },
+  "testCaseVersions": {
+    "frontend/e2e/nav-f03-interaction.spec.ts": "37def71608f394924bc1bbba163f1fa989ced75f",
+    "frontend/e2e/nav-f03-interaction.playwright.config.ts": "4d1004779fe341b52ccc2b524fb17c18003e6b23",
+    "frontend/e2e/support/navF03.ts": "8f69f9fc2e41436e76a57156f6c0b5a881e11e75",
+    "frontend/e2e/support/navF03Handlers.ts": "1afa7ffd5a6825a14efb8681bbbc684ab5e535a4",
+    "frontend/e2e/nav-ui-real.spec.ts": "79b21d80bb3e209a8cf5989a7cd41337a5b23185",
+    "frontend/e2e/nav-ui-real.playwright.config.ts": "78b2e91e98fee06c4e00cc71bdde37d85a5202b5",
+    "frontend/e2e/support/navUiReal.ts": "ec702727d0c19af5d0b146cfe5b69d2cbacc2d4b",
+    "frontend/e2e/nav-centers.spec.ts": "4309664f99d226008c9942ca2d59f55558d9b11b",
+    "frontend/e2e/nav-centers.playwright.config.ts": "3683ff5c5a12f6331a4c61de7dd95fc21bedf407",
+    "frontend/src/tests/navF05PageTemplateGuard.test.ts": "c6c840c86722d6a07db9f099a13efb721e33e982",
+    "docs/nav/evidence/NAV-F02/measure_navf02.mjs": "ca0c1c36aea1cc56e310c4928362b3459d1ffe49",
+    "docs/nav/ui/coverage.json": "430932d7c433965f8654e5c8b2af9ef77e2967b3"
+  }
+}

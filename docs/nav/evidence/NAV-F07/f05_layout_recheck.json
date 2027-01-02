@@ -1,0 +1,1911 @@
+{
+  "meta": {
+    "task": "NAV-F07-targeted",
+    "date": "2027-01-02",
+    "baseUrl": "http://127.0.0.1:5226",
+    "sha": "17854a48",
+    "startedAt": "2027-01-02T11:20:47.812Z",
+    "finishedAt": "2027-01-02T11:23:38.583Z"
+  },
+  "f05": {
+    "measurements": {
+      "/admin/feature-rules@1440x900": {
+        "route": "/admin/feature-rules",
+        "scene": "",
+        "url": "/admin/feature-rules",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Feature 规则",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 语义与映射 / Feature 规则 Feature 规则 新 建 刷 新 规则编码 数据对象 数据层 目标层级 特征名 启用 优先级 操作 supplier_risk_score_main SUPPLIER FEATURE RISK SUPPLIER_RISK_SCO"
+      },
+      "/admin/feature-rules@1920x1080": {
+        "route": "/admin/feature-rules",
+        "scene": "",
+        "url": "/admin/feature-rules",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Feature 规则",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 语义与映射 / Feature 规则 Feature 规则 新 建 刷 新 规则编码 数据对象 数据层 目标层级 特征名 启用 优先级 操作 supplier_risk_score_main SUPPLIER FEATURE RISK SUPPLIER_RISK_SCO"
+      },
+      "/agent-orchestrations@1440x900": {
+        "route": "/agent-orchestrations",
+        "scene": "",
+        "url": "/agent-orchestrations",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent 编排配置",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / 通用 Agent 编排 Agent 编排配置 新建配置 刷 新 为 Agent 配置编排指令、可绑定的只读工具与默认预算上限。新建配置默认停用，需显式切换"
+      },
+      "/agent-orchestrations@1920x1080": {
+        "route": "/agent-orchestrations",
+        "scene": "",
+        "url": "/agent-orchestrations",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent 编排配置",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / 通用 Agent 编排 Agent 编排配置 新建配置 刷 新 为 Agent 配置编排指令、可绑定的只读工具与默认预算上限。新建配置默认停用，需显式切换"
+      },
+      "/agent-tasks@1440x900": {
+        "route": "/agent-tasks",
+        "scene": "",
+        "url": "/agent-tasks",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent 任务",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / Agent 任务 Agent 任务 创建一次 Agent 编排运行，逐步查看执行轨迹；运行暂停时可补充输入或预算后恢复。 选择已启用的编排配置 选择已启用"
+      },
+      "/agent-tasks@1920x1080": {
+        "route": "/agent-tasks",
+        "scene": "",
+        "url": "/agent-tasks",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent 任务",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / Agent 任务 Agent 任务 创建一次 Agent 编排运行，逐步查看执行轨迹；运行暂停时可补充输入或预算后恢复。 选择已启用的编排配置 选择已启用"
+      },
+      "/agents@1440x900": {
+        "route": "/agents",
+        "scene": "",
+        "url": "/agents",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent Registry",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / Agent Registry Agent Registry 新建 Agent 刷 新 注册与维护 AI Agent 及其数据访问策略。读操作对所有登录用户"
+      },
+      "/agents@1920x1080": {
+        "route": "/agents",
+        "scene": "",
+        "url": "/agents",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent Registry",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / Agent Registry Agent Registry 新建 Agent 刷 新 注册与维护 AI Agent 及其数据访问策略。读操作对所有登录用户"
+      },
+      "/agents/run@1440x900": {
+        "route": "/agents/run",
+        "scene": "",
+        "url": "/agents/run",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent 运行时 · 直接调用",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / Agent 运行时 Agent 运行时 · 直接调用 选择已绑定工具的 Agent（仅展示 runnable=true 的），输入自然语言（含供应商 en"
+      },
+      "/agents/run@1920x1080": {
+        "route": "/agents/run",
+        "scene": "",
+        "url": "/agents/run",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Agent 运行时 · 直接调用",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 / Agent 管理 / Agent 运行时 Agent 运行时 · 直接调用 选择已绑定工具的 Agent（仅展示 runnable=true 的），输入自然语言（含供应商 en"
+      },
+      "/business-objects/QUOT@1440x900": {
+        "route": "/business-objects/QUOT",
+        "scene": "",
+        "url": "/business-objects/QUOT",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "报价",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "副作用边界：这一页有三处会写入本体——① 字段维护（改的是本体的字段定义，不是业务数据）② 业务指标的关联 / 取消关联 ③ 建模向导（新建本体类、字段和业务对象）。其余分区都是只读，不会改本体，也不会动业务数据。「数据与知识」「权限治理」「版本与运行」三个分区只读：它们只展示你当前有权限看到的内容。",
+          "业务视角字段编辑范围业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 报价 使用帮助 返回列表 建模向导 对象代码 QUOT 主数据域 PROCUREMENT 本体类 DWD_SUPPLIER_PRICE_LIST_HEADER 主类版本 v1 DWD_SUPPLIER_PRICE"
+      },
+      "/business-objects/QUOT@1920x1080": {
+        "route": "/business-objects/QUOT",
+        "scene": "",
+        "url": "/business-objects/QUOT",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "报价",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "副作用边界：这一页有三处会写入本体——① 字段维护（改的是本体的字段定义，不是业务数据）② 业务指标的关联 / 取消关联 ③ 建模向导（新建本体类、字段和业务对象）。其余分区都是只读，不会改本体，也不会动业务数据。「数据与知识」「权限治理」「版本与运行」三个分区只读：它们只展示你当前有权限看到的内容。",
+          "业务视角字段编辑范围业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 报价 使用帮助 返回列表 建模向导 对象代码 QUOT 主数据域 PROCUREMENT 本体类 DWD_SUPPLIER_PRICE_LIST_HEADER 主类版本 v1 DWD_SUPPLIER_PRICE"
+      },
+      "/data-domains@1440x900": {
+        "route": "/data-domains",
+        "scene": "",
+        "url": "/data-domains",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "业务域管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 数据域 业务域管理 业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。 新建数据域 代码 名称 主管理组织 描述 启用 ASSET 资产域 — P6 第二板块 dry-run：零代码接入演练域 编 辑 删 除 L"
+      },
+      "/data-domains@1920x1080": {
+        "route": "/data-domains",
+        "scene": "",
+        "url": "/data-domains",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "业务域管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 数据域 业务域管理 业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。 新建数据域 代码 名称 主管理组织 描述 启用 ASSET 资产域 — P6 第二板块 dry-run：零代码接入演练域 编 辑 删 除 L"
+      },
+      "/data-quality@1440x900": {
+        "route": "/data-quality",
+        "scene": "",
+        "url": "/data-quality",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据质量管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据治理 / 数据质量 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 按类名过滤 按规则名称过滤 按数据源过滤 请先选数据源 按规则类型过滤 按严重程度过滤 全部 重 置 新建规则 批量新建 刷 新 批量评估 历史 规则编码 规则名称 数据源 目标表 "
+      },
+      "/data-quality@1920x1080": {
+        "route": "/data-quality",
+        "scene": "",
+        "url": "/data-quality",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据质量管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据治理 / 数据质量 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 按类名过滤 按规则名称过滤 按数据源过滤 请先选数据源 按规则类型过滤 按严重程度过滤 全部 重 置 新建规则 批量新建 刷 新 批量评估 历史 规则编码 规则名称 数据源 目标表 "
+      },
+      "/data-quality/generate@1440x900": {
+        "route": "/data-quality/generate",
+        "scene": "",
+        "url": "/data-quality?tab=generate",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据质量管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 规则生成向导 1选择本体类 2选择数据源 3预览规则 4确认落库 本体类 请选择本体类 下一步"
+      },
+      "/data-quality/generate@1920x1080": {
+        "route": "/data-quality/generate",
+        "scene": "",
+        "url": "/data-quality?tab=generate",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据质量管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 规则生成向导 1选择本体类 2选择数据源 3预览规则 4确认落库 本体类 请选择本体类 下一步"
+      },
+      "/data-quality/reports@1440x900": {
+        "route": "/data-quality/reports",
+        "scene": "",
+        "url": "/data-quality?tab=reports",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据质量管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 评估报告 新建报告 按对象过滤 名称 对象数 规则数 状态 创建人 评估时间窗口 创建时间 操作 名称 对象数 规则数 状态 创建人 评估时间窗口 创建时间 操作 暂无报告"
+      },
+      "/data-quality/reports@1920x1080": {
+        "route": "/data-quality/reports",
+        "scene": "",
+        "url": "/data-quality?tab=reports",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据质量管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 评估报告 新建报告 按对象过滤 名称 对象数 规则数 状态 创建人 评估时间窗口 创建时间 操作 名称 对象数 规则数 状态 创建人 评估时间窗口 创建时间 操作 暂无报告"
+      },
+      "/data-quality/reports/compare@1440x900": {
+        "route": "/data-quality/reports/compare",
+        "scene": "",
+        "url": "/data-quality/reports/compare",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "报告对比",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 报告对比 左侧报告 右侧报告 请选择两份报告"
+      },
+      "/data-quality/reports/compare@1920x1080": {
+        "route": "/data-quality/reports/compare",
+        "scene": "",
+        "url": "/data-quality/reports/compare",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "报告对比",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 报告对比 左侧报告 右侧报告 请选择两份报告"
+      },
+      "/data-quality/reports/new@1440x900": {
+        "route": "/data-quality/reports/new",
+        "scene": "",
+        "url": "/data-quality/reports/new",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "新建评估报告",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 新建评估报告 1选择对象 2选择规则 3确认组合 4时间窗口与提交 选择本次评估的对象（本体类），可多选。后续为每个对象单独挑选规则。 选择对象 上一步 下一步 取 消"
+      },
+      "/data-quality/reports/new@1920x1080": {
+        "route": "/data-quality/reports/new",
+        "scene": "",
+        "url": "/data-quality/reports/new",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "新建评估报告",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 新建评估报告 1选择对象 2选择规则 3确认组合 4时间窗口与提交 选择本次评估的对象（本体类），可多选。后续为每个对象单独挑选规则。 选择对象 上一步 下一步 取 消"
+      },
+      "/data-quality/rule-params@1440x900": {
+        "route": "/data-quality/rule-params",
+        "scene": "",
+        "url": "/data-quality/rule-params",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "规则配置(结构化)",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 规则配置(结构化) 新建结构化规则 规则编码 规则名称 数据源 目标表 规则类型 严重级别 阈值（%） 启用 责任方 配置模式 规则参数 操作 规则编码 规则名称 数据源 目标表 规则类型 严重级别 阈值（%） 启用 责任方 配置模式 规则参数 操作 DQ-Rule-20260919-0000000001 THBI Oracle-"
+      },
+      "/data-quality/rule-params@1920x1080": {
+        "route": "/data-quality/rule-params",
+        "scene": "",
+        "url": "/data-quality/rule-params",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "规则配置(结构化)",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 规则配置(结构化) 新建结构化规则 规则编码 规则名称 数据源 目标表 规则类型 严重级别 阈值（%） 启用 责任方 配置模式 规则参数 操作 规则编码 规则名称 数据源 目标表 规则类型 严重级别 阈值（%） 启用 责任方 配置模式 规则参数 操作 DQ-Rule-20260919-0000000001 THBI Oracle-"
+      },
+      "/data-quality/rules/batch-create@1440x900": {
+        "route": "/data-quality/rules/batch-create",
+        "scene": "",
+        "url": "/data-quality/rules/batch-create",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "批量新建规则",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据治理 / 数据质量 批量新建规则 为某个类的若干列批量配置规则，自动生成编码 / 名称 / 简单表达式 1基础配置 2列与规则 3预览确认 数据源 请选择数据源 按类名过滤 请选择本体类 目标表 请选择目标表（支持模糊搜索） 继续：选列与规则"
+      },
+      "/data-quality/rules/batch-create@1920x1080": {
+        "route": "/data-quality/rules/batch-create",
+        "scene": "",
+        "url": "/data-quality/rules/batch-create",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "批量新建规则",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据治理 / 数据质量 批量新建规则 为某个类的若干列批量配置规则，自动生成编码 / 名称 / 简单表达式 1基础配置 2列与规则 3预览确认 数据源 请选择数据源 按类名过滤 请选择本体类 目标表 请选择目标表（支持模糊搜索） 继续：选列与规则"
+      },
+      "/discovery-review@1440x900": {
+        "route": "/discovery-review",
+        "scene": "",
+        "url": "/discovery-review",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "本体发现（发现源 → 快照 → 运行 → 评审）",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 本体治理 / 本体发现 本体发现（发现源 → 快照 → 运行 → 评审） 发现源 运行 评审 AI 建模 刷 新 登记发现源 ID 名称 业务数据源 责任人 状态 快照数 操作 1 probe:THBI Oracle THBI Oracle probe ACTIVE 4"
+      },
+      "/discovery-review@1920x1080": {
+        "route": "/discovery-review",
+        "scene": "",
+        "url": "/discovery-review",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "本体发现（发现源 → 快照 → 运行 → 评审）",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 本体治理 / 本体发现 本体发现（发现源 → 快照 → 运行 → 评审） 发现源 运行 评审 AI 建模 刷 新 登记发现源 ID 名称 业务数据源 责任人 状态 快照数 操作 1 probe:THBI Oracle THBI Oracle probe ACTIVE 4"
+      },
+      "/entity-mapping@1440x900": {
+        "route": "/entity-mapping",
+        "scene": "",
+        "url": "/entity-mapping",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "编码映射",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 语义与映射 / 编码映射 编码映射 按实体类型过滤 新建映射 批量导入 刷 新 ID 实体类型 企业代理键 企业编码 源系统 源系统 Key 源系统编码 匹配规则 生效日期 失效日期 责任部门 操作 354424 SUPPLIER 191263012310605 101"
+      },
+      "/entity-mapping@1920x1080": {
+        "route": "/entity-mapping",
+        "scene": "",
+        "url": "/entity-mapping",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "编码映射",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 语义与映射 / 编码映射 编码映射 按实体类型过滤 新建映射 批量导入 刷 新 ID 实体类型 企业代理键 企业编码 源系统 源系统 Key 源系统编码 匹配规则 生效日期 失效日期 责任部门 操作 354424 SUPPLIER 191263012310605 101"
+      },
+      "/features@1440x900": {
+        "route": "/features",
+        "scene": "",
+        "url": "/features",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "特征目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 语义与映射 / 特征目录 特征目录 刷新 批量计算 新建特征 权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X"
+      },
+      "/features@1920x1080": {
+        "route": "/features",
+        "scene": "",
+        "url": "/features",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "特征目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 语义与映射 / 特征目录 特征目录 刷新 批量计算 新建特征 权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X"
+      },
+      "/kpi-catalog@1440x900": {
+        "route": "/kpi-catalog",
+        "scene": "",
+        "url": "/kpi-catalog",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "KPI 业务目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "指标管理（业务视角）指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 业务指标 ☆ 对象工作台 数据中心 / 指标管理 / 业务指标 KPI 业务目录 刷新 向量/图同步 新建业务指标 指标管理（业务视角） 指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。 状态 重置 "
+      },
+      "/kpi-catalog@1920x1080": {
+        "route": "/kpi-catalog",
+        "scene": "",
+        "url": "/kpi-catalog",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "KPI 业务目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "指标管理（业务视角）指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 业务指标 ☆ 对象工作台 数据中心 / 指标管理 / 业务指标 KPI 业务目录 刷新 向量/图同步 新建业务指标 指标管理（业务视角） 指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。 状态 重置 "
+      },
+      "/kpi-governance@1440x900": {
+        "route": "/kpi-governance",
+        "scene": "",
+        "url": "/kpi-governance",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "KPI 治理看板",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 KPI 治理看板 刷新 KPI 状态分布 KPI 总数 12 已发布 12 指标分布 指标总数 12 COMPILED 4 NONE 3 ESCAPE_HATCH 5 已发布 1 草稿 11 口径对账（近 7 天） 不一致 0 未知 0 Pass 记录数 0 Pass 记录数只含落库的 degraded pass（干净 pass "
+      },
+      "/kpi-governance@1920x1080": {
+        "route": "/kpi-governance",
+        "scene": "",
+        "url": "/kpi-governance",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "KPI 治理看板",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 KPI 治理看板 刷新 KPI 状态分布 KPI 总数 12 已发布 12 指标分布 指标总数 12 COMPILED 4 NONE 3 ESCAPE_HATCH 5 已发布 1 草稿 11 口径对账（近 7 天） 不一致 0 未知 0 Pass 记录数 0 Pass 记录数只含落库的 degraded pass（干净 pass "
+      },
+      "/local-import@1440x900": {
+        "route": "/local-import",
+        "scene": "",
+        "url": "/local-import",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "本地数据初始化",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据接入与初始化 / 本地数据初始化 本地数据初始化 数据源 THBI Oracle 开始导入"
+      },
+      "/local-import@1920x1080": {
+        "route": "/local-import",
+        "scene": "",
+        "url": "/local-import",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "本地数据初始化",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 数据接入与初始化 / 本地数据初始化 本地数据初始化 数据源 THBI Oracle 开始导入"
+      },
+      "/object-workbench@1440x900": {
+        "route": "/object-workbench",
+        "scene": "",
+        "url": "/object-workbench",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "对象工作台",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 对象工作台 ☆ 数据中心 / 对象工作台 / 对象工作台 对象工作台 使用帮助 副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。 新建对象并建模 共 10 个对象 到货单 对象代码 AR 主数据域 PROCUREMENT DWD_ARRIVAL_ORDER"
+      },
+      "/object-workbench@1920x1080": {
+        "route": "/object-workbench",
+        "scene": "",
+        "url": "/object-workbench",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "对象工作台",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 对象工作台 ☆ 数据中心 / 对象工作台 / 对象工作台 对象工作台 使用帮助 副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。 新建对象并建模 共 10 个对象 到货单 对象代码 AR 主数据域 PROCUREMENT DWD_ARRIVAL_ORDER"
+      },
+      "/ontology-properties@1440x900": {
+        "route": "/ontology-properties",
+        "scene": "",
+        "url": "/ontology-properties",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "本体属性管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 业务属性定义 ☆ 业务语义管理 ☆ 业务关系定义 ☆ 指标管理 对象工作台 数据中心 / 业务语义 / 业务属性定义 本体属性管理 查看与编辑 LLM 采纳的 allowed_values（值域），跨类一次性列出所有本体属性。 全部类 刷新 所属类 属性名 数据类型 描述 值域 (allowed_valu"
+      },
+      "/ontology-properties@1920x1080": {
+        "route": "/ontology-properties",
+        "scene": "",
+        "url": "/ontology-properties",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "本体属性管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 业务属性定义 ☆ 业务语义管理 ☆ 业务关系定义 ☆ 指标管理 对象工作台 数据中心 / 业务语义 / 业务属性定义 本体属性管理 查看与编辑 LLM 采纳的 allowed_values（值域），跨类一次性列出所有本体属性。 全部类 刷新 所属类 属性名 数据类型 描述 值域 (allowed_valu"
+      },
+      "/procurement/bindings@1440x900": {
+        "route": "/procurement/bindings",
+        "scene": "",
+        "url": "/procurement/bindings",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "采购源绑定（管理台）",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 应用中心 / 采购协同 / 采购源绑定 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购源绑定（管理台） 新建绑定 ID 本体类 源表 角色 状态 属性绑定数 1 DIM_IMATERIAL THBI.DIM_IMATERIAL BASE "
+      },
+      "/procurement/bindings@1920x1080": {
+        "route": "/procurement/bindings",
+        "scene": "",
+        "url": "/procurement/bindings",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "采购源绑定（管理台）",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 应用中心 / 采购协同 / 采购源绑定 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购源绑定（管理台） 新建绑定 ID 本体类 源表 角色 状态 属性绑定数 1 DIM_IMATERIAL THBI.DIM_IMATERIAL BASE "
+      },
+      "/research@1440x900": {
+        "route": "/research",
+        "scene": "",
+        "url": "/research",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "研究分析",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 研究分析 历史会话 THBI Oracle 自动（智能路由） 研究 执行摘要 → 数据 → 引用知识 → 方法学 开始研究 三者共用同一条研究流水线，仅改变报告的章节组织，不改变分析行为。"
+      },
+      "/research@1920x1080": {
+        "route": "/research",
+        "scene": "",
+        "url": "/research",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "研究分析",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 研究分析 历史会话 THBI Oracle 自动（智能路由） 研究 执行摘要 → 数据 → 引用知识 → 方法学 开始研究 三者共用同一条研究流水线，仅改变报告的章节组织，不改变分析行为。"
+      },
+      "/research/history@1440x900": {
+        "route": "/research/history",
+        "scene": "",
+        "url": "/research/history",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "历史会话",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 历史会话 返回 对 比"
+      },
+      "/research/history@1920x1080": {
+        "route": "/research/history",
+        "scene": "",
+        "url": "/research/history",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "历史会话",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 历史会话 返回 对 比"
+      },
+      "/semantic-release@1440x900": {
+        "route": "/semantic-release",
+        "scene": "",
+        "url": "/semantic-release",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "语义发布管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 本体治理 / 语义发布管理 语义发布管理 状态 刷 新 编译新草稿 版本 数据域 状态 Manifest 版本 Manifest 哈希 激活时间 操作 2026.11.22-1 全局 VALIDATED v2 58508b21ba45… — 详 情 回 滚 self-t"
+      },
+      "/semantic-release@1920x1080": {
+        "route": "/semantic-release",
+        "scene": "",
+        "url": "/semantic-release",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "语义发布管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 数据中心 / 本体治理 / 语义发布管理 语义发布管理 状态 刷 新 编译新草稿 版本 数据域 状态 Manifest 版本 Manifest 哈希 激活时间 操作 2026.11.22-1 全局 VALIDATED v2 58508b21ba45… — 详 情 回 滚 self-t"
+      },
+      "/home@1440x900": {
+        "route": "/home",
+        "scene": "",
+        "url": "/home",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "晚上好，NAV-F07 合成用户",
+            "visible": true,
+            "inPageHeader": false,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 0,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 首页 晚上好，NAV-F07 合成用户 智能问答 admin 今天是 2027-01-02 75 文档总数 0 待我审批 2 质量问题 234 本体资产 5 数据源 常用功能 首页 SI智脑 文档中心 流程待办 暂无待办 近期提问 暂无提问记录 我的 AI 应用 暂无可用应用 本体资产 可见数据源 5 个 数据源 本体 属性 指标"
+      },
+      "/home@1920x1080": {
+        "route": "/home",
+        "scene": "",
+        "url": "/home",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "晚上好，NAV-F07 合成用户",
+            "visible": true,
+            "inPageHeader": false,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 0,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 首页 晚上好，NAV-F07 合成用户 智能问答 admin 今天是 2027-01-02 75 文档总数 0 待我审批 2 质量问题 234 本体资产 5 数据源 常用功能 首页 SI智脑 文档中心 流程待办 暂无待办 近期提问 暂无提问记录 我的 AI 应用 暂无可用应用 本体资产 可见数据源 5 个 数据源 本体 属性 指标"
+      },
+      "/admin/wiki-conflicts@1440x900": {
+        "route": "/admin/wiki-conflicts",
+        "scene": "",
+        "url": "/admin/wiki-conflicts",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "冲突检测",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 冲突检测 待处理 按严重度过滤 按冲突类型过滤 刷 新 类型 严重度 涉及条目 说明 发现方式 操作 没有符合条件的冲突"
+      },
+      "/admin/wiki-conflicts@1920x1080": {
+        "route": "/admin/wiki-conflicts",
+        "scene": "",
+        "url": "/admin/wiki-conflicts",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "冲突检测",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 冲突检测 待处理 按严重度过滤 按冲突类型过滤 刷 新 类型 严重度 涉及条目 说明 发现方式 操作 没有符合条件的冲突"
+      },
+      "/admin/wiki-suggestions@1440x900": {
+        "route": "/admin/wiki-suggestions",
+        "scene": "",
+        "url": "/admin/wiki-suggestions",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "结构化建议",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 结构化建议 待处置 刷 新 生成建议 知识条目 建议维度 抽取结构 置信度 状态 操作 没有符合条件的建议"
+      },
+      "/admin/wiki-suggestions@1920x1080": {
+        "route": "/admin/wiki-suggestions",
+        "scene": "",
+        "url": "/admin/wiki-suggestions",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "结构化建议",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 结构化建议 待处置 刷 新 生成建议 知识条目 建议维度 抽取结构 置信度 状态 操作 没有符合条件的建议"
+      },
+      "/admin/wiki-coverage@1440x900": {
+        "route": "/admin/wiki-coverage",
+        "scene": "",
+        "url": "/admin/wiki-coverage",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "覆盖度看板",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "有 4 条知识没有挂到任何已确认的业务对象这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 覆盖度看板 刷 新 刷新覆盖度 矩阵格数 528 完全缺失 528 已覆盖格数 0 未标域格数 528 有 4 条知识没有挂到任何已确认的业务对象 这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。 知识缺口 知识维度 本体类 业务域 覆盖状态 条目数 没有缺口"
+      },
+      "/admin/wiki-coverage@1920x1080": {
+        "route": "/admin/wiki-coverage",
+        "scene": "",
+        "url": "/admin/wiki-coverage",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "覆盖度看板",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "有 4 条知识没有挂到任何已确认的业务对象这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 覆盖度看板 刷 新 刷新覆盖度 矩阵格数 528 完全缺失 528 已覆盖格数 0 未标域格数 528 有 4 条知识没有挂到任何已确认的业务对象 这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。 知识缺口 知识维度 本体类 业务域 覆盖状态 条目数 没有缺口"
+      },
+      "/documents/workbook-review/303@1440x900": {
+        "route": "/documents/workbook-review/303",
+        "scene": "",
+        "url": "/documents/workbook-review/303",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "作业指导书复核",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [
+          "版式未识别或置信度不足，请人工指定版式后重跑关联"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 作业指导书复核 返回文档目录 刷 新 文档 ID：303 版式未识别或置信度不足，请人工指定版式后重跑关联 选择版式 重跑关联 绘图证据 暂无绘图证据 图文关系候选 已选 0 条 批量确认 批量拒绝 暂无图文关系候选 问题代码 暂无"
+      },
+      "/documents/workbook-review/303@1920x1080": {
+        "route": "/documents/workbook-review/303",
+        "scene": "",
+        "url": "/documents/workbook-review/303",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "作业指导书复核",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [
+          "版式未识别或置信度不足，请人工指定版式后重跑关联"
+        ],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 企业知识中心 知识资产 文档中心 ★ 知识问答 知识分类 知识治理 特殊文档导入 企业知识中心 / 知识资产 / 文档中心 作业指导书复核 返回文档目录 刷 新 文档 ID：303 版式未识别或置信度不足，请人工指定版式后重跑关联 选择版式 重跑关联 绘图证据 暂无绘图证据 图文关系候选 已选 0 条 批量确认 批量拒绝 暂无图文关系候选 问题代码 暂无"
+      },
+      "/business-objects@1440x900": {
+        "route": "/business-objects",
+        "scene": "",
+        "url": "/business-objects",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "业务对象管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 新建 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 到货单 采购域 待维护 责任部门： 待维护 责任人： 待维护 供应商的到货信息, INTER_COM_CODE=1 且 INTER"
+      },
+      "/business-objects@1920x1080": {
+        "route": "/business-objects",
+        "scene": "",
+        "url": "/business-objects",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "业务对象管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 新建 使用帮助 全部域 全部状态 不分组 列表 卡片 共 10 个 到货单 采购域 待维护 责任部门： 待维护 责任人： 待维护 供应商的到货信息, INTER_COM_CODE=1 且 INTER"
+      },
+      "/applications@1440x900": {
+        "route": "/applications",
+        "scene": "",
+        "url": "/applications",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "应用目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 应用中心 / 应用目录 应用目录 使用帮助 按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限） 采购协同 采购协同 按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。 已授权子功能 5 项 可用子页： 采购 Copilot 采购智能体目录 待到货跟"
+      },
+      "/applications@1920x1080": {
+        "route": "/applications",
+        "scene": "",
+        "url": "/applications",
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "应用目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "effectiveInset": 24,
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": false,
+        "alerts": [],
+        "centerEmpty": false,
+        "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 应用中心 / 应用目录 应用目录 使用帮助 按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限） 采购协同 采购协同 按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。 已授权子功能 5 项 可用子页： 采购 Copilot 采购智能体目录 待到货跟"
+      }
+    },
+    "tableScroll": {
+      "/agents@1440": {
+        "pageScrollWidth": 1116,
+        "pageClientWidth": 1116,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1068,
+            "scrollWidth": 1320,
+            "maxScrollLeft": 252,
+            "scrolledTo": 252,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      },
+      "/features@1440": {
+        "pageScrollWidth": 1116,
+        "pageClientWidth": 1116,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1068,
+            "scrollWidth": 1300,
+            "maxScrollLeft": 232,
+            "scrolledTo": 232,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      },
+      "/kpi-catalog@1440": {
+        "pageScrollWidth": 1116,
+        "pageClientWidth": 1116,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1068,
+            "scrollWidth": 1780,
+            "maxScrollLeft": 712,
+            "scrolledTo": 712,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      },
+      "/kpi-catalog@1920": {
+        "pageScrollWidth": 1596,
+        "pageClientWidth": 1596,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1548,
+            "scrollWidth": 1780,
+            "maxScrollLeft": 232,
+            "scrolledTo": 232,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      },
+      "/data-quality@1440": {
+        "pageScrollWidth": 1116,
+        "pageClientWidth": 1116,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1068,
+            "scrollWidth": 1400,
+            "maxScrollLeft": 332,
+            "scrolledTo": 332,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      },
+      "/data-quality/rule-params@1440": {
+        "pageScrollWidth": 1116,
+        "pageClientWidth": 1116,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1068,
+            "scrollWidth": 1680,
+            "maxScrollLeft": 612,
+            "scrolledTo": 612,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      },
+      "/data-quality/reports@1440": {
+        "pageScrollWidth": 1116,
+        "pageClientWidth": 1116,
+        "tables": [
+          {
+            "overflowX": "auto",
+            "clientWidth": 1068,
+            "scrollWidth": 1360,
+            "maxScrollLeft": 292,
+            "scrolledTo": 292,
+            "lastHeaderText": "操作",
+            "lastHeaderReachable": true
+          }
+        ]
+      }
+    },
+    "assertions": {
+      "checked": 73,
+      "failures": []
+    }
+  },
+  "identity": {
+    "admin": {
+      "user": "navf07_admin",
+      "navStatus": 200,
+      "centerCount": 7,
+      "leafCount": 51,
+      "centers": [
+        "center.qa",
+        "center.app",
+        "center.knowledge",
+        "center.data",
+        "center.ops",
+        "center.security",
+        "center.system"
+      ],
+      "leaves": [
+        "item.chat",
+        "item.aiApplications",
+        "item.procurementCopilot",
+        "item.procurementAgents",
+        "item.procurementPendingDelivery",
+        "item.procurementChase",
+        "item.procurementBindings",
+        "item.agents",
+        "item.agentRuntime",
+        "item.agentOrchestration",
+        "item.agentTasks",
+        "item.documents",
+        "item.wikiChat",
+        "item.wikiCategories",
+        "item.wikiLinks",
+        "item.documentRelationReview",
+        "item.contractClauses",
+        "item.dataDomains",
+        "item.businessObjects",
+        "item.ontologyProperties",
+        "item.ontology",
+        "item.kpiCatalog",
+        "item.objectWorkbench",
+        "item.localImport",
+        "item.discoveryReview",
+        "item.semanticRelease",
+        "item.features",
+        "item.entityMapping",
+        "item.adminFeatureRules",
+        "item.dataQuality",
+        "item.lineage",
+        "item.workflowDefinitions",
+        "item.workflowInstances",
+        "item.workflowApprovals",
+        "item.datasource",
+        "item.dictionaryConfig",
+        "item.adminSystemConfig",
+        "item.models",
+        "item.embeddings",
+        "item.adminTools",
+        "item.graph",
+        "item.vectors",
+        "item.status",
+        "item.usage",
+        "item.adminAudit",
+        "item.adminOrganizations",
+        "item.adminUsers",
+        "item.adminRoles",
+        "item.adminMenus",
+        "item.profile",
+        "item.home"
+      ],
+      "pages": {
+        "/home": {
+          "url": "/home",
+          "visibleH1Count": 1,
+          "h1Text": "晚上好，NAV-F07 合成用户",
+          "centerEmpty": false,
+          "alerts": [],
+          "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 首页 晚上好，NAV-F07 合成用户 智能问答 admin 今天是 2027-01-02 75 文档总数 0 待我审批 2 质量问题 234 本体资产 5 数据源 常用功"
+        },
+        "/business-objects": {
+          "url": "/business-objects",
+          "visibleH1Count": 1,
+          "h1Text": "业务对象管理",
+          "centerEmpty": false,
+          "alerts": [],
+          "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理 新建 使用帮助 全部域 全部状态 不分"
+        }
+      }
+    },
+    "biz": {
+      "user": "navf07_biz",
+      "navStatus": 200,
+      "centerCount": 2,
+      "leafCount": 5,
+      "centers": [
+        "center.qa",
+        "center.data"
+      ],
+      "leaves": [
+        "item.chat",
+        "item.dataDomains",
+        "item.businessObjects",
+        "item.ontology",
+        "item.home"
+      ],
+      "pages": {
+        "/data-domains": {
+          "url": "/data-domains",
+          "visibleH1Count": 1,
+          "h1Text": "业务域管理",
+          "centerEmpty": false,
+          "alerts": [
+            "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+          ],
+          "bodySample": "AI 企业通用AI底座 N navf07_biz 智能问答 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 数据中心 / 业务架构 / 数据域 业务域管理 业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。 新建数据域 代码 名称 主管理组织 描述 启用 ASSE"
+        },
+        "/business-objects": {
+          "url": "/business-objects",
+          "visibleH1Count": 1,
+          "h1Text": "业务对象管理",
+          "centerEmpty": false,
+          "alerts": [
+            "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+          ],
+          "bodySample": "AI 企业通用AI底座 N navf07_biz 智能问答 数据中心 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 数据中心 / 业务架构 / 业务对象管理 业务对象管理 使用帮助 全部域 全部状态 不分组 列表 卡片 共 0 个 业务视角只读说明 当前身份没有业务对象维护权限，页面保"
+        },
+        "/kpi-governance": {
+          "url": "/kpi-governance",
+          "visibleH1Count": 0,
+          "h1Text": null,
+          "centerEmpty": false,
+          "alerts": [
+            "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+          ],
+          "bodySample": "AI 企业通用AI底座 N navf07_biz 智能问答 数据中心 智能问答中心 默认入口 仅管理员可见 治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        }
+      }
+    },
+    "tech": {
+      "user": "navf07_tech",
+      "navStatus": 200,
+      "centerCount": 2,
+      "leafCount": 12,
+      "centers": [
+        "center.qa",
+        "center.data"
+      ],
+      "leaves": [
+        "item.chat",
+        "item.businessObjects",
+        "item.ontologyProperties",
+        "item.ontology",
+        "item.localImport",
+        "item.discoveryReview",
+        "item.semanticRelease",
+        "item.features",
+        "item.entityMapping",
+        "item.adminFeatureRules",
+        "item.dataQuality",
+        "item.home"
+      ],
+      "pages": {
+        "/local-import": {
+          "url": "/local-import",
+          "visibleH1Count": 1,
+          "h1Text": "本地数据初始化",
+          "centerEmpty": false,
+          "alerts": [],
+          "bodySample": "AI 企业通用AI底座 N navf07_tech 智能问答 数据中心 数据中心 业务视角 技术视角 业务架构 业务语义 数据中心 / 数据接入与初始化 / 本地数据初始化 本地数据初始化 数据源 THBI Oracle 开始导入"
+        },
+        "/semantic-release": {
+          "url": "/semantic-release",
+          "visibleH1Count": 1,
+          "h1Text": "语义发布管理",
+          "centerEmpty": false,
+          "alerts": [
+            "仅管理员可执行发布写操作（校验/激活/归档/回滚）；当前为只读视图。",
+            "无权查看语义发布管理（仅管理员可访问）刷 新"
+          ],
+          "bodySample": "AI 企业通用AI底座 N navf07_tech 智能问答 数据中心 数据中心 业务视角 技术视角 业务架构 业务语义 数据中心 / 本体治理 / 语义发布管理 语义发布管理 仅管理员可执行发布写操作（校验/激活/归档/回滚）；当前为只读视图。 无权查看语义发布管理（仅管理员可访问） 刷 新 状态 刷 新 版本 数据"
+        },
+        "/data-quality": {
+          "url": "/data-quality",
+          "visibleH1Count": 1,
+          "h1Text": "数据质量管理",
+          "centerEmpty": false,
+          "alerts": [],
+          "bodySample": "AI 企业通用AI底座 N navf07_tech 智能问答 数据中心 数据中心 业务视角 技术视角 业务架构 业务语义 数据中心 / 数据治理 / 数据质量 数据质量管理 规则生成向导 规则 质量评分 评估报告 质量联查 按类名过滤 按规则名称过滤 按数据源过滤 请先选数据源 按规则类型过滤 按严重程度过滤 全部 重"
+        }
+      }
+    },
+    "none": {
+      "user": "navf07_none",
+      "navStatus": 200,
+      "centerCount": 0,
+      "leafCount": 0,
+      "centers": [],
+      "leaves": [],
+      "pages": {
+        "/home": {
+          "url": "/home",
+          "visibleH1Count": 0,
+          "h1Text": null,
+          "centerEmpty": true,
+          "alerts": [],
+          "bodySample": "AI 企业通用AI底座 N navf07_none 暂无授权菜单"
+        },
+        "/data-domains": {
+          "url": "/data-domains",
+          "visibleH1Count": 0,
+          "h1Text": null,
+          "centerEmpty": true,
+          "alerts": [],
+          "bodySample": "AI 企业通用AI底座 N navf07_none 暂无授权菜单 仅 admin 可访问审计 API ×2"
+        }
+      }
+    }
+  },
+  "procurementEntry": {
+    "url": "/procurement/copilot",
+    "visibleH1Count": 1,
+    "h1s": [
+      {
+        "text": "采购 Copilot",
+        "visible": true,
+        "inPageHeader": true,
+        "fontSize": "20px",
+        "fontWeight": "600"
+      }
+    ],
+    "pageHeaderCount": 1,
+    "effectiveInset": 24,
+    "scrollWidth": 1116,
+    "clientWidth": 1116,
+    "horizontalOverflow": false,
+    "alerts": [],
+    "centerEmpty": false,
+    "bodySample": "AI 企业通用AI底座 N navf07_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用目录 采购协同 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催货管理 采购源绑定 采购 Copilot 待到货 / 逾期未到 按供应商汇总欠交量并给催货建议，引用订单号与物料编码 进入 供应商风险速览 按供应商编码评估交付/质量",
+    "finalUrl": "http://127.0.0.1:5226/procurement/copilot"
+  }
+}

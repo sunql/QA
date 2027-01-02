@@ -1,0 +1,5857 @@
+{
+  "summary": {
+    "measuredRoutes1440": 81,
+    "groups": {
+      "已达标": 41,
+      "仅缺证据": 3,
+      "P1视觉": 31,
+      "待权限（阻塞）": 6,
+      "P0阻断": 0
+    },
+    "groupRoutes": {
+      "已达标": [
+        "/admin/ai-applications",
+        "/admin/audit",
+        "/admin/document-relations-review",
+        "/admin/menus",
+        "/admin/organizations",
+        "/admin/roles",
+        "/admin/system-config",
+        "/admin/tools",
+        "/admin/users",
+        "/admin/wiki-categories",
+        "/admin/wiki-graph",
+        "/admin/wiki-import",
+        "/admin/wiki-links",
+        "/admin/wiki-pages",
+        "/applications",
+        "/business-objects",
+        "/change-password",
+        "/chat",
+        "/contract-clauses",
+        "/datasource",
+        "/dictionaries",
+        "/documents",
+        "/embeddings",
+        "/graph",
+        "/models",
+        "/ops-dashboard",
+        "/preview",
+        "/procurement",
+        "/procurement/agents",
+        "/procurement/chase",
+        "/procurement/copilot",
+        "/procurement/pending-delivery",
+        "/profile",
+        "/retrieval-evals",
+        "/status",
+        "/usage",
+        "/vectors",
+        "/wiki-chat",
+        "/workflow",
+        "/workflow/approvals",
+        "/workflow/definitions"
+      ],
+      "仅缺证据": [
+        "/lineage",
+        "/ontology",
+        "/research/compare"
+      ],
+      "P1视觉": [
+        "/admin/feature-rules",
+        "/admin/wiki-conflicts",
+        "/admin/wiki-coverage",
+        "/admin/wiki-suggestions",
+        "/agent-orchestrations",
+        "/agent-tasks",
+        "/agents",
+        "/agents/run",
+        "/business-objects/:code",
+        "/data-domains",
+        "/data-quality",
+        "/data-quality/generate",
+        "/data-quality/reports",
+        "/data-quality/reports/compare",
+        "/data-quality/reports/new",
+        "/data-quality/rule-params",
+        "/data-quality/rules/batch-create",
+        "/discovery-review",
+        "/documents/workbook-review/:catalogId",
+        "/entity-mapping",
+        "/features",
+        "/home",
+        "/kpi-catalog",
+        "/kpi-governance",
+        "/local-import",
+        "/object-workbench",
+        "/ontology-properties",
+        "/procurement/bindings",
+        "/research",
+        "/research/history",
+        "/semantic-release"
+      ],
+      "待权限（阻塞）": [
+        "/data-quality/reports/:id",
+        "/data-quality/reports/share/:token",
+        "/procurement/knowledge",
+        "/procurement/rfq",
+        "/research/:id",
+        "/research/:id/report"
+      ],
+      "P0阻断": []
+    },
+    "p0": 0,
+    "notes": {
+      "P0": "本扫描未见遮挡/错路由/越权/不可操作实测依据 ⇒ P0阻断=0",
+      "历史48": "UI-01 §4 记 54 处 / 48 文件（原始逐页名单未入版本库，无法逐一对应）；本轮以 96dbb8e6 重建并浏览器实测"
+    }
+  },
+  "details": {
+    "/admin/ai-applications": {
+      "scene": "V03/V76",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/AiApplicationsPage.tsx",
+      "component": "AiApplicationsPage",
+      "htmlMenuCode": "item.aiApplications",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "AI 应用管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "管理应用清单、版本冻结、灰度发布、停用退役与操作审计",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "应用稳定键：001",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "负责人：admin",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "组织范围：ad",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "当前版本：未发布",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "灰度版本：无灰度",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "最新校验：",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "期望修订号 3",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:AI 应用管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/ai-applications",
+        "alerts": [
+          "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/audit": {
+      "scene": "V62",
+      "centers": [
+        "安全"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminAuditPage.tsx",
+      "component": "AdminAuditPage",
+      "htmlMenuCode": "item.adminAudit",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "审计日志",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:审计日志",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/audit",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/document-relations-review": {
+      "scene": "V23",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/DocumentRelationReviewPage.tsx",
+      "component": "DocumentRelationReviewPage",
+      "htmlMenuCode": "item.documentRelationReview",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "文档关联待复核",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "DWD_GOODS_RECEIPT_DTL",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "DWD_PURCHASE_ORDER_DTL",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "DIM_FACILITY",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "DWD_BOM_DETAIL",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "DWD_BOM",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "DIM_IMATERIAL",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "DWD_SUPPLIER_PRICE_LIST",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "KPI_PAYMENT_ON_TIME 付款及时率",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:文档关联待复核",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "文档对象类型对象关系类型置信度理由状态操作文档对象类型对象关系类型置信度理由状态",
+            "width": 1470,
+            "right": 1818,
+            "overBy": 378
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1470,
+            "right": 1818,
+            "overBy": 378
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 170,
+            "right": 1818,
+            "overBy": 378
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "文档对象类型对象关系类型置信度理由状态操作",
+            "width": 1470,
+            "right": 1818,
+            "overBy": 378
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "文档对象类型对象关系类型置信度理由状态操作",
+            "width": 1470,
+            "right": 1818,
+            "overBy": 378
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 170,
+            "right": 1818,
+            "overBy": 378
+          }
+        ],
+        "url": "/admin/document-relations-review",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/feature-rules": {
+      "scene": "V42",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/AdminFeatureRulesPage.tsx",
+      "component": "AdminFeatureRulesPage",
+      "htmlMenuCode": "item.adminFeatureRules",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "leaf",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/feature-rules",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "C04-C2 点名：无 PageHeader/无页标题；壳24+页根24=48（V42 待验）",
+      "shot": "docs/nav/ui/shots/nav-f04/admin_feature_rules_1440x900.png"
+    },
+    "/admin/menus": {
+      "scene": "V66",
+      "centers": [
+        "系统管理"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminMenusPage.tsx",
+      "component": "AdminMenusPage",
+      "htmlMenuCode": "item.adminMenus",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "菜单管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:菜单管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/menus",
+        "alerts": [
+          "菜单改动只影响导航与授权入口，不删除已有授权或收藏；含子项或被授权/收藏引用的节点禁止删除，避免级联误删。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/organizations": {
+      "scene": "V63",
+      "centers": [
+        "系统管理"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminOrganizationsPage.tsx",
+      "component": "AdminOrganizationsPage",
+      "htmlMenuCode": "item.adminOrganizations",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "组织管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:组织管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/organizations",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/roles": {
+      "scene": "V65/V72",
+      "centers": [
+        "系统管理"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminRolesPage.tsx",
+      "component": "AdminRolesPage",
+      "htmlMenuCode": "item.adminRoles",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "角色管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:角色管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/roles",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/system-config": {
+      "scene": "V53",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminSystemConfigPage.tsx",
+      "component": "AdminSystemConfigPage",
+      "htmlMenuCode": "item.adminSystemConfig",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "系统参数",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:系统参数",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "参数名值说明更新时间操作参数名值说明更新时间操作BRAND_NAME企业通用AI",
+            "width": 1986,
+            "right": 2334,
+            "overBy": 894
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "参数名值说明更新时间操作",
+            "width": 1986,
+            "right": 2334,
+            "overBy": 894
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "参数名值说明更新时间操作",
+            "width": 1986,
+            "right": 2334,
+            "overBy": 894
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 80,
+            "right": 2334,
+            "overBy": 894
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "参数名值说明更新时间操作BRAND_NAME企业通用AI底座品牌主名称（中文）：",
+            "width": 1986,
+            "right": 2334,
+            "overBy": 894
+          },
+          {
+            "tag": "tr",
+            "cls": "ant-table-measure-row",
+            "text": "参数名值说明更新时间操作",
+            "width": 1986,
+            "right": 2334,
+            "overBy": 894
+          }
+        ],
+        "url": "/admin/system-config",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/tools": {
+      "scene": "V56",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminToolsPage.tsx",
+      "component": "AdminToolsPage",
+      "htmlMenuCode": "item.adminTools",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "工具配置管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:工具配置管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "工具名描述数据对象数据层Handler 类型Handler 引用启用更新时间Ac",
+            "width": 2225,
+            "right": 2573,
+            "overBy": 1133
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "工具名描述数据对象数据层Handler 类型Handler 引用启用更新时间Ac",
+            "width": 2225,
+            "right": 2573,
+            "overBy": 1133
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "工具名描述数据对象数据层Handler 类型Handler 引用启用更新时间Ac",
+            "width": 2225,
+            "right": 2573,
+            "overBy": 1133
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "Actions",
+            "width": 136,
+            "right": 2573,
+            "overBy": 1133
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "工具名描述数据对象数据层Handler 类型Handler 引用启用更新时间Ac",
+            "width": 2225,
+            "right": 2573,
+            "overBy": 1133
+          },
+          {
+            "tag": "tr",
+            "cls": "ant-table-measure-row",
+            "text": "工具名描述数据对象数据层Handler 类型Handler 引用启用更新时间Ac",
+            "width": 2225,
+            "right": 2573,
+            "overBy": 1133
+          }
+        ],
+        "url": "/admin/tools",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/users": {
+      "scene": "V64",
+      "centers": [
+        "系统管理"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/AdminUsersPage.tsx",
+      "component": "AdminUsersPage",
+      "htmlMenuCode": "item.adminUsers",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "用户管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:用户管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "用户名显示名邮箱启用状态角色组织操作用户名显示名邮箱启用状态角色组织操作admi",
+            "width": 1210,
+            "right": 1558,
+            "overBy": 118
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1210,
+            "right": 1558,
+            "overBy": 118
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 308,
+            "right": 1558,
+            "overBy": 118
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "用户名显示名邮箱启用状态角色组织操作",
+            "width": 1210,
+            "right": 1558,
+            "overBy": 118
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "用户名显示名邮箱启用状态角色组织操作",
+            "width": 1210,
+            "right": 1558,
+            "overBy": 118
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 308,
+            "right": 1558,
+            "overBy": 118
+          }
+        ],
+        "url": "/admin/users",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/wiki-categories": {
+      "scene": "V20",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiCategoriesPage.tsx",
+      "component": "AdminWikiCategoriesPage",
+      "htmlMenuCode": "item.wikiCategories",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Wiki 分类管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:Wiki 分类管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-categories",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/wiki-conflicts": {
+      "scene": "V25",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiConflictsPage.tsx",
+      "component": "AdminWikiConflictsPage",
+      "htmlMenuCode": "item.wikiConflicts",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "冲突检测",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:冲突检测",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-conflicts",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "V25 存量隐藏：无 PageHeader（h2「冲突检测」21px/700）；壳24+页根24=48（C05 C2 已登记隐藏页未对齐）",
+      "shot": "docs/nav/ui/shots/nav-f04/admin_wiki_conflicts_1440x900.png"
+    },
+    "/admin/wiki-coverage": {
+      "scene": "V27",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiCoveragePage.tsx",
+      "component": "AdminWikiCoveragePage",
+      "htmlMenuCode": "item.wikiCoverage",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "覆盖度看板",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h3",
+            "text": "知识缺口",
+            "fontSize": "16.38px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h3",
+            "text": "业务域标注",
+            "fontSize": "16.38px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:覆盖度看板",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-coverage",
+        "alerts": [
+          "有 4 条知识没有挂到任何已确认的业务对象这批知识在覆盖度矩阵里看不见（矩阵每格都挂了类），但 Agent 按业务对象检索时也找不到它们。建议补齐关系或调整维度。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "V27 存量隐藏：无 PageHeader（h2「覆盖度看板」21px/700）；壳24+页根24=48（C05 C2）",
+      "shot": "docs/nav/ui/shots/nav-f04/admin_wiki_coverage_1440x900.png"
+    },
+    "/admin/wiki-graph": {
+      "scene": "V22",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiGraphPage.tsx",
+      "component": "AdminWikiGraphPage",
+      "htmlMenuCode": "item.wikiGraph",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "知识图谱",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "图洞察",
+            "fontSize": "16.38px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:知识图谱",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-graph",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/admin_wiki_graph_1440x900.png"
+    },
+    "/admin/wiki-import": {
+      "scene": "V28",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiImportPage.tsx",
+      "component": "AdminWikiImportPage",
+      "htmlMenuCode": "item.wikiImport",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "知识导入",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "最近导入任务",
+            "fontSize": "16.38px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:知识导入",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-import",
+        "alerts": [],
+        "toasts": [
+          "SECRET_KEY 不是合法的 Fernet 密钥 ×4"
+        ],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 8
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/wiki-links": {
+      "scene": "V21",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/WikiLinksPage.tsx",
+      "component": "WikiLinksPage",
+      "htmlMenuCode": "item.wikiLinks",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Wiki ↔ Ontology 链接管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:Wiki ↔ Ontology 链接管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-links",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/wiki-pages": {
+      "scene": "V18",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiPagesPage.tsx",
+      "component": "AdminWikiPagesPage",
+      "htmlMenuCode": "item.wikiPages",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "知识条目",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:知识条目",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-pages",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/admin/wiki-suggestions": {
+      "scene": "V26",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/AdminWikiSuggestionsPage.tsx",
+      "component": "AdminWikiSuggestionsPage",
+      "htmlMenuCode": "item.wikiSuggestions",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "结构化建议",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:结构化建议",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/admin/wiki-suggestions",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "V26 存量隐藏：无 PageHeader（h2「结构化建议」21px/700）；壳24+页根24=48（C05 C2）",
+      "shot": "docs/nav/ui/shots/nav-f04/admin_wiki_suggestions_1440x900.png"
+    },
+    "/agent-orchestrations": {
+      "scene": "V13",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/AgentOrchestrationPage.tsx",
+      "component": "AgentOrchestrationPage",
+      "htmlMenuCode": "item.agentOrchestration",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "Agent 编排配置",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "div",
+            "text": "为 Agent 配置编排指令、可绑定的只读工具与默认预算上限。新建配置默认停用，需显式切换后才会生效。",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 37,
+        "contentAnchor": "heading:h4:Agent 编排配置",
+        "effectiveInset": 37,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/agent-orchestrations",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "V13：无 PageHeader；标题为 Card 内 h4「Agent 编排配置」20px/600；单层 24（卡内 12）",
+      "shot": "docs/nav/ui/shots/nav-f04/agent_orchestrations_1440x900.png"
+    },
+    "/agent-tasks": {
+      "scene": "V14",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/AgentTaskPage.tsx",
+      "component": "AgentTaskPage",
+      "htmlMenuCode": "item.agentTasks",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "Agent 任务",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "div",
+            "text": "创建一次 Agent 编排运行，逐步查看执行轨迹；运行暂停时可补充输入或预算后恢复。",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 37,
+        "contentAnchor": "heading:h4:Agent 任务",
+        "effectiveInset": 37,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/agent-tasks",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "V14：无 PageHeader；标题为 Card 内 h4「Agent 任务」20px/600；单层 24（卡内 12）",
+      "shot": "docs/nav/ui/shots/nav-f04/agent_tasks_1440x900.png"
+    },
+    "/agents": {
+      "scene": "V11",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/AgentRegistryPage.tsx",
+      "component": "AgentRegistryPage",
+      "htmlMenuCode": "item.agents",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "leaf",
+        "effectiveInset": 24,
+        "scrollWidth": 1185,
+        "clientWidth": 1116,
+        "horizontalOverflow": true,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "Agent 编码名称状态触发类型响应延迟数据域责任部门版本操作DELIVERY_",
+            "width": 1161,
+            "right": 1509,
+            "overBy": 69
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1161,
+            "right": 1509,
+            "overBy": 69
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 136,
+            "right": 1509,
+            "overBy": 69
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "Agent 编码名称状态触发类型响应延迟数据域责任部门版本操作",
+            "width": 1161,
+            "right": 1509,
+            "overBy": 69
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "Agent 编码名称状态触发类型响应延迟数据域责任部门版本操作",
+            "width": 1161,
+            "right": 1509,
+            "overBy": 69
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 136,
+            "right": 1509,
+            "overBy": 69
+          }
+        ],
+        "url": "/agents",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；横向溢出 1185/1116 (+69)",
+      "flags": [
+        "无唯一可见h1",
+        "横向溢出 1185/1116 (+69)"
+      ],
+      "note": "V11：无 PageHeader/h1；单层边距 24；横滚 1440 1185/1116（1920 正常）",
+      "shot": "docs/nav/ui/shots/nav-f04/agents_1440x900.png"
+    },
+    "/agents/run": {
+      "scene": "V12",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/AgentRuntimePage.tsx",
+      "component": "AgentRuntimePage",
+      "htmlMenuCode": "item.agentRuntime",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "Agent 运行时 · 直接调用",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "div",
+            "text": "选择已绑定工具的 Agent（仅展示 runnable=true 的），输入自然语言（含供应商 enterprise_c",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 37,
+        "contentAnchor": "heading:h4:Agent 运行时 · 直接调用",
+        "effectiveInset": 37,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/agents/run",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "V12：无 PageHeader；标题为 Card 内 h4「Agent 运行时 · 直接调用」20px/600；外层 24 单层（卡内 12）",
+      "shot": "docs/nav/ui/shots/nav-f04/agents_run_1440x900.png"
+    },
+    "/applications": {
+      "scene": "V69",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/components/applications/ApplicationDirectoryPage.tsx",
+      "component": "ApplicationsRouteElement",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "应用目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限）",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "h2",
+            "text": "采购协同",
+            "fontSize": "16px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按当前授权进入采购 Copilot、采购智能体、待到货与催货等工作区。",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(71, 85, 105)"
+          },
+          {
+            "tag": "span",
+            "text": "可用子页：",
+            "fontSize": "13px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "h2",
+            "text": "应用设计",
+            "fontSize": "16px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h2",
+            "text": "Agent 管理",
+            "fontSize": "16px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:应用目录",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/applications",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/applications_1440x900.png"
+    },
+    "/business-objects": {
+      "scene": "V31",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/BusinessObjectPage.tsx",
+      "component": "BusinessObjectPage",
+      "htmlMenuCode": "item.businessObjects",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "业务对象管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:业务对象管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/business-objects",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/business_objects_1440x900.png"
+    },
+    "/business-objects/:code": {
+      "scene": "V73",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/BusinessObjectPage.tsx",
+      "component": "BusinessObjectPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "报价",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "对象代码",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "QUOT",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "主数据域",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "PROCUREMENT",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "本体类",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "DWD_SUPPLIER_PRICE_LIST_HEADER",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:报价",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "业务名技术标识所属类单位值域来源可空共享操作业务名技术标识所属类单位值域来源可空",
+            "width": 1306,
+            "right": 1894,
+            "overBy": 454
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "业务名技术标识所属类单位值域来源可空共享操作",
+            "width": 1306,
+            "right": 1894,
+            "overBy": 454
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "业务名技术标识所属类单位值域来源可空共享操作",
+            "width": 1306,
+            "right": 1894,
+            "overBy": 454
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 64,
+            "right": 1894,
+            "overBy": 454
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "业务名技术标识所属类单位值域来源可空共享操作PRICE_LIST_CODEPRI",
+            "width": 1306,
+            "right": 1894,
+            "overBy": 454
+          },
+          {
+            "tag": "tr",
+            "cls": "ant-table-measure-row",
+            "text": "业务名技术标识所属类单位值域来源可空共享操作",
+            "width": 1306,
+            "right": 1894,
+            "overBy": 454
+          }
+        ],
+        "url": "/business-objects/QUOT",
+        "alerts": [
+          "副作用边界：这一页有三处会写入本体——① 字段维护（改的是本体的字段定义，不是业务数据）② 业务指标的关联 / 取消关联 ③ 建模向导（新建本体类、字段和业务对象）。其余分区都是只读，不会改本体，也不会动业务数据。「数据与知识」「权限治理」「版本与运行」三个分区只读：它们只展示你当前有权限看到的内容。",
+          "业务视角字段编辑范围业务视角只开放业务字段（业务名、说明、单位、枚举值）；来源列、数据类型、主外键等技术字段保持只读且不会被业务修改覆盖。服务端写入口当前仍为管理员校验（P-06），权限不足时保持只读。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 2
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "对象详情分支（与 V31 列表共用 BusinessObjectPage.tsx）：详情分支无 PageHeader（h2 21px/700）；壳24+页根24=48；列表路由 /business-objects 已达标",
+      "shot": "docs/nav/ui/shots/nav-f04/business_objects_code_1440x900.png"
+    },
+    "/change-password": {
+      "scene": "V68",
+      "centers": [
+        "系统管理"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/ChangePasswordPage.tsx",
+      "component": "ChangePasswordPage",
+      "htmlMenuCode": "item.changePassword",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "修改密码",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:修改密码",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/change-password",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "V68 存量隐藏，直达页 PageHeader 达标；单层 24",
+      "shot": null
+    },
+    "/chat": {
+      "scene": "V01/V71",
+      "centers": [
+        "智能问答"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/ChatPage.tsx",
+      "component": "ChatPage",
+      "htmlMenuCode": "item.chat",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "AIChatService",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "历史问答",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "FE-5顶丝M8×1×15 近半年有供货的有哪几家",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "2 天前",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "排名第一的供应商今年的供货趋势，",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "3 天前",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "FE-5顶丝M8×1×15 都有哪些供应商",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "4 天前",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "这几家供应商，最近几个月的供货情况做一下分析",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:AIChatService",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/chat",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/chat_1440x900.png"
+    },
+    "/contract-clauses": {
+      "scene": "V29",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/ContractClauseReviewPage.tsx",
+      "component": "ContractClauseReviewPage",
+      "htmlMenuCode": "item.contractClauses",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "合同条款候选复核",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:合同条款候选复核",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/contract-clauses",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/data-domains": {
+      "scene": "V30",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/DataDomainPage.tsx",
+      "component": "DataDomainPage",
+      "htmlMenuCode": "item.dataDomains",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "业务域管理",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:业务域管理",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-domains",
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "C04-C2 点名：无 PageHeader（h2 21px/700）；壳24+页根24=48（V30 待验）",
+      "shot": "docs/nav/ui/shots/nav-f04/data_domains_1440x900.png"
+    },
+    "/data-quality": {
+      "scene": "V43",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/DataQualityPage.tsx",
+      "component": "DataQualityPage",
+      "htmlMenuCode": "item.dataQuality",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "leaf",
+        "effectiveInset": 48,
+        "scrollWidth": 1331,
+        "clientWidth": 1116,
+        "horizontalOverflow": true,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方操作RQ_POR",
+            "width": 1283,
+            "right": 1655,
+            "overBy": 215
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1283,
+            "right": 1655,
+            "overBy": 215
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 191,
+            "right": 1655,
+            "overBy": 215
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方操作",
+            "width": 1283,
+            "right": 1655,
+            "overBy": 215
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方操作",
+            "width": 1283,
+            "right": 1655,
+            "overBy": 215
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 191,
+            "right": 1655,
+            "overBy": 215
+          }
+        ],
+        "url": "/data-quality",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）；横向溢出 1331/1116 (+215)",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）",
+        "横向溢出 1331/1116 (+215)"
+      ],
+      "note": "DataQualityPage 容器页：无 PageHeader/h1；壳24 + Tabs 根24 = 48 双留白；1440 横滚",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_1440x900.png"
+    },
+    "/data-quality/generate": {
+      "scene": "V45",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/DataQualityPage.tsx",
+      "component": "Navigate",
+      "htmlMenuCode": "item.dataQualityGenerate",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "规则生成向导",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 72,
+        "contentAnchor": "heading:h2:规则生成向导",
+        "effectiveInset": 72,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-quality?tab=generate",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 72px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 72px）"
+      ],
+      "note": "嵌入页（DataQualityPage Tabs 的「规则生成向导」页签，App 路由重定向）；无 PageHeader/h1；壳24 + Tabs 根24 + tab 内容24 = 72 三层",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_generate_1440x900.png"
+    },
+    "/data-quality/reports": {
+      "scene": "V46",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/DataQualityPage.tsx",
+      "component": "Navigate",
+      "htmlMenuCode": "item.dataQualityReport",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "评估报告",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 72,
+        "contentAnchor": "heading:h2:评估报告",
+        "effectiveInset": 72,
+        "scrollWidth": 1432,
+        "clientWidth": 1116,
+        "horizontalOverflow": true,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告",
+            "width": 1360,
+            "right": 1756,
+            "overBy": 316
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1360,
+            "right": 1756,
+            "overBy": 316
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 260,
+            "right": 1756,
+            "overBy": 316
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "名称对象数规则数状态创建人评估时间窗口创建时间操作",
+            "width": 1360,
+            "right": 1756,
+            "overBy": 316
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "名称对象数规则数状态创建人评估时间窗口创建时间操作",
+            "width": 1360,
+            "right": 1756,
+            "overBy": 316
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "暂无报告",
+            "width": 1360,
+            "right": 1756,
+            "overBy": 316
+          }
+        ],
+        "url": "/data-quality?tab=reports",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 72px）；横向溢出 1432/1116 (+316)",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 72px）",
+        "横向溢出 1432/1116 (+316)"
+      ],
+      "note": "嵌入页（DataQualityPage Tabs 的「评估报告」页签，App 路由重定向）；无 PageHeader/h1；壳24 + Tabs 根24 + tab 内容24 = 72 三层；1440 横滚",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_reports_1440x900.png"
+    },
+    "/data-quality/reports/:id": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/DataQualityReportDetailPage.tsx",
+      "component": "DataQualityReportDetailPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 61,
+        "contentAnchor": "leaf",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-quality/reports/2",
+        "alerts": [
+          "加载报告失败"
+        ],
+        "toasts": [
+          "评估报告 id=2 不存在 ×8",
+          "加载报告失败: 评估报告 id=2 不存在",
+          "加载报告失败: 评估报告 id=2 不存在",
+          "加载报告失败: 评估报告 id=2 不存在",
+          "加载报告失败: 评估报告 id=2 不存在"
+        ],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 16
+      },
+      "category": "待权限（阻塞）",
+      "reason": "数据阻塞：evaluation_report 0 行；id=2 报「评估报告不存在」",
+      "flags": [
+        "blocked"
+      ],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_reports_id_1440x900.png"
+    },
+    "/data-quality/reports/compare": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/DataQualityReportComparePage.tsx",
+      "component": "DataQualityReportComparePage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "报告对比",
+            "fontSize": "24px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h3:报告对比",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-quality/reports/compare",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "动态子路由（76 场景外）：无 PageHeader（h3「报告对比」）；单层 24",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_reports_compare_1440x900.png"
+    },
+    "/data-quality/reports/new": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/DataQualityReportCreatePage.tsx",
+      "component": "DataQualityReportCreatePage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "新建评估报告",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "选择本次评估的对象（本体类），可多选。后续为每个对象单独挑选规则。",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:新建评估报告",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-quality/reports/new",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "动态子路由（76 场景外）：无 PageHeader（h2「新建评估报告」21px/700）；壳24+页根24=48",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_reports_new_1440x900.png"
+    },
+    "/data-quality/reports/share/:token": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/DataQualityReportPublicSharePage.tsx",
+      "component": "DataQualityReportPublicSharePage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 109,
+        "contentAnchor": "leaf",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-quality/reports/share/nav-f04-no-token",
+        "alerts": [
+          "共享链接无效或已过期share token invalid or expired返回报告列表"
+        ],
+        "toasts": [
+          "share token invalid or expired ×4"
+        ],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 8
+      },
+      "category": "待权限（阻塞）",
+      "reason": "数据阻塞：evaluation_report_share 0 行 / 无真实分享 token；页面显示「共享链接无效或已过期」",
+      "flags": [
+        "blocked"
+      ],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_reports_share_token_1440x900.png"
+    },
+    "/data-quality/rule-params": {
+      "scene": "V44",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/DataQualityRuleParamsPage.tsx",
+      "component": "DataQualityRuleParamsPage",
+      "htmlMenuCode": "item.dataQualityRuleParams",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "规则配置(结构化)",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:规则配置(结构化)",
+        "effectiveInset": 48,
+        "scrollWidth": 1502,
+        "clientWidth": 1116,
+        "horizontalOverflow": true,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数",
+            "width": 1454,
+            "right": 1826,
+            "overBy": 386
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1454,
+            "right": 1826,
+            "overBy": 386
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 191,
+            "right": 1826,
+            "overBy": 386
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数",
+            "width": 1454,
+            "right": 1826,
+            "overBy": 386
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数",
+            "width": 1454,
+            "right": 1826,
+            "overBy": 386
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 191,
+            "right": 1826,
+            "overBy": 386
+          }
+        ],
+        "url": "/data-quality/rule-params",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）；横向溢出 1502/1116 (+386)",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）",
+        "横向溢出 1502/1116 (+386)"
+      ],
+      "note": "V44：无 PageHeader（h2 21px/700）；壳24+页根24=48；横滚 1440 1502/1116（1920 正常）",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_rule_params_1440x900.png"
+    },
+    "/data-quality/rules/batch-create": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/DataQualityRuleBatchCreatePage.tsx",
+      "component": "DataQualityRuleBatchCreatePage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "批量新建规则",
+            "fontSize": "24px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "为某个类的若干列批量配置规则，自动生成编码 / 名称 / 简单表达式",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h3:批量新建规则",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/data-quality/rules/batch-create",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 1
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "动态子路由（76 场景外）：无 PageHeader（h3「批量新建规则」）；壳24+页根24=48",
+      "shot": "docs/nav/ui/shots/nav-f04/data_quality_rules_batch_create_1440x900.png"
+    },
+    "/datasource": {
+      "scene": "V51",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/DatasourcePage.tsx",
+      "component": "DatasourcePage",
+      "htmlMenuCode": "item.datasource",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "数据源管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:数据源管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "ID名称类型主机端口数据库/Service用户名可见角色默认状态操作ID名称类型",
+            "width": 1360,
+            "right": 1708,
+            "overBy": 268
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1360,
+            "right": 1708,
+            "overBy": 268
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 300,
+            "right": 1708,
+            "overBy": 268
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "ID名称类型主机端口数据库/Service用户名可见角色默认状态操作",
+            "width": 1360,
+            "right": 1708,
+            "overBy": 268
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "ID名称类型主机端口数据库/Service用户名可见角色默认状态操作",
+            "width": 1360,
+            "right": 1708,
+            "overBy": 268
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "ID名称类型主机端口数据库/Service用户名可见角色默认状态操作1THBI ",
+            "width": 1360,
+            "right": 1708,
+            "overBy": 268
+          }
+        ],
+        "url": "/datasource",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/dictionaries": {
+      "scene": "V52",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/DictionaryConfigPage.tsx",
+      "component": "DictionaryConfigPage",
+      "htmlMenuCode": "item.dictionaryConfig",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "字典配置",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:字典配置",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/dictionaries",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/discovery-review": {
+      "scene": "V38",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/OntologyDiscoveryPage.tsx",
+      "component": "OntologyDiscoveryPage",
+      "htmlMenuCode": "item.discoveryReview",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "本体发现（发现源 → 快照 → 运行 → 评审）",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:本体发现（发现源 → 快照 → 运行 → 评审）",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/discovery-review",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "C04-C2 点名：无 PageHeader（h2 21px/700）；壳24+页根24=48（V38 待验）",
+      "shot": "docs/nav/ui/shots/nav-f04/discovery_review_1440x900.png"
+    },
+    "/documents": {
+      "scene": "V17",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/DocumentsPage.tsx",
+      "component": "DocumentsPage",
+      "htmlMenuCode": "item.documents",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "文档中心",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:文档中心",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "文档编号文档名称类型安全级别状态版本Owner生效日期AI 可用向量化处理状态操",
+            "width": 1760,
+            "right": 2108,
+            "overBy": 668
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1760,
+            "right": 2108,
+            "overBy": 668
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 300,
+            "right": 2108,
+            "overBy": 668
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "文档编号文档名称类型安全级别状态版本Owner生效日期AI 可用向量化处理状态操",
+            "width": 1760,
+            "right": 2108,
+            "overBy": 668
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "文档编号文档名称类型安全级别状态版本Owner生效日期AI 可用向量化处理状态操",
+            "width": 1760,
+            "right": 2108,
+            "overBy": 668
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 300,
+            "right": 2108,
+            "overBy": 668
+          }
+        ],
+        "url": "/documents",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 1
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/documents/workbook-review/:catalogId": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/WorkInstructionReviewPage.tsx",
+      "component": "WorkInstructionReviewPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "文档 ID：303",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "已选 0 条",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "leaf",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/documents/workbook-review/303",
+        "alerts": [
+          "版式未识别或置信度不足，请人工指定版式后重跑关联"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "动态子路由（76 场景外，catalogId=303 真实数据）：无 PageHeader/h1；壳24+页根24=48",
+      "shot": "docs/nav/ui/shots/nav-f04/documents_workbook_review_catalogId_1440x900.png"
+    },
+    "/embeddings": {
+      "scene": "V55",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/EmbeddingProvidersPage.tsx",
+      "component": "EmbeddingProvidersPage",
+      "htmlMenuCode": "item.embeddings",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Embedding 服务管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:Embedding 服务管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/embeddings",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/entity-mapping": {
+      "scene": "V41",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/EntityMappingPage.tsx",
+      "component": "EntityMappingPage",
+      "htmlMenuCode": "item.entityMapping",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "leaf",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/entity-mapping",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 1
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "V41：无 PageHeader/无任何页标题；单层 24",
+      "shot": "docs/nav/ui/shots/nav-f04/entity_mapping_1440x900.png"
+    },
+    "/features": {
+      "scene": "V40",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/FeatureCatalogPage.tsx",
+      "component": "FeatureCatalogPage",
+      "htmlMenuCode": "item.features",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "leaf",
+        "effectiveInset": 24,
+        "scrollWidth": 1326,
+        "clientWidth": 1116,
+        "horizontalOverflow": true,
+        "overflowElements": [
+          {
+            "tag": "div",
+            "cls": "ant-space css-dev-only-do-not-override-1jm1evb ant-space-horizontal ant-space-al",
+            "text": "特征值计算编 辑删 除",
+            "width": 266,
+            "right": 1650,
+            "overBy": 210
+          },
+          {
+            "tag": "div",
+            "cls": "ant-space-item",
+            "text": "删 除",
+            "width": 48,
+            "right": 1650,
+            "overBy": 210
+          },
+          {
+            "tag": "button",
+            "cls": "ant-btn css-dev-only-do-not-override-1jm1evb ant-btn-default ant-btn-dangerous a",
+            "text": "删 除",
+            "width": 48,
+            "right": 1650,
+            "overBy": 210
+          },
+          {
+            "tag": "div",
+            "cls": "ant-space css-dev-only-do-not-override-1jm1evb ant-space-horizontal ant-space-al",
+            "text": "特征值计算编 辑删 除",
+            "width": 266,
+            "right": 1650,
+            "overBy": 210
+          },
+          {
+            "tag": "div",
+            "cls": "ant-space-item",
+            "text": "删 除",
+            "width": 48,
+            "right": 1650,
+            "overBy": 210
+          },
+          {
+            "tag": "button",
+            "cls": "ant-btn css-dev-only-do-not-override-1jm1evb ant-btn-default ant-btn-dangerous a",
+            "text": "删 除",
+            "width": 48,
+            "right": 1650,
+            "overBy": 210
+          }
+        ],
+        "url": "/features",
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；横向溢出 1326/1116 (+210)",
+      "flags": [
+        "无唯一可见h1",
+        "横向溢出 1326/1116 (+210)"
+      ],
+      "note": "V40：无 PageHeader/h1；单层边距 24；横滚 1440 1326/1116（1920 正常）",
+      "shot": "docs/nav/ui/shots/nav-f04/features_1440x900.png"
+    },
+    "/graph": {
+      "scene": "V57",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/Neo4jGraphPage.tsx",
+      "component": "Neo4jGraphPage",
+      "htmlMenuCode": "item.graph",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Neo4j 图库",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 0,
+        "contentLeftDelta": 0,
+        "contentAnchor": "heading:h1:Neo4j 图库",
+        "effectiveInset": 0,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "标识名称别名源表描述 标识名称别名源表描述obj:CLASS:78ADS_COS",
+            "width": 3152,
+            "right": 3477,
+            "overBy": 2037
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "标识名称别名源表描述",
+            "width": 3152,
+            "right": 3477,
+            "overBy": 2037
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "标识名称别名源表描述",
+            "width": 3152,
+            "right": 3477,
+            "overBy": 2037
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell ant-table-cell-ellipsis",
+            "text": "描述",
+            "width": 2142,
+            "right": 3477,
+            "overBy": 2037
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "标识名称别名源表描述obj:CLASS:78ADS_COST_REDUCE_MO",
+            "width": 3152,
+            "right": 3477,
+            "overBy": 2037
+          },
+          {
+            "tag": "tr",
+            "cls": "ant-table-measure-row",
+            "text": "标识名称别名源表描述",
+            "width": 3152,
+            "right": 3477,
+            "overBy": 2037
+          }
+        ],
+        "url": "/graph",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/home": {
+      "scene": "V02",
+      "centers": [
+        "智能问答"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/HomeDashboardPage.tsx",
+      "component": "HomeDashboardPage",
+      "htmlMenuCode": "item.home",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "早上好，NAV-F04 合成管理员",
+            "visible": true,
+            "inPageHeader": false,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h1:早上好，NAV-F04 合成管理员",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/home",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "h1 非 PageHeader；双留白/多层边距（累计 48px）",
+      "flags": [
+        "h1 非 PageHeader",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "h1 20px/600 为首页自定义问候（非 PageHeader）；壳 24 + 页根 24 = 48 双留白",
+      "shot": "docs/nav/ui/shots/nav-f04/home_1440x900.png"
+    },
+    "/kpi-catalog": {
+      "scene": "V32",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/KpiCatalogPage.tsx",
+      "component": "KpiCatalogPage",
+      "htmlMenuCode": "item.kpiCatalog",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "leaf",
+        "effectiveInset": 24,
+        "scrollWidth": 1804,
+        "clientWidth": 1116,
+        "horizontalOverflow": true,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "业务指标编码业务指标名称业务定义粒度单位绑定数据源责任部门技术形态挂靠版本状态操",
+            "width": 1780,
+            "right": 2128,
+            "overBy": 688
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1780,
+            "right": 2128,
+            "overBy": 688
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 240,
+            "right": 2128,
+            "overBy": 688
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "业务指标编码业务指标名称业务定义粒度单位绑定数据源责任部门技术形态挂靠版本状态操",
+            "width": 1780,
+            "right": 2128,
+            "overBy": 688
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "业务指标编码业务指标名称业务定义粒度单位绑定数据源责任部门技术形态挂靠版本状态操",
+            "width": 1780,
+            "right": 2128,
+            "overBy": 688
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 240,
+            "right": 2128,
+            "overBy": 688
+          }
+        ],
+        "url": "/kpi-catalog",
+        "alerts": [
+          "指标管理（业务视角）指标定义与指标目录共用本页（同一 item.kpiCatalog，P-02），未复制指标实体；写入口仍由服务端管理员校验守护，非管理员保持只读。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；横向溢出 1804/1116 (+688)",
+      "flags": [
+        "无唯一可见h1",
+        "横向溢出 1804/1116 (+688)"
+      ],
+      "note": "V32：无 PageHeader/h1；单层边距 24；横滚 1440 1804/1116、1920 1804/1596（既有）",
+      "shot": "docs/nav/ui/shots/nav-f04/kpi_catalog_1440x900.png"
+    },
+    "/kpi-governance": {
+      "scene": "V33",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/KpiGovernancePage.tsx",
+      "component": "KpiGovernancePage",
+      "htmlMenuCode": "item.kpiGovernance",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "KPI 治理看板",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h2:KPI 治理看板",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/kpi-governance",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "V33：无 PageHeader（h2「KPI 治理看板」21px/700）；单层 24",
+      "shot": "docs/nav/ui/shots/nav-f04/kpi_governance_1440x900.png"
+    },
+    "/lineage": {
+      "scene": "V47",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/LineagePage.tsx",
+      "component": "LineagePage",
+      "htmlMenuCode": "item.lineage",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 16,
+        "contentLeftDelta": 37,
+        "contentAnchor": "leaf",
+        "effectiveInset": 16,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/lineage",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "仅缺证据",
+      "reason": "canvas 模式；页面为 Card 标题（16px/600）无 PageHeader/h1；外壳 0 + 页根 16 单层；D04 V47 通过；是否要求补 PageHeader/唯一 h1 待 D 裁定",
+      "flags": [
+        "only-evidence"
+      ],
+      "note": "canvas 模式；Card 标题「数据血缘」16px/600 无 PageHeader/h1；外壳 0 + 页根 16 单层",
+      "shot": "docs/nav/ui/shots/nav-f04/lineage_1440x900.png"
+    },
+    "/local-import": {
+      "scene": "V35",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/LocalImportInitPage.tsx",
+      "component": "LocalImportInitPage",
+      "htmlMenuCode": "item.localImport",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "数据源",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 45,
+        "contentAnchor": "leaf",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/local-import",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1",
+      "flags": [
+        "无唯一可见h1"
+      ],
+      "note": "V35：无 PageHeader/h1（Card 标题「本地数据初始化」16px/600）；单层 24",
+      "shot": "docs/nav/ui/shots/nav-f04/local_import_1440x900.png"
+    },
+    "/models": {
+      "scene": "V54",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/ModelConfigPage.tsx",
+      "component": "ModelConfigPage",
+      "htmlMenuCode": "item.models",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "模型配置管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:模型配置管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "ID模型名称供应商能力类型接入地址输入成本/1k输出成本/1k权重成本阈值状态操",
+            "width": 1569,
+            "right": 1917,
+            "overBy": 477
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1569,
+            "right": 1917,
+            "overBy": 477
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 140,
+            "right": 1917,
+            "overBy": 477
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "ID模型名称供应商能力类型接入地址输入成本/1k输出成本/1k权重成本阈值状态操",
+            "width": 1569,
+            "right": 1917,
+            "overBy": 477
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "ID模型名称供应商能力类型接入地址输入成本/1k输出成本/1k权重成本阈值状态操",
+            "width": 1569,
+            "right": 1917,
+            "overBy": 477
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 140,
+            "right": 1917,
+            "overBy": 477
+          }
+        ],
+        "url": "/models",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/object-workbench": {
+      "scene": "V34",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/object-workbench/ObjectWorkbenchListPage.tsx",
+      "component": "ObjectWorkbenchListPage",
+      "htmlMenuCode": "item.objectWorkbench",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "对象工作台",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:对象工作台",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/object-workbench",
+        "alerts": [
+          "副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "D04 V34 通过但模板未对齐：无 PageHeader（h2 21px/700）；壳24+页根24=48 双留白（C04-C2 点名）",
+      "shot": "docs/nav/ui/shots/nav-f04/object_workbench_1440x900.png"
+    },
+    "/ontology": {
+      "scene": "V36/V74",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/OntologyPage.tsx",
+      "component": "OntologyPage",
+      "htmlMenuCode": "item.ontology",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "业务语义管理",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h4:业务语义管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "操作ID类名别名版本生效时间父类数据表对象类型责任部门/人描述操作ID类名别名版",
+            "width": 1652,
+            "right": 2000,
+            "overBy": 560
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1652,
+            "right": 2000,
+            "overBy": 560
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 244,
+            "right": 2000,
+            "overBy": 560
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "操作ID类名别名版本生效时间父类数据表对象类型责任部门/人描述",
+            "width": 1652,
+            "right": 2000,
+            "overBy": 560
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "操作ID类名别名版本生效时间父类数据表对象类型责任部门/人描述",
+            "width": 1652,
+            "right": 2000,
+            "overBy": 560
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "描述",
+            "width": 244,
+            "right": 2000,
+            "overBy": 560
+          }
+        ],
+        "url": "/ontology",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "仅缺证据",
+      "reason": "canvas/分栏模式（data-page-mode 允许自有滚动）；标题为 Title level=4（h4 20px/600）非 PageHeader h1；边距单层 24；D04 V36 通过；是否要求 canvas 页补 PageHeader/唯一 h1 待 D 裁定",
+      "flags": [
+        "only-evidence"
+      ],
+      "note": "canvas/分栏模式；Title level=4（h4「业务语义管理」20px/600）非 PageHeader；外壳 0 + 页根 24 单层",
+      "shot": "docs/nav/ui/shots/nav-f04/ontology_1440x900.png"
+    },
+    "/ontology-properties": {
+      "scene": "V37",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/OntologyPropertyAdminPage.tsx",
+      "component": "OntologyPropertyAdminPage",
+      "htmlMenuCode": "item.ontologyProperties",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h3",
+            "text": "本体属性管理",
+            "fontSize": "24px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h3:本体属性管理",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/ontology-properties",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "C04-C2 点名：无 PageHeader（Title level=3 / h3）；壳24+页根24=48（V37 待验）",
+      "shot": "docs/nav/ui/shots/nav-f04/ontology_properties_1440x900.png"
+    },
+    "/ops-dashboard": {
+      "scene": "V61",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/OpsDashboardPage.tsx",
+      "component": "OpsDashboardPage",
+      "htmlMenuCode": "item.opsDashboard",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "运行看板",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "运行看板",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "数据时间：2027/1/2 11:28:38",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "运营视图默认脱敏：不含任何正文或原文。",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "执行明细",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按阶段失败率",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "错误码明细",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "解析运行级诊断",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "索引运行级诊断",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:运行看板",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/ops-dashboard",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/preview": {
+      "scene": "V75",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/DocumentPreviewPage.tsx",
+      "component": "DocumentPreviewPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "文档预览",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "缺少文档标识，无法打开预览",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(220, 38, 38)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:文档预览",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/preview",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "V75 上下文：PageHeader h1 20px/600；单层 24（缺文档标识提示为上下文态）",
+      "shot": null
+    },
+    "/procurement": {
+      "scene": "V70",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementCopilotPage.tsx",
+      "component": "ProcurementRootRouteElement",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "采购 Copilot",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "待到货 / 逾期未到",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按供应商汇总欠交量并给催货建议，引用订单号与物料编码",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "供应商风险速览",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按供应商编码评估交付/质量/财务风险并给应对建议",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "到货跟踪",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按周期/供应商跟踪订单到货达成，含已到/未到物料明细",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "自由问答（专家模式）",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 0,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:采购 Copilot",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/copilot",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "根入口重定向 → /procurement/copilot（V70）：实测落地 /procurement/copilot，h1 20px/600、单层 24（chat 模式）",
+      "shot": null
+    },
+    "/procurement/agents": {
+      "scene": "V05",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementAgentCatalogPage.tsx",
+      "component": "ProcurementAgentCatalogPage",
+      "htmlMenuCode": "item.procurementAgents",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "采购 Agent 场景目录",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:采购 Agent 场景目录",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/agents",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/procurement/bindings": {
+      "scene": "V09",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementBindingsPage.tsx",
+      "component": "ProcurementBindingsPage",
+      "htmlMenuCode": "item.procurementBindings",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h2",
+            "text": "采购源绑定（管理台）",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:采购源绑定（管理台）",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/bindings",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "父级已提供标题（工作区 h4「采购协同工作区」20px/600）+ 页面 h2「采购源绑定（管理台）」21px/700 ⇒ 真实重复（双标题）；壳 24 + 页面块 24 = 48 双留白；V09 按存量可见",
+      "shot": "docs/nav/ui/shots/nav-f04/procurement_bindings_1440x900.png"
+    },
+    "/procurement/chase": {
+      "scene": "V07",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementChasePage.tsx",
+      "component": "ProcurementChasePage",
+      "htmlMenuCode": "item.procurementChase",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "催货管理",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:催货管理",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/chase",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/procurement/copilot": {
+      "scene": "V04",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementCopilotPage.tsx",
+      "component": "ProcurementCopilotPage",
+      "htmlMenuCode": "item.procurementCopilot",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "采购 Copilot",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "待到货 / 逾期未到",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按供应商汇总欠交量并给催货建议，引用订单号与物料编码",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "供应商风险速览",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按供应商编码评估交付/质量/财务风险并给应对建议",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "到货跟踪",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "按周期/供应商跟踪订单到货达成，含已到/未到物料明细",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "自由问答（专家模式）",
+            "fontSize": "16px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 0,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:采购 Copilot",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/copilot",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/procurement/knowledge": {
+      "scene": "V10",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementKnowledgePage.tsx",
+      "component": "ProcurementKnowledgePage",
+      "htmlMenuCode": "item.procurementKnowledge",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h2",
+            "text": "采购知识检索",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:采购知识检索",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/knowledge",
+        "alerts": [
+          "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。"
+        ],
+        "toasts": [],
+        "outOfScope": true,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "待权限（阻塞）",
+      "reason": "存量隐藏（visible=false）+ 采购工作区 outOfScope；F06 权限裁定后可测（D04 记通过=隐藏不可见+直达越范围提示）",
+      "flags": [
+        "blocked"
+      ],
+      "note": "父级已提供标题（工作区 h4）+ 页面 h2「采购知识检索」21px/700；outOfScope 遮罩下仍渲染；壳 24 + 页面 24 = 48",
+      "shot": "docs/nav/ui/shots/nav-f04/procurement_knowledge_1440x900.png"
+    },
+    "/procurement/pending-delivery": {
+      "scene": "V06",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementPendingDeliveryPage.tsx",
+      "component": "ProcurementPendingDeliveryPage",
+      "htmlMenuCode": "item.procurementPendingDelivery",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "待到货明细",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "欠交订单行（可按时间、供应商、物料、基地筛选）",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "时间窗",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "个月",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "供应商",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "物料",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "基地",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "最低逾期天数",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:待到货明细",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/pending-delivery",
+        "alerts": [],
+        "toasts": [
+          "SECRET_KEY 不是合法的 Fernet 密钥 ×2"
+        ],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 4
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/procurement/rfq": {
+      "scene": "V08",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/ProcurementRfqPage.tsx",
+      "component": "ProcurementRfqPage",
+      "htmlMenuCode": "item.procurementRfq",
+      "menuHidden": true,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "采购协同工作区",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "h2",
+            "text": "询价草稿",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:询价草稿",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/procurement/rfq",
+        "alerts": [
+          "当前地址不在采购协同授权范围内；请从工作区导航进入有权页面。"
+        ],
+        "toasts": [],
+        "outOfScope": true,
+        "centerEmpty": false,
+        "consoleErrorCount": 1
+      },
+      "category": "待权限（阻塞）",
+      "reason": "存量隐藏（visible=false）+ 采购工作区 outOfScope；F06 权限裁定后可测（D04 记通过=隐藏不可见+直达越范围提示）",
+      "flags": [
+        "blocked"
+      ],
+      "note": "父级已提供标题（工作区 h4）+ 页面 h2「询价草稿」21px/700；outOfScope 遮罩下仍渲染；壳 24 + 页面 24 = 48",
+      "shot": "docs/nav/ui/shots/nav-f04/procurement_rfq_1440x900.png"
+    },
+    "/profile": {
+      "scene": "V67",
+      "centers": [
+        "系统管理"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/ProfilePage.tsx",
+      "component": "ProfilePage",
+      "htmlMenuCode": "item.profile",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "个人信息",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:个人信息",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/profile",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "V67：PageHeader 达标；单层 24",
+      "shot": null
+    },
+    "/research": {
+      "scene": "V15",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/research/ResearchListPage.tsx",
+      "component": "ResearchListPage",
+      "htmlMenuCode": "item.researchSession",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "研究分析",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "三者共用同一条研究流水线，仅改变报告的章节组织，不改变分析行为。",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 40,
+        "contentLeftDelta": 40,
+        "contentAnchor": "heading:h4:研究分析",
+        "effectiveInset": 40,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/research",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 40px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 40px）"
+      ],
+      "note": "V15：无 PageHeader（Title level=4 / h4「研究分析」20px/600）；壳24 + 页根16 = 40",
+      "shot": "docs/nav/ui/shots/nav-f04/research_1440x900.png"
+    },
+    "/research/:id": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/research/ResearchSessionPage.tsx",
+      "component": "ResearchSessionPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 40,
+        "contentLeftDelta": 53,
+        "contentAnchor": "leaf",
+        "effectiveInset": 40,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/research/2488dab8-12ab-48c5-96c2-98f96318165e",
+        "alerts": [
+          "研究会话不存在"
+        ],
+        "toasts": [
+          "研究会话不存在 ×6"
+        ],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 13
+      },
+      "category": "待权限（阻塞）",
+      "reason": "权限/数据阻塞：research_session 真实 id 报「研究会话不存在」（claim 校验）；无可用真实对象",
+      "flags": [
+        "blocked"
+      ],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/research_id_1440x900.png"
+    },
+    "/research/:id/report": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/research/ResearchReportPage.tsx",
+      "component": "ResearchReportPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "研究报告",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 40,
+        "contentLeftDelta": 136,
+        "contentAnchor": "heading:h4:研究报告",
+        "effectiveInset": 40,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/research/2488dab8-12ab-48c5-96c2-98f96318165e/report",
+        "alerts": [],
+        "toasts": [
+          "研究会话不存在 ×8"
+        ],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 16
+      },
+      "category": "待权限（阻塞）",
+      "reason": "权限/数据阻塞：同 /research/:id（研究会话不存在）；无可用真实对象",
+      "flags": [
+        "blocked"
+      ],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/research_id_report_1440x900.png"
+    },
+    "/research/compare": {
+      "scene": "V16",
+      "centers": [
+        "应用"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/research/ResearchComparePage.tsx",
+      "component": "ResearchComparePage",
+      "htmlMenuCode": "item.researchCompare",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 32,
+        "contentAnchor": "leaf",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/research/compare",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "仅缺证据",
+      "reason": "空态（无真实对比报告数据）：页面仅 Empty 空态、无页标题；单层 24；真实有数据态标题与布局需补证据（F03 亦列待验）",
+      "flags": [
+        "only-evidence"
+      ],
+      "note": "V16：空态无标题；单层 24；无真实对比数据",
+      "shot": "docs/nav/ui/shots/nav-f04/research_compare_1440x900.png"
+    },
+    "/research/history": {
+      "scene": "—（动态/子路由）",
+      "centers": [],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [],
+      "componentFile": "frontend/src/pages/research/ResearchHistoryPage.tsx",
+      "component": "ResearchHistoryPage",
+      "htmlMenuCode": null,
+      "menuHidden": null,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h4",
+            "text": "历史会话",
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 16,
+        "cumulativePaddingLeft": 40,
+        "contentLeftDelta": 130,
+        "contentAnchor": "heading:h4:历史会话",
+        "effectiveInset": 40,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/research/history",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 40px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 40px）"
+      ],
+      "note": "无 PageHeader（Title level=4 / h4「历史会话」20px/600，位于返回行）；壳24 + 页根16 = 40",
+      "shot": "docs/nav/ui/shots/nav-f04/research_history_1440x900.png"
+    },
+    "/retrieval-evals": {
+      "scene": "V24",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/RetrievalEvalPage.tsx",
+      "component": "RetrievalEvalPage",
+      "htmlMenuCode": "item.retrievalEval",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "检索评估",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "导入 / 审批等写动作仅管理员可见。",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "正式评分分母按唯一题数计：未批准样本不进，重放不重复入题。",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "共 0 个闭环案件",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:检索评估",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "运行时间golden 版本Git SHAHit@3Hit@5MRR页命中率负例拒",
+            "width": 1260,
+            "right": 1608,
+            "overBy": 168
+          },
+          {
+            "tag": "colgroup",
+            "cls": "",
+            "text": "",
+            "width": 1260,
+            "right": 1608,
+            "overBy": 168
+          },
+          {
+            "tag": "col",
+            "cls": "",
+            "text": "",
+            "width": 115,
+            "right": 1608,
+            "overBy": 168
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "运行时间golden 版本Git SHAHit@3Hit@5MRR页命中率负例拒",
+            "width": 1260,
+            "right": 1608,
+            "overBy": 168
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "运行时间golden 版本Git SHAHit@3Hit@5MRR页命中率负例拒",
+            "width": 1260,
+            "right": 1608,
+            "overBy": 168
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "操作",
+            "width": 115,
+            "right": 1608,
+            "overBy": 168
+          }
+        ],
+        "url": "/retrieval-evals",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 1
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/semantic-release": {
+      "scene": "V39",
+      "centers": [
+        "数据"
+      ],
+      "f05Batch": "批次 1（应用与数据）",
+      "ownerPkgs": [
+        "C04"
+      ],
+      "componentFile": "frontend/src/pages/SemanticReleasePage.tsx",
+      "component": "SemanticReleasePage",
+      "htmlMenuCode": "item.semanticRelease",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 0,
+        "h1s": [],
+        "pageHeaderCount": 0,
+        "headings": [
+          {
+            "tag": "h2",
+            "text": "语义发布管理",
+            "fontSize": "21px",
+            "fontWeight": "700",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "58508b21ba45…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "08bdee8f7fc4…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "bcebd4b32389…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "424aa99a2119…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "5f2c5e275bd3…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "5f2c5e275bd3…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          },
+          {
+            "tag": "span",
+            "text": "09ace1af2dcd…",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(15, 23, 42)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 48,
+        "contentLeftDelta": 48,
+        "contentAnchor": "heading:h2:语义发布管理",
+        "effectiveInset": 48,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/semantic-release",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "P1视觉",
+      "reason": "无唯一可见h1；双留白/多层边距（累计 48px）",
+      "flags": [
+        "无唯一可见h1",
+        "双留白/多层边距（累计 48px）"
+      ],
+      "note": "C04-C2 点名：无 PageHeader（h2 21px/700）；壳24+页根24=48（V39 待验）",
+      "shot": "docs/nav/ui/shots/nav-f04/semantic_release_1440x900.png"
+    },
+    "/status": {
+      "scene": "V59",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/ServiceStatusPage.tsx",
+      "component": "ServiceStatusPage",
+      "htmlMenuCode": "item.status",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "服务状态",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "延迟 6 ms",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "postgresql+asyncpg://qa_user:***@localhost:5434/qa_metadata_",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "延迟 2 ms",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "bolt://localhost:7687",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "延迟 4 ms",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "http://localhost:19530",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "延迟 5 ms",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "探测失败（详见服务端日志）",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(220, 38, 38)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:服务状态",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "text": "探针状态最近成功时间耗时阈值处置建议责任人探针状态最近成功时间耗时阈值处置建议责",
+            "width": 1795,
+            "right": 2164,
+            "overBy": 724
+          },
+          {
+            "tag": "thead",
+            "cls": "ant-table-thead",
+            "text": "探针状态最近成功时间耗时阈值处置建议责任人",
+            "width": 1795,
+            "right": 2164,
+            "overBy": 724
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "text": "探针状态最近成功时间耗时阈值处置建议责任人",
+            "width": 1795,
+            "right": 2164,
+            "overBy": 724
+          },
+          {
+            "tag": "th",
+            "cls": "ant-table-cell",
+            "text": "责任人",
+            "width": 86,
+            "right": 2164,
+            "overBy": 724
+          },
+          {
+            "tag": "tbody",
+            "cls": "ant-table-tbody",
+            "text": "探针状态最近成功时间耗时阈值处置建议责任人PostgreSQL 元数据库元数据库",
+            "width": 1795,
+            "right": 2164,
+            "overBy": 724
+          },
+          {
+            "tag": "tr",
+            "cls": "ant-table-measure-row",
+            "text": "探针状态最近成功时间耗时阈值处置建议责任人",
+            "width": 1795,
+            "right": 2164,
+            "overBy": 724
+          }
+        ],
+        "url": "/status",
+        "alerts": [
+          "可选组件异常（不影响全站故障判定）：Embedding 服务"
+        ],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/usage": {
+      "scene": "V60",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/UsagePage.tsx",
+      "component": "UsagePage",
+      "htmlMenuCode": "item.usage",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "用量看板",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "（无）",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "（无）",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "运营视图默认脱敏：不含任何正文或原文。",
+            "fontSize": "12px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:用量看板",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/usage",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/vectors": {
+      "scene": "V58",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/MilvusVectorsPage.tsx",
+      "component": "MilvusVectorsPage",
+      "htmlMenuCode": "item.vectors",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Milvus 向量库",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          },
+          {
+            "tag": "span",
+            "text": "1024",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:Milvus 向量库",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/vectors",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/wiki-chat": {
+      "scene": "V19",
+      "centers": [
+        "企业知识"
+      ],
+      "f05Batch": "批次 2（知识问答）",
+      "ownerPkgs": [
+        "C05"
+      ],
+      "componentFile": "frontend/src/pages/WikiChatPage.tsx",
+      "component": "WikiChatPage",
+      "htmlMenuCode": "item.wikiChat",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "Wiki Chat",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [
+          {
+            "tag": "span",
+            "text": "试试这样问：",
+            "fontSize": "14px",
+            "fontWeight": "400",
+            "color": "rgb(100, 116, 139)"
+          }
+        ],
+        "shellPaddingLeft": 0,
+        "rootPaddingLeft": 24,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:Wiki Chat",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/wiki-chat",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": "docs/nav/ui/shots/nav-f04/wiki_chat_1440x900.png"
+    },
+    "/workflow": {
+      "scene": "V49",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/WorkflowInstancesPage.tsx",
+      "component": "WorkflowInstancesPage",
+      "htmlMenuCode": "item.workflowInstances",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "工作流实例",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:工作流实例",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/workflow",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/workflow/approvals": {
+      "scene": "V50",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/WorkflowApprovalsPage.tsx",
+      "component": "WorkflowApprovalsPage",
+      "htmlMenuCode": "item.workflowApprovals",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "我的待办审批",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:我的待办审批",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/workflow/approvals",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    },
+    "/workflow/definitions": {
+      "scene": "V48",
+      "centers": [
+        "配置运维"
+      ],
+      "f05Batch": "批次 3（运维安全系统）",
+      "ownerPkgs": [
+        "C06"
+      ],
+      "componentFile": "frontend/src/pages/WorkflowDefinitionsPage.tsx",
+      "component": "WorkflowDefinitionsPage",
+      "htmlMenuCode": "item.workflowDefinitions",
+      "menuHidden": false,
+      "measurements": {
+        "visibleH1Count": 1,
+        "h1s": [
+          {
+            "text": "工作流定义",
+            "visible": true,
+            "inPageHeader": true,
+            "fontSize": "20px",
+            "fontWeight": "600",
+            "color": "rgb(22, 27, 34)"
+          }
+        ],
+        "pageHeaderCount": 1,
+        "headings": [],
+        "shellPaddingLeft": 24,
+        "rootPaddingLeft": 0,
+        "cumulativePaddingLeft": 24,
+        "contentLeftDelta": 24,
+        "contentAnchor": "heading:h1:工作流定义",
+        "effectiveInset": 24,
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": false,
+        "overflowElements": [],
+        "url": "/workflow/definitions",
+        "alerts": [],
+        "toasts": [],
+        "outOfScope": false,
+        "centerEmpty": false,
+        "consoleErrorCount": 0
+      },
+      "category": "已达标",
+      "reason": "",
+      "flags": [],
+      "note": "",
+      "shot": null
+    }
+  }
+}

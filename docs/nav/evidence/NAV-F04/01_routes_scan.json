@@ -1,0 +1,4944 @@
+{
+  "routes": [
+    {
+      "route": "/login",
+      "kind": "page",
+      "component": "LoginPage",
+      "componentFile": "pages/LoginPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/LoginPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/models",
+      "kind": "page",
+      "component": "ModelConfigPage",
+      "componentFile": "pages/ModelConfigPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.models",
+      "menuLabel": "模型管理",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ModelConfigPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/embeddings",
+      "kind": "page",
+      "component": "EmbeddingProvidersPage",
+      "componentFile": "pages/EmbeddingProvidersPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.embeddings",
+      "menuLabel": "Embedding 服务管理",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/EmbeddingProvidersPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/home",
+      "kind": "page",
+      "component": "HomeDashboardPage",
+      "componentFile": "pages/HomeDashboardPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.home",
+      "menuLabel": "首页",
+      "menuHidden": false,
+      "center": "center.qa",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/HomeDashboardPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/chat",
+      "kind": "page",
+      "component": "ChatPage",
+      "componentFile": "pages/ChatPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.chat",
+      "menuLabel": "智能问答",
+      "menuHidden": false,
+      "center": "center.qa",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ChatPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 288,
+            "expr": "24",
+            "code": "padding: 24,"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 288,
+            "expr": "24",
+            "code": "padding: 24,"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/ontology",
+      "kind": "page",
+      "component": "OntologyPage",
+      "componentFile": "pages/OntologyPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.ontology",
+      "menuLabel": "本体类/模型管理",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/OntologyPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [
+            4
+          ],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 178,
+            "expr": "0",
+            "code": "style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}"
+          },
+          {
+            "line": 187,
+            "expr": "0 24px",
+            "code": "<div style={{ padding: \"0 24px\" }}>"
+          },
+          {
+            "line": 320,
+            "expr": "24",
+            "code": "<div style={{ color: \"#999\", textAlign: \"center\", padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 320,
+            "expr": "24",
+            "code": "<div style={{ color: \"#999\", textAlign: \"center\", padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Title(level=4)"
+    },
+    {
+      "route": "/datasource",
+      "kind": "page",
+      "component": "DatasourcePage",
+      "componentFile": "pages/DatasourcePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.datasource",
+      "menuLabel": "数据源管理",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DatasourcePage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 591,
+            "expr": "24",
+            "code": "<div style={{ textAlign: \"center\", padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 591,
+            "expr": "24",
+            "code": "<div style={{ textAlign: \"center\", padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/local-import",
+      "kind": "page",
+      "component": "LocalImportInitPage",
+      "componentFile": "pages/LocalImportInitPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.localImport",
+      "menuLabel": "本地数据初始化",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/LocalImportInitPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [
+          {
+            "line": 52,
+            "expr": "12",
+            "code": "styles={{ body: { paddingTop: 12 } }}"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 52,
+            "expr": "12",
+            "code": "styles={{ body: { paddingTop: 12 } }}"
+          }
+        ]
+      },
+      "titleSourceCandidate": "card-title"
+    },
+    {
+      "route": "/data-quality",
+      "kind": "page",
+      "component": "DataQualityPage",
+      "componentFile": "pages/DataQualityPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.dataQuality",
+      "menuLabel": "数据质量管理",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/DataQualityPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 1646,
+            "expr": "8px 24px",
+            "code": "style={{ padding: \"8px 24px\" }}"
+          }
+        ],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/data-quality/generate",
+      "kind": "redirect",
+      "component": "Navigate",
+      "componentFile": null,
+      "resolvedNote": "重定向 → /data-quality?tab=generate（组件 = DataQualityPage）",
+      "menuCode": "item.dataQualityGenerate",
+      "menuLabel": "质量生成",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": null,
+      "titleSourceCandidate": "redirect"
+    },
+    {
+      "route": "/data-quality/rules/batch-create",
+      "kind": "page",
+      "component": "DataQualityRuleBatchCreatePage",
+      "componentFile": "pages/DataQualityRuleBatchCreatePage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DataQualityRuleBatchCreatePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [
+            3
+          ],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 337,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 411,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 433,
+            "expr": "24",
+            "code": "<div style={{ padding: 24, maxWidth: 1200, margin: \"0 auto\" }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 337,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 411,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 433,
+            "expr": "24",
+            "code": "<div style={{ padding: 24, maxWidth: 1200, margin: \"0 auto\" }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Title(level=3)"
+    },
+    {
+      "route": "/data-quality/rule-params",
+      "kind": "page",
+      "component": "DataQualityRuleParamsPage",
+      "componentFile": "pages/DataQualityRuleParamsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.dataQualityRuleParams",
+      "menuLabel": "规则参数",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/DataQualityRuleParamsPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 600,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 600,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/data-quality/reports",
+      "kind": "redirect",
+      "component": "Navigate",
+      "componentFile": null,
+      "resolvedNote": "重定向 → /data-quality?tab=reports（组件 = DataQualityPage）",
+      "menuCode": "item.dataQualityReport",
+      "menuLabel": "质量报告",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": null,
+      "titleSourceCandidate": "redirect"
+    },
+    {
+      "route": "/data-quality/reports/new",
+      "kind": "page",
+      "component": "DataQualityReportCreatePage",
+      "componentFile": "pages/DataQualityReportCreatePage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DataQualityReportCreatePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [
+          {
+            "line": 330,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 330,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/data-quality/reports/compare",
+      "kind": "page",
+      "component": "DataQualityReportComparePage",
+      "componentFile": "pages/DataQualityReportComparePage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DataQualityReportComparePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 2
+        },
+        "paddingHits": [
+          {
+            "line": 225,
+            "expr": "60",
+            "code": "<Empty description=\"请选择两份报告\" style={{ padding: 60 }} />"
+          },
+          {
+            "line": 229,
+            "expr": "60",
+            "code": "<div style={{ padding: 60, textAlign: \"center\" }}>"
+          }
+        ],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "Typography.Title"
+    },
+    {
+      "route": "/data-quality/reports/share/:token",
+      "kind": "page",
+      "component": "DataQualityReportPublicSharePage",
+      "componentFile": "pages/DataQualityReportPublicSharePage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DataQualityReportPublicSharePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 3
+        },
+        "paddingHits": [
+          {
+            "line": 182,
+            "expr": "60",
+            "code": "<div style={{ padding: 60, textAlign: \"center\" }}>"
+          },
+          {
+            "line": 190,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 190,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Typography.Title"
+    },
+    {
+      "route": "/data-quality/reports/:id",
+      "kind": "page",
+      "component": "DataQualityReportDetailPage",
+      "componentFile": "pages/DataQualityReportDetailPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DataQualityReportDetailPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 4
+        },
+        "paddingHits": [
+          {
+            "line": 444,
+            "expr": "24",
+            "code": "<div style={{ padding: 24, textAlign: \"center\" }}>"
+          },
+          {
+            "line": 452,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 465,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 444,
+            "expr": "24",
+            "code": "<div style={{ padding: 24, textAlign: \"center\" }}>"
+          },
+          {
+            "line": 452,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 465,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/lineage",
+      "kind": "page",
+      "component": "LineagePage",
+      "componentFile": "pages/LineagePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.lineage",
+      "menuLabel": "数据血缘",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/LineagePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [
+          {
+            "line": 593,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 593,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "card-title"
+    },
+    {
+      "route": "/entity-mapping",
+      "kind": "page",
+      "component": "EntityMappingPage",
+      "componentFile": "pages/EntityMappingPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.entityMapping",
+      "menuLabel": "编码映射",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/EntityMappingPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/kpi-catalog",
+      "kind": "page",
+      "component": "KpiCatalogPage",
+      "componentFile": "pages/KpiCatalogPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.kpiCatalog",
+      "menuLabel": "指标目录",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "business",
+      "staticScan": {
+        "file": "pages/KpiCatalogPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/kpi-governance",
+      "kind": "page",
+      "component": "KpiGovernancePage",
+      "componentFile": "pages/KpiGovernancePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.kpiGovernance",
+      "menuLabel": "指标治理",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "business",
+      "staticScan": {
+        "file": "pages/KpiGovernancePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 6
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/features",
+      "kind": "page",
+      "component": "FeatureCatalogPage",
+      "componentFile": "pages/FeatureCatalogPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.features",
+      "menuLabel": "Feature 目录",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/FeatureCatalogPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 538,
+            "expr": "8",
+            "code": "padding: 8,"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 538,
+            "expr": "8",
+            "code": "padding: 8,"
+          }
+        ]
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/usage",
+      "kind": "page",
+      "component": "UsagePage",
+      "componentFile": "pages/UsagePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.usage",
+      "menuLabel": "用量看板",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/UsagePage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 3
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/ops-dashboard",
+      "kind": "page",
+      "component": "OpsDashboardPage",
+      "componentFile": "pages/OpsDashboardPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.opsDashboard",
+      "menuLabel": "运行看板",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/OpsDashboardPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 6
+        },
+        "paddingHits": [
+          {
+            "line": 283,
+            "expr": "0",
+            "code": "<Button type=\"link\" href=\"/retrieval-evals\" style={{ paddingInline: 0 }}>"
+          }
+        ],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/status",
+      "kind": "page",
+      "component": "ServiceStatusPage",
+      "componentFile": "pages/ServiceStatusPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.status",
+      "menuLabel": "服务状态",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ServiceStatusPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/graph",
+      "kind": "page",
+      "component": "Neo4jGraphPage",
+      "componentFile": "pages/Neo4jGraphPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.graph",
+      "menuLabel": "Neo4j 图库",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/Neo4jGraphPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 159,
+            "expr": "16",
+            "code": "<Card styles={{ body: { padding: 16 } }} style={{ overflow: \"hidden\" }}>"
+          },
+          {
+            "line": 197,
+            "expr": "0",
+            "code": "<Card styles={{ body: { padding: 0 } }} style={{ overflow: \"hidden\" }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 159,
+            "expr": "16",
+            "code": "<Card styles={{ body: { padding: 16 } }} style={{ overflow: \"hidden\" }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/vectors",
+      "kind": "page",
+      "component": "MilvusVectorsPage",
+      "componentFile": "pages/MilvusVectorsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.vectors",
+      "menuLabel": "Milvus 向量库",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/MilvusVectorsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 133,
+            "expr": "12px 24px",
+            "code": "<Card styles={{ body: { padding: \"12px 24px\" } }}>"
+          },
+          {
+            "line": 142,
+            "expr": "12px 24px",
+            "code": "<Card styles={{ body: { padding: \"12px 24px\" } }}>"
+          },
+          {
+            "line": 151,
+            "expr": "12px 24px",
+            "code": "<Card styles={{ body: { padding: \"12px 24px\" } }}>"
+          },
+          {
+            "line": 185,
+            "expr": "0",
+            "code": "<Card styles={{ body: { padding: 0 } }} style={{ overflow: \"hidden\" }}>"
+          }
+        ],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/agents/run",
+      "kind": "page",
+      "component": "AgentRuntimePage",
+      "componentFile": "pages/AgentRuntimePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.agentRuntime",
+      "menuLabel": "Agent 运行",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AgentRuntimePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [
+            4
+          ],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "Title(level=4)"
+    },
+    {
+      "route": "/agents",
+      "kind": "page",
+      "component": "AgentRegistryPage",
+      "componentFile": "pages/AgentRegistryPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.agents",
+      "menuLabel": "Agent 注册/管理",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AgentRegistryPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/agent-orchestrations",
+      "kind": "page",
+      "component": "AgentOrchestrationPage",
+      "componentFile": "pages/AgentOrchestrationPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.agentOrchestration",
+      "menuLabel": "Agent 编排",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AgentOrchestrationPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/agent-tasks",
+      "kind": "page",
+      "component": "AgentTaskPage",
+      "componentFile": "pages/AgentTaskPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.agentTasks",
+      "menuLabel": "Agent 任务",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AgentTaskPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [
+            4
+          ],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "Title(level=4)"
+    },
+    {
+      "route": "/admin/audit",
+      "kind": "page",
+      "component": "AdminAuditPage",
+      "componentFile": "pages/AdminAuditPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminAudit",
+      "menuLabel": "审计安全",
+      "menuHidden": false,
+      "center": "center.security",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminAuditPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 337,
+            "expr": "8",
+            "code": "padding: 8,"
+          },
+          {
+            "line": 347,
+            "expr": "0 0 8px 0",
+            "code": "<div style={{ padding: \"0 0 8px 0\" }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 337,
+            "expr": "8",
+            "code": "padding: 8,"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/tools",
+      "kind": "page",
+      "component": "AdminToolsPage",
+      "componentFile": "pages/AdminToolsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminTools",
+      "menuLabel": "工具管理",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminToolsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/feature-rules",
+      "kind": "page",
+      "component": "AdminFeatureRulesPage",
+      "componentFile": "pages/AdminFeatureRulesPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminFeatureRules",
+      "menuLabel": "Feature 规则",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/AdminFeatureRulesPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 291,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 291,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/admin/users",
+      "kind": "page",
+      "component": "AdminUsersPage",
+      "componentFile": "pages/AdminUsersPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminUsers",
+      "menuLabel": "用户管理",
+      "menuHidden": false,
+      "center": "center.system",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminUsersPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 4,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/roles",
+      "kind": "page",
+      "component": "AdminRolesPage",
+      "componentFile": "pages/AdminRolesPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminRoles",
+      "menuLabel": "角色管理",
+      "menuHidden": false,
+      "center": "center.system",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminRolesPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/organizations",
+      "kind": "page",
+      "component": "AdminOrganizationsPage",
+      "componentFile": "pages/AdminOrganizationsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminOrganizations",
+      "menuLabel": "组织管理",
+      "menuHidden": false,
+      "center": "center.system",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminOrganizationsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/menus",
+      "kind": "page",
+      "component": "AdminMenusPage",
+      "componentFile": "pages/AdminMenusPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminMenus",
+      "menuLabel": "菜单管理",
+      "menuHidden": false,
+      "center": "center.system",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminMenusPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/system-config",
+      "kind": "page",
+      "component": "AdminSystemConfigPage",
+      "componentFile": "pages/AdminSystemConfigPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.adminSystemConfig",
+      "menuLabel": "系统参数",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminSystemConfigPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/ai-applications",
+      "kind": "page",
+      "component": "AiApplicationsPage",
+      "componentFile": "pages/AiApplicationsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.aiApplications",
+      "menuLabel": "应用设计中心",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AiApplicationsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/wiki-chat",
+      "kind": "page",
+      "component": "WikiChatPage",
+      "componentFile": "pages/WikiChatPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiChat",
+      "menuLabel": "知识问答",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/WikiChatPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 60,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 60,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/wiki-pages",
+      "kind": "page",
+      "component": "AdminWikiPagesPage",
+      "componentFile": "pages/AdminWikiPagesPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiPages",
+      "menuLabel": "知识条目",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiPagesPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 471,
+            "expr": "0",
+            "code": "style={{ padding: 0 }}"
+          }
+        ],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/wiki-import",
+      "kind": "page",
+      "component": "AdminWikiImportPage",
+      "componentFile": "pages/AdminWikiImportPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiImport",
+      "menuLabel": "知识导入",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiImportPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 1,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 99,
+            "expr": "16",
+            "code": "padding: 16,"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 99,
+            "expr": "16",
+            "code": "padding: 16,"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/wiki-conflicts",
+      "kind": "page",
+      "component": "AdminWikiConflictsPage",
+      "componentFile": "pages/AdminWikiConflictsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiConflicts",
+      "menuLabel": "冲突检测",
+      "menuHidden": true,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiConflictsPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 170,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 170,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/admin/wiki-suggestions",
+      "kind": "page",
+      "component": "AdminWikiSuggestionsPage",
+      "componentFile": "pages/AdminWikiSuggestionsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiSuggestions",
+      "menuLabel": "结构化建议",
+      "menuHidden": true,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiSuggestionsPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 248,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 248,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/admin/wiki-coverage",
+      "kind": "page",
+      "component": "AdminWikiCoveragePage",
+      "componentFile": "pages/AdminWikiCoveragePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiCoverage",
+      "menuLabel": "覆盖度看板",
+      "menuHidden": true,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiCoveragePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 2,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 262,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 262,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/admin/wiki-graph",
+      "kind": "page",
+      "component": "AdminWikiGraphPage",
+      "componentFile": "pages/AdminWikiGraphPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiGraph",
+      "menuLabel": "知识图谱",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiGraphPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [
+          {
+            "line": 165,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 198,
+            "expr": "8",
+            "code": "<Card style={{ flex: 1, minWidth: 0 }} styles={{ body: { padding: 8 } }}>"
+          },
+          {
+            "line": 207,
+            "expr": "120px 0",
+            "code": "style={{ padding: \"120px 0\" }}"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 165,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          },
+          {
+            "line": 198,
+            "expr": "8",
+            "code": "<Card style={{ flex: 1, minWidth: 0 }} styles={{ body: { padding: 8 } }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/wiki-links",
+      "kind": "page",
+      "component": "WikiLinksPage",
+      "componentFile": "pages/WikiLinksPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiLinks",
+      "menuLabel": "知识链接管理",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/WikiLinksPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 419,
+            "expr": "8",
+            "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 8 }}>"
+          },
+          {
+            "line": 448,
+            "expr": "12px 0",
+            "code": "<div style={{ color: \"#999\", padding: \"12px 0\" }}>"
+          },
+          {
+            "line": 469,
+            "expr": "6px 8px",
+            "code": "padding: \"6px 8px\","
+          },
+          {
+            "line": 543,
+            "expr": "24px 0",
+            "code": "<div style={{ color: \"#999\", padding: \"24px 0\" }}>"
+          },
+          {
+            "line": 556,
+            "expr": "8px 12px",
+            "code": "padding: \"8px 12px\","
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 419,
+            "expr": "8",
+            "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 8 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/wiki-categories",
+      "kind": "page",
+      "component": "AdminWikiCategoriesPage",
+      "componentFile": "pages/AdminWikiCategoriesPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.wikiCategories",
+      "menuLabel": "知识分类管理",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/AdminWikiCategoriesPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 1,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 281,
+            "expr": "12",
+            "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 12 }}>"
+          },
+          {
+            "line": 313,
+            "expr": "16",
+            "code": "<div style={{ flex: 1, border: \"1px solid #f0f0f0\", padding: 16 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 281,
+            "expr": "12",
+            "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 12 }}>"
+          },
+          {
+            "line": 313,
+            "expr": "16",
+            "code": "<div style={{ flex: 1, border: \"1px solid #f0f0f0\", padding: 16 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/business-objects",
+      "kind": "page",
+      "component": "BusinessObjectPage",
+      "componentFile": "pages/BusinessObjectPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.businessObjects",
+      "menuLabel": "业务对象管理",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "business",
+      "staticScan": {
+        "file": "pages/BusinessObjectPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/object-workbench",
+      "kind": "page",
+      "component": "ObjectWorkbenchListPage",
+      "componentFile": "pages/object-workbench/ObjectWorkbenchListPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.objectWorkbench",
+      "menuLabel": "对象工作台",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "business",
+      "staticScan": {
+        "file": "pages/object-workbench/ObjectWorkbenchListPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [
+          {
+            "line": 85,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 85,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/business-objects/:code",
+      "kind": "page",
+      "component": "BusinessObjectPage",
+      "componentFile": "pages/BusinessObjectPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/BusinessObjectPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/data-domains",
+      "kind": "page",
+      "component": "DataDomainPage",
+      "componentFile": "pages/DataDomainPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.dataDomains",
+      "menuLabel": "业务域管理",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "business",
+      "staticScan": {
+        "file": "pages/DataDomainPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 165,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 165,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/applications",
+      "kind": "page",
+      "component": "ApplicationsRouteElement",
+      "componentFile": "components/applications/ApplicationDirectoryPage.tsx",
+      "resolvedNote": "接线组件 → ApplicationDirectoryPage",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "components/applications/ApplicationDirectoryPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 4,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/procurement",
+      "kind": "alias-redirect",
+      "component": "ProcurementRootRouteElement",
+      "componentFile": "navigation/navigationRouteElements.tsx",
+      "resolvedNote": "接线组件 → ProcurementWorkspaceRedirect",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "navigation/navigationRouteElements.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [
+          "components/applications/ApplicationDirectoryPage.tsx"
+        ],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [
+            "components/applications/ApplicationDirectoryPage.tsx"
+          ],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header-child"
+    },
+    {
+      "route": "/procurement/rfq",
+      "kind": "page",
+      "component": "ProcurementRfqPage",
+      "componentFile": "pages/ProcurementRfqPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementRfq",
+      "menuLabel": "询价草稿",
+      "menuHidden": true,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementRfqPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 246,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 246,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/procurement/chase",
+      "kind": "page",
+      "component": "ProcurementChasePage",
+      "componentFile": "pages/ProcurementChasePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementChase",
+      "menuLabel": "催货管理",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementChasePage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/procurement/bindings",
+      "kind": "page",
+      "component": "ProcurementBindingsPage",
+      "componentFile": "pages/ProcurementBindingsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementBindings",
+      "menuLabel": "采购源绑定",
+      "menuHidden": true,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementBindingsPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 342,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 342,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/procurement/knowledge",
+      "kind": "page",
+      "component": "ProcurementKnowledgePage",
+      "componentFile": "pages/ProcurementKnowledgePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementKnowledge",
+      "menuLabel": "采购知识检索",
+      "menuHidden": true,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementKnowledgePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 1
+        },
+        "paddingHits": [
+          {
+            "line": 187,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 187,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/procurement/agents",
+      "kind": "page",
+      "component": "ProcurementAgentCatalogPage",
+      "componentFile": "pages/ProcurementAgentCatalogPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementAgents",
+      "menuLabel": "采购智能体目录",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementAgentCatalogPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/procurement/copilot",
+      "kind": "page",
+      "component": "ProcurementCopilotPage",
+      "componentFile": "pages/ProcurementCopilotPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementCopilot",
+      "menuLabel": "采购协同（采购 Copilot）",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementCopilotPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 619,
+            "expr": "24",
+            "code": "<div style={{ flex: 1, minWidth: 0, padding: 24, overflowY: \"auto\" }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 619,
+            "expr": "24",
+            "code": "<div style={{ flex: 1, minWidth: 0, padding: 24, overflowY: \"auto\" }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/procurement/pending-delivery",
+      "kind": "page",
+      "component": "ProcurementPendingDeliveryPage",
+      "componentFile": "pages/ProcurementPendingDeliveryPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.procurementPendingDelivery",
+      "menuLabel": "待到货跟踪",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProcurementPendingDeliveryPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/workflow",
+      "kind": "page",
+      "component": "WorkflowInstancesPage",
+      "componentFile": "pages/WorkflowInstancesPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.workflowInstances",
+      "menuLabel": "流程实例",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/WorkflowInstancesPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/workflow/approvals",
+      "kind": "page",
+      "component": "WorkflowApprovalsPage",
+      "componentFile": "pages/WorkflowApprovalsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.workflowApprovals",
+      "menuLabel": "流程审批",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/WorkflowApprovalsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/workflow/definitions",
+      "kind": "page",
+      "component": "WorkflowDefinitionsPage",
+      "componentFile": "pages/WorkflowDefinitionsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.workflowDefinitions",
+      "menuLabel": "流程定义",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/WorkflowDefinitionsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 485,
+            "expr": "12",
+            "code": "padding: 12,"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 485,
+            "expr": "12",
+            "code": "padding: 12,"
+          }
+        ]
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/documents",
+      "kind": "page",
+      "component": "DocumentsPage",
+      "componentFile": "pages/DocumentsPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.documents",
+      "menuLabel": "文档管理",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DocumentsPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/preview",
+      "kind": "page",
+      "component": "DocumentPreviewPage",
+      "componentFile": "pages/DocumentPreviewPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DocumentPreviewPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/dictionaries",
+      "kind": "page",
+      "component": "DictionaryConfigPage",
+      "componentFile": "pages/DictionaryConfigPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.dictionaryConfig",
+      "menuLabel": "字典管理",
+      "menuHidden": false,
+      "center": "center.ops",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DictionaryConfigPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/documents/workbook-review/:catalogId",
+      "kind": "page",
+      "component": "WorkInstructionReviewPage",
+      "componentFile": "pages/WorkInstructionReviewPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/WorkInstructionReviewPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 3
+        },
+        "paddingHits": [
+          {
+            "line": 237,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 237,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "card-title"
+    },
+    {
+      "route": "/contract-clauses",
+      "kind": "page",
+      "component": "ContractClauseReviewPage",
+      "componentFile": "pages/ContractClauseReviewPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.contractClauses",
+      "menuLabel": "合同条款复核",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ContractClauseReviewPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/admin/document-relations-review",
+      "kind": "page",
+      "component": "DocumentRelationReviewPage",
+      "componentFile": "pages/DocumentRelationReviewPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.documentRelationReview",
+      "menuLabel": "文档关系复核",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/DocumentRelationReviewPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/retrieval-evals",
+      "kind": "page",
+      "component": "RetrievalEvalPage",
+      "componentFile": "pages/RetrievalEvalPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.retrievalEval",
+      "menuLabel": "检索评估",
+      "menuHidden": false,
+      "center": "center.knowledge",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/RetrievalEvalPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/ontology-properties",
+      "kind": "page",
+      "component": "OntologyPropertyAdminPage",
+      "componentFile": "pages/OntologyPropertyAdminPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.ontologyProperties",
+      "menuLabel": "本体属性管理",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/OntologyPropertyAdminPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [
+            3
+          ],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 278,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 278,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Title(level=3)"
+    },
+    {
+      "route": "/semantic-release",
+      "kind": "page",
+      "component": "SemanticReleasePage",
+      "componentFile": "pages/SemanticReleasePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.semanticRelease",
+      "menuLabel": "语义发布",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/SemanticReleasePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 3
+        },
+        "paddingHits": [
+          {
+            "line": 349,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 349,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/discovery-review",
+      "kind": "page",
+      "component": "OntologyDiscoveryPage",
+      "componentFile": "pages/OntologyDiscoveryPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.discoveryReview",
+      "menuLabel": "本体发现",
+      "menuHidden": false,
+      "center": "center.data",
+      "perspective": "technical",
+      "staticScan": {
+        "file": "pages/OntologyDiscoveryPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 1,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 13,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 13,
+            "expr": "24",
+            "code": "<div style={{ padding: 24 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "h2"
+    },
+    {
+      "route": "/profile",
+      "kind": "page",
+      "component": "ProfilePage",
+      "componentFile": "pages/ProfilePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.profile",
+      "menuLabel": "个人信息",
+      "menuHidden": false,
+      "center": "center.system",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ProfilePage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/change-password",
+      "kind": "page",
+      "component": "ChangePasswordPage",
+      "componentFile": "pages/ChangePasswordPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.changePassword",
+      "menuLabel": "修改密码",
+      "menuHidden": true,
+      "center": "center.system",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/ChangePasswordPage.tsx",
+        "hasPageHeader": true,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": true,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "page-header"
+    },
+    {
+      "route": "/research",
+      "kind": "page",
+      "component": "ResearchListPage",
+      "componentFile": "pages/research/ResearchListPage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.researchSession",
+      "menuLabel": "研究分析",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/research/ResearchListPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 205,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 205,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Typography.Title"
+    },
+    {
+      "route": "/research/history",
+      "kind": "page",
+      "component": "ResearchHistoryPage",
+      "componentFile": "pages/research/ResearchHistoryPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/research/ResearchHistoryPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 215,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 215,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Typography.Title"
+    },
+    {
+      "route": "/research/compare",
+      "kind": "page",
+      "component": "ResearchComparePage",
+      "componentFile": "pages/research/ResearchComparePage.tsx",
+      "resolvedNote": "",
+      "menuCode": "item.researchCompare",
+      "menuLabel": "研究对比",
+      "menuHidden": false,
+      "center": "center.app",
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/research/ResearchComparePage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 0,
+          "cardTitle": 0
+        },
+        "paddingHits": [],
+        "rootPaddingCandidates": []
+      },
+      "titleSourceCandidate": "none"
+    },
+    {
+      "route": "/research/:id",
+      "kind": "page",
+      "component": "ResearchSessionPage",
+      "componentFile": "pages/research/ResearchSessionPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/research/ResearchSessionPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 159,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          },
+          {
+            "line": 280,
+            "expr": "12px 16px",
+            "code": "padding: \"12px 16px\","
+          },
+          {
+            "line": 328,
+            "expr": "12px 20px",
+            "code": "padding: \"12px 20px\","
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 159,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Typography.Title"
+    },
+    {
+      "route": "/research/:id/report",
+      "kind": "page",
+      "component": "ResearchReportPage",
+      "componentFile": "pages/research/ResearchReportPage.tsx",
+      "resolvedNote": "",
+      "menuCode": null,
+      "menuLabel": null,
+      "menuHidden": null,
+      "center": null,
+      "perspective": null,
+      "staticScan": {
+        "file": "pages/research/ResearchReportPage.tsx",
+        "hasPageHeader": false,
+        "childPageHeaderFiles": [],
+        "titleSources": {
+          "pageHeader": false,
+          "childPageHeader": [],
+          "h1": 0,
+          "h2": 0,
+          "h3": 0,
+          "TitleLevel": [],
+          "typographyTitle": 1,
+          "cardTitle": 0
+        },
+        "paddingHits": [
+          {
+            "line": 42,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ],
+        "rootPaddingCandidates": [
+          {
+            "line": 42,
+            "expr": "16",
+            "code": "<div style={{ padding: 16 }}>"
+          }
+        ]
+      },
+      "titleSourceCandidate": "Typography.Title"
+    }
+  ],
+  "pageFiles": [
+    {
+      "file": "pages/AdminAuditPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 337,
+          "expr": "8",
+          "code": "padding: 8,"
+        },
+        {
+          "line": 347,
+          "expr": "0 0 8px 0",
+          "code": "<div style={{ padding: \"0 0 8px 0\" }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 337,
+          "expr": "8",
+          "code": "padding: 8,"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminFeatureRulesPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 291,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 291,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminMenusPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminOrganizationsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminRolesPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminSystemConfigPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminToolsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminUsersPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 4,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminWikiCategoriesPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 1,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 281,
+          "expr": "12",
+          "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 12 }}>"
+        },
+        {
+          "line": 313,
+          "expr": "16",
+          "code": "<div style={{ flex: 1, border: \"1px solid #f0f0f0\", padding: 16 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 281,
+          "expr": "12",
+          "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 12 }}>"
+        },
+        {
+          "line": 313,
+          "expr": "16",
+          "code": "<div style={{ flex: 1, border: \"1px solid #f0f0f0\", padding: 16 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminWikiConflictsPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 170,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 170,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminWikiCoveragePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 2,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 262,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 262,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminWikiGraphPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [
+        {
+          "line": 165,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 198,
+          "expr": "8",
+          "code": "<Card style={{ flex: 1, minWidth: 0 }} styles={{ body: { padding: 8 } }}>"
+        },
+        {
+          "line": 207,
+          "expr": "120px 0",
+          "code": "style={{ padding: \"120px 0\" }}"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 165,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 198,
+          "expr": "8",
+          "code": "<Card style={{ flex: 1, minWidth: 0 }} styles={{ body: { padding: 8 } }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminWikiImportPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 1,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 99,
+          "expr": "16",
+          "code": "padding: 16,"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 99,
+          "expr": "16",
+          "code": "padding: 16,"
+        }
+      ]
+    },
+    {
+      "file": "pages/AdminWikiPagesPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 471,
+          "expr": "0",
+          "code": "style={{ padding: 0 }}"
+        }
+      ],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AdminWikiSuggestionsPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 248,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 248,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/AgentOrchestrationPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AgentRegistryPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AgentRuntimePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [
+          4
+        ],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AgentTaskPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [
+          4
+        ],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/AiApplicationsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/BusinessObjectPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ChangePasswordPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ChatPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 288,
+          "expr": "24",
+          "code": "padding: 24,"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 288,
+          "expr": "24",
+          "code": "padding: 24,"
+        }
+      ]
+    },
+    {
+      "file": "pages/ContractClauseReviewPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/DataDomainPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 165,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 165,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 1646,
+          "expr": "8px 24px",
+          "code": "style={{ padding: \"8px 24px\" }}"
+        }
+      ],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/DataQualityReportComparePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 1,
+        "cardTitle": 2
+      },
+      "paddingHits": [
+        {
+          "line": 225,
+          "expr": "60",
+          "code": "<Empty description=\"请选择两份报告\" style={{ padding: 60 }} />"
+        },
+        {
+          "line": 229,
+          "expr": "60",
+          "code": "<div style={{ padding: 60, textAlign: \"center\" }}>"
+        }
+      ],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/DataQualityReportCreatePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [
+        {
+          "line": 330,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 330,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityReportDetailPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 1,
+        "cardTitle": 4
+      },
+      "paddingHits": [
+        {
+          "line": 444,
+          "expr": "24",
+          "code": "<div style={{ padding: 24, textAlign: \"center\" }}>"
+        },
+        {
+          "line": 452,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 465,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 444,
+          "expr": "24",
+          "code": "<div style={{ padding: 24, textAlign: \"center\" }}>"
+        },
+        {
+          "line": 452,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 465,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityReportListPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 259,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 259,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityReportPublicSharePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 1,
+        "cardTitle": 3
+      },
+      "paddingHits": [
+        {
+          "line": 182,
+          "expr": "60",
+          "code": "<div style={{ padding: 60, textAlign: \"center\" }}>"
+        },
+        {
+          "line": 190,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 190,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityRuleBatchCreatePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [
+          3
+        ],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 337,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 411,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 433,
+          "expr": "24",
+          "code": "<div style={{ padding: 24, maxWidth: 1200, margin: \"0 auto\" }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 337,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 411,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        },
+        {
+          "line": 433,
+          "expr": "24",
+          "code": "<div style={{ padding: 24, maxWidth: 1200, margin: \"0 auto\" }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityRuleGeneratePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 362,
+          "expr": "8px 12px",
+          "code": "padding: \"8px 12px\","
+        },
+        {
+          "line": 567,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 567,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DataQualityRuleParamsPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 600,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 600,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DatasourcePage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 591,
+          "expr": "24",
+          "code": "<div style={{ textAlign: \"center\", padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 591,
+          "expr": "24",
+          "code": "<div style={{ textAlign: \"center\", padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DictionaryConfigPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/DiscoveryReviewPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [
+        {
+          "line": 400,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 400,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/DocumentPreviewPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/DocumentRelationReviewPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/DocumentsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/EmbeddingProvidersPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/EntityMappingPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/FeatureCatalogPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 538,
+          "expr": "8",
+          "code": "padding: 8,"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 538,
+          "expr": "8",
+          "code": "padding: 8,"
+        }
+      ]
+    },
+    {
+      "file": "pages/HomeDashboardPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/KpiCatalogPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/KpiGovernancePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 6
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/LineagePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [
+        {
+          "line": 593,
+          "expr": "16",
+          "code": "<div style={{ padding: 16 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 593,
+          "expr": "16",
+          "code": "<div style={{ padding: 16 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/LocalImportInitPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [
+        {
+          "line": 52,
+          "expr": "12",
+          "code": "styles={{ body: { paddingTop: 12 } }}"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 52,
+          "expr": "12",
+          "code": "styles={{ body: { paddingTop: 12 } }}"
+        }
+      ]
+    },
+    {
+      "file": "pages/LoginPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/MilvusVectorsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 133,
+          "expr": "12px 24px",
+          "code": "<Card styles={{ body: { padding: \"12px 24px\" } }}>"
+        },
+        {
+          "line": 142,
+          "expr": "12px 24px",
+          "code": "<Card styles={{ body: { padding: \"12px 24px\" } }}>"
+        },
+        {
+          "line": 151,
+          "expr": "12px 24px",
+          "code": "<Card styles={{ body: { padding: \"12px 24px\" } }}>"
+        },
+        {
+          "line": 185,
+          "expr": "0",
+          "code": "<Card styles={{ body: { padding: 0 } }} style={{ overflow: \"hidden\" }}>"
+        }
+      ],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ModelConfigPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/Neo4jGraphPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 159,
+          "expr": "16",
+          "code": "<Card styles={{ body: { padding: 16 } }} style={{ overflow: \"hidden\" }}>"
+        },
+        {
+          "line": 197,
+          "expr": "0",
+          "code": "<Card styles={{ body: { padding: 0 } }} style={{ overflow: \"hidden\" }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 159,
+          "expr": "16",
+          "code": "<Card styles={{ body: { padding: 16 } }} style={{ overflow: \"hidden\" }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/OntologyDiscoveryPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 13,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 13,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/OntologyPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [
+          4
+        ],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 178,
+          "expr": "0",
+          "code": "style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}"
+        },
+        {
+          "line": 187,
+          "expr": "0 24px",
+          "code": "<div style={{ padding: \"0 24px\" }}>"
+        },
+        {
+          "line": 320,
+          "expr": "24",
+          "code": "<div style={{ color: \"#999\", textAlign: \"center\", padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 320,
+          "expr": "24",
+          "code": "<div style={{ color: \"#999\", textAlign: \"center\", padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/OntologyPropertyAdminPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [
+          3
+        ],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 278,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 278,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/OpsDashboardPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 6
+      },
+      "paddingHits": [
+        {
+          "line": 283,
+          "expr": "0",
+          "code": "<Button type=\"link\" href=\"/retrieval-evals\" style={{ paddingInline: 0 }}>"
+        }
+      ],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ProcurementAgentCatalogPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ProcurementBindingsPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 342,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 342,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/ProcurementChasePage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ProcurementCopilotPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 619,
+          "expr": "24",
+          "code": "<div style={{ flex: 1, minWidth: 0, padding: 24, overflowY: \"auto\" }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 619,
+          "expr": "24",
+          "code": "<div style={{ flex: 1, minWidth: 0, padding: 24, overflowY: \"auto\" }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/ProcurementKnowledgePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [
+        {
+          "line": 187,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 187,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/ProcurementPendingDeliveryPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/ProcurementRfqPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 246,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 246,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/ProfilePage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/RetrievalEvalPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/RoutingMetricsPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 2
+      },
+      "paddingHits": [
+        {
+          "line": 153,
+          "expr": "16",
+          "code": "<div style={{ padding: 16 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 153,
+          "expr": "16",
+          "code": "<div style={{ padding: 16 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/SemanticReleasePage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 1,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 3
+      },
+      "paddingHits": [
+        {
+          "line": 349,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 349,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/ServiceStatusPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 1
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/UsagePage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 3
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/WikiChatPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 60,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 60,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/WikiLinksPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 419,
+          "expr": "8",
+          "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 8 }}>"
+        },
+        {
+          "line": 448,
+          "expr": "12px 0",
+          "code": "<div style={{ color: \"#999\", padding: \"12px 0\" }}>"
+        },
+        {
+          "line": 469,
+          "expr": "6px 8px",
+          "code": "padding: \"6px 8px\","
+        },
+        {
+          "line": 543,
+          "expr": "24px 0",
+          "code": "<div style={{ color: \"#999\", padding: \"24px 0\" }}>"
+        },
+        {
+          "line": 556,
+          "expr": "8px 12px",
+          "code": "padding: \"8px 12px\","
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 419,
+          "expr": "8",
+          "code": "<div style={{ width: 320, border: \"1px solid #f0f0f0\", padding: 8 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/WorkInstructionReviewPage.tsx",
+      "hasPageHeader": false,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": false,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 3
+      },
+      "paddingHits": [
+        {
+          "line": 237,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 237,
+          "expr": "24",
+          "code": "<div style={{ padding: 24 }}>"
+        }
+      ]
+    },
+    {
+      "file": "pages/WorkflowApprovalsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    },
+    {
+      "file": "pages/WorkflowDefinitionsPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [
+        {
+          "line": 485,
+          "expr": "12",
+          "code": "padding: 12,"
+        }
+      ],
+      "rootPaddingCandidates": [
+        {
+          "line": 485,
+          "expr": "12",
+          "code": "padding: 12,"
+        }
+      ]
+    },
+    {
+      "file": "pages/WorkflowInstancesPage.tsx",
+      "hasPageHeader": true,
+      "childPageHeaderFiles": [],
+      "titleSources": {
+        "pageHeader": true,
+        "childPageHeader": [],
+        "h1": 0,
+        "h2": 0,
+        "h3": 0,
+        "TitleLevel": [],
+        "typographyTitle": 0,
+        "cardTitle": 0
+      },
+      "paddingHits": [],
+      "rootPaddingCandidates": []
+    }
+  ]
+}

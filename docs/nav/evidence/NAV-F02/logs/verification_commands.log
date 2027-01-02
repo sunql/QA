@@ -1,0 +1,210 @@
+### 2027-01-02T03:29:56Z HEAD=49e3c53fef276889ef1f67ffc98d83449ffdc44e
+
+$ git grep -nE 'ChaseDraft|ChaseLine|ChaseDecision' -- frontend/src/pages/ProcurementChasePage.tsx
+frontend/src/pages/ProcurementChasePage.tsx:28:  downloadChaseDraft,
+frontend/src/pages/ProcurementChasePage.tsx:29:  getChaseDraft,
+frontend/src/pages/ProcurementChasePage.tsx:30:  listChaseDrafts,
+frontend/src/pages/ProcurementChasePage.tsx:31:  sendChaseDraft,
+frontend/src/pages/ProcurementChasePage.tsx:32:  validateChaseDraft,
+frontend/src/pages/ProcurementChasePage.tsx:33:  type ChaseDecision,
+frontend/src/pages/ProcurementChasePage.tsx:34:  type ChaseDraft,
+frontend/src/pages/ProcurementChasePage.tsx:35:  type ChaseDraftDetail,
+frontend/src/pages/ProcurementChasePage.tsx:37:  type ChaseLine,
+frontend/src/pages/ProcurementChasePage.tsx:77: * - ChaseDraft: 300+140+200+80+160+120+220 = 1220
+frontend/src/pages/ProcurementChasePage.tsx:78: * - ChaseLine:  140+70+200+90+110+90+190 = 890
+frontend/src/pages/ProcurementChasePage.tsx:79: * - ChaseDecision: 90+120+220+170 = 600
+frontend/src/pages/ProcurementChasePage.tsx:88: * ⚠️ 入参刻意收窄成「展示所需的最小字段」而不是整张 `ChaseDraft`：
+frontend/src/pages/ProcurementChasePage.tsx:89: * 列表行与详情草稿（`ChaseDraftDetail.draft`）都是 `ChaseDraft`，但本模块
+frontend/src/pages/ProcurementChasePage.tsx:133:  const [drafts, setDrafts] = useState<ChaseDraft[]>([]);
+frontend/src/pages/ProcurementChasePage.tsx:135:  const [detail, setDetail] = useState<ChaseDraftDetail | null>(null);
+frontend/src/pages/ProcurementChasePage.tsx:145:      setDrafts(await listChaseDrafts());
+frontend/src/pages/ProcurementChasePage.tsx:161:        setDetail(await getChaseDraft(chaseDraftId));
+frontend/src/pages/ProcurementChasePage.tsx:206:        await downloadChaseDraft(chaseDraftId, format);
+frontend/src/pages/ProcurementChasePage.tsx:216:  const lineColumns: ColumnsType<ChaseLine> = [
+frontend/src/pages/ProcurementChasePage.tsx:230:      render: (_: unknown, line: ChaseLine) =>
+frontend/src/pages/ProcurementChasePage.tsx:241:  const decisionColumns: ColumnsType<ChaseDecision> = [
+frontend/src/pages/ProcurementChasePage.tsx:284:      <Table<ChaseDraft>
+frontend/src/pages/ProcurementChasePage.tsx:293:            render: (_: unknown, record: ChaseDraft) => formatChaseNo(record) },
+frontend/src/pages/ProcurementChasePage.tsx:297:            render: (_: unknown, record: ChaseDraft) => formatSupplier(record) },
+frontend/src/pages/ProcurementChasePage.tsx:300:            render: (_: unknown, record: ChaseDraft) => formatRequestNo(record) },
+frontend/src/pages/ProcurementChasePage.tsx:340:                      () => validateChaseDraft(detail.draft.chaseDraftId),
+frontend/src/pages/ProcurementChasePage.tsx:382:                        () => sendChaseDraft(detail.draft.chaseDraftId),
+frontend/src/pages/ProcurementChasePage.tsx:441:            <Table<ChaseLine>
+frontend/src/pages/ProcurementChasePage.tsx:450:            <Table<ChaseDecision>
+EXIT=0
+
+$ cd frontend && npx vitest run ProcurementChase chasePageDirtyMarker applicationDirectoryChase
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/applicationDirectoryChase.test.tsx (3 tests) 1122ms
+   ✓ NAV-06 催货确认与取消（隔离测试替身） > READY_TO_SEND 取消：走意见弹窗并调用 decideChase(cancel)，不发送催货 690ms
+stderr | src/tests/ProcurementChaseExport.test.tsx > 催货单详情弹窗与列表口径一致 > 详情在 chaseNo / requestNo 为 null（存量行）时不崩，且回落同一口径
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+stderr | src/tests/ProcurementChaseExport.test.tsx > 催货单详情弹窗与列表口径一致 > 详情在 chaseNo / requestNo 为 null（存量行）时不崩，且回落同一口径
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/ProcurementChaseExport.test.tsx (18 tests) 1286ms
+   ✓ 创建催货单后的跳转链接 > 成功提示里有指向催货单列表的链接 545ms
+
+ Test Files  5 passed (5)
+      Tests  30 passed (30)
+   Start at  11:29:56
+   Duration  3.79s (transform 406ms, setup 1.29s, collect 6.17s, tests 3.18s, environment 2.40s, prepare 239ms)
+EXIT=0
+
+$ cd frontend && npx vitest run procurementChaseMobileLayout
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@rc-component/portal/lib/useScrollLocker.js:27:72
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/procurementChaseMobileLayout.test.tsx (3 tests) 252ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  11:30:00
+   Duration  1.69s (transform 220ms, setup 257ms, collect 716ms, tests 252ms, environment 227ms, prepare 46ms)
+EXIT=0
+
+$ cd frontend && npx vitest run deliveryTrackingChaseSelection procurementChaseApi
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+
+ ✓ src/tests/deliveryTrackingChaseSelection.test.tsx (3 tests) 1433ms
+   ✓ 催货行选择（跨订单同号行） > 勾 A 单的行不会连带勾上 B 单的同号行（bug 1） 635ms
+   ✓ 催货行选择（跨订单同号行） > 脏行与部分到货行同样可勾可催（用户 2026-11-27：所有订单行都能下催单） 314ms
+   ✓ 催货行选择（跨订单同号行） > 勾选后能真正提交出行（bug 2：不再提示「请先勾选」） 484ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  11:30:02
+   Duration  2.82s (transform 216ms, setup 441ms, collect 708ms, tests 1.44s, environment 427ms, prepare 140ms)
+EXIT=0
+
+$ cd frontend && npx tsc -b
+EXIT=0
+
+$ cd frontend && npm run build
+
+> qa-system-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 4666 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.72 kB │ gzip:     0.50 kB
+dist/assets/index-UX2Rcaq0.css     38.05 kB │ gzip:     7.18 kB
+dist/assets/index-BJ1ruKZl.js   4,644.60 kB │ gzip: 1,444.60 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.18s
+EXIT=0
+
+$ git diff --check
+EXIT=0

@@ -67,6 +67,22 @@ interface CreateFormValues {
 const PROCUREMENT_CHASE_FEATURE = "procurement_chase";
 
 /**
+ * 三张表的局部横向滚动宽度（显式列宽合计，NAV-F02）。
+ *
+ * 390×844 实测：未设 `scroll.x` 时表格按最小内容宽 799px 撑开工作区
+ * （工作区 scrollWidth 823 / clientWidth 390）。显式合计宽让表格在窄容器
+ * 内**局部横滚**、桌面端铺满容器；不用 `max-content`（会永远按内容撑宽）。
+ *
+ * 列宽合计：
+ * - ChaseDraft: 300+140+200+80+160+120+220 = 1220
+ * - ChaseLine:  140+70+200+90+110+90+190 = 890
+ * - ChaseDecision: 90+120+220+170 = 600
+ */
+const DRAFT_TABLE_SCROLL_X = 1220;
+const LINE_TABLE_SCROLL_X = 890;
+const DECISION_TABLE_SCROLL_X = 600;
+
+/**
  * 展示口径（**列表与详情共用同一组函数** ⇒ 口径由结构保证，不靠人工对齐）。
  *
  * ⚠️ 入参刻意收窄成「展示所需的最小字段」而不是整张 `ChaseDraft`：
@@ -200,7 +216,11 @@ export default function ProcurementChasePage() {
   const lineColumns: ColumnsType<ChaseLine> = [
     { title: t("chase.line.poNo"), dataIndex: "poNo", width: 140 },
     { title: t("chase.line.poLine"), dataIndex: "poLine", width: 70 },
-    { title: t("chase.line.material"), render: (_, line) => line.materialDesc ?? line.materialCode ?? "—" },
+    {
+      title: t("chase.line.material"),
+      width: 200,
+      render: (_, line) => line.materialDesc ?? line.materialCode ?? "—",
+    },
     { title: t("chase.line.openQty"), dataIndex: "openQty", width: 90 },
     { title: t("chase.line.expectedDate"), dataIndex: "expectedDate", width: 110 },
     { title: t("chase.line.overdueDays"), dataIndex: "overdueDays", width: 90 },
@@ -226,7 +246,7 @@ export default function ProcurementChasePage() {
       render: (value: string) => <Tag color={DECISION_COLOR[value] ?? "default"}>{value}</Tag>,
     },
     { title: t("chase.decision.actor"), dataIndex: "actor", width: 120 },
-    { title: t("chase.decision.note"), dataIndex: "note" },
+    { title: t("chase.decision.note"), dataIndex: "note", width: 220 },
     {
       title: t("chase.decision.decidedTime"),
       dataIndex: "decidedTime",
@@ -267,6 +287,7 @@ export default function ProcurementChasePage() {
         loading={loading}
         dataSource={drafts}
         pagination={{ pageSize: 20 }}
+        scroll={{ x: DRAFT_TABLE_SCROLL_X }}
         columns={[
           { title: t("chase.column.id"), dataIndex: "chaseNo", width: 300,
             render: (_: unknown, record: ChaseDraft) => formatChaseNo(record) },
@@ -275,14 +296,14 @@ export default function ProcurementChasePage() {
           { title: t("chase.column.supplier"), dataIndex: "supplierCode", width: 200,
             render: (_: unknown, record: ChaseDraft) => formatSupplier(record) },
           { title: t("chase.column.lines"), dataIndex: "lineCount", width: 80 },
-          { title: t("chase.column.request"), dataIndex: "requestNo",
+          { title: t("chase.column.request"), dataIndex: "requestNo", width: 160,
             render: (_: unknown, record: ChaseDraft) => formatRequestNo(record) },
           { title: t("chase.column.createdBy"), dataIndex: "createdBy", width: 120 },
           {
             title: t("common.actions"),
             width: 220,
             render: (_, record) => (
-              <Space size={4}>
+              <Space size={4} wrap>
                 <Button
                   size="small"
                   onClick={() => void handleExport(record.chaseDraftId, "xlsx")}
@@ -310,7 +331,7 @@ export default function ProcurementChasePage() {
         onCancel={() => setDetail(null)}
         footer={
           isAdmin && detail ? (
-            <Space>
+            <Space wrap>
               {statusActions === "DRAFT" && (
                 <Button
                   type="primary"
@@ -386,7 +407,11 @@ export default function ProcurementChasePage() {
       >
         {detail && (
           <>
-            <Descriptions size="small" column={2} bordered>
+            <Descriptions
+              size="small"
+              column={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }}
+              bordered
+            >
               <Descriptions.Item label={t("chase.detail.status")}>
                 <Tag color={STATUS_COLOR[detail.draft.status] ?? "default"}>
                   {detail.draft.status}
@@ -417,6 +442,7 @@ export default function ProcurementChasePage() {
               rowKey={(line) => `${line.poNo}-${line.poLine}`}
               size="small"
               pagination={false}
+              scroll={{ x: LINE_TABLE_SCROLL_X }}
               dataSource={detail.lines}
               columns={lineColumns}
             />
@@ -425,6 +451,7 @@ export default function ProcurementChasePage() {
               rowKey={(d) => `${d.decision}-${d.decidedTime}`}
               size="small"
               pagination={false}
+              scroll={{ x: DECISION_TABLE_SCROLL_X }}
               dataSource={detail.decisions}
               columns={decisionColumns}
             />

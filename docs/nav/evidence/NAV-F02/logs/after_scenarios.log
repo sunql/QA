@@ -1,0 +1,14 @@
+{
+  "mode": "scenarios",
+  "phase": "after",
+  "outFile": "docs/nav/evidence/NAV-F02/scenarios_after_49e3c53f.json",
+  "assertionsOk": true,
+  "failureCount": 0,
+  "failures": [],
+  "mutations": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8073/api/v1/auth/login"
+    }
+  ]
+}

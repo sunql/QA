@@ -1,0 +1,67 @@
+{
+  "mode": "baseline",
+  "phase": "before",
+  "outFile": "docs/nav/evidence/NAV-F02/baseline_before_96dbb8e6.json",
+  "assertionsOk": false,
+  "failureCount": 3,
+  "failures": [
+    {
+      "viewport": "390x844",
+      "issues": [
+        "工作区横向溢出：center-workspace-scroll scrollWidth=823 > clientWidth=390",
+        "ChaseDraft: 表格内容溢出容器（content.scrollWidth=799 > clientWidth=342）但容器不可横向滚动（overflow-x=visible）",
+        "ChaseDraft: 可滚动判定与 overflow-x=visible 矛盾",
+        "ChaseDraft: 横向滚至最右后末列表头不可见",
+        "ChaseDraft: 横向滚至最右后末列单元格不可见",
+        "详情弹层内容横向溢出：modalContent scrollWidth=588 > clientWidth=374",
+        "详情弹层 body 横向溢出：modalBody scrollWidth=564 > clientWidth=326",
+        "ChaseLine: 表格内容溢出容器（content.scrollWidth=564 > clientWidth=326）但容器不可横向滚动（overflow-x=visible）",
+        "ChaseLine: 可滚动判定与 overflow-x=visible 矛盾",
+        "ChaseLine: 横向滚至最右后末列表头不可见",
+        "ChaseLine: 横向滚至最右后末列单元格不可见"
+      ]
+    },
+    {
+      "viewport": "390x844 menu open",
+      "issues": [
+        "工作区横向溢出：center-workspace-scroll scrollWidth=823 > clientWidth=390",
+        "ChaseDraft: 表格内容溢出容器（content.scrollWidth=799 > clientWidth=342）但容器不可横向滚动（overflow-x=visible）",
+        "ChaseDraft: 可滚动判定与 overflow-x=visible 矛盾",
+        "ChaseDraft: 横向滚至最右后末列表头不可见",
+        "ChaseDraft: 横向滚至最右后末列单元格不可见"
+      ]
+    },
+    {
+      "viewport": "390x844 menu closed",
+      "issues": [
+        "工作区横向溢出：center-workspace-scroll scrollWidth=823 > clientWidth=390",
+        "ChaseDraft: 表格内容溢出容器（content.scrollWidth=799 > clientWidth=342）但容器不可横向滚动（overflow-x=visible）",
+        "ChaseDraft: 可滚动判定与 overflow-x=visible 矛盾",
+        "ChaseDraft: 横向滚至最右后末列表头不可见",
+        "ChaseDraft: 横向滚至最右后末列单元格不可见"
+      ]
+    }
+  ],
+  "mutations": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8073/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8073/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8073/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8073/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8073/api/v1/auth/login"
+    }
+  ]
+}

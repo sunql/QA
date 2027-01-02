@@ -1,0 +1,10 @@
+  PR_RUN_ID: 53241530324
+  PR_RUN_ID: 53241530324
+  HEAD_SHA: 0cca80bfa44b285dfcff02e409d417fb25fc8a6e
+  RUN_EVENT: pull_request
+  RUN_BRANCH: fix/nav-f02-v07-mobile-overflow
+judged_kind=pull request
+tool_exit_code=3
+core_check_exit_code=1
+gate_title=退出码 3（运行错误 / PR run 已过期 / 基线不可信）⇒ 须重跑或换基线后再对差
+{"conclusion":"failure","html_url":"https://github.com/sunql/QA/runs/164881805244","name":"merge-gate / failure-set-diff"}

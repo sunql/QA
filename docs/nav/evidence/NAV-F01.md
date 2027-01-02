@@ -1,6 +1,6 @@
 # NAV-F01 · 门禁修复验证（仅补证）｜ Harness V1.3
 
-> 状态：**WAIT_CI**（最新 main CI `53240476894` 运行中；其余核对完成，见 §4）｜ 日期：2027-01-02
+> 状态：**PASS（候选 `96dbb8e6` 同 SHA：9 项 CI 全成功 + 独立必需检查 `merge-gate / failure-set-diff` 成功；无缺项/跳过/取消；F07 后按新候选重验）** ｜ 日期：2027-01-02
 > B 线执行代理 ｜ 分支：`nav/nav-f01-f06` ｜ worktree：`.worktrees/nav-f01-f06`
 > 基线：`origin/main = 96dbb8e6`（`#406` 合并后）｜ 证据分支起点 `b74c5e08`
 > 任务书：`docs/1230/QA_NAV_F01-F08_Harness_V1.3/任务/NAV-F01_门禁修复验证.md`
@@ -14,7 +14,7 @@
 | 复用 | 已合修复 `Harness/changes/2027-01-02-merge-gate-main-push-freshness/summary.md`（`--judged-kind`、`--run-sha`、`resolveMainPushFreshness`、`ci_gh.mainPushRunMismatch`）；`.github/workflows/merge-gate.yml`（L178–L190 / L293–L294）；`backend/app/utils/{ci_failure_set,ci_head,ci_gh,ci_surface}.py`；`Harness/changes/2027-01-01-q4-merge-gate-exit5-arbitration/summary.md`（exit 5 先例，非 #404 的 exit 6 裁决） |
 | 仅补证 | 对照 PR #404 头 `bce8c1c0` 九项成功 + exit 6 与实际合并事实；逐 run 比对 main CI × `workflow_run` merge-gate 的 run ID / attempt / 事件 / HEAD_SHA / judged-kind / 基线 run / 退出码 / 独立 check；按「被判提交」核对日志归属；运行 `pytest -k ci_` 与 `git diff --check`；跟踪最新 main CI `53240476894` 及其 merge-gate |
 | 确需代码修改 | **未发现需要改动的代码/规则缺陷**（观察项 2 条见 §5，不构成阻断、未改） |
-| 阻塞 | 最新 main CI `53240476894`（`96dbb8e6`）仍 `in_progress`（截至 2027-01-02T03:39Z：`Frontend`、`Backend / unit shard 1/3` 已完成 success；其余 6 项 in_progress）⇒ 其 merge-gate 尚未触发 ⇒ 本次记 **WAIT_CI**，禁止放行 |
+| 阻塞 | **无（本轮）**：最新 main CI `53240476894`（`96dbb8e6`）9/9 success；触发闸门 `#1208`（`53247083659`）`judged_kind=main push`、退出码 0、必需 check `164897968774` success 落在 `96dbb8e6`（详见 §4）。F07 后需按新候选重验 |
 
 ## 1. 结论摘要
 
@@ -23,7 +23,7 @@
 3. **main 直推门禁行为已生效**：`#1212`（`53180798354`，`6af8e6e9`）触发的闸门 `#1195`（`53188694994`）日志 `judged_kind=main push`，没有套用 PR 新鲜度守卫（未出现 `STALE_RUN` exit 3）；但因其基线是 `53163546448`（`78d770e7`，不含 #404 的 CI 面改动），仍按规则退出 **6（CI_SURFACE_CHANGED）**。这是 #404 合入后首个 main push 的预期结果；下一轮 main push 以 `#1212` 为新基线后恢复通过。
 4. **`#1196`（`53189062443`）不是 `6af8e6e9` 的闸门**：日志显示其 `PR_RUN_ID=53181758358` / `HEAD_SHA=6c93d570` / `RUN_EVENT=pull_request` / `RUN_BRANCH=fix/recall-vector-scope-ods` ⇒ 它是 **PR #405** 的闸门（成功），check 落在 `6c93d570`。仅因 `workflow_run` run 对象的 `head_sha` 显示为触发时 main 尖端 `6af8e6e9`，在 Actions 列表与 `6af8e6e9` 的 check-runs 上看起来像 `6af8e6e9` 多了一条成功闸门 ⇒ **必须按被判提交归属日志，不能只看 Actions 列表**（同类：#1194 run 对象头 `4cc8a4f3` 实判 PR #404 头 `bce8c1c0`；#1197 run 对象头 `09cdb0cd` 实判 PR #406 头 `97f58d02`）。
 5. **`#1215`（`53189216260`，`09cdb0cd`，PR #405 合并）**：9 项成功；闸门 `#1198`（`53196560521`）`judged_kind=main push`、基线 `53180798354`（`6af8e6e9`）、退出码 **0**、check `success`（净新增 0 ⇒ 可合并），落在 `09cdb0cd`。
-6. **`#1216`（`53240476894`，`96dbb8e6`，#406 合并后最新 main）**：截至 2027-01-02T03:39Z 仍 **in_progress**（`Frontend / typecheck + coverage`、`Backend / unit shard 1`、`Backend / unit shard 3` 已 `success`；其余 6 项 in_progress）⇒ 其 `workflow_run` 闸门尚未产生 ⇒ 记 **WAIT_CI**。候选 `96dbb8e6` 仍不满足 S2（同 SHA 独立必需检查成功），**禁止放行**；需待 CI 完成后核对其 merge-gate 结果并重验。
+6. **`#1216`（`53240476894`，`96dbb8e6`，#406 合并后最新 main）**：**已完成 9/9 success**（03:12:50Z→04:17:07Z，无跳过/取消）；触发闸门 **`#1208`（`53247083659`）**：`judged_kind=main push`、`PR_RUN_ID=53240476894`、`HEAD_SHA=96dbb8e6`、基线 `53189216260`（`09cdb0cd`，失败 0 条）、退出码 **0**、`core_check_exit_code=0`、必需 check `164897968774` `success` 落在 `96dbb8e6`（详情 §4）。候选 `96dbb8e6` 满足「基础九项 + 独立必需检查同 SHA 成功、无未解释缺项/跳过/取消」的 F01 验收（S2 的 F01 部分 PASS；F07 后按新候选重验）。
 
 ## 2. 门禁对照表
 
@@ -37,7 +37,7 @@
 | `53181758358` #1213 | pull_request / `fix/recall-vector-scope-ods` / `6c93d570`（PR #405） | 9/9 success | `53189062443` #1196 | `6af8e6e9`（main 尖端，**非被判头**） | `53181758358`→`6c93d570` / `pull request` | `53180798354`（`6af8e6e9`） | 0 / success | `6c93d570`（check `164710360275`） |
 | `53183071289` #1214 | pull_request / `feat/system-config-create-api` / `97f58d02`（PR #406） | 9/9 success | `53191273516` #1197 | `09cdb0cd`（main 尖端，**非被判头**） | `53183071289`→`97f58d02` / `pull request` | `53180798354`（`6af8e6e9`） | 0 / success | `97f58d02`（check `164717505119`） |
 | `53189216260` #1215 | push / main / `09cdb0cd`（#405 合并） | 9/9 success | `53196560521` #1198 | `09cdb0cd` | `53189216260`→`09cdb0cd` / `main push` | `53180798354`（`6af8e6e9`） | 0 / success | `09cdb0cd`（check `164734254671`） |
-| `53240476894` #1216 | push / main / `96dbb8e6`（#406 合并） | **in_progress**（3 success / 6 in_progress，截至 03:39Z） | 待触发 | — | 待定 / 待定（预期 `main push`） | 待定为 `53189216260`（`09cdb0cd`，最近完成 main push） | **WAIT_CI** | `96dbb8e6` 当前 9 项 CI checks（3 completed success / 6 in_progress）；尚无 `merge-gate / failure-set-diff` |
+| `53240476894` #1216 | push / main / `96dbb8e6`（#406 合并） | **9/9 success**（04:17:07Z 完成） | `53247083659` #1208 | `96dbb8e6` | `53240476894`→`96dbb8e6` / `main push` | `53189216260`（`09cdb0cd`） | **0** / **success**（净新增 0） | `96dbb8e6`（check `164897968774`） |
 
 > 核对要点
 > - 以上 CI 与闸门 run 的 `attempt` 均为 **1**（`raw/run-*.json`）；`ci_event` 列与 `judged_event/judged_branch` 列分别记录触发事件与被判对象事件（PR 的 `workflow_run` 均可追溯 `PR_RUN_ID/RUN_EVENT/RUN_BRANCH`）。
@@ -75,7 +75,7 @@
 - PR #405 闸门 `#1196`（`53189062443`）：`judged_kind=pull request`，被判 `6c93d570`（run `53181758358`），基线 `53180798354`，退出 0，check `164710360275` success 落在 `6c93d570`。
 - PR #406 闸门 `#1197`（`53191273516`）：`judged_kind=pull request`，被判 `97f58d02`（run `53183071289`），基线 `53180798354`，退出 0，check `164717505119` success 落在 `97f58d02`。
 - `#1214`（`53183071289`，PR #406 CI，`97f58d02`）与 `#1213`（`53181758358`，PR #405 CI，`6c93d570`）均 9/9 success。
-- `#1216`（`53240476894`，`96dbb8e6`）：截至 2027-01-02T03:39Z **in_progress**（3 项 success / 6 项 in_progress；见 `raw/run-53240476894.json` / `raw/check-runs-96dbb8e6.json`）⇒ **WAIT_CI**；其 merge-gate 尚未触发，待完成后补记（见 §7）。
+- `#1216`（`53240476894`，`96dbb8e6`）：**9/9 success**，无跳过/取消（见 `raw/run-53240476894.json`）；闸门 `#1208`（`53247083659`）`judged_kind=main push`、基线 `53189216260`（`09cdb0cd`）、退出码 0、check `164897968774` success（见 §4）。
 
 ### 3.4 修复行为验证：main_push 不套 PR 新鲜度 / PR 仍拦旧头
 
@@ -92,7 +92,12 @@
 - `test_ci_head.py` 新增 `resolveMainPushFreshness` 正/反向用例（main 前进恒新鲜、前提不成立/无法核对/非本仓/fork/事件不符均失败关闭）。
 - `test_ci_merge_gate_workflow.py::test_merge_gate_passes_the_judged_kind_to_the_tool`：钉住 workflow 接线。
 
-**历史回归对照**：修复前 `#1192`（`53100995597`，判 `c04a78ac` main push）日志 `tool_exit_code=3`（`STALE_RUN`）；修复后 `#1195`/`#1198` 同为 main push，未再出现 exit 3。
+**历史回归对照**：修复前 `#1192`（`53100995597`，判 `c04a78ac` main push）日志 `tool_exit_code=3`（`STALE_RUN`）；修复后 `#1195`/`#1198`/`#1208` 同为 main push，未再出现 exit 3。
+
+**PR 侧旧头拦截（线上实测，非仅单测）**：2027-01-02 其他线 PR 的闸门在同批窗口出现 exit 3：
+- `#1199`（`53242470455`）：`judged_kind=pull request`、`PR_RUN_ID=53241530324`、`HEAD_SHA=0cca80bf`、`RUN_BRANCH=fix/nav-f02-v07-mobile-overflow` ⇒ `tool_exit_code=3`（`STALE_RUN`）；
+- `#1206`（`53246998620`）：`judged_kind=pull request`、`PR_RUN_ID=53246974817`、`HEAD_SHA=ac35e549`、`RUN_BRANCH=nav/nav-f03` ⇒ `tool_exit_code=3`。
+证据：`raw/merge-gate-env-53242470455.txt`、`raw/merge-gate-env-53246998620.txt`、`raw/run-53242470455.json`、`raw/run-53246998620.json`。⇒ **PR 口径仍拦截旧头**（默认 `--judged-kind pull_request` 未放松）；这两条是其他线 PR 的闸门，不属于候选 `96dbb8e6` 的必需检查。
 
 ### 3.5 日志归属（按被判提交，不只看 Actions 列表）
 
@@ -103,28 +108,33 @@
 | `53189062443` #1196 | `6af8e6e9` | `6c93d570` | `53181758358` | `6c93d570`（PR #405） |
 | `53191273516` #1197 | `09cdb0cd` | `97f58d02` | `53183071289` | `97f58d02`（PR #406） |
 | `53196560521` #1198 | `09cdb0cd` | `09cdb0cd` | `53189216260` | `09cdb0cd`（main #1215） |
+| `53247083659` #1208 | `96dbb8e6` | `96dbb8e6` | `53240476894` | `96dbb8e6`（main #1216） |
+| `53242470455` #1199 / `53246998620` #1206 | `96dbb8e6` | `0cca80bf` / `ac35e549` | `53241530324` / `53246974817` | 各 PR 头（F02 / F03；PR 侧 exit 3） |
 
 ⇒ 判据：`PR_RUN_ID` 指向的 CI run 的 `head_sha` 才是被判提交；独立 check 也落在该 SHA。`workflow_run` run 对象 `head_sha` 对 PR 事件不表示被判头（GitHub 记为当时默认分支尖端）。
 
-## 4. 最新 main CI 与 merge-gate（`#1216`）
+## 4. 最新 main CI 与 merge-gate（`#1216`，最终实测）
 
-| 项 | 实测（本次核对时点） |
+| 项 | 实测（2027-01-02T04:25Z 核对完成） |
 |---|---|
-| CI run | `53240476894`（#1216，push / main / `96dbb8e6`，attempt 1，created `2027-01-02T03:12:50Z`） |
-| CI 状态 | **in_progress**（截至 2027-01-02T03:39Z；后续以 watcher 补记）：`Frontend / typecheck + coverage`、`Backend / unit shard 1`、`Backend / unit shard 3` 已 `success`；`Backend / unit shard 0/2`、`Backend / integration shard 0–3` 仍 `in_progress` |
-| 同 SHA check-runs | 9 条：`Frontend / typecheck + coverage`、`Backend / unit shard 1`、`Backend / unit shard 3` 已 `success`；其余 6 条 `in_progress`；无 `merge-gate / failure-set-diff` |
-| 触发闸门 | 尚未触发（等待 CI `completed`） |
-| 结论 | **WAIT_CI**（禁止放行） |
+| CI run | `53240476894`（#1216，push / main / `96dbb8e6`，attempt **1**，created `2027-01-02T03:12:50Z`，completed `2027-01-02T04:17:07Z`） |
+| CI 结论 | **completed / success**；9 项 job **全部 success**，无 skipped、无 cancelled：`Frontend / typecheck + coverage`（03:31:15Z）、`Backend / unit shard 0/1/2/3`（03:40:34 / 03:31:31 / 03:37:28 / 03:28:51Z）、`Backend / integration shard 0/1/2/3`（04:07:06 / 04:17:06 / 04:06:17 / 03:57:40Z） |
+| 触发闸门 | **`53247083659` #1208**（`workflow_run`，run 对象 head `96dbb8e6` / main，attempt 1，created `04:17:09Z`，completed `04:24:34Z`，conclusion **success**） |
+| 闸门判定（日志） | `PR_RUN_ID=53240476894`；`HEAD_SHA=96dbb8e6…`；`RUN_EVENT=push`；`RUN_BRANCH=main` ⇒ **`judged_kind=main push`**；`--judged-kind main_push --run-sha 96dbb8e6…` |
+| 基线 / 差集 | 基线 `53189216260`（`09cdb0cd`，失败 0 条）→ 被裁决 `53240476894`（`96dbb8e6`，失败 0 条）；**净新增 0 / 净丢失 0**；`tool_exit_code=0`；`core_check_exit_code=0`（核心测试集合 `结果：OK`） |
+| 独立必需检查 | `merge-gate / failure-set-diff`（check `164897968774`）`completed/success`，`head_sha=96dbb8e6…`，`started_at=completed_at=2027-01-02T04:24:31Z`（`raw/check-164897968774.json/.txt`） |
+| 同 SHA check-runs 说明 | `96dbb8e6` 的 `check_runs` 共 22 条 = 9 条 CI job success + 1 条 **必需** `merge-gate / failure-set-diff` success + 12 条**非必需** `failure-set-diff` job 级检查（11 failure + 1 success，来自同一时间窗内其他线 PR 的 `workflow_run` 闸门；其 run 对象 head 恰为触发时 main 尖端 `96dbb8e6`，实判各 PR 头——如 #1199 判 `0cca80bf`、#1206 判 `ac35e549`，均 exit 3 STALE_RUN）。**必需上下文只有一条且 success**（分支保护上下文名 `merge-gate / failure-set-diff`）；那 12 条 job 级检查不是候选 CI 的 job，也不匹配必需上下文名 |
+| 结论 | **PASS（F01 验收满足）**：候选 `96dbb8e6` 基础九项与独立必需检查同 SHA 成功，无未解释缺项/跳过/取消。**F07 后按新候选重验**；S2 最终登记由 D/B 按候选冻结时点复核 |
 
-> 待 CI 完成后：核对 9 项结论、确认触发 `workflow_run` 闸门、以 `PR_RUN_ID=53240476894` / `HEAD_SHA=96dbb8e6` / `judged_kind=main push` / 基线 `53189216260`（`09cdb0cd`）核对退出码与独立 check，并追加到 `gate-runs.csv` 与本节。
+> 复核命令：`gh run view 53240476894 --repo sunql/QA --json …`、`gh run view 53247083659 --repo sunql/QA --json …`、`gh api "repos/sunql/QA/commits/96dbb8e6/check-runs?per_page=100" --paginate`、`gh api repos/sunql/QA/check-runs/164897968774`；原始文件见 `raw/run-53240476894.json`、`raw/run-53247083659.json`、`raw/check-runs-96dbb8e6.json`、`raw/check-164897968774.{json,txt}`、`raw/merge-gate-env-53247083659.txt`。
 
 ## 5. 工具缺陷与观察项
 
 - **工具缺陷**：**未发现**需要代码修复的工具缺陷。main push 不套 PR 新鲜度、PR 仍拦旧头、前提失败关闭、CI 面差异仍退出 6，均实测/单测成立；`pytest -k ci_` 结果见 §6。
 - **失败分离（§3 第 3 点）**：`#404` / `#1212` / `#1215` / `#1213` / `#1214` 的 CI 九项均 `success`、失败集合均为 0 条，仅门禁侧退出 6（CI 面差异）或 0（可合并），**不存在需要分离的新增/历史测试失败**；首轮闸门日志与 check 报告已原样留档（`raw/check-164670462026.txt`、`raw/check-164709108960.txt`、`raw/merge-gate-env-*.txt`）。PR 旧头拦截由单测 `test_pull_request_kind_is_still_blocked_by_a_stale_run`（退出 3）与 `test_main_returns_three_when_pr_run_is_stale` 等钉住，未改规则降级。
-- **取消 run 的处置（规则核对）**：`merge-gate.yml` 取基线时显式排除 `conclusion == cancelled` 的 run（`jq select(.conclusion != "cancelled")`）；`ci_failure_set` 对不可用/取消 job 判 `UNUSABLE_JOBS`（退出 2）。**被取消的旧提交 run 不算当前通过**：本证据分支两次早期 CI（run `53241158251` / `b74c5e08` 与 `53242677453` / `159b5682`）因后续证据提交触发 `concurrency` 被取消，均未计为通过；候选 `96dbb8e6` 的 #1216 未被取消，若最终完成且 9 项成功才继续核对独立必需检查。
+- **取消 run 的处置（规则核对）**：`merge-gate.yml` 取基线时显式排除 `conclusion == cancelled` 的 run（`jq select(.conclusion != "cancelled")`）；`ci_failure_set` 对不可用/取消 job 判 `UNUSABLE_JOBS`（退出 2）。**被取消的旧提交 run 不算当前通过**：本证据分支两次早期 CI（run `53241158251` / `b74c5e08` 与 `53242677453` / `159b5682`）因后续证据提交触发 `concurrency` 被取消，均未计为通过；候选 `96dbb8e6` 的 #1216 未被取消，已完成 9/9 success 并已核对独立必需检查（#1208 success）。
 - **观察 O1（LOW，未改）**：main push 退出 6 的 check 标题/提示沿用 PR 归因文案（「归因不到本 PR ⇒ main 侧推进造成的假拦 ⇒ 等含该改动的 main push run 完成后重跑本 PR」），对「main 直推本身就是 CI 面改动来源」（如 #1212 = 合并 #404）语义不贴合；`summary.md` §2.1 L-3 已记录为「标题属呈现层，不改动 `ci_report` 退出码映射」的已接受项。不影响退出码/判据（仍 fail-closed 退出 6，需人工裁决）。
-- **观察 O2（GitHub 行为，非本仓缺陷）**：PR 的 `workflow_run` 闸门 run 对象 `head_sha` 显示为触发时 main 尖端，而日志/check 归属被判 PR 头。已在 §3.5 给出按 `PR_RUN_ID`→被判提交的归属口径；后续核对不得据 Actions 列表归属。
+- **观察 O2（GitHub 行为，非本仓缺陷）**：PR 的 `workflow_run` 闸门 run 对象 `head_sha` 显示为触发时 main 尖端，而日志/check 归属被判 PR 头。已在 §3.5 给出按 `PR_RUN_ID`→被判提交的归属口径；后续核对不得据 Actions 列表归属。**实证**：`96dbb8e6` 的 check-runs 混入了 12 条其他线 PR 闸门的 job 级 `failure-set-diff`（非必需上下文），必需上下文 `merge-gate / failure-set-diff` 唯一且 success。
 
 ## 6. 验证命令与退出码
 
@@ -132,27 +142,33 @@
 |---|---|---|
 | `git fetch origin main && git status --short && git rev-parse origin/main` | 0 | `origin/main = 96dbb8e6…`；worktree 干净（仅本包证据新增） |
 | `gh run view 53180798354 --repo sunql/QA --json headSha,status,conclusion,jobs` | 0 | `headSha=6af8e6e9…`、`status=completed`、`conclusion=success`、9 jobs success + merge-gate failure（见 `raw/run-53180798354.json`） |
-| `gh api "repos/sunql/QA/commits/$SHA/check-runs" --paginate`（`6af8e6e9` / `bce8c1c0` / `09cdb0cd` / `96dbb8e6`） | 0 | 见 `raw/check-runs-*.json`：`bce8c1c0` 9 success + gate failure；`6af8e6e9` 9 success + gate failure（另 PR #405 job check）；`09cdb0cd` 9 success + gate success；`96dbb8e6` 9 in_progress |
+| `gh api "repos/sunql/QA/commits/$SHA/check-runs" --paginate`（`6af8e6e9` / `bce8c1c0` / `09cdb0cd` / `96dbb8e6`） | 0 | 见 `raw/check-runs-*.json`：`bce8c1c0` 9 success + 必需 check failure；`6af8e6e9` 9 success + 必需 check failure（另 PR #405 非必需 job check）；`09cdb0cd` 9 success + 必需 check success；`96dbb8e6` 9 success + 必需 check success + 12 条非必需 PR 闸门 job 级 failure-set-diff（11 failure / 1 success，已解释） |
 | `(cd backend && .venv/bin/python -m pytest app/tests/unit -k ci_ -q)` | **0** | 791 selected：**790 passed, 1 skipped**, 11510 deselected, 652.77s（`raw/pytest-ci.txt`；跳过项 `test_ci_test_fixture_schema_contract.py:136` 为 empty parameter set；8 个 `judged_kind` 用例全过） |
 | `git diff --check` | 0 | 无输出（无空白错误 / 冲突标记） |
 | `gh api repos/sunql/QA/branches/main/protection` | 0 | 必需检查唯一 = `merge-gate / failure-set-diff`；`strict=false`；`enforce_admins=false`（`raw/branch-protection-main.json`） |
-| `gh run list --repo sunql/QA --workflow merge-gate --limit 30 --json …` | 0 | 列出 #1193–#1198 及历史 run，用于对照 |
+| `gh run view 53247083659 --repo sunql/QA --json …` / `gh run view 53247083659 --repo sunql/QA --log` | 0 | #1208 success；`judged_kind=main push`、`tool_exit_code=0`、`core_check_exit_code=0`（`raw/merge-gate-env-53247083659.txt`） |
+| `gh run list --repo sunql/QA --workflow merge-gate --limit 30 --json …` | 0 | 列出 #1193–#1210 及历史 run，用于对照 |
 
-## 7. 复测与后续（运行中项）
+## 7. 复测与后续
 
-- [ ] `#1216` CI `53240476894` 完成 ⇒ 记录 9 项结果 + 触发闸门 run ID / attempt / judged_kind=main push / 基线 `53189216260` / 退出码 / 独立 check（落 `96dbb8e6`）。
+- [x] `#1216` CI `53240476894` 完成 ⇒ 9/9 success；触发闸门 `#1208`（`53247083659`），attempt 1，`judged_kind=main push`，基线 `53189216260`（`09cdb0cd`），退出码 0，必需 check `164897968774` success 落在 `96dbb8e6`。
 - [x] `pytest app/tests/unit -k ci_ -q` 完成 ⇒ 退出码 **0**；790 passed / 1 skipped（empty parameter set，已解释）/ 11510 deselected；652.77s（`raw/pytest-ci.txt`）。
-- [ ] 若候选 `96dbb8e6` 的 CI 与独立必需检查同 SHA 成功且无未解释缺项/跳过/取消 ⇒ S2 的「候选基础 CI 完整通过」项可记 PASS；否则保持 NO-GO / 退回 B 主 D 复核。**F07 后按新候选重验**。
+- [x] 候选 `96dbb8e6` 基础九项 + 独立必需检查同 SHA 成功、无未解释缺项/跳过/取消 ⇒ **F01/S2 的候选基础项 PASS**（同 SHA `merge-gate / failure-set-diff` = `164897968774`）。
+- [ ] **F07 后按新候选重验**：若候选前进到新 SHA，重复 §3.2/§4 的核对（CI 九项 + `workflow_run` 闸门 judged-kind/基线/退出码/必需 check）；运行中候选必须记 `WAIT_CI`，禁止放行。
+- [ ] **#404 仲裁**：未见 exit 6 的仲裁原文（§3.1）；如需归档签字，由主控/D09 补记，本包不代签。此项不改变对 `96dbb8e6` 的 F01 结论（其必需检查已由 #1208 正常通过），但 `bce8c1c0` / `6af8e6e9` 上的 failure check 留在历史中，**不得改写为自动绿**。
 
 ## 8. 证据索引与责任
 
 | 证据 | 路径 |
 |---|---|
 | 门禁对照表 | `docs/nav/evidence/NAV-F01/gate-runs.csv` |
-| run 原始 JSON（12 个 run） | `docs/nav/evidence/NAV-F01/raw/run-*.json` |
-| check-runs 原始 JSON（8 个 SHA） | `docs/nav/evidence/NAV-F01/raw/check-runs-*.json` |
-| 闸门 check 详情（JSON + 脱敏文本） | `docs/nav/evidence/NAV-F01/raw/check-*.json`、`check-*.txt` |
+| run 原始 JSON（含 #1208、#1199/#1206 等） | `docs/nav/evidence/NAV-F01/raw/run-*.json` |
+| check-runs 原始 JSON（8 个 SHA，含最终 `96dbb8e6`） | `docs/nav/evidence/NAV-F01/raw/check-runs-*.json` |
+| 闸门 check 详情（JSON + 脱敏文本，含 `164897968774`） | `docs/nav/evidence/NAV-F01/raw/check-*.json`、`check-*.txt` |
 | 闸门日志关键行（judged_kind/exit/title） | `docs/nav/evidence/NAV-F01/raw/merge-gate-env-*.txt` |
+| pytest 结果摘要 | `docs/nav/evidence/NAV-F01/raw/pytest-ci.txt` |
+| 分支保护（必需检查配置） | `docs/nav/evidence/NAV-F01/raw/branch-protection-main.json` |
 
 - 责任：B 线执行（本包）；复核 D 线；裁决 D09/F08。
 - 约束遵守：仅补证，未改产品/CI/规则；未合并 PR、未推 main、未写生产/5433；证据不含凭据。
+- 分支/PR：`nav/nav-f01-f06`；Draft PR #407（禁止合并）；证据提交见 git log。

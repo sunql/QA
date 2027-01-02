@@ -1,0 +1,842 @@
+{
+  "task": "NAV-F03 D-line independent recheck of NAV-F05",
+  "date": "2027-01-02",
+  "code_ref": {
+    "branch": "nav/nav-f05",
+    "head": "b169fb9d",
+    "base": "96dbb8e6",
+    "pr": "#412 (Draft)",
+    "source": "git archive b169fb9d -> /tmp/navf05_tree"
+  },
+  "stack": {
+    "backend": "127.0.0.1:8075",
+    "frontend": "127.0.0.1:5225",
+    "db": "5434 qa_metadata_test_navf03 (alembic 0235)",
+    "identity": "合成admin（navf03_admin）",
+    "code": "nav/nav-f05 b169fb9d (extracted temp tree)"
+  },
+  "coverage": {
+    "routes_light_1440_and_1920": 33,
+    "light_measurement_keys": 65,
+    "dark_keys": 7,
+    "en_keys": 7,
+    "narrow_1024_keys": 7,
+    "table_scroll_checks": 7,
+    "flow_back": "/features -> /data-quality -> back /features",
+    "assertions_checked": 93,
+    "assertions_failures_raw": 1,
+    "assertions_failures_real": 0,
+    "home_en_note": "仅测试脚本问候语正则(早上好|下午好)不匹配英文 Good afternoon；h1=1/20px/600、pageHeaderCount=0、inset=24、无横滚均正确 → 脚本误报，非产品缺陷"
+  },
+  "comparison_with_C": {
+    "matched_measurement_keys": 83,
+    "mismatches": [],
+    "C_measurement_keys_compared": 83,
+    "table_scroll_matched": 7,
+    "table_scroll_total": 7,
+    "table_scroll_diffs": [],
+    "flow_back_match": true,
+    "note": "与 C 的 03_c_batch_measure.json 共 83 键逐字段比对（h1 数/样式/文字、PageHeader、effectiveInset、scrollWidth/clientWidth、overflow、浅色壳/根 padding）0 差异；表内 7 项横滚读数 0 差异；flow 返回单独比对一致"
+  },
+  "table_scroll": {
+    "/agents@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1320,
+          "maxScrollLeft": 252,
+          "scrolledTo": 252,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 16
+        }
+      ]
+    },
+    "/features@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1300,
+          "maxScrollLeft": 232,
+          "scrolledTo": 232,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 6
+        }
+      ]
+    },
+    "/kpi-catalog@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1780,
+          "maxScrollLeft": 712,
+          "scrolledTo": 712,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 12
+        }
+      ]
+    },
+    "/kpi-catalog@1920": {
+      "pageScrollWidth": 1596,
+      "pageClientWidth": 1596,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1548,
+          "scrollWidth": 1780,
+          "maxScrollLeft": 232,
+          "scrolledTo": 232,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 12
+        }
+      ]
+    },
+    "/data-quality@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1400,
+          "maxScrollLeft": 332,
+          "scrolledTo": 332,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 6
+        }
+      ]
+    },
+    "/data-quality/rule-params@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1680,
+          "maxScrollLeft": 612,
+          "scrolledTo": 612,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 6
+        }
+      ]
+    },
+    "/data-quality/reports@1440": {
+      "pageScrollWidth": 1116,
+      "pageClientWidth": 1116,
+      "tables": [
+        {
+          "overflowX": "auto",
+          "clientWidth": 1068,
+          "scrollWidth": 1360,
+          "maxScrollLeft": 292,
+          "scrolledTo": 292,
+          "lastHeaderText": "操作",
+          "lastHeaderReachable": true,
+          "rowCount": 1
+        }
+      ]
+    }
+  },
+  "flow_back": {
+    "beforeUrl": "/features",
+    "backUrl": "/features",
+    "beforeH1": "特征目录",
+    "backH1": "特征目录",
+    "backInset": 24,
+    "backScroll": "1116/1116",
+    "backH1InPageHeader": true
+  },
+  "nav_and_hidden": {
+    "status": 200,
+    "leafCount": 51,
+    "centers": [
+      "center.qa",
+      "center.app",
+      "center.knowledge",
+      "center.data",
+      "center.ops",
+      "center.security",
+      "center.system"
+    ],
+    "hiddenPresent": []
+  },
+  "db_snapshot": {
+    "menu_total": 125,
+    "menu_hidden": 22,
+    "roles": 7,
+    "target_hidden_still_hidden": 6,
+    "permission_grant_rows": 116
+  },
+  "build_checks": {
+    "tsc_b": 0,
+    "npm_run_build": 0,
+    "navF05PageTemplateGuard_test": "32 passed"
+  },
+  "measurements_summary": {
+    "/admin/feature-rules@1440x900": {
+      "h1Count": 1,
+      "h1Text": "Feature 规则",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/admin/feature-rules@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "Feature 规则",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/admin/wiki-conflicts@1440x900": {
+      "h1Count": 1,
+      "h1Text": "冲突检测",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/admin/wiki-conflicts@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "冲突检测",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/admin/wiki-coverage@1440x900": {
+      "h1Count": 1,
+      "h1Text": "覆盖度看板",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/admin/wiki-coverage@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "覆盖度看板",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/admin/wiki-suggestions@1440x900": {
+      "h1Count": 1,
+      "h1Text": "结构化建议",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/admin/wiki-suggestions@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "结构化建议",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/agent-orchestrations@1440x900": {
+      "h1Count": 1,
+      "h1Text": "Agent 编排配置",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/agent-orchestrations@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "Agent 编排配置",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/agent-tasks@1440x900": {
+      "h1Count": 1,
+      "h1Text": "Agent 任务",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/agent-tasks@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "Agent 任务",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/agents/run@1440x900": {
+      "h1Count": 1,
+      "h1Text": "Agent 运行时 · 直接调用",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/agents/run@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "Agent 运行时 · 直接调用",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/agents@1440x900": {
+      "h1Count": 1,
+      "h1Text": "Agent Registry",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/agents@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "Agent Registry",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/applications@1440x900": {
+      "h1Count": 1,
+      "h1Text": "应用目录",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/business-objects/QUOT@1440x900": {
+      "h1Count": 1,
+      "h1Text": "报价",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/business-objects/QUOT@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "报价",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/business-objects@1440x900": {
+      "h1Count": 1,
+      "h1Text": "业务对象管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/business-objects@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "业务对象管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-domains@1440x900": {
+      "h1Count": 1,
+      "h1Text": "业务域管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-domains@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "业务域管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality/generate@1440x900": {
+      "h1Count": 1,
+      "h1Text": "数据质量管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality/generate@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "数据质量管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality/reports/compare@1440x900": {
+      "h1Count": 1,
+      "h1Text": "报告对比",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality/reports/compare@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "报告对比",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality/reports/new@1440x900": {
+      "h1Count": 1,
+      "h1Text": "新建评估报告",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality/reports/new@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "新建评估报告",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality/reports@1440x900": {
+      "h1Count": 1,
+      "h1Text": "数据质量管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality/reports@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "数据质量管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality/rule-params@1440x900": {
+      "h1Count": 1,
+      "h1Text": "规则配置(结构化)",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality/rule-params@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "规则配置(结构化)",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality/rules/batch-create@1440x900": {
+      "h1Count": 1,
+      "h1Text": "批量新建规则",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality/rules/batch-create@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "批量新建规则",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/data-quality@1440x900": {
+      "h1Count": 1,
+      "h1Text": "数据质量管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/data-quality@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "数据质量管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/discovery-review@1440x900": {
+      "h1Count": 1,
+      "h1Text": "本体发现（发现源 → 快照 → 运行 → 评审）",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/discovery-review@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "本体发现（发现源 → 快照 → 运行 → 评审）",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/documents/workbook-review/303@1440x900": {
+      "h1Count": 1,
+      "h1Text": "作业指导书复核",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/documents/workbook-review/303@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "作业指导书复核",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/entity-mapping@1440x900": {
+      "h1Count": 1,
+      "h1Text": "编码映射",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/entity-mapping@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "编码映射",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/features@1440x900": {
+      "h1Count": 1,
+      "h1Text": "特征目录",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/features@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "特征目录",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/home@1440x900": {
+      "h1Count": 1,
+      "h1Text": "下午好，NAV-F03 合成管理员",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": false,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/home@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "下午好，NAV-F03 合成管理员",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": false,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/kpi-catalog@1440x900": {
+      "h1Count": 1,
+      "h1Text": "KPI 业务目录",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/kpi-catalog@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "KPI 业务目录",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/kpi-governance@1440x900": {
+      "h1Count": 1,
+      "h1Text": "KPI 治理看板",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/kpi-governance@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "KPI 治理看板",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/local-import@1440x900": {
+      "h1Count": 1,
+      "h1Text": "本地数据初始化",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/local-import@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "本地数据初始化",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/object-workbench@1440x900": {
+      "h1Count": 1,
+      "h1Text": "对象工作台",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/object-workbench@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "对象工作台",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/ontology-properties@1440x900": {
+      "h1Count": 1,
+      "h1Text": "本体属性管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/ontology-properties@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "本体属性管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/procurement/bindings@1440x900": {
+      "h1Count": 1,
+      "h1Text": "采购源绑定（管理台）",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/procurement/bindings@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "采购源绑定（管理台）",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/research/history@1440x900": {
+      "h1Count": 1,
+      "h1Text": "历史会话",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/research/history@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "历史会话",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/research@1440x900": {
+      "h1Count": 1,
+      "h1Text": "研究分析",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/research@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "研究分析",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    },
+    "/semantic-release@1440x900": {
+      "h1Count": 1,
+      "h1Text": "语义发布管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1116/1116",
+      "overflow": false
+    },
+    "/semantic-release@1920x1080": {
+      "h1Count": 1,
+      "h1Text": "语义发布管理",
+      "h1Size": "20px",
+      "h1Weight": "600",
+      "inPageHeader": true,
+      "effectiveInset": 24,
+      "scroll": "1596/1596",
+      "overflow": false
+    }
+  }
+}

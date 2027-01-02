@@ -1,0 +1,7 @@
+$ git diff --stat 17854a48..757c41a9 -- backend frontend .github
+EXIT=0
+
+$ git diff --name-only 17854a48..757c41a9
+Harness/changes/2027-01-02-release-0102-navf01/runbook.md
+Harness/changes/2027-01-02-release-0102-navf01/summary.md
+EXIT=0

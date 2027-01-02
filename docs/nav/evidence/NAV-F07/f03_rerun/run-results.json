@@ -1,0 +1,6036 @@
+{
+  "V11_1440x900": {
+    "scenario": "V11",
+    "name": "Agent 注册/管理",
+    "path": "/agents",
+    "perspective": "default",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:13:44.735Z"
+      },
+      {
+        "step": "设非默认条件（V11 状态筛选，非默认状态）",
+        "detail": "options=active/draft/deprecated picked=draft rows=16->0",
+        "at": "2027-01-02T11:13:46.987Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agents",
+        "actual": "url=/agents center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V11 状态筛选已生效（行数收敛）",
+        "expected": "筛选值=draft 且 rows<=16",
+        "actual": "select=draft\ndraft rows=0",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agents",
+        "actual": "/agents",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agents",
+        "actual": "/agents",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agents",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agents",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agents"
+    },
+    "readings": {
+      "conditionDescription": "状态筛选=draft\ndraft",
+      "conditionBeforeNav": {
+        "statusFilter": "draft\ndraft",
+        "rows": 0
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": true
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": false
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": false
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": false
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "statusFilter": "按状态过滤",
+        "rows": 16
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V11_1440x900_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:13:27.903Z",
+    "finishedAt": "2027-01-02T11:13:50.490Z"
+  },
+  "V11_1920x1080": {
+    "scenario": "V11",
+    "name": "Agent 注册/管理",
+    "path": "/agents",
+    "perspective": "default",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:14:06.637Z"
+      },
+      {
+        "step": "设非默认条件（V11 状态筛选，非默认状态）",
+        "detail": "options=active/draft/deprecated picked=draft rows=16->0",
+        "at": "2027-01-02T11:14:08.886Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agents",
+        "actual": "url=/agents center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V11 状态筛选已生效（行数收敛）",
+        "expected": "筛选值=draft 且 rows<=16",
+        "actual": "select=draft\ndraft rows=0",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agents",
+        "actual": "/agents",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agents",
+        "actual": "/agents",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agents",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agents",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agents"
+    },
+    "readings": {
+      "conditionDescription": "状态筛选=draft\ndraft",
+      "conditionBeforeNav": {
+        "statusFilter": "draft\ndraft",
+        "rows": 0
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": true
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": false
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": false
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": false
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "statusFilter": "按状态过滤",
+        "rows": 16
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V11_1920x1080_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:13:50.495Z",
+    "finishedAt": "2027-01-02T11:14:12.414Z"
+  },
+  "V12_1440x900": {
+    "scenario": "V12",
+    "name": "Agent 运行",
+    "path": "/agents/run",
+    "perspective": "default",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:14:28.784Z"
+      },
+      {
+        "step": "设非默认条件（V12 选择 Agent + 填写输入，不点运行）",
+        "detail": "options=9 picked=DELIVERY_TRACKING_AGENT（到货跟踪 Agent）",
+        "at": "2027-01-02T11:14:30.488Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agents/run",
+        "actual": "url=/agents/run center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V12 非默认条件已设置",
+        "expected": "agent=DELIVERY_TRACKING_AGENT（到货跟踪 Agent） input=NAV-F03 非默认条件（不提交）",
+        "actual": "agent=DELIVERY_TRACKING_AGENT（到货跟踪 Agent）\nDELIVERY_TRACKING_AGENT（到货跟踪 Agent） input=NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agents/run",
+        "actual": "/agents/run",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agents/run",
+        "actual": "/agents/run",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agents/run",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agents/run",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agents/run"
+    },
+    "readings": {
+      "conditionDescription": "Agent=DELIVERY_TRACKING_AGENT（到货跟踪 Agent）\nDELIVERY_TRACKING_AGENT（到货跟踪 Agent）; 输入=NAV-F03 非默认条件（不提交）",
+      "conditionBeforeNav": {
+        "agent": "DELIVERY_TRACKING_AGENT（到货跟踪 Agent）\nDELIVERY_TRACKING_AGENT（到货跟踪 Agent）",
+        "input": "NAV-F03 非默认条件（不提交）"
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": false
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": true
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": false
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": false
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "agent": "选择 Agent",
+        "input": ""
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V12_1440x900_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:14:12.419Z",
+    "finishedAt": "2027-01-02T11:14:33.638Z"
+  },
+  "V12_1920x1080": {
+    "scenario": "V12",
+    "name": "Agent 运行",
+    "path": "/agents/run",
+    "perspective": "default",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:14:35.144Z"
+      },
+      {
+        "step": "设非默认条件（V12 选择 Agent + 填写输入，不点运行）",
+        "detail": "options=9 picked=DELIVERY_TRACKING_AGENT（到货跟踪 Agent）",
+        "at": "2027-01-02T11:14:36.849Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agents/run",
+        "actual": "url=/agents/run center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V12 非默认条件已设置",
+        "expected": "agent=DELIVERY_TRACKING_AGENT（到货跟踪 Agent） input=NAV-F03 非默认条件（不提交）",
+        "actual": "agent=DELIVERY_TRACKING_AGENT（到货跟踪 Agent）\nDELIVERY_TRACKING_AGENT（到货跟踪 Agent） input=NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agents/run",
+        "actual": "/agents/run",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agents/run",
+        "actual": "/agents/run",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agents/run",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agents/run",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agents/run"
+    },
+    "readings": {
+      "conditionDescription": "Agent=DELIVERY_TRACKING_AGENT（到货跟踪 Agent）\nDELIVERY_TRACKING_AGENT（到货跟踪 Agent）; 输入=NAV-F03 非默认条件（不提交）",
+      "conditionBeforeNav": {
+        "agent": "DELIVERY_TRACKING_AGENT（到货跟踪 Agent）\nDELIVERY_TRACKING_AGENT（到货跟踪 Agent）",
+        "input": "NAV-F03 非默认条件（不提交）"
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": false
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": true
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": false
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": false
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "agent": "选择 Agent",
+        "input": ""
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V12_1920x1080_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:14:33.642Z",
+    "finishedAt": "2027-01-02T11:14:39.935Z"
+  },
+  "V13_1440x900": {
+    "scenario": "V13",
+    "name": "Agent 编排",
+    "path": "/agent-orchestrations",
+    "perspective": "default",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:14:56.085Z"
+      },
+      {
+        "step": "设非默认条件（V13 打开编辑编排配置弹窗并填写描述，不保存）",
+        "detail": "title=编辑编排配置",
+        "at": "2027-01-02T11:14:57.291Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agent-orchestrations",
+        "actual": "url=/agent-orchestrations center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V13 编辑弹窗作为非默认条件可打开",
+        "expected": "弹窗可见且标题=编辑编排配置",
+        "actual": "title=编辑编排配置 value=NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agent-orchestrations",
+        "actual": "/agent-orchestrations",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agent-orchestrations",
+        "actual": "/agent-orchestrations",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agent-orchestrations",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agent-orchestrations",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agent-orchestrations"
+    },
+    "readings": {
+      "conditionDescription": "编辑弹窗已填写（未保存）: NAV-F03 非默认条件（不提交）",
+      "conditionBeforeNav": {
+        "modalFilled": "NAV-F03 非默认条件（不提交）"
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": false
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": false
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": true
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": false
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "modalOpen": false
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V13_1440x900_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:14:39.941Z",
+    "finishedAt": "2027-01-02T11:15:02.231Z"
+  },
+  "V13_1920x1080": {
+    "scenario": "V13",
+    "name": "Agent 编排",
+    "path": "/agent-orchestrations",
+    "perspective": "default",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:15:17.990Z"
+      },
+      {
+        "step": "设非默认条件（V13 打开编辑编排配置弹窗并填写描述，不保存）",
+        "detail": "title=编辑编排配置",
+        "at": "2027-01-02T11:15:19.276Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agent-orchestrations",
+        "actual": "url=/agent-orchestrations center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V13 编辑弹窗作为非默认条件可打开",
+        "expected": "弹窗可见且标题=编辑编排配置",
+        "actual": "title=编辑编排配置 value=NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agent-orchestrations",
+        "actual": "/agent-orchestrations",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agent-orchestrations",
+        "actual": "/agent-orchestrations",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agent-orchestrations",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agent-orchestrations",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agent-orchestrations"
+    },
+    "readings": {
+      "conditionDescription": "编辑弹窗已填写（未保存）: NAV-F03 非默认条件（不提交）",
+      "conditionBeforeNav": {
+        "modalFilled": "NAV-F03 非默认条件（不提交）"
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": false
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": false
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": true
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": false
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "modalOpen": false
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V13_1920x1080_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:15:02.238Z",
+    "finishedAt": "2027-01-02T11:15:24.162Z"
+  },
+  "V14_1440x900": {
+    "scenario": "V14",
+    "name": "Agent 任务",
+    "path": "/agent-tasks",
+    "perspective": "default",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:15:25.459Z"
+      },
+      {
+        "step": "设非默认条件（V14 选编排配置/模型/任务输入，不点创建运行）",
+        "detail": "profile=DELIVERY_TRACKING_AGENT model=deepseek-chat",
+        "at": "2027-01-02T11:15:27.696Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agent-tasks",
+        "actual": "url=/agent-tasks center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V14 非默认条件已设置",
+        "expected": "profile=DELIVERY_TRACKING_AGENT model=deepseek-chat input=NAV-F03 非默认条件（不提交）",
+        "actual": "selects=DELIVERY_TRACKING_AGENT|deepseek-chat input=NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agent-tasks",
+        "actual": "/agent-tasks",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agent-tasks",
+        "actual": "/agent-tasks",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agent-tasks",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agent-tasks",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agent-tasks"
+    },
+    "readings": {
+      "conditionDescription": "编排配置=DELIVERY_TRACKING_AGENT; 模型=deepseek-chat; 输入=NAV-F03 非默认条件（不提交）",
+      "conditionBeforeNav": {
+        "profile": "DELIVERY_TRACKING_AGENT",
+        "model": "deepseek-chat",
+        "input": "NAV-F03 非默认条件（不提交）"
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": false
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": false
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": false
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": true
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "profile": "选择已启用的编排配置",
+        "model": "选择已启用状态的模型",
+        "input": ""
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V14_1440x900_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:15:24.167Z",
+    "finishedAt": "2027-01-02T11:15:30.932Z"
+  },
+  "V14_1920x1080": {
+    "scenario": "V14",
+    "name": "Agent 任务",
+    "path": "/agent-tasks",
+    "perspective": "default",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:15:48.311Z"
+      },
+      {
+        "step": "设非默认条件（V14 选编排配置/模型/任务输入，不点创建运行）",
+        "detail": "profile=DELIVERY_TRACKING_AGENT model=deepseek-chat",
+        "at": "2027-01-02T11:15:50.573Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航入口唯一（API 叶码出现次数）",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "功能页已渲染（非登录页/非空树）",
+        "expected": "path=/agent-tasks",
+        "actual": "url=/agent-tasks center=center.app",
+        "pass": true
+      },
+      {
+        "name": "V14 非默认条件已设置",
+        "expected": "profile=DELIVERY_TRACKING_AGENT model=deepseek-chat input=NAV-F03 非默认条件（不提交）",
+        "actual": "selects=DELIVERY_TRACKING_AGENT|deepseek-chat input=NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "应用目录授权入口唯一",
+        "expected": "cards=1 & openButtons=1",
+        "actual": "cards=1 openButtons=1",
+        "pass": true
+      },
+      {
+        "name": "从应用目录进入落到目标路径",
+        "expected": "/agent-tasks",
+        "actual": "/agent-tasks",
+        "pass": true
+      },
+      {
+        "name": "局部导航包含目标入口且仅一次",
+        "expected": "count=1",
+        "actual": "count=1 items=center.app.applications:应用目录,nav.pinned.procurement:采购协同,item.agents:Agent Registry,item.agentRuntime:Agent 运行时,item.agentOrchestration:通用 Agent 编排,item.agentTasks:Agent 任务",
+        "pass": true
+      },
+      {
+        "name": "局部导航无重复项",
+        "expected": "duplicates=0",
+        "actual": "duplicates=0",
+        "pass": true
+      },
+      {
+        "name": "局部导航分组无重复",
+        "expected": "groups>0 且唯一",
+        "actual": "应用设计,Agent 管理",
+        "pass": true
+      },
+      {
+        "name": "浏览器后退返回应用目录",
+        "expected": "/applications",
+        "actual": "/applications",
+        "pass": true
+      },
+      {
+        "name": "返回应用目录后入口仍唯一",
+        "expected": "cards=1",
+        "actual": "cards=1",
+        "pass": true
+      },
+      {
+        "name": "再次后退回到功能页（URL 路由保留，C04 C4 口径）",
+        "expected": "/agent-tasks",
+        "actual": "/agent-tasks",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "featureStart": "http://127.0.0.1:5226/agent-tasks",
+      "directory": "http://127.0.0.1:5226/applications",
+      "afterDirectoryEntry": "http://127.0.0.1:5226/agent-tasks",
+      "afterBackToDirectory": "http://127.0.0.1:5226/applications",
+      "afterBackToFeature": "http://127.0.0.1:5226/agent-tasks"
+    },
+    "readings": {
+      "conditionDescription": "编排配置=DELIVERY_TRACKING_AGENT; 模型=deepseek-chat; 输入=NAV-F03 非默认条件（不提交）",
+      "conditionBeforeNav": {
+        "profile": "DELIVERY_TRACKING_AGENT",
+        "model": "deepseek-chat",
+        "input": "NAV-F03 非默认条件（不提交）"
+      },
+      "localNav": [
+        {
+          "code": "center.app.applications",
+          "label": "应用目录",
+          "current": false
+        },
+        {
+          "code": "nav.pinned.procurement",
+          "label": "采购协同",
+          "current": false
+        },
+        {
+          "code": "item.agents",
+          "label": "Agent Registry",
+          "current": false
+        },
+        {
+          "code": "item.agentRuntime",
+          "label": "Agent 运行时",
+          "current": false
+        },
+        {
+          "code": "item.agentOrchestration",
+          "label": "通用 Agent 编排",
+          "current": false
+        },
+        {
+          "code": "item.agentTasks",
+          "label": "Agent 任务",
+          "current": true
+        }
+      ],
+      "localGroups": [
+        "应用设计",
+        "Agent 管理"
+      ],
+      "center": "center.app",
+      "conditionAfterBack": {
+        "profile": "选择已启用的编排配置",
+        "model": "选择已启用状态的模型",
+        "input": ""
+      }
+    },
+    "notes": [
+      "返回后跨路由重挂载导致本地条件回默认（C04 C4 已登记既有行为，返回保留按 URL/路由口径判定）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V14_1920x1080_entry.png"
+    ],
+    "startedAt": "2027-01-02T11:15:30.936Z",
+    "finishedAt": "2027-01-02T11:15:53.745Z"
+  },
+  "V15_1440x900": {
+    "scenario": "V15",
+    "name": "研究分析",
+    "path": "/research",
+    "perspective": "default",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:16:09.542Z"
+      },
+      {
+        "step": "设非默认条件（V15 填写研究问题，不点开始研究）",
+        "detail": "value=NAV-F03 非默认条件（不提交）",
+        "at": "2027-01-02T11:16:12.135Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/research",
+        "pass": true
+      },
+      {
+        "name": "V15 研究问题输入可设置（不提交）",
+        "expected": "NAV-F03 非默认条件（不提交）",
+        "actual": "NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "历史会话入口跳转",
+        "expected": "/research/history",
+        "actual": "/research/history",
+        "pass": true
+      },
+      {
+        "name": "后退返回研究入口（URL 保留）",
+        "expected": "/research",
+        "actual": "/research",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/research",
+      "history": "http://127.0.0.1:5226/research/history"
+    },
+    "readings": {
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/research",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口研究分析历史会话THBI Oracle自动（智能路由）研究执行摘要 → 数据 → 引用知识 → 方法学开始研究三者共用同一条研究流水线，仅改变报告的章节组织，不改变分析行为。"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "返回后问题输入重置（跨路由重挂载，C04 C4 既有行为）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V15_1440x900_direct.png"
+    ],
+    "startedAt": "2027-01-02T11:15:53.750Z",
+    "finishedAt": "2027-01-02T11:16:13.325Z"
+  },
+  "V15_1920x1080": {
+    "scenario": "V15",
+    "name": "研究分析",
+    "path": "/research",
+    "perspective": "default",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:16:29.210Z"
+      },
+      {
+        "step": "设非默认条件（V15 填写研究问题，不点开始研究）",
+        "detail": "value=NAV-F03 非默认条件（不提交）",
+        "at": "2027-01-02T11:16:32.490Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/research",
+        "pass": true
+      },
+      {
+        "name": "V15 研究问题输入可设置（不提交）",
+        "expected": "NAV-F03 非默认条件（不提交）",
+        "actual": "NAV-F03 非默认条件（不提交）",
+        "pass": true
+      },
+      {
+        "name": "历史会话入口跳转",
+        "expected": "/research/history",
+        "actual": "/research/history",
+        "pass": true
+      },
+      {
+        "name": "后退返回研究入口（URL 保留）",
+        "expected": "/research",
+        "actual": "/research",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/research",
+      "history": "http://127.0.0.1:5226/research/history"
+    },
+    "readings": {
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/research",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口研究分析历史会话THBI Oracle自动（智能路由）研究执行摘要 → 数据 → 引用知识 → 方法学开始研究三者共用同一条研究流水线，仅改变报告的章节组织，不改变分析行为。"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "返回后问题输入重置（跨路由重挂载，C04 C4 既有行为）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V15_1920x1080_direct.png"
+    ],
+    "startedAt": "2027-01-02T11:16:13.330Z",
+    "finishedAt": "2027-01-02T11:16:33.702Z"
+  },
+  "V16_1440x900": {
+    "scenario": "V16",
+    "name": "研究对比",
+    "path": "/research/compare",
+    "perspective": "default",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:16:49.758Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/research/compare",
+        "pass": true
+      },
+      {
+        "name": "无 ids 时显式空态",
+        "expected": "暂无可对比的报告",
+        "actual": "暂无可对比",
+        "pass": true
+      },
+      {
+        "name": "研究对比 query ids 参数解析/保留",
+        "expected": "1,2",
+        "actual": "1,2",
+        "pass": true
+      },
+      {
+        "name": "研究对比视图渲染（含 ids 条件）",
+        "expected": "对比视图/空态/未生成报告中至少一项",
+        "actual": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口12标题未生成报告未生成报告执行摘要未生成报告未生成报告关键发现未生成报告未生",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/research/compare"
+    },
+    "readings": {
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/research/compare",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口暂无数据暂无可对比的报告"
+      },
+      "compareWithIds": {
+        "url": "/research/compare?ids=1,2",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口12标题未生成报告未生成报告执行摘要未生成报告未生成报告关键发现未生成报告未生成报告方法学未生成报告未生成报告 请求失败 (HTTP 422) ×8",
+        "http422Toasts": true
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "本次合成 admin 无自有研究会话（research/sessions 返回 []），ids=1,2 不存在的会话触发「请求失败 (HTTP 422) ×8」并显示「未生成报告」；隐藏项授权与前端容错预期待 F06/主控裁定",
+      "V16 无筛选/详情控件且合成身份无自有对比报告，空态/参数透传为替代断言；替代断言待签认"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V16_1440x900_direct.png"
+    ],
+    "startedAt": "2027-01-02T11:16:33.707Z",
+    "finishedAt": "2027-01-02T11:16:54.217Z"
+  },
+  "V16_1920x1080": {
+    "scenario": "V16",
+    "name": "研究对比",
+    "path": "/research/compare",
+    "perspective": "default",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:16:55.541Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/research/compare",
+        "pass": true
+      },
+      {
+        "name": "无 ids 时显式空态",
+        "expected": "暂无可对比的报告",
+        "actual": "暂无可对比",
+        "pass": true
+      },
+      {
+        "name": "研究对比 query ids 参数解析/保留",
+        "expected": "1,2",
+        "actual": "1,2",
+        "pass": true
+      },
+      {
+        "name": "研究对比视图渲染（含 ids 条件）",
+        "expected": "对比视图/空态/未生成报告中至少一项",
+        "actual": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口12标题未生成报告未生成报告执行摘要未生成报告未生成报告关键发现未生成报告未生",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/research/compare"
+    },
+    "readings": {
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/research/compare",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口暂无数据暂无可对比的报告"
+      },
+      "compareWithIds": {
+        "url": "/research/compare?ids=1,2",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口12标题未生成报告未生成报告执行摘要未生成报告未生成报告关键发现未生成报告未生成报告方法学未生成报告未生成报告 请求失败 (HTTP 422) ×8",
+        "http422Toasts": true
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "本次合成 admin 无自有研究会话（research/sessions 返回 []），ids=1,2 不存在的会话触发「请求失败 (HTTP 422) ×8」并显示「未生成报告」；隐藏项授权与前端容错预期待 F06/主控裁定",
+      "V16 无筛选/详情控件且合成身份无自有对比报告，空态/参数透传为替代断言；替代断言待签认"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V16_1920x1080_direct.png"
+    ],
+    "startedAt": "2027-01-02T11:16:54.222Z",
+    "finishedAt": "2027-01-02T11:16:59.252Z"
+  },
+  "V30_1440x900": {
+    "scenario": "V30",
+    "name": "业务域管理",
+    "path": "/data-domains",
+    "perspective": "business",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "fail",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:17:15.725Z"
+      },
+      {
+        "step": "以 合成业务视角（navf07_biz） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:17:23.856Z"
+      },
+      {
+        "step": "核对分页/筛选能力",
+        "detail": "分页控件=1（本页无筛选输入）",
+        "at": "2027-01-02T11:17:25.045Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成业务视角（navf07_biz） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「业务域管理」",
+        "expected": "包含 业务域管理",
+        "actual": "业务域管理",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "代码,名称,主管理组织,描述,启用",
+        "actual": "代码,名称,主管理组织,描述,启用",
+        "pass": true
+      },
+      {
+        "name": "页面提示「业务域决定业务对象的主域与授权范围」",
+        "expected": "包含 业务域决定业务对象的主域与授权范围",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "业务域列表数据加载",
+        "expected": "rows>0",
+        "actual": "5",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑数据域弹窗）",
+        "expected": "标题=编辑数据域 且含代码/名称/主管理组织/描述/启用字段",
+        "actual": "title=编辑数据域 fields=编辑数据域 代码 名称 主管理组织 选择主管理组织 描述 启用 取 消 确 定",
+        "pass": true
+      },
+      {
+        "name": "详情字段回填非空",
+        "expected": "至少 2 个字段有值",
+        "actual": "values=ASSET|资产域|P6 第二板块 dry-run：零代码接入演练域",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回列表",
+        "expected": "modal 关闭且仍为 5 行",
+        "actual": "modal=false rows=5",
+        "pass": true
+      },
+      {
+        "name": "返回后 URL（无筛选态）保留",
+        "expected": "/data-domains?perspective=business",
+        "actual": "/data-domains?perspective=business",
+        "pass": true
+      },
+      {
+        "name": "业务/技术字段分离（业务视角有业务标题与提示，技术视角为技术标题且无业务提示）",
+        "expected": "business: 业务域管理+提示；technical: 数据域、无提示",
+        "actual": "tech h2= alerts=0",
+        "pass": false
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成业务视角（navf07_biz）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/data-domains?perspective=business",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "代码",
+          "名称",
+          "主管理组织",
+          "描述",
+          "启用"
+        ],
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_biz智能问答数据中心数据中心业务视角技术视角业务架构数据域☆业务对象管理☆业务语义数据中心/业务架构/数据域业务域管理业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。新建数据域代码名称主管理组织描述启用ASSET资产域—P6 第二板块 dry-run：零代码接入演练域编 辑删 除LOGISTICS物流域—"
+      },
+      "targetPerspective": {
+        "h2": [],
+        "headers": [
+          "代码",
+          "名称",
+          "主管理组织",
+          "描述",
+          "启用"
+        ],
+        "rows": 5,
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ]
+      },
+      "detailModal": {
+        "title": "编辑数据域",
+        "values": [
+          "ASSET",
+          "资产域",
+          "P6 第二板块 dry-run：零代码接入演练域"
+        ]
+      },
+      "oppositePerspective": {
+        "url": "/data-domains?perspective=technical",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "代码",
+          "名称",
+          "主管理组织",
+          "描述",
+          "启用"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射数据治理数据血缘数据中心/业务架构/数据域数据域新建数据域代码名称主管理组织描述启用ASSET资产域—P6 第二板块 dry-run：零代码接入演练域编 辑删 除LOGISTICS物流域—仓储"
+      }
+    },
+    "notes": [
+      "本页无筛选控件；以分页器 + 编辑详情弹窗子流程验证返回状态"
+    ],
+    "defects": [
+      {
+        "summary": "V30 业务/技术字段分离（业务视角有业务标题与提示，技术视角为技术标题且无业务提示） 断言失败",
+        "minimalPath": "1440x900 /data-domains",
+        "expected": "business: 业务域管理+提示；technical: 数据域、无提示",
+        "actual": "tech h2= alerts=0",
+        "owner": "A/C（待主控分派）"
+      }
+    ],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V30_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:16:59.257Z",
+    "finishedAt": "2027-01-02T11:17:30.028Z"
+  },
+  "V30_1920x1080": {
+    "scenario": "V30",
+    "name": "业务域管理",
+    "path": "/data-domains",
+    "perspective": "business",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "fail",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:17:49.182Z"
+      },
+      {
+        "step": "以 合成业务视角（navf07_biz） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:17:59.757Z"
+      },
+      {
+        "step": "核对分页/筛选能力",
+        "detail": "分页控件=1（本页无筛选输入）",
+        "at": "2027-01-02T11:18:00.910Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成业务视角（navf07_biz） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「业务域管理」",
+        "expected": "包含 业务域管理",
+        "actual": "业务域管理",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "代码,名称,主管理组织,描述,启用",
+        "actual": "代码,名称,主管理组织,描述,启用",
+        "pass": true
+      },
+      {
+        "name": "页面提示「业务域决定业务对象的主域与授权范围」",
+        "expected": "包含 业务域决定业务对象的主域与授权范围",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "业务域列表数据加载",
+        "expected": "rows>0",
+        "actual": "5",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑数据域弹窗）",
+        "expected": "标题=编辑数据域 且含代码/名称/主管理组织/描述/启用字段",
+        "actual": "title=编辑数据域 fields=编辑数据域 代码 名称 主管理组织 选择主管理组织 描述 启用 取 消 确 定",
+        "pass": true
+      },
+      {
+        "name": "详情字段回填非空",
+        "expected": "至少 2 个字段有值",
+        "actual": "values=ASSET|资产域|P6 第二板块 dry-run：零代码接入演练域",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回列表",
+        "expected": "modal 关闭且仍为 5 行",
+        "actual": "modal=false rows=5",
+        "pass": true
+      },
+      {
+        "name": "返回后 URL（无筛选态）保留",
+        "expected": "/data-domains?perspective=business",
+        "actual": "/data-domains?perspective=business",
+        "pass": true
+      },
+      {
+        "name": "业务/技术字段分离（业务视角有业务标题与提示，技术视角为技术标题且无业务提示）",
+        "expected": "business: 业务域管理+提示；technical: 数据域、无提示",
+        "actual": "tech h2= alerts=0",
+        "pass": false
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成业务视角（navf07_biz）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/data-domains?perspective=business",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "代码",
+          "名称",
+          "主管理组织",
+          "描述",
+          "启用"
+        ],
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_biz智能问答数据中心数据中心业务视角技术视角业务架构数据域☆业务对象管理☆业务语义数据中心/业务架构/数据域业务域管理业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。新建数据域代码名称主管理组织描述启用ASSET资产域—P6 第二板块 dry-run：零代码接入演练域编 辑删 除LOGISTICS物流域—"
+      },
+      "targetPerspective": {
+        "h2": [],
+        "headers": [
+          "代码",
+          "名称",
+          "主管理组织",
+          "描述",
+          "启用"
+        ],
+        "rows": 5,
+        "alerts": [
+          "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+        ]
+      },
+      "detailModal": {
+        "title": "编辑数据域",
+        "values": [
+          "ASSET",
+          "资产域",
+          "P6 第二板块 dry-run：零代码接入演练域"
+        ]
+      },
+      "oppositePerspective": {
+        "url": "/data-domains?perspective=technical",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "代码",
+          "名称",
+          "主管理组织",
+          "描述",
+          "启用"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射数据治理数据血缘数据中心/业务架构/数据域数据域新建数据域代码名称主管理组织描述启用ASSET资产域—P6 第二板块 dry-run：零代码接入演练域编 辑删 除LOGISTICS物流域—仓储"
+      }
+    },
+    "notes": [
+      "本页无筛选控件；以分页器 + 编辑详情弹窗子流程验证返回状态"
+    ],
+    "defects": [
+      {
+        "summary": "V30 业务/技术字段分离（业务视角有业务标题与提示，技术视角为技术标题且无业务提示） 断言失败",
+        "minimalPath": "1920x1080 /data-domains",
+        "expected": "business: 业务域管理+提示；technical: 数据域、无提示",
+        "actual": "tech h2= alerts=0",
+        "owner": "A/C（待主控分派）"
+      }
+    ],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V30_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:17:31.042Z",
+    "finishedAt": "2027-01-02T11:18:05.797Z"
+  },
+  "V33_1440x900": {
+    "scenario": "V33",
+    "name": "指标治理",
+    "path": "/kpi-governance",
+    "perspective": "business",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:18:24.251Z"
+      },
+      {
+        "step": "以 合成业务视角（navf07_biz） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:18:27.639Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成业务视角（navf07_biz） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/kpi-governance",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「KPI 治理看板」",
+        "expected": "包含 KPI 治理看板",
+        "actual": "KPI 治理看板",
+        "pass": true
+      },
+      {
+        "name": "字段读数区 testid=stat-kpi-total",
+        "expected": "存在",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "字段读数区 testid=stat-metric-total",
+        "expected": "存在",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "字段读数区 testid=gate-publishGate",
+        "expected": "存在",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "治理看板统计读数存在",
+        "expected": "KPI 总数含数字",
+        "actual": "KPI 总数 12",
+        "pass": true
+      },
+      {
+        "name": "刷新按钮只读重载",
+        "expected": "刷新后仍显示 stat-kpi-total",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "business 身份直达 KPI 治理被显式拦截（读数交 F06）",
+        "expected": "出现管理员限定提示",
+        "actual": "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。",
+        "pass": true
+      },
+      {
+        "name": "technical 身份直达 KPI 治理被显式拦截（读数交 F06）",
+        "expected": "出现管理员限定提示",
+        "actual": "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/kpi-governance"
+    },
+    "readings": {
+      "roleIdentity": "合成业务视角（navf07_biz）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/kpi-governance?perspective=business",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "headers": [],
+        "alerts": [
+          "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_biz智能问答数据中心智能问答中心默认入口仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/kpi-governance",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口KPI 治理看板刷新KPI 状态分布KPI 总数12已发布12指标分布指标总数12COMPILED4NONE3ESCAPE_HATCH5已发布 1草稿 11口径对账（近 7 天）不一致0未知0Pass 记录数0Pass 记录数只含落库的 degraded pass（干净 pass 不落审计），不是通过率。最近不一致时间（UTC）: —运行时路由（近 7 天）KPI 路由事件0事件/回答（近似）0"
+      },
+      "targetPerspective": {
+        "h2": [],
+        "testids": [
+          "stat-kpi-total",
+          "stat-kpi-status-PUBLISHED",
+          "stat-metric-total",
+          "stat-metric-source-COMPILED",
+          "stat-metric-source-NONE",
+          "stat-metric-source-ESCAPE_HATCH",
+          "stat-mismatch-count",
+          "stat-unknown-count",
+          "stat-pass-count",
+          "stat-runtime-total",
+          "stat-runtime-hit-rate",
+          "stat-runtime-chat-answers",
+          "stat-runtime-tier-none",
+          "stat-published-count",
+          "stat-milvus-count",
+          "stat-neo4j-count",
+          "stat-sync-kpi-total",
+          "gate-publishGate",
+          "gate-tierA",
+          "gate-syncGate"
+        ]
+      },
+      "businessDirect": {
+        "alerts": [
+          "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        ],
+        "h2": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_biz智能问答数据中心智能问答中心默认入口仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+      },
+      "technicalDirect": {
+        "alerts": [
+          "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        ],
+        "h2": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+      },
+      "oppositePerspective": {
+        "url": "/kpi-governance?perspective=technical",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口KPI 治理看板刷新KPI 状态分布KPI 总数12已发布12指标分布指标总数12COMPILED4NONE3ESCAPE_HATCH5已发布 1草稿 11口径对账（近 7 天）不一致0未知0Pass 记录数0Pass 记录数只含落库的 "
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "本页无筛选/详情控件，为隐藏项（待 F06）；以只读刷新 + 统计字段读数作为替代断言，待签认/待验"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V33_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:18:06.588Z",
+    "finishedAt": "2027-01-02T11:18:43.557Z"
+  },
+  "V33_1920x1080": {
+    "scenario": "V33",
+    "name": "指标治理",
+    "path": "/kpi-governance",
+    "perspective": "business",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:18:59.600Z"
+      },
+      {
+        "step": "以 合成业务视角（navf07_biz） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:19:01.891Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成业务视角（navf07_biz） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/kpi-governance",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「KPI 治理看板」",
+        "expected": "包含 KPI 治理看板",
+        "actual": "KPI 治理看板",
+        "pass": true
+      },
+      {
+        "name": "字段读数区 testid=stat-kpi-total",
+        "expected": "存在",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "字段读数区 testid=stat-metric-total",
+        "expected": "存在",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "字段读数区 testid=gate-publishGate",
+        "expected": "存在",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "治理看板统计读数存在",
+        "expected": "KPI 总数含数字",
+        "actual": "KPI 总数 12",
+        "pass": true
+      },
+      {
+        "name": "刷新按钮只读重载",
+        "expected": "刷新后仍显示 stat-kpi-total",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "business 身份直达 KPI 治理被显式拦截（读数交 F06）",
+        "expected": "出现管理员限定提示",
+        "actual": "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。",
+        "pass": true
+      },
+      {
+        "name": "technical 身份直达 KPI 治理被显式拦截（读数交 F06）",
+        "expected": "出现管理员限定提示",
+        "actual": "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/kpi-governance"
+    },
+    "readings": {
+      "roleIdentity": "合成业务视角（navf07_biz）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/kpi-governance?perspective=business",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "headers": [],
+        "alerts": [
+          "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_biz智能问答数据中心智能问答中心默认入口仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/kpi-governance",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口KPI 治理看板刷新KPI 状态分布KPI 总数12已发布12指标分布指标总数12COMPILED4NONE3ESCAPE_HATCH5已发布 1草稿 11口径对账（近 7 天）不一致0未知0Pass 记录数0Pass 记录数只含落库的 degraded pass（干净 pass 不落审计），不是通过率。最近不一致时间（UTC）: —运行时路由（近 7 天）KPI 路由事件0事件/回答（近似）0"
+      },
+      "targetPerspective": {
+        "h2": [],
+        "testids": [
+          "stat-kpi-total",
+          "stat-kpi-status-PUBLISHED",
+          "stat-metric-total",
+          "stat-metric-source-COMPILED",
+          "stat-metric-source-NONE",
+          "stat-metric-source-ESCAPE_HATCH",
+          "stat-mismatch-count",
+          "stat-unknown-count",
+          "stat-pass-count",
+          "stat-runtime-total",
+          "stat-runtime-hit-rate",
+          "stat-runtime-chat-answers",
+          "stat-runtime-tier-none",
+          "stat-published-count",
+          "stat-milvus-count",
+          "stat-neo4j-count",
+          "stat-sync-kpi-total",
+          "gate-publishGate",
+          "gate-tierA",
+          "gate-syncGate"
+        ]
+      },
+      "businessDirect": {
+        "alerts": [
+          "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        ],
+        "h2": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_biz智能问答数据中心智能问答中心默认入口仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+      },
+      "technicalDirect": {
+        "alerts": [
+          "仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+        ],
+        "h2": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口仅管理员可见治理看板包含发布闸门与三库同步状态，仅 admin 可查看。"
+      },
+      "oppositePerspective": {
+        "url": "/kpi-governance?perspective=technical",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口KPI 治理看板刷新KPI 状态分布KPI 总数12已发布12指标分布指标总数12COMPILED4NONE3ESCAPE_HATCH5已发布 1草稿 11口径对账（近 7 天）不一致0未知0Pass 记录数0Pass 记录数只含落库的 "
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "本页无筛选/详情控件，为隐藏项（待 F06）；以只读刷新 + 统计字段读数作为替代断言，待签认/待验"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V33_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:18:43.564Z",
+    "finishedAt": "2027-01-02T11:19:16.778Z"
+  },
+  "V35_1440x900": {
+    "scenario": "V35",
+    "name": "本地数据初始化",
+    "path": "/local-import",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:19:33.497Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:19:40.481Z"
+      },
+      {
+        "step": "核对数据源选择（设非默认条件）",
+        "detail": "options=THBI Oracle/localmysql/smoke/recall-probe/phase13_realdata_pg/asset-demo-mysql/SRM-TH-01/LQ- Supply selected=THBI Oracle",
+        "at": "2027-01-02T11:19:41.967Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「本地数据初始化」",
+        "expected": "包含 本地数据初始化",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「数据源」",
+        "expected": "包含 数据源",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「开始导入」",
+        "expected": "包含 开始导入",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "技术视角数据源选择器存在",
+        "expected": "testid=datasourceSelect",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "数据源下拉可用且显示默认数据源",
+        "expected": "options>=1 且选中非空",
+        "actual": "options=8 selected=THBI Oracle",
+        "pass": true
+      },
+      {
+        "name": "子流程向导可打开（初始化类仅到确认前）",
+        "expected": "向导弹窗可见",
+        "actual": "modal=true text=1选择 Schema 2规则配置 3预览确认 4导入完成 Schema（Oracle owner） 请选择要浏览表的 Schema 共 23 个 Schema ",
+        "pass": true
+      },
+      {
+        "name": "关闭向导返回页面保留数据源选择",
+        "expected": "modal 关闭且数据源仍为原值",
+        "actual": "modal=false selected=THBI Oracle",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/local-import?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本地数据初始化☆本体管理本体治理语义与映射数据治理数据中心/数据接入与初始化/本地数据初始化本地数据初始化数据源THBI Oracle开始导入"
+      },
+      "datasourceOptions": [
+        "THBI Oracle",
+        "localmysql",
+        "smoke",
+        "recall-probe",
+        "phase13_realdata_pg",
+        "asset-demo-mysql",
+        "SRM-TH-01",
+        "LQ- Supply"
+      ],
+      "datasourceSelected": "THBI Oracle",
+      "wizardOpen": {
+        "modalOpen": true,
+        "text": "1选择 Schema 2规则配置 3预览确认 4导入完成 Schema（Oracle owner） 请选择要浏览表的 Schema 共 23 个 Schema 仅展示所选 Schema（Oracle owner）下的表；未选择时不可进入下一步。 下一步"
+      },
+      "oppositePerspective": {
+        "url": "/local-import?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/数据接入与初始化/本地数据初始化本地数据初始化数据源THBI Oracle开始导入"
+      }
+    },
+    "notes": [
+      "本页无筛选控件；以数据源选择 + 导入向导子流程验证返回状态"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V35_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:19:16.784Z",
+    "finishedAt": "2027-01-02T11:19:44.918Z"
+  },
+  "V35_1920x1080": {
+    "scenario": "V35",
+    "name": "本地数据初始化",
+    "path": "/local-import",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:20:00.772Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:20:03.059Z"
+      },
+      {
+        "step": "核对数据源选择（设非默认条件）",
+        "detail": "options=THBI Oracle/localmysql/smoke/recall-probe/phase13_realdata_pg/asset-demo-mysql/SRM-TH-01/LQ- Supply selected=THBI Oracle",
+        "at": "2027-01-02T11:20:04.500Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「本地数据初始化」",
+        "expected": "包含 本地数据初始化",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「数据源」",
+        "expected": "包含 数据源",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「开始导入」",
+        "expected": "包含 开始导入",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "技术视角数据源选择器存在",
+        "expected": "testid=datasourceSelect",
+        "actual": "存在",
+        "pass": true
+      },
+      {
+        "name": "数据源下拉可用且显示默认数据源",
+        "expected": "options>=1 且选中非空",
+        "actual": "options=8 selected=THBI Oracle",
+        "pass": true
+      },
+      {
+        "name": "子流程向导可打开（初始化类仅到确认前）",
+        "expected": "向导弹窗可见",
+        "actual": "modal=true text=1选择 Schema 2规则配置 3预览确认 4导入完成 Schema（Oracle owner） 请选择要浏览表的 Schema 共 23 个 Schema ",
+        "pass": true
+      },
+      {
+        "name": "关闭向导返回页面保留数据源选择",
+        "expected": "modal 关闭且数据源仍为原值",
+        "actual": "modal=false selected=THBI Oracle",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/local-import?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本地数据初始化☆本体管理本体治理语义与映射数据治理数据中心/数据接入与初始化/本地数据初始化本地数据初始化数据源THBI Oracle开始导入"
+      },
+      "datasourceOptions": [
+        "THBI Oracle",
+        "localmysql",
+        "smoke",
+        "recall-probe",
+        "phase13_realdata_pg",
+        "asset-demo-mysql",
+        "SRM-TH-01",
+        "LQ- Supply"
+      ],
+      "datasourceSelected": "THBI Oracle",
+      "wizardOpen": {
+        "modalOpen": true,
+        "text": "1选择 Schema 2规则配置 3预览确认 4导入完成 Schema（Oracle owner） 请选择要浏览表的 Schema 共 23 个 Schema 仅展示所选 Schema（Oracle owner）下的表；未选择时不可进入下一步。 下一步"
+      },
+      "oppositePerspective": {
+        "url": "/local-import?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/数据接入与初始化/本地数据初始化本地数据初始化数据源THBI Oracle开始导入"
+      }
+    },
+    "notes": [
+      "本页无筛选控件；以数据源选择 + 导入向导子流程验证返回状态"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V35_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:19:44.923Z",
+    "finishedAt": "2027-01-02T11:20:07.436Z"
+  },
+  "V37_1440x900": {
+    "scenario": "V37",
+    "name": "本体属性管理",
+    "path": "/ontology-properties",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:20:23.510Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=2",
+        "at": "2027-01-02T11:20:31.312Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "2",
+        "actual": "2",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一（含 1 业务投影 + 1 技术叶）",
+        "expected": "2",
+        "actual": "2",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「本体属性管理」",
+        "expected": "包含 本体属性管理",
+        "actual": "本体属性管理",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "所属类,属性名,数据类型,描述,值域 (allowed_values),操作",
+        "actual": "所属类,属性名,数据类型,描述,值域 (allowed_values),操作",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「查看与编辑 LLM 采纳的 allowed_values」",
+        "expected": "包含 查看与编辑 LLM 采纳的 allowed_values",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "本体属性列表加载",
+        "expected": "rows>0",
+        "actual": "20",
+        "pass": true
+      },
+      {
+        "name": "关键字筛选生效",
+        "expected": "filtered rows 0<rows<20",
+        "actual": "keyword=ACCCOD_0 rows=13",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑属性弹窗）",
+        "expected": "标题以「编辑属性：」开头",
+        "actual": "编辑属性：ACCCOD_0",
+        "pass": true
+      },
+      {
+        "name": "详情返回保留筛选与列表",
+        "expected": "keyword=ACCCOD_0 rows=13",
+        "actual": "keyword=ACCCOD_0 rows=13 modal=false",
+        "pass": true
+      },
+      {
+        "name": "业务/技术字段分离（导航投影：business 业务属性定义 / technical 本体属性管理）",
+        "expected": "business 与 technical presentation 均存在",
+        "actual": "business=true technical=true",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 2,
+      "roleSnapshot": {
+        "url": "/ontology-properties?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "所属类",
+          "属性名",
+          "数据类型",
+          "描述",
+          "值域 (allowed_values)",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体管理☆本体属性管理☆本体治理语义与映射数据治理数据中心/本体管理/本体属性管理本体属性管理查看与编辑 LLM 采纳的 allowed_values（值域），跨类一次性列出所有本体属性。全部类刷新所属类属性名数据类型描述值域 (allowed_val"
+      },
+      "presentations": [
+        {
+          "code": "item.ontologyProperties",
+          "perspective": "business",
+          "path": "/ontology-properties",
+          "presentationId": "item.ontologyProperties#business-property"
+        },
+        {
+          "code": "item.ontologyProperties",
+          "perspective": "technical",
+          "path": "/ontology-properties",
+          "presentationId": "item.ontologyProperties#technical"
+        }
+      ],
+      "oppositePerspective": {
+        "url": "/ontology-properties?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "所属类",
+          "属性名",
+          "数据类型",
+          "描述",
+          "值域 (allowed_values)",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义业务属性定义☆业务语义管理☆业务关系定义☆指标管理对象工作台数据中心/业务语义/业务属性定义本体属性管理查看与编辑 LLM 采纳的 allowed_values（值域），跨类一次性列出所有本体属性。全部类刷新所属类属性"
+      }
+    },
+    "notes": [],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V37_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:20:07.441Z",
+    "finishedAt": "2027-01-02T11:20:38.372Z"
+  },
+  "V37_1920x1080": {
+    "scenario": "V37",
+    "name": "本体属性管理",
+    "path": "/ontology-properties",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:20:53.710Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=2",
+        "at": "2027-01-02T11:20:57.322Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "2",
+        "actual": "2",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一（含 1 业务投影 + 1 技术叶）",
+        "expected": "2",
+        "actual": "2",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「本体属性管理」",
+        "expected": "包含 本体属性管理",
+        "actual": "本体属性管理",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "所属类,属性名,数据类型,描述,值域 (allowed_values),操作",
+        "actual": "所属类,属性名,数据类型,描述,值域 (allowed_values),操作",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「查看与编辑 LLM 采纳的 allowed_values」",
+        "expected": "包含 查看与编辑 LLM 采纳的 allowed_values",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "本体属性列表加载",
+        "expected": "rows>0",
+        "actual": "20",
+        "pass": true
+      },
+      {
+        "name": "关键字筛选生效",
+        "expected": "filtered rows 0<rows<20",
+        "actual": "keyword=ACCCOD_0 rows=13",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑属性弹窗）",
+        "expected": "标题以「编辑属性：」开头",
+        "actual": "编辑属性：ACCCOD_0",
+        "pass": true
+      },
+      {
+        "name": "详情返回保留筛选与列表",
+        "expected": "keyword=ACCCOD_0 rows=13",
+        "actual": "keyword=ACCCOD_0 rows=13 modal=false",
+        "pass": true
+      },
+      {
+        "name": "业务/技术字段分离（导航投影：business 业务属性定义 / technical 本体属性管理）",
+        "expected": "business 与 technical presentation 均存在",
+        "actual": "business=true technical=true",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 2,
+      "roleSnapshot": {
+        "url": "/ontology-properties?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "所属类",
+          "属性名",
+          "数据类型",
+          "描述",
+          "值域 (allowed_values)",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体管理☆本体属性管理☆本体治理语义与映射数据治理数据中心/本体管理/本体属性管理本体属性管理查看与编辑 LLM 采纳的 allowed_values（值域），跨类一次性列出所有本体属性。全部类刷新所属类属性名数据类型描述值域 (allowed_val"
+      },
+      "presentations": [
+        {
+          "code": "item.ontologyProperties",
+          "perspective": "business",
+          "path": "/ontology-properties",
+          "presentationId": "item.ontologyProperties#business-property"
+        },
+        {
+          "code": "item.ontologyProperties",
+          "perspective": "technical",
+          "path": "/ontology-properties",
+          "presentationId": "item.ontologyProperties#technical"
+        }
+      ],
+      "oppositePerspective": {
+        "url": "/ontology-properties?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "所属类",
+          "属性名",
+          "数据类型",
+          "描述",
+          "值域 (allowed_values)",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义业务属性定义☆业务语义管理☆业务关系定义☆指标管理对象工作台数据中心/业务语义/业务属性定义本体属性管理查看与编辑 LLM 采纳的 allowed_values（值域），跨类一次性列出所有本体属性。全部类刷新所属类属性"
+      }
+    },
+    "notes": [],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V37_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:20:38.377Z",
+    "finishedAt": "2027-01-02T11:21:04.830Z"
+  },
+  "V38_1440x900": {
+    "scenario": "V38",
+    "name": "本体发现",
+    "path": "/discovery-review",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:21:23.466Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:21:30.762Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「本体发现（发现源 → 快照 → 运行 → 评审）」",
+        "expected": "包含 本体发现（发现源 → 快照 → 运行 → 评审）",
+        "actual": "本体发现（发现源 → 快照 → 运行 → 评审）",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "ID,名称,业务数据源,责任人,状态,快照数,操作",
+        "actual": "ID,名称,业务数据源,责任人,状态,快照数,操作",
+        "pass": true
+      },
+      {
+        "name": "发现源列表加载",
+        "expected": "rows>0",
+        "actual": "5",
+        "pass": true
+      },
+      {
+        "name": "发现工作台四个页签齐全",
+        "expected": "发现源/运行/评审/AI 建模",
+        "actual": "发现源,运行,评审,AI 建模",
+        "pass": true
+      },
+      {
+        "name": "页签切换（视图筛选）到运行",
+        "expected": "activeTab=运行",
+        "actual": "运行 rows=20 headers=ID,状态,发现源,快照,模型,tokens,cost,开始时间,失败原因",
+        "pass": true
+      },
+      {
+        "name": "页签切换到评审",
+        "expected": "评审 tab 选中且显示 发现评审",
+        "actual": "selected=true hasReview=true",
+        "pass": true
+      },
+      {
+        "name": "页签返回发现源保留列表",
+        "expected": "activeTab=发现源 rows=5",
+        "actual": "发现源 rows=5",
+        "pass": true
+      },
+      {
+        "name": "子流程打开（登记发现源弹窗）",
+        "expected": "标题=登记发现源 且含名称/业务数据源",
+        "actual": "title=登记发现源",
+        "pass": true
+      },
+      {
+        "name": "子流程返回保留当前页签与列表",
+        "expected": "发现源 & 5 行",
+        "actual": "发现源 rows=5",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/discovery-review?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "ID",
+          "名称",
+          "业务数据源",
+          "责任人",
+          "状态",
+          "快照数",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理本体发现☆语义发布管理☆语义与映射数据治理数据中心/本体治理/本体发现本体发现（发现源 → 快照 → 运行 → 评审）发现源运行评审AI 建模刷 新ID名称业务数据源责任人状态快照数操作1probe:THBI OracleTHBI Oracle"
+      },
+      "tabs": [
+        "发现源",
+        "运行",
+        "评审",
+        "AI 建模"
+      ],
+      "subflowModal": {
+        "title": "登记发现源",
+        "sample": "登记发现源 名称 业务数据源 责任人 库模式属主（可选） 仅 Oracle 有意义（如 THBI）；其他类型留空 仅采集这些表（可选） 逗号分隔；留空=该 owner 全部表。大 schema（如 ZJTH 1695 表）必须限定，否则超过 4MB 快照上限 备注 取 消 确 定"
+      },
+      "oppositePerspective": {
+        "url": "/discovery-review?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "ID",
+          "名称",
+          "业务数据源",
+          "责任人",
+          "状态",
+          "快照数",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/本体治理/本体发现本体发现（发现源 → 快照 → 运行 → 评审）发现源运行评审AI 建模刷 新登记发现源ID名称业务数据源责任人状态快照数操作1probe:THBI OracleTHBI "
+      }
+    },
+    "notes": [
+      "本页无筛选输入控件；以页签切换（视图筛选）+ 登记发现源子流程验证返回状态"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V38_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:21:04.837Z",
+    "finishedAt": "2027-01-02T11:21:36.909Z"
+  },
+  "V38_1920x1080": {
+    "scenario": "V38",
+    "name": "本体发现",
+    "path": "/discovery-review",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:21:38.428Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:21:41.063Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「本体发现（发现源 → 快照 → 运行 → 评审）」",
+        "expected": "包含 本体发现（发现源 → 快照 → 运行 → 评审）",
+        "actual": "本体发现（发现源 → 快照 → 运行 → 评审）",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "ID,名称,业务数据源,责任人,状态,快照数,操作",
+        "actual": "ID,名称,业务数据源,责任人,状态,快照数,操作",
+        "pass": true
+      },
+      {
+        "name": "发现源列表加载",
+        "expected": "rows>0",
+        "actual": "5",
+        "pass": true
+      },
+      {
+        "name": "发现工作台四个页签齐全",
+        "expected": "发现源/运行/评审/AI 建模",
+        "actual": "发现源,运行,评审,AI 建模",
+        "pass": true
+      },
+      {
+        "name": "页签切换（视图筛选）到运行",
+        "expected": "activeTab=运行",
+        "actual": "运行 rows=20 headers=ID,状态,发现源,快照,模型,tokens,cost,开始时间,失败原因",
+        "pass": true
+      },
+      {
+        "name": "页签切换到评审",
+        "expected": "评审 tab 选中且显示 发现评审",
+        "actual": "selected=true hasReview=true",
+        "pass": true
+      },
+      {
+        "name": "页签返回发现源保留列表",
+        "expected": "activeTab=发现源 rows=5",
+        "actual": "发现源 rows=5",
+        "pass": true
+      },
+      {
+        "name": "子流程打开（登记发现源弹窗）",
+        "expected": "标题=登记发现源 且含名称/业务数据源",
+        "actual": "title=登记发现源",
+        "pass": true
+      },
+      {
+        "name": "子流程返回保留当前页签与列表",
+        "expected": "发现源 & 5 行",
+        "actual": "发现源 rows=5",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/discovery-review?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "ID",
+          "名称",
+          "业务数据源",
+          "责任人",
+          "状态",
+          "快照数",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理本体发现☆语义发布管理☆语义与映射数据治理数据中心/本体治理/本体发现本体发现（发现源 → 快照 → 运行 → 评审）发现源运行评审AI 建模刷 新ID名称业务数据源责任人状态快照数操作1probe:THBI OracleTHBI Oracle"
+      },
+      "tabs": [
+        "发现源",
+        "运行",
+        "评审",
+        "AI 建模"
+      ],
+      "subflowModal": {
+        "title": "登记发现源",
+        "sample": "登记发现源 名称 业务数据源 责任人 库模式属主（可选） 仅 Oracle 有意义（如 THBI）；其他类型留空 仅采集这些表（可选） 逗号分隔；留空=该 owner 全部表。大 schema（如 ZJTH 1695 表）必须限定，否则超过 4MB 快照上限 备注 取 消 确 定"
+      },
+      "oppositePerspective": {
+        "url": "/discovery-review?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "ID",
+          "名称",
+          "业务数据源",
+          "责任人",
+          "状态",
+          "快照数",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/本体治理/本体发现本体发现（发现源 → 快照 → 运行 → 评审）发现源运行评审AI 建模刷 新登记发现源ID名称业务数据源责任人状态快照数操作1probe:THBI OracleTHBI "
+      }
+    },
+    "notes": [
+      "本页无筛选输入控件；以页签切换（视图筛选）+ 登记发现源子流程验证返回状态"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V38_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:21:36.914Z",
+    "finishedAt": "2027-01-02T11:21:46.698Z"
+  },
+  "V39_1440x900": {
+    "scenario": "V39",
+    "name": "语义发布",
+    "path": "/semantic-release",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:22:05.023Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:22:12.315Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「语义发布管理」",
+        "expected": "包含 语义发布管理",
+        "actual": "语义发布管理",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "版本,数据域,状态,Manifest 版本,Manifest 哈希,激活时间,操作",
+        "actual": "版本,数据域,状态,Manifest 版本,Manifest 哈希,激活时间,操作",
+        "pass": true
+      },
+      {
+        "name": "语义发布列表加载",
+        "expected": "rows>0",
+        "actual": "9",
+        "pass": true
+      },
+      {
+        "name": "筛选（数据域）生效",
+        "expected": "0<rows<9 且输入保留",
+        "actual": "rows=6 value=PROCUREMENT",
+        "pass": true
+      },
+      {
+        "name": "详情抽屉打开（详情返回保留筛选）",
+        "expected": "drawer 可见且含数据域/Manifest 版本/Manifest 哈希",
+        "actual": "title=self-test-2026-11-22-a · DRAFT",
+        "pass": true
+      },
+      {
+        "name": "详情深链 URL 带 releaseId",
+        "expected": "search 含 releaseId",
+        "actual": "?perspective=technical&releaseId=22",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回列表保留筛选",
+        "expected": "keyword=PROCUREMENT rows=6",
+        "actual": "value=PROCUREMENT rows=6 drawer=false",
+        "pass": true
+      },
+      {
+        "name": "关闭详情后 releaseId 从 URL 移除",
+        "expected": "无 releaseId",
+        "actual": "无",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/semantic-release?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "版本",
+          "数据域",
+          "状态",
+          "Manifest 版本",
+          "Manifest 哈希",
+          "激活时间",
+          "操作"
+        ],
+        "alerts": [
+          "仅管理员可执行发布写操作（校验/激活/归档/回滚）；当前为只读视图。",
+          "无权查看语义发布管理（仅管理员可访问）刷 新"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理本体发现☆语义发布管理☆语义与映射数据治理数据中心/本体治理/语义发布管理语义发布管理仅管理员可执行发布写操作（校验/激活/归档/回滚）；当前为只读视图。无权查看语义发布管理（仅管理员可访问）刷 新状态刷 新版本数据域状态Manifest 版本"
+      },
+      "detailDrawer": {
+        "title": "self-test-2026-11-22-a · DRAFT",
+        "url": "http://127.0.0.1:5226/semantic-release?perspective=technical&releaseId=22",
+        "sample": "self-test-2026-11-22-a · DRAFT 数据域 PROCUREMENT Manifest 版本 v2 Manifest 哈希 08bdee8f7fc4eeeae74339ad43d2ac98349e5d5b1d5d2c9a5e9e6ff4c2136faf 激活时间 — 创建人 — 来源草稿 该版本"
+      },
+      "oppositePerspective": {
+        "url": "/semantic-release?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "版本",
+          "数据域",
+          "状态",
+          "Manifest 版本",
+          "Manifest 哈希",
+          "激活时间",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/本体治理/语义发布管理语义发布管理状态刷 新编译新草稿版本数据域状态Manifest 版本Manifest 哈希激活时间操作2026.11.22-1全局VALIDATEDv258508b21"
+      }
+    },
+    "notes": [
+      "未点击 激活/回滚/校验/编译新草稿（发布类操作仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V39_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:21:46.703Z",
+    "finishedAt": "2027-01-02T11:22:18.058Z"
+  },
+  "V39_1920x1080": {
+    "scenario": "V39",
+    "name": "语义发布",
+    "path": "/semantic-release",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:22:19.656Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:22:22.734Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「语义发布管理」",
+        "expected": "包含 语义发布管理",
+        "actual": "语义发布管理",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "版本,数据域,状态,Manifest 版本,Manifest 哈希,激活时间,操作",
+        "actual": "版本,数据域,状态,Manifest 版本,Manifest 哈希,激活时间,操作",
+        "pass": true
+      },
+      {
+        "name": "语义发布列表加载",
+        "expected": "rows>0",
+        "actual": "9",
+        "pass": true
+      },
+      {
+        "name": "筛选（数据域）生效",
+        "expected": "0<rows<9 且输入保留",
+        "actual": "rows=6 value=PROCUREMENT",
+        "pass": true
+      },
+      {
+        "name": "详情抽屉打开（详情返回保留筛选）",
+        "expected": "drawer 可见且含数据域/Manifest 版本/Manifest 哈希",
+        "actual": "title=self-test-2026-11-22-a · DRAFT",
+        "pass": true
+      },
+      {
+        "name": "详情深链 URL 带 releaseId",
+        "expected": "search 含 releaseId",
+        "actual": "?perspective=technical&releaseId=22",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回列表保留筛选",
+        "expected": "keyword=PROCUREMENT rows=6",
+        "actual": "value=PROCUREMENT rows=6 drawer=false",
+        "pass": true
+      },
+      {
+        "name": "关闭详情后 releaseId 从 URL 移除",
+        "expected": "无 releaseId",
+        "actual": "无",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/semantic-release?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "版本",
+          "数据域",
+          "状态",
+          "Manifest 版本",
+          "Manifest 哈希",
+          "激活时间",
+          "操作"
+        ],
+        "alerts": [
+          "仅管理员可执行发布写操作（校验/激活/归档/回滚）；当前为只读视图。",
+          "无权查看语义发布管理（仅管理员可访问）刷 新"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理本体发现☆语义发布管理☆语义与映射数据治理数据中心/本体治理/语义发布管理语义发布管理仅管理员可执行发布写操作（校验/激活/归档/回滚）；当前为只读视图。无权查看语义发布管理（仅管理员可访问）刷 新状态刷 新版本数据域状态Manifest 版本"
+      },
+      "detailDrawer": {
+        "title": "self-test-2026-11-22-a · DRAFT",
+        "url": "http://127.0.0.1:5226/semantic-release?perspective=technical&releaseId=22",
+        "sample": "self-test-2026-11-22-a · DRAFT 数据域 PROCUREMENT Manifest 版本 v2 Manifest 哈希 08bdee8f7fc4eeeae74339ad43d2ac98349e5d5b1d5d2c9a5e9e6ff4c2136faf 激活时间 — 创建人 — 来源草稿 该版本"
+      },
+      "oppositePerspective": {
+        "url": "/semantic-release?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "版本",
+          "数据域",
+          "状态",
+          "Manifest 版本",
+          "Manifest 哈希",
+          "激活时间",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/本体治理/语义发布管理语义发布管理状态刷 新编译新草稿版本数据域状态Manifest 版本Manifest 哈希激活时间操作2026.11.22-1全局VALIDATEDv258508b21"
+      }
+    },
+    "notes": [
+      "未点击 激活/回滚/校验/编译新草稿（发布类操作仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V39_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:22:18.066Z",
+    "finishedAt": "2027-01-02T11:22:28.669Z"
+  },
+  "V40_1440x900": {
+    "scenario": "V40",
+    "name": "Feature 目录",
+    "path": "/features",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:22:44.772Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:22:51.642Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "特征名,别名,实体类型,刷新频率,单位,责任部门,版本,状态,启用,操作",
+        "actual": "特征名,别名,实体类型,刷新频率,单位,责任部门,版本,状态,启用,操作",
+        "pass": true
+      },
+      {
+        "name": "页面提示「权限说明：本页 PUT/DELETE 受 own」",
+        "expected": "包含 权限说明：本页 PUT/DELETE 受 owner-based ACL 控制",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "特征列表加载",
+        "expected": "rows>0",
+        "actual": "6",
+        "pass": true
+      },
+      {
+        "name": "筛选（特征名）生效",
+        "expected": "0<rows<6",
+        "actual": "keyword=MATERIAL_SH rows=1",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（特征值弹窗）",
+        "expected": "标题以「特征值 - 」开头",
+        "actual": "特征值 - MATERIAL_SHORTAGE_RISK",
+        "pass": true
+      },
+      {
+        "name": "详情返回保留筛选与列表",
+        "expected": "keyword=MATERIAL_SH rows=1",
+        "actual": "value=MATERIAL_SH rows=1",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/features?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "特征名",
+          "别名",
+          "实体类型",
+          "刷新频率",
+          "单位",
+          "责任部门",
+          "版本",
+          "状态",
+          "启用",
+          "操作"
+        ],
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射特征目录☆编码映射☆Feature 规则☆数据治理数据中心/语义与映射/特征目录特征目录刷新批量计算新建特征权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 "
+      },
+      "valuesModal": {
+        "title": "特征值 - MATERIAL_SHORTAGE_RISK"
+      },
+      "oppositePerspective": {
+        "url": "/features?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "特征名",
+          "别名",
+          "实体类型",
+          "刷新频率",
+          "单位",
+          "责任部门",
+          "版本",
+          "状态",
+          "启用",
+          "操作"
+        ],
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/语义与映射/特征目录特征目录刷新批量计算新建特征权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色"
+      }
+    },
+    "notes": [
+      "未点击 计算/批量计算/新建特征（生成/初始化类仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V40_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:22:28.674Z",
+    "finishedAt": "2027-01-02T11:22:56.490Z"
+  },
+  "V40_1920x1080": {
+    "scenario": "V40",
+    "name": "Feature 目录",
+    "path": "/features",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:23:13.926Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:23:21.727Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "特征名,别名,实体类型,刷新频率,单位,责任部门,版本,状态,启用,操作",
+        "actual": "特征名,别名,实体类型,刷新频率,单位,责任部门,版本,状态,启用,操作",
+        "pass": true
+      },
+      {
+        "name": "页面提示「权限说明：本页 PUT/DELETE 受 own」",
+        "expected": "包含 权限说明：本页 PUT/DELETE 受 owner-based ACL 控制",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "特征列表加载",
+        "expected": "rows>0",
+        "actual": "6",
+        "pass": true
+      },
+      {
+        "name": "筛选（特征名）生效",
+        "expected": "0<rows<6",
+        "actual": "keyword=MATERIAL_SH rows=1",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（特征值弹窗）",
+        "expected": "标题以「特征值 - 」开头",
+        "actual": "特征值 - MATERIAL_SHORTAGE_RISK",
+        "pass": true
+      },
+      {
+        "name": "详情返回保留筛选与列表",
+        "expected": "keyword=MATERIAL_SH rows=1",
+        "actual": "value=MATERIAL_SH rows=1",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/features?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "特征名",
+          "别名",
+          "实体类型",
+          "刷新频率",
+          "单位",
+          "责任部门",
+          "版本",
+          "状态",
+          "启用",
+          "操作"
+        ],
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射特征目录☆编码映射☆Feature 规则☆数据治理数据中心/语义与映射/特征目录特征目录刷新批量计算新建特征权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 "
+      },
+      "valuesModal": {
+        "title": "特征值 - MATERIAL_SHORTAGE_RISK"
+      },
+      "oppositePerspective": {
+        "url": "/features?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "特征名",
+          "别名",
+          "实体类型",
+          "刷新频率",
+          "单位",
+          "责任部门",
+          "版本",
+          "状态",
+          "启用",
+          "操作"
+        ],
+        "alerts": [
+          "权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色可改全部条目；如需切换非 admin 路径，可在请求头显式设置 X-User-Roles。"
+        ],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/语义与映射/特征目录特征目录刷新批量计算新建特征权限说明：本页 PUT/DELETE 受 owner-based ACL 控制（详见「责任部门」列）。stub 模式下默认带 admin 角色"
+      }
+    },
+    "notes": [
+      "未点击 计算/批量计算/新建特征（生成/初始化类仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V40_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:22:56.495Z",
+    "finishedAt": "2027-01-02T11:23:26.511Z"
+  },
+  "V41_1440x900": {
+    "scenario": "V41",
+    "name": "编码映射",
+    "path": "/entity-mapping",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:23:42.629Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:23:49.765Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "ID,实体类型,企业代理键,企业编码,源系统,源系统 Key,源系统编码,匹配规则,生效日期,失效日期,责任部门,操作",
+        "actual": "ID,实体类型,企业代理键,企业编码,源系统,源系统 Key,源系统编码,匹配规则,生效日期,失效日期,责任部门,操作",
+        "pass": true
+      },
+      {
+        "name": "编码映射列表加载",
+        "expected": "rows>0",
+        "actual": "20",
+        "pass": true
+      },
+      {
+        "name": "筛选（实体类型）生效",
+        "expected": "选中=SUPPLIER 且首行实体类型=SUPPLIER",
+        "actual": "options=SUPPLIER/MATERIAL/PO/GR/IQC/NCR selected=SUPPLIER\nSUPPLIER firstEntity=SUPPLIER rows=20",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑映射弹窗）",
+        "expected": "标题=编辑映射 且含实体类型/企业代理键/匹配规则",
+        "actual": "title=编辑映射",
+        "pass": true
+      },
+      {
+        "name": "详情返回保留筛选与列表",
+        "expected": "selected=SUPPLIER rows=20",
+        "actual": "selected=SUPPLIER rows=20 modal=false",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/entity-mapping?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "ID",
+          "实体类型",
+          "企业代理键",
+          "企业编码",
+          "源系统",
+          "源系统 Key",
+          "源系统编码",
+          "匹配规则",
+          "生效日期",
+          "失效日期",
+          "责任部门",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射特征目录☆编码映射☆Feature 规则☆数据治理数据中心/语义与映射/编码映射编码映射按实体类型过滤新建映射批量导入刷 新ID实体类型企业代理键企业编码源系统源系统 Key源系统编码匹配规则生效日期失效日期责任部门操作354424S"
+      },
+      "selection": {
+        "options": [
+          "SUPPLIER",
+          "MATERIAL",
+          "PO",
+          "GR",
+          "IQC",
+          "NCR"
+        ],
+        "picked": "SUPPLIER",
+        "rows": 20
+      },
+      "oppositePerspective": {
+        "url": "/entity-mapping?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "ID",
+          "实体类型",
+          "企业代理键",
+          "企业编码",
+          "源系统",
+          "源系统 Key",
+          "源系统编码",
+          "匹配规则",
+          "生效日期",
+          "失效日期",
+          "责任部门",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/语义与映射/编码映射编码映射按实体类型过滤新建映射批量导入刷 新ID实体类型企业代理键企业编码源系统源系统 Key源系统编码匹配规则生效日期失效日期责任部门操作354424SUPPLIER1"
+      }
+    },
+    "notes": [
+      "未点击 保存/新建映射/批量导入（写入类操作仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V41_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:23:26.516Z",
+    "finishedAt": "2027-01-02T11:23:54.904Z"
+  },
+  "V41_1920x1080": {
+    "scenario": "V41",
+    "name": "编码映射",
+    "path": "/entity-mapping",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:24:10.899Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:24:13.354Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "ID,实体类型,企业代理键,企业编码,源系统,源系统 Key,源系统编码,匹配规则,生效日期,失效日期,责任部门,操作",
+        "actual": "ID,实体类型,企业代理键,企业编码,源系统,源系统 Key,源系统编码,匹配规则,生效日期,失效日期,责任部门,操作",
+        "pass": true
+      },
+      {
+        "name": "编码映射列表加载",
+        "expected": "rows>0",
+        "actual": "20",
+        "pass": true
+      },
+      {
+        "name": "筛选（实体类型）生效",
+        "expected": "选中=SUPPLIER 且首行实体类型=SUPPLIER",
+        "actual": "options=SUPPLIER/MATERIAL/PO/GR/IQC/NCR selected=SUPPLIER\nSUPPLIER firstEntity=SUPPLIER rows=20",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑映射弹窗）",
+        "expected": "标题=编辑映射 且含实体类型/企业代理键/匹配规则",
+        "actual": "title=编辑映射",
+        "pass": true
+      },
+      {
+        "name": "详情返回保留筛选与列表",
+        "expected": "selected=SUPPLIER rows=20",
+        "actual": "selected=SUPPLIER rows=20 modal=false",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/entity-mapping?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "ID",
+          "实体类型",
+          "企业代理键",
+          "企业编码",
+          "源系统",
+          "源系统 Key",
+          "源系统编码",
+          "匹配规则",
+          "生效日期",
+          "失效日期",
+          "责任部门",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射特征目录☆编码映射☆Feature 规则☆数据治理数据中心/语义与映射/编码映射编码映射按实体类型过滤新建映射批量导入刷 新ID实体类型企业代理键企业编码源系统源系统 Key源系统编码匹配规则生效日期失效日期责任部门操作354424S"
+      },
+      "selection": {
+        "options": [
+          "SUPPLIER",
+          "MATERIAL",
+          "PO",
+          "GR",
+          "IQC",
+          "NCR"
+        ],
+        "picked": "SUPPLIER",
+        "rows": 20
+      },
+      "oppositePerspective": {
+        "url": "/entity-mapping?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "ID",
+          "实体类型",
+          "企业代理键",
+          "企业编码",
+          "源系统",
+          "源系统 Key",
+          "源系统编码",
+          "匹配规则",
+          "生效日期",
+          "失效日期",
+          "责任部门",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/语义与映射/编码映射编码映射按实体类型过滤新建映射批量导入刷 新ID实体类型企业代理键企业编码源系统源系统 Key源系统编码匹配规则生效日期失效日期责任部门操作354424SUPPLIER1"
+      }
+    },
+    "notes": [
+      "未点击 保存/新建映射/批量导入（写入类操作仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V41_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:23:54.909Z",
+    "finishedAt": "2027-01-02T11:24:19.383Z"
+  },
+  "V42_1440x900": {
+    "scenario": "V42",
+    "name": "Feature 规则",
+    "path": "/admin/feature-rules",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:24:34.619Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:24:41.641Z"
+      },
+      {
+        "step": "核对分页/筛选能力",
+        "detail": "分页控件=1（本页无筛选输入）",
+        "at": "2027-01-02T11:24:42.753Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "规则编码,数据对象,数据层,目标层级,特征名,启用,优先级,操作",
+        "actual": "规则编码,数据对象,数据层,目标层级,特征名,启用,优先级,操作",
+        "pass": true
+      },
+      {
+        "name": "Feature 规则列表加载",
+        "expected": "rows>0",
+        "actual": "4",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑规则抽屉）",
+        "expected": "抽屉标题=编辑 且含规则编码/数据对象/数据层/目标层级",
+        "actual": "title=编辑",
+        "pass": true
+      },
+      {
+        "name": "关闭抽屉返回列表保留状态",
+        "expected": "rows=4",
+        "actual": "rows=4 drawer=false",
+        "pass": true
+      },
+      {
+        "name": "返回后 URL 保留",
+        "expected": "/admin/feature-rules?perspective=technical",
+        "actual": "/admin/feature-rules?perspective=technical",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/admin/feature-rules?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "规则编码",
+          "数据对象",
+          "数据层",
+          "目标层级",
+          "特征名",
+          "启用",
+          "优先级",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射特征目录☆编码映射☆Feature 规则☆数据治理数据中心/语义与映射/Feature 规则Feature 规则新 建刷 新规则编码数据对象数据层目标层级特征名启用优先级操作supplier_risk_score_mainSUPPLI"
+      },
+      "detailDrawer": {
+        "title": "编辑",
+        "sample": "编辑 规则编码 数据对象 SUPPLIER 数据层 FEATURE 目标层级 RISK 特征名 启用 优先级 策略描述 阈值配置 AI 辅助填写 HIGH lt_inverse common.delete MEDIUM lt_inverse common.delete LOW l"
+      },
+      "oppositePerspective": {
+        "url": "/admin/feature-rules?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "规则编码",
+          "数据对象",
+          "数据层",
+          "目标层级",
+          "特征名",
+          "启用",
+          "优先级",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/语义与映射/Feature 规则Feature 规则新 建刷 新规则编码数据对象数据层目标层级特征名启用优先级操作supplier_risk_score_mainSUPPLIERFEATUR"
+      }
+    },
+    "notes": [
+      "本页无筛选控件；以分页器 + 编辑抽屉子流程验证返回状态"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V42_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:24:19.388Z",
+    "finishedAt": "2027-01-02T11:24:45.042Z"
+  },
+  "V42_1920x1080": {
+    "scenario": "V42",
+    "name": "Feature 规则",
+    "path": "/admin/feature-rules",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:25:01.060Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:25:07.962Z"
+      },
+      {
+        "step": "核对分页/筛选能力",
+        "detail": "分页控件=1（本页无筛选输入）",
+        "at": "2027-01-02T11:25:09.079Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "规则编码,数据对象,数据层,目标层级,特征名,启用,优先级,操作",
+        "actual": "规则编码,数据对象,数据层,目标层级,特征名,启用,优先级,操作",
+        "pass": true
+      },
+      {
+        "name": "Feature 规则列表加载",
+        "expected": "rows>0",
+        "actual": "4",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑规则抽屉）",
+        "expected": "抽屉标题=编辑 且含规则编码/数据对象/数据层/目标层级",
+        "actual": "title=编辑",
+        "pass": true
+      },
+      {
+        "name": "关闭抽屉返回列表保留状态",
+        "expected": "rows=4",
+        "actual": "rows=4 drawer=false",
+        "pass": true
+      },
+      {
+        "name": "返回后 URL 保留",
+        "expected": "/admin/feature-rules?perspective=technical",
+        "actual": "/admin/feature-rules?perspective=technical",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/admin/feature-rules?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "规则编码",
+          "数据对象",
+          "数据层",
+          "目标层级",
+          "特征名",
+          "启用",
+          "优先级",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射特征目录☆编码映射☆Feature 规则☆数据治理数据中心/语义与映射/Feature 规则Feature 规则新 建刷 新规则编码数据对象数据层目标层级特征名启用优先级操作supplier_risk_score_mainSUPPLI"
+      },
+      "detailDrawer": {
+        "title": "编辑",
+        "sample": "编辑 规则编码 数据对象 SUPPLIER 数据层 FEATURE 目标层级 RISK 特征名 启用 优先级 策略描述 阈值配置 AI 辅助填写 HIGH lt_inverse common.delete MEDIUM lt_inverse common.delete LOW l"
+      },
+      "oppositePerspective": {
+        "url": "/admin/feature-rules?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "规则编码",
+          "数据对象",
+          "数据层",
+          "目标层级",
+          "特征名",
+          "启用",
+          "优先级",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/语义与映射/Feature 规则Feature 规则新 建刷 新规则编码数据对象数据层目标层级特征名启用优先级操作supplier_risk_score_mainSUPPLIERFEATUR"
+      }
+    },
+    "notes": [
+      "本页无筛选控件；以分页器 + 编辑抽屉子流程验证返回状态"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V42_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:24:45.047Z",
+    "finishedAt": "2027-01-02T11:25:11.856Z"
+  },
+  "V43_1440x900": {
+    "scenario": "V43",
+    "name": "数据质量管理",
+    "path": "/data-quality",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:25:28.494Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:25:35.478Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,操作",
+        "actual": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,操作",
+        "pass": true
+      },
+      {
+        "name": "数据质量规则列表加载",
+        "expected": "rows>0",
+        "actual": "6",
+        "pass": true
+      },
+      {
+        "name": "数据质量五个页签齐全",
+        "expected": "规则生成向导/规则/质量评分/评估报告/质量联查",
+        "actual": "规则生成向导,规则,质量评分,评估报告,质量联查",
+        "pass": true
+      },
+      {
+        "name": "筛选控件齐全（含分页/筛选模板）",
+        "expected": "filter-class-name,filter-rule-name,filter-datasource,filter-target-table,filter-rule-type,filter-severity,filter-enabled",
+        "actual": "filter-class-name,filter-rule-name,filter-datasource,filter-target-table,filter-rule-type,filter-severity,filter-enabled",
+        "pass": true
+      },
+      {
+        "name": "筛选（规则名称）生效",
+        "expected": "选中=THBI Oracle-DIM_SUPPLIER-Completeness 且 0<rows<6",
+        "actual": "rows=1 selected=THBI Oracle-DIM_SUPPLIER-Completeness\nTHBI Oracle-DIM_SUPPLIER-Completeness",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑规则弹窗）",
+        "expected": "标题=编辑规则",
+        "actual": "编辑规则",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回保留筛选与列表",
+        "expected": "rows=1 selected=THBI Oracle-DIM_SUPPLIER-Completeness",
+        "actual": "rows=1 selected=THBI Oracle-DIM_SUPPLIER-Complet",
+        "pass": true
+      },
+      {
+        "name": "页签切换写入 URL（质量评分）",
+        "expected": "search 含 tab=scores",
+        "actual": "?perspective=technical&tab=scores",
+        "pass": true
+      },
+      {
+        "name": "页签切换写入 URL（规则）",
+        "expected": "search 含 tab=rules",
+        "actual": "?perspective=technical&tab=rules",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/data-quality?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射数据治理数据质量☆数据中心/数据治理/数据质量数据质量管理规则生成向导规则质量评分评估报告质量联查按类名过滤按规则名称过滤按数据源过滤 请先选数据源按规则类型过滤按严重程度过滤全部重 置新建规则批量新建刷 新批量评估历史规则编码规则名"
+      },
+      "tabs": [
+        "规则生成向导",
+        "规则",
+        "质量评分",
+        "评估报告",
+        "质量联查"
+      ],
+      "filterOptions": [
+        "THBI Oracle-DIM_SUPPLIER-Completeness",
+        "供应商编码引用完整性",
+        "订单头行一致性",
+        "采购订单号唯一性",
+        "采购订单数量合理性",
+        "采购订单数量完整性"
+      ],
+      "oppositePerspective": {
+        "url": "/data-quality?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/数据治理/数据质量数据质量管理规则生成向导规则质量评分评估报告质量联查按类名过滤按规则名称过滤按数据源过滤 请先选数据源按规则类型过滤按严重程度过滤全部重 置新建规则批量新建刷 新批量评估历"
+      }
+    },
+    "notes": [
+      "未点击 批量评估/评估/新建规则（生成/写入类仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V43_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:25:11.861Z",
+    "finishedAt": "2027-01-02T11:25:43.773Z"
+  },
+  "V43_1920x1080": {
+    "scenario": "V43",
+    "name": "数据质量管理",
+    "path": "/data-quality",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": false,
+    "status": "pass",
+    "f06Pending": false,
+    "signoffPending": false,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:25:59.369Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=1",
+        "at": "2027-01-02T11:26:06.853Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "授权导航叶码唯一",
+        "expected": "1",
+        "actual": "1",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,操作",
+        "actual": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,操作",
+        "pass": true
+      },
+      {
+        "name": "数据质量规则列表加载",
+        "expected": "rows>0",
+        "actual": "6",
+        "pass": true
+      },
+      {
+        "name": "数据质量五个页签齐全",
+        "expected": "规则生成向导/规则/质量评分/评估报告/质量联查",
+        "actual": "规则生成向导,规则,质量评分,评估报告,质量联查",
+        "pass": true
+      },
+      {
+        "name": "筛选控件齐全（含分页/筛选模板）",
+        "expected": "filter-class-name,filter-rule-name,filter-datasource,filter-target-table,filter-rule-type,filter-severity,filter-enabled",
+        "actual": "filter-class-name,filter-rule-name,filter-datasource,filter-target-table,filter-rule-type,filter-severity,filter-enabled",
+        "pass": true
+      },
+      {
+        "name": "筛选（规则名称）生效",
+        "expected": "选中=THBI Oracle-DIM_SUPPLIER-Completeness 且 0<rows<6",
+        "actual": "rows=1 selected=THBI Oracle-DIM_SUPPLIER-Completeness\nTHBI Oracle-DIM_SUPPLIER-Completeness",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑规则弹窗）",
+        "expected": "标题=编辑规则",
+        "actual": "编辑规则",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回保留筛选与列表",
+        "expected": "rows=1 selected=THBI Oracle-DIM_SUPPLIER-Completeness",
+        "actual": "rows=1 selected=THBI Oracle-DIM_SUPPLIER-Complet",
+        "pass": true
+      },
+      {
+        "name": "页签切换写入 URL（质量评分）",
+        "expected": "search 含 tab=scores",
+        "actual": "?perspective=technical&tab=scores",
+        "pass": true
+      },
+      {
+        "name": "页签切换写入 URL（规则）",
+        "expected": "search 含 tab=rules",
+        "actual": "?perspective=technical&tab=rules",
+        "pass": true
+      }
+    ],
+    "urls": {},
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 1,
+      "roleSnapshot": {
+        "url": "/data-quality?perspective=technical",
+        "center": "center.data",
+        "centerTitle": "数据中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心数据中心业务视角技术视角数据接入与初始化本体管理本体治理语义与映射数据治理数据质量☆数据中心/数据治理/数据质量数据质量管理规则生成向导规则质量评分评估报告质量联查按类名过滤按规则名称过滤按数据源过滤 请先选数据源按规则类型过滤按严重程度过滤全部重 置新建规则批量新建刷 新批量评估历史规则编码规则名"
+      },
+      "tabs": [
+        "规则生成向导",
+        "规则",
+        "质量评分",
+        "评估报告",
+        "质量联查"
+      ],
+      "filterOptions": [
+        "THBI Oracle-DIM_SUPPLIER-Completeness",
+        "供应商编码引用完整性",
+        "订单头行一致性",
+        "采购订单号唯一性",
+        "采购订单数量合理性",
+        "采购订单数量完整性"
+      ],
+      "oppositePerspective": {
+        "url": "/data-quality?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.data",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理数据中心业务视角技术视角业务架构业务语义指标管理对象工作台数据中心/数据治理/数据质量数据质量管理规则生成向导规则质量评分评估报告质量联查按类名过滤按规则名称过滤按数据源过滤 请先选数据源按规则类型过滤按严重程度过滤全部重 置新建规则批量新建刷 新批量评估历"
+      }
+    },
+    "notes": [
+      "未点击 批量评估/评估/新建规则（生成/写入类仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V43_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:25:43.778Z",
+    "finishedAt": "2027-01-02T11:26:15.051Z"
+  },
+  "V44_1440x900": {
+    "scenario": "V44",
+    "name": "规则参数",
+    "path": "/data-quality/rule-params",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:26:31.343Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:26:38.464Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/data-quality/rule-params",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「规则配置(结构化)」",
+        "expected": "包含 规则配置(结构化)",
+        "actual": "规则配置(结构化)",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,配置模式,规则参数,操作",
+        "actual": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,配置模式,规则参数,操作",
+        "pass": true
+      },
+      {
+        "name": "结构化规则列表加载",
+        "expected": "rows>0",
+        "actual": "6",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑规则弹窗）",
+        "expected": "标题=编辑规则 且含阈值/严重级别字段",
+        "actual": "title=编辑规则",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回列表保留状态",
+        "expected": "rows=6",
+        "actual": "rows=6 modal=false",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/data-quality/rule-params"
+    },
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/data-quality/rule-params?perspective=technical",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "配置模式",
+          "规则参数",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口规则配置(结构化)新建结构化规则规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作DQ-Rule-20260919-0000000001THBI Oracle-D"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/data-quality/rule-params",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口规则配置(结构化)新建结构化规则规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作DQ-Rule-20260919-0000000001THBI Oracle-DIM_SUPPLIER-CompletenessTHBI OracleDIM_SUPPLIER完整性高100.00是自"
+      },
+      "oppositePerspective": {
+        "url": "/data-quality/rule-params?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "配置模式",
+          "规则参数",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口规则配置(结构化)新建结构化规则规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作DQ-Rule-20260919-00"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "隐藏项（待 F06）；本页无筛选控件，以编辑弹窗子流程 + 分页验证；正向授权条件待 F06 后补验",
+      "未点击 评估/停用/新建结构化规则（生成/写入类仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V44_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:26:15.056Z",
+    "finishedAt": "2027-01-02T11:26:43.051Z"
+  },
+  "V44_1920x1080": {
+    "scenario": "V44",
+    "name": "规则参数",
+    "path": "/data-quality/rule-params",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:26:58.651Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:27:06.905Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/data-quality/rule-params",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「规则配置(结构化)」",
+        "expected": "包含 规则配置(结构化)",
+        "actual": "规则配置(结构化)",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,配置模式,规则参数,操作",
+        "actual": "规则编码,规则名称,数据源,目标表,规则类型,严重级别,阈值（%）,启用,责任方,配置模式,规则参数,操作",
+        "pass": true
+      },
+      {
+        "name": "结构化规则列表加载",
+        "expected": "rows>0",
+        "actual": "6",
+        "pass": true
+      },
+      {
+        "name": "详情/子流程打开（编辑规则弹窗）",
+        "expected": "标题=编辑规则 且含阈值/严重级别字段",
+        "actual": "title=编辑规则",
+        "pass": true
+      },
+      {
+        "name": "关闭详情返回列表保留状态",
+        "expected": "rows=6",
+        "actual": "rows=6 modal=false",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/data-quality/rule-params"
+    },
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/data-quality/rule-params?perspective=technical",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "headers": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "配置模式",
+          "规则参数",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口规则配置(结构化)新建结构化规则规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作DQ-Rule-20260919-0000000001THBI Oracle-D"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/data-quality/rule-params",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口规则配置(结构化)新建结构化规则规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作DQ-Rule-20260919-0000000001THBI Oracle-DIM_SUPPLIER-CompletenessTHBI OracleDIM_SUPPLIER完整性高100.00是自"
+      },
+      "oppositePerspective": {
+        "url": "/data-quality/rule-params?perspective=business",
+        "h2": [],
+        "h3": [],
+        "tableHeaders": [
+          "规则编码",
+          "规则名称",
+          "数据源",
+          "目标表",
+          "规则类型",
+          "严重级别",
+          "阈值（%）",
+          "启用",
+          "责任方",
+          "配置模式",
+          "规则参数",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口规则配置(结构化)新建结构化规则规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作规则编码规则名称数据源目标表规则类型严重级别阈值（%）启用责任方配置模式规则参数操作DQ-Rule-20260919-00"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "隐藏项（待 F06）；本页无筛选控件，以编辑弹窗子流程 + 分页验证；正向授权条件待 F06 后补验",
+      "未点击 评估/停用/新建结构化规则（生成/写入类仅验证到确认前）"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V44_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:26:43.057Z",
+    "finishedAt": "2027-01-02T11:27:12.282Z"
+  },
+  "V45_1440x900": {
+    "scenario": "V45",
+    "name": "质量生成",
+    "path": "/data-quality/generate",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:27:28.467Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:27:35.253Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/data-quality?tab=generate",
+        "pass": true
+      },
+      {
+        "name": "质量生成入口重定向到数据质量页签",
+        "expected": "path=/data-quality & tab=generate",
+        "actual": "/data-quality?tab=generate",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「规则生成向导」",
+        "expected": "包含 规则生成向导",
+        "actual": "规则生成向导",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「选择本体类」",
+        "expected": "包含 选择本体类",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「选择数据源」",
+        "expected": "包含 选择数据源",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「预览规则」",
+        "expected": "包含 预览规则",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「确认落库」",
+        "expected": "包含 确认落库",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "步骤1 选择本体类",
+        "expected": "下拉有选项且已选",
+        "actual": "options=9 picked=ADS_COST_REDUCE_MONTHLY",
+        "pass": true
+      },
+      {
+        "name": "步骤2 选择数据源（确认落库前停止）",
+        "expected": "页面含 数据源/上一步 且未到确认落库",
+        "actual": "body=AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生",
+        "pass": true
+      },
+      {
+        "name": "子流程返回步骤1",
+        "expected": "页面含 选择本体类",
+        "actual": "是",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/data-quality?tab=generate",
+      "afterRedirect": "http://127.0.0.1:5226/data-quality?tab=generate"
+    },
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/data-quality?tab=generate",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "规则生成向导"
+        ],
+        "h3": [],
+        "headers": [],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导1选择本体类2选择数据源3预览规则4确认落库本体类请选择本体类下一步"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/data-quality?tab=generate",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "规则生成向导"
+        ],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导1选择本体类2选择数据源3预览规则4确认落库本体类请选择本体类下一步"
+      },
+      "wizardStep2": {
+        "hasDataSourceSelect": true,
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导选择本体类2选择数据源3预览规则4确认落库数据源请选择数据源上一步下一步"
+      },
+      "oppositePerspective": {
+        "url": "/data-quality?tab=generate",
+        "h2": [
+          "规则生成向导"
+        ],
+        "h3": [],
+        "tableHeaders": [],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导1选择本体类2选择数据源3预览规则4确认落库本体类请选择本体类下一步"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "初始化/生成类：仅执行到步骤2（确认落库前）即停止，未提交任何生成/落库操作；隐藏项正向授权待 F06"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V45_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:27:12.287Z",
+    "finishedAt": "2027-01-02T11:27:40.810Z"
+  },
+  "V45_1920x1080": {
+    "scenario": "V45",
+    "name": "质量生成",
+    "path": "/data-quality/generate",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:27:56.439Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:27:58.712Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/data-quality?tab=generate",
+        "pass": true
+      },
+      {
+        "name": "质量生成入口重定向到数据质量页签",
+        "expected": "path=/data-quality & tab=generate",
+        "actual": "/data-quality?tab=generate",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「规则生成向导」",
+        "expected": "包含 规则生成向导",
+        "actual": "规则生成向导",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「选择本体类」",
+        "expected": "包含 选择本体类",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「选择数据源」",
+        "expected": "包含 选择数据源",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「预览规则」",
+        "expected": "包含 预览规则",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「确认落库」",
+        "expected": "包含 确认落库",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "步骤1 选择本体类",
+        "expected": "下拉有选项且已选",
+        "actual": "options=9 picked=ADS_COST_REDUCE_MONTHLY",
+        "pass": true
+      },
+      {
+        "name": "步骤2 选择数据源（确认落库前停止）",
+        "expected": "页面含 数据源/上一步 且未到确认落库",
+        "actual": "body=AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生",
+        "pass": true
+      },
+      {
+        "name": "子流程返回步骤1",
+        "expected": "页面含 选择本体类",
+        "actual": "是",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/data-quality?tab=generate",
+      "afterRedirect": "http://127.0.0.1:5226/data-quality?tab=generate"
+    },
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/data-quality?tab=generate",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "规则生成向导"
+        ],
+        "h3": [],
+        "headers": [],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导1选择本体类2选择数据源3预览规则4确认落库本体类请选择本体类下一步"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/data-quality?tab=generate",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "规则生成向导"
+        ],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导1选择本体类2选择数据源3预览规则4确认落库本体类请选择本体类下一步"
+      },
+      "wizardStep2": {
+        "hasDataSourceSelect": true,
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导选择本体类2选择数据源3预览规则4确认落库数据源请选择数据源上一步下一步"
+      },
+      "oppositePerspective": {
+        "url": "/data-quality?tab=generate",
+        "h2": [
+          "规则生成向导"
+        ],
+        "h3": [],
+        "tableHeaders": [],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查规则生成向导1选择本体类2选择数据源3预览规则4确认落库本体类请选择本体类下一步"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "初始化/生成类：仅执行到步骤2（确认落库前）即停止，未提交任何生成/落库操作；隐藏项正向授权待 F06"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V45_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:27:40.815Z",
+    "finishedAt": "2027-01-02T11:28:04.296Z"
+  },
+  "V46_1440x900": {
+    "scenario": "V46",
+    "name": "质量报告",
+    "path": "/data-quality/reports",
+    "perspective": "technical",
+    "viewport": "1440x900",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1440x900",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:28:20.586Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:28:22.831Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/data-quality?tab=reports",
+        "pass": true
+      },
+      {
+        "name": "质量报告入口重定向到数据质量页签",
+        "expected": "path=/data-quality & tab=reports",
+        "actual": "/data-quality?tab=reports",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「评估报告」",
+        "expected": "包含 评估报告",
+        "actual": "评估报告",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "名称,对象数,规则数,状态,创建人,评估时间窗口,创建时间,操作",
+        "actual": "名称,对象数,规则数,状态,创建人,评估时间窗口,创建时间,操作",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「暂无报告」",
+        "expected": "包含 暂无报告",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "筛选（报告名称）可设置且空态显式",
+        "expected": "输入保留 & 暂无报告",
+        "actual": "value=无报告XYZ empty=无",
+        "pass": true
+      },
+      {
+        "name": "报告创建子流程可进入（不提交）",
+        "expected": "/data-quality/reports/new",
+        "actual": "/data-quality/reports/new",
+        "pass": true
+      },
+      {
+        "name": "从创建页返回保留报告列表页签",
+        "expected": "/data-quality & tab=reports",
+        "actual": "/data-quality?tab=reports",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/data-quality?tab=reports",
+      "afterRedirect": "http://127.0.0.1:5226/data-quality?tab=reports",
+      "newReport": "http://127.0.0.1:5226/data-quality/reports/new",
+      "backFromNewReport": "http://127.0.0.1:5226/data-quality?tab=reports"
+    },
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/data-quality?tab=reports",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "评估报告"
+        ],
+        "h3": [],
+        "headers": [
+          "名称",
+          "对象数",
+          "规则数",
+          "状态",
+          "创建人",
+          "评估时间窗口",
+          "创建时间",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查评估报告新建报告按对象过滤名称对象数规则数状态创建人评估时间窗口创建时间操作名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/data-quality?tab=reports",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "评估报告"
+        ],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查评估报告新建报告按对象过滤名称对象数规则数状态创建人评估时间窗口创建时间操作名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告"
+      },
+      "oppositePerspective": {
+        "url": "/data-quality?tab=reports",
+        "h2": [
+          "评估报告"
+        ],
+        "h3": [],
+        "tableHeaders": [
+          "名称",
+          "对象数",
+          "规则数",
+          "状态",
+          "创建人",
+          "评估时间窗口",
+          "创建时间",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查评估报告新建报告按对象过滤名称对象数规则数状态创建人评估时间窗口创建时间操作名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "隐藏项（待 F06）；当前库无评估报告（0 行），无详情可开，空态 + 创建页子流程到确认前为替代验证，待签认"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V46_1440x900_state.png"
+    ],
+    "startedAt": "2027-01-02T11:28:04.301Z",
+    "finishedAt": "2027-01-02T11:28:28.384Z"
+  },
+  "V46_1920x1080": {
+    "scenario": "V46",
+    "name": "质量报告",
+    "path": "/data-quality/reports",
+    "perspective": "technical",
+    "viewport": "1920x1080",
+    "identity": "合成admin（navf07_admin）",
+    "hidden": true,
+    "status": "pending_f06",
+    "f06Pending": true,
+    "signoffPending": true,
+    "startingState": "仅 D04 渲染图，无交互证据（本包补交互实测）",
+    "steps": [
+      {
+        "step": "真实登录并进入隔离前端",
+        "detail": "base=http://127.0.0.1:5226 viewport=1920x1080",
+        "url": "http://127.0.0.1:5226",
+        "at": "2027-01-02T11:28:45.330Z"
+      },
+      {
+        "step": "以 合成技术视角（navf07_tech） 核对视角可访问性",
+        "detail": "leafCount=0",
+        "at": "2027-01-02T11:28:52.164Z"
+      }
+    ],
+    "assertions": [
+      {
+        "name": "合成技术视角（navf07_tech） 导航叶码出现次数",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "导航接口 200",
+        "expected": "200",
+        "actual": "200",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在 admin 授权导航 API",
+        "expected": "0",
+        "actual": "0",
+        "pass": true
+      },
+      {
+        "name": "隐藏项不在应用目录（卡片/进入按钮为 0）",
+        "expected": "cards=0 & openButtons=0",
+        "actual": "cards=0 openButtons=0",
+        "pass": true
+      },
+      {
+        "name": "直达隐藏路由不落登录页（反向授权读数）",
+        "expected": "非 /login 且工作区可见",
+        "actual": "url=/data-quality?tab=reports",
+        "pass": true
+      },
+      {
+        "name": "质量报告入口重定向到数据质量页签",
+        "expected": "path=/data-quality & tab=reports",
+        "actual": "/data-quality?tab=reports",
+        "pass": true
+      },
+      {
+        "name": "视角字段/标题「评估报告」",
+        "expected": "包含 评估报告",
+        "actual": "评估报告",
+        "pass": true
+      },
+      {
+        "name": "技术/业务字段（表头）",
+        "expected": "名称,对象数,规则数,状态,创建人,评估时间窗口,创建时间,操作",
+        "actual": "名称,对象数,规则数,状态,创建人,评估时间窗口,创建时间,操作",
+        "pass": true
+      },
+      {
+        "name": "页面字段/文案「暂无报告」",
+        "expected": "包含 暂无报告",
+        "actual": "包含",
+        "pass": true
+      },
+      {
+        "name": "筛选（报告名称）可设置且空态显式",
+        "expected": "输入保留 & 暂无报告",
+        "actual": "value=无报告XYZ empty=无",
+        "pass": true
+      },
+      {
+        "name": "报告创建子流程可进入（不提交）",
+        "expected": "/data-quality/reports/new",
+        "actual": "/data-quality/reports/new",
+        "pass": true
+      },
+      {
+        "name": "从创建页返回保留报告列表页签",
+        "expected": "/data-quality & tab=reports",
+        "actual": "/data-quality?tab=reports",
+        "pass": true
+      }
+    ],
+    "urls": {
+      "direct": "http://127.0.0.1:5226/data-quality?tab=reports",
+      "afterRedirect": "http://127.0.0.1:5226/data-quality?tab=reports",
+      "newReport": "http://127.0.0.1:5226/data-quality/reports/new",
+      "backFromNewReport": "http://127.0.0.1:5226/data-quality?tab=reports"
+    },
+    "readings": {
+      "roleIdentity": "合成技术视角（navf07_tech）",
+      "roleNavTargetCount": 0,
+      "roleSnapshot": {
+        "url": "/data-quality?tab=reports",
+        "center": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "评估报告"
+        ],
+        "h3": [],
+        "headers": [
+          "名称",
+          "对象数",
+          "规则数",
+          "状态",
+          "创建人",
+          "评估时间窗口",
+          "创建时间",
+          "操作"
+        ],
+        "alerts": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_tech智能问答数据中心智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查评估报告新建报告按对象过滤名称对象数规则数状态创建人评估时间窗口创建时间操作名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告"
+      },
+      "roleNav": {
+        "business": {
+          "status": 200,
+          "leafCount": 7,
+          "targetPresent": 0
+        },
+        "technical": {
+          "status": 200,
+          "leafCount": 15,
+          "targetPresent": 0
+        },
+        "noauth": {
+          "status": 200,
+          "leafCount": 0,
+          "targetPresent": 0
+        }
+      },
+      "directRender": {
+        "url": "/data-quality?tab=reports",
+        "centerCode": "center.qa",
+        "centerTitle": "智能问答中心",
+        "h2": [
+          "评估报告"
+        ],
+        "h3": [],
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查评估报告新建报告按对象过滤名称对象数规则数状态创建人评估时间窗口创建时间操作名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告"
+      },
+      "oppositePerspective": {
+        "url": "/data-quality?tab=reports",
+        "h2": [
+          "评估报告"
+        ],
+        "h3": [],
+        "tableHeaders": [
+          "名称",
+          "对象数",
+          "规则数",
+          "状态",
+          "创建人",
+          "评估时间窗口",
+          "创建时间",
+          "操作"
+        ],
+        "alerts": [],
+        "center": "center.qa",
+        "bodySample": "AI企业通用AI底座Nnavf07_admin智能问答应用中心企业知识数据中心配置运维安全中心系统管理智能问答中心默认入口数据质量管理规则生成向导规则质量评分评估报告质量联查评估报告新建报告按对象过滤名称对象数规则数状态创建人评估时间窗口创建时间操作名称对象数规则数状态创建人评估时间窗口创建时间操作暂无报告"
+      }
+    },
+    "notes": [
+      "隐藏项直达渲染落在外壳 center.qa（智能问答中心）；可见性与授权预期待 B 线 F06 权限矩阵裁定",
+      "隐藏项（待 F06）；当前库无评估报告（0 行），无详情可开，空态 + 创建页子流程到确认前为替代验证，待签认"
+    ],
+    "defects": [],
+    "screenshots": [
+      "docs/nav/evidence/NAV-F03/shots/V46_1920x1080_state.png"
+    ],
+    "startedAt": "2027-01-02T11:28:28.390Z",
+    "finishedAt": "2027-01-02T11:28:57.721Z"
+  }
+}

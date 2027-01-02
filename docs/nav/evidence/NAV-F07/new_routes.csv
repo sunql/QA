@@ -1,0 +1,17 @@
+﻿类型,路由,场景,视口,候选实测,证据,结论
+新增静态根路由（历史已列）,/applications,V69,1440x900,url=/applications; h1=1; scroll=1116/1116; overflow=False,docs/nav/ui/shots/nav-f07/V69_1440x900.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V69@1440x900,实测-通过
+新增静态根路由（历史已列）,/applications,V69,1920x1080,url=/applications; h1=1; scroll=1596/1596; overflow=False,docs/nav/ui/shots/nav-f07/V69_1920x1080.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V69@1920x1080,实测-通过
+新增静态根路由（历史已列）,/applications,V69,1280x800,url=/applications; h1=1; scroll=956/956; overflow=False,docs/nav/ui/shots/nav-f07/V69_1280x800.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V69@1280x800,实测-通过
+新增静态根路由（历史已列）,/applications,V69,1024x768,url=/applications; h1=1; scroll=936/936; overflow=False,docs/nav/ui/shots/nav-f07/V69_1024x768.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V69@1024x768,实测-通过
+新增静态根路由（历史已列）,/applications,V69,390x844,url=/applications; h1=1; scroll=390/390; overflow=False,docs/nav/ui/shots/nav-f07/V69_390x844.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V69@390x844,实测-通过
+新增静态根路由（历史已列）,/procurement,V70,1440x900,url=/procurement/copilot; h1=1; scroll=1116/1116; overflow=False,docs/nav/ui/shots/nav-f07/V70_1440x900.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V70@1440x900,实测-通过
+新增静态根路由（历史已列）,/procurement,V70,1920x1080,url=/procurement/copilot; h1=1; scroll=1596/1596; overflow=False,docs/nav/ui/shots/nav-f07/V70_1920x1080.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V70@1920x1080,实测-通过
+新增静态根路由（历史已列）,/procurement,V70,1280x800,url=/procurement/copilot; h1=1; scroll=956/956; overflow=False,docs/nav/ui/shots/nav-f07/V70_1280x800.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V70@1280x800,实测-通过
+新增静态根路由（历史已列）,/procurement,V70,1024x768,url=/procurement/copilot; h1=1; scroll=936/936; overflow=False,docs/nav/ui/shots/nav-f07/V70_1024x768.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V70@1024x768,实测-通过
+新增静态根路由（历史已列）,/procurement,V70,390x844,url=/procurement/copilot; h1=1; scroll=390/390; overflow=False,docs/nav/ui/shots/nav-f07/V70_390x844.png; docs/nav/evidence/NAV-F07/fullsite_measure.json#V70@390x844,实测-通过
+已有动态路由（非新增；另表登记）,/business-objects/:code,V73,—,见对应 F07 行/证据；候选 App.tsx 相对 96dbb8e6 无新增路由,docs/nav/evidence/NAV-F07/fullsite_measure.json; docs/nav/evidence/NAV-F04.md §4.2,登记（非新增）
+已有动态路由（非新增；另表登记）,/research/:id,—,—,见对应 F07 行/证据；候选 App.tsx 相对 96dbb8e6 无新增路由,docs/nav/evidence/NAV-F07/fullsite_measure.json; docs/nav/evidence/NAV-F04.md §4.2,登记（非新增）
+已有动态路由（非新增；另表登记）,/research/:id/report,—,—,见对应 F07 行/证据；候选 App.tsx 相对 96dbb8e6 无新增路由,docs/nav/evidence/NAV-F07/fullsite_measure.json; docs/nav/evidence/NAV-F04.md §4.2,登记（非新增）
+已有动态路由（非新增；另表登记）,/data-quality/reports/:id,—,—,见对应 F07 行/证据；候选 App.tsx 相对 96dbb8e6 无新增路由,docs/nav/evidence/NAV-F07/fullsite_measure.json; docs/nav/evidence/NAV-F04.md §4.2,登记（非新增）
+已有动态路由（非新增；另表登记）,/data-quality/reports/share/:token,—,—,见对应 F07 行/证据；候选 App.tsx 相对 96dbb8e6 无新增路由,docs/nav/evidence/NAV-F07/fullsite_measure.json; docs/nav/evidence/NAV-F04.md §4.2,登记（非新增）
+已有动态路由（非新增；另表登记）,/documents/workbook-review/:catalogId,—,—,见对应 F07 行/证据；候选 App.tsx 相对 96dbb8e6 无新增路由,docs/nav/evidence/NAV-F07/fullsite_measure.json; docs/nav/evidence/NAV-F04.md §4.2,登记（非新增）

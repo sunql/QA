@@ -1,0 +1,5110 @@
+{
+  "schema": "navf02-measure/v1",
+  "mode": "baseline",
+  "phase": "after",
+  "sha": "17854a48",
+  "baseUrl": "http://127.0.0.1:5226",
+  "identity": "navf07_admin（合成 admin，隔离测试库）",
+  "startedAt": "2027-01-02T11:16:14.420Z",
+  "viewports": {
+    "1440x900": {
+      "viewport": "1440x900",
+      "screenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_1440x900_after_17854a48.png",
+      "list": {
+        "url": "/procurement/chase",
+        "title": "企业通用AI底座",
+        "h1": "催货管理",
+        "doc": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "documentElement": {
+            "tag": "html",
+            "className": "",
+            "clientWidth": 1440,
+            "scrollWidth": 1440,
+            "offsetWidth": 1440,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 900,
+              "right": 1440
+            },
+            "overflowX": "visible"
+          },
+          "body": {
+            "tag": "body",
+            "className": "",
+            "clientWidth": 1440,
+            "scrollWidth": 1440,
+            "offsetWidth": 1440,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 900,
+              "right": 1440
+            },
+            "overflowX": "visible"
+          }
+        },
+        "shellRoot": {
+          "tag": "main",
+          "className": "_centerWorkspace_1t6vo_353",
+          "clientWidth": 1116,
+          "scrollWidth": 1116,
+          "offsetWidth": 1116,
+          "rect": {
+            "x": 324,
+            "y": 64,
+            "width": 1116,
+            "height": 836,
+            "right": 1440
+          },
+          "overflowX": "hidden"
+        },
+        "workspace": {
+          "tag": "div",
+          "className": "_workspaceScroll_1t6vo_418",
+          "clientWidth": 1116,
+          "scrollWidth": 1116,
+          "offsetWidth": 1116,
+          "rect": {
+            "x": 324,
+            "y": 115,
+            "width": 1116,
+            "height": 785,
+            "right": 1440
+          },
+          "overflowX": "auto"
+        },
+        "pageRoot": {
+          "tag": "div",
+          "className": "",
+          "clientWidth": 1068,
+          "scrollWidth": 1068,
+          "offsetWidth": 1068,
+          "rect": {
+            "x": 348,
+            "y": 139,
+            "width": 1068,
+            "height": 927,
+            "right": 1416
+          },
+          "overflowX": "visible"
+        },
+        "pageHeader": {
+          "tag": "header",
+          "className": "_pageHeader_18yfy_6",
+          "clientWidth": 1068,
+          "scrollWidth": 1068,
+          "offsetWidth": 1068,
+          "rect": {
+            "x": 348,
+            "y": 243,
+            "width": 1068,
+            "height": 36,
+            "right": 1416
+          },
+          "overflowX": "visible"
+        },
+        "headerActions": {
+          "tag": "div",
+          "className": "_actions_18yfy_36",
+          "clientWidth": 64,
+          "scrollWidth": 64,
+          "offsetWidth": 64,
+          "rect": {
+            "x": 1352.2,
+            "y": 243,
+            "width": 63.8,
+            "height": 36,
+            "right": 1416
+          },
+          "overflowX": "visible"
+        },
+        "filterBar": {
+          "present": false,
+          "toolbar": null,
+          "controlCount": 0,
+          "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+        },
+        "tables": {
+          "ChaseDraft": {
+            "label": "ChaseDraft",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 1068,
+              "scrollWidth": 1068,
+              "offsetWidth": 1068,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1068,
+                "height": 771,
+                "right": 1416
+              },
+              "overflowX": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 1068,
+              "scrollWidth": 1220,
+              "offsetWidth": 1068,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1068,
+                "height": 715,
+                "right": 1416
+              },
+              "overflowX": "auto"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 1220,
+              "scrollWidth": 1220,
+              "offsetWidth": 1220,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1220,
+                "height": 715,
+                "right": 1568
+              },
+              "overflowX": "visible"
+            },
+            "headers": [
+              "催货单",
+              "状态",
+              "供应商",
+              "行数",
+              "批次",
+              "创建人",
+              "操作"
+            ],
+            "rowCount": 10,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 152,
+              "scrolledTo": 152,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "操作"
+            }
+          },
+          "allListTables": [
+            {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 1068,
+                "scrollWidth": 1068,
+                "offsetWidth": 1068,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1068,
+                  "height": 771,
+                  "right": 1416
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 1068,
+                "scrollWidth": 1220,
+                "offsetWidth": 1068,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1068,
+                  "height": 715,
+                  "right": 1416
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1220,
+                "scrollWidth": 1220,
+                "offsetWidth": 1220,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1220,
+                  "height": 715,
+                  "right": 1568
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 152,
+                "scrolledTo": 152,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "div",
+            "className": "ant-table-content",
+            "scrollWidth": 1220,
+            "clientWidth": 1068,
+            "rectWidth": 1068,
+            "overRight": -24,
+            "overScroll": 152,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作202612160001DRAFT武汉富为汽车"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P2"
+          },
+          {
+            "tag": "td",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 128,
+            "overScroll": 0,
+            "snippet": "ExcelWord详情"
+          }
+        ],
+        "widestChildOverall": {
+          "tag": "table",
+          "className": "",
+          "scrollWidth": 1220,
+          "clientWidth": 1220,
+          "rectWidth": 1220,
+          "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+        },
+        "tableCountInWorkspace": 1,
+        "tableRowCount": 10,
+        "pagination": {
+          "tag": "ul",
+          "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 1068,
+          "scrollWidth": 1068,
+          "offsetWidth": 1068,
+          "rect": {
+            "x": 348,
+            "y": 1026,
+            "width": 1068,
+            "height": 24,
+            "right": 1416
+          },
+          "overflowX": "visible"
+        },
+        "mobileNavOpen": false
+      },
+      "modal": {
+        "present": true,
+        "title": "催货单详情",
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "modal": {
+          "tag": "div",
+          "className": "ant-modal css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 270,
+            "y": 100,
+            "width": 900,
+            "height": 696.2,
+            "right": 1170
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalContent": {
+          "tag": "div",
+          "className": "ant-modal-content",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 270,
+            "y": 100,
+            "width": 900,
+            "height": 672.2,
+            "right": 1170
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalBody": {
+          "tag": "div",
+          "className": "ant-modal-body",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 294,
+            "y": 152,
+            "width": 852,
+            "height": 552.2,
+            "right": 1146
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalFooter": {
+          "tag": "div",
+          "className": "ant-modal-footer",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 294,
+            "y": 716.2,
+            "width": 852,
+            "height": 36,
+            "right": 1146
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "descriptions": {
+          "tag": "div",
+          "className": "ant-descriptions ant-descriptions-small ant-descriptions-bordered css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 294,
+            "y": 152,
+            "width": 852,
+            "height": 119,
+            "right": 1146
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "tables": {
+          "ChaseLine": {
+            "label": "ChaseLine",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 294,
+                "y": 327.6,
+                "width": 852,
+                "height": 122,
+                "right": 1146
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 890,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 294,
+                "y": 327.6,
+                "width": 852,
+                "height": 122,
+                "right": 1146
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 890,
+              "scrollWidth": 890,
+              "offsetWidth": 890,
+              "rect": {
+                "x": 294,
+                "y": 327.6,
+                "width": 890,
+                "height": 122,
+                "right": 1184
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "采购订单",
+              "行号",
+              "物料",
+              "欠交",
+              "预计到货",
+              "逾期天数",
+              "核对"
+            ],
+            "rowCount": 1,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 38,
+              "scrolledTo": 38,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "核对"
+            }
+          },
+          "ChaseDecision": {
+            "label": "ChaseDecision",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 294,
+                "y": 506.2,
+                "width": 852,
+                "height": 198,
+                "right": 1146
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 294,
+                "y": 506.2,
+                "width": 852,
+                "height": 198,
+                "right": 1146
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 294,
+                "y": 506.2,
+                "width": 852,
+                "height": 198,
+                "right": 1146
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "动作",
+              "操作人",
+              "意见",
+              "时间"
+            ],
+            "rowCount": 0,
+            "empty": true,
+            "reach": {
+              "maxScrollLeft": 0,
+              "scrolledTo": 0,
+              "canScroll": false,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": null,
+              "lastHeaderText": "时间"
+            }
+          },
+          "all": [
+            {
+              "label": "ChaseLine",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 294,
+                  "y": 327.6,
+                  "width": 852,
+                  "height": 122,
+                  "right": 1146
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 890,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 294,
+                  "y": 327.6,
+                  "width": 852,
+                  "height": 122,
+                  "right": 1146
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 890,
+                "scrollWidth": 890,
+                "offsetWidth": 890,
+                "rect": {
+                  "x": 294,
+                  "y": 327.6,
+                  "width": 890,
+                  "height": 122,
+                  "right": 1184
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "采购订单",
+                "行号",
+                "物料",
+                "欠交",
+                "预计到货",
+                "逾期天数",
+                "核对"
+              ],
+              "rowCount": 1,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 38,
+                "scrolledTo": 38,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "核对"
+              }
+            },
+            {
+              "label": "ChaseDecision",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 294,
+                  "y": 506.2,
+                  "width": 852,
+                  "height": 198,
+                  "right": 1146
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 294,
+                  "y": 506.2,
+                  "width": 852,
+                  "height": 198,
+                  "right": 1146
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 294,
+                  "y": 506.2,
+                  "width": 852,
+                  "height": 198,
+                  "right": 1146
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "动作",
+                "操作人",
+                "意见",
+                "时间"
+              ],
+              "rowCount": 0,
+              "empty": true,
+              "reach": {
+                "maxScrollLeft": 0,
+                "scrolledTo": 0,
+                "canScroll": false,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": null,
+                "lastHeaderText": "时间"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.3,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.3,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.3,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 890,
+            "overRight": 38,
+            "snippet": "T22611POH01641000kun10/kun30/N1/N2 尾门内板加"
+          }
+        ],
+        "textSample": "催货单详情状态DRAFT催货单202612160001供应商武汉富为汽车零部件有限公司（Q1787）答复期限2026/12/20 07:59:59批次P20261216141735001催货行采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun10/kun30/N1/N2 尾门内板加强板 左 P00002136600115000.00002026-11-0640正常决策时间线动作操作人意见时间动作操作人意见时间暂无数据暂无数据校 验"
+      },
+      "modalScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_detail_1440x900_after_17854a48.png",
+      "assertion": {
+        "ok": true,
+        "issues": []
+      },
+      "allOk": true
+    },
+    "1920x1080": {
+      "viewport": "1920x1080",
+      "screenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_1920x1080_after_17854a48.png",
+      "list": {
+        "url": "/procurement/chase",
+        "title": "企业通用AI底座",
+        "h1": "催货管理",
+        "doc": {
+          "innerWidth": 1920,
+          "innerHeight": 1080,
+          "documentElement": {
+            "tag": "html",
+            "className": "",
+            "clientWidth": 1920,
+            "scrollWidth": 1920,
+            "offsetWidth": 1920,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1920,
+              "height": 1080,
+              "right": 1920
+            },
+            "overflowX": "visible"
+          },
+          "body": {
+            "tag": "body",
+            "className": "",
+            "clientWidth": 1920,
+            "scrollWidth": 1920,
+            "offsetWidth": 1920,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1920,
+              "height": 1080,
+              "right": 1920
+            },
+            "overflowX": "visible"
+          }
+        },
+        "shellRoot": {
+          "tag": "main",
+          "className": "_centerWorkspace_1t6vo_353",
+          "clientWidth": 1596,
+          "scrollWidth": 1596,
+          "offsetWidth": 1596,
+          "rect": {
+            "x": 324,
+            "y": 64,
+            "width": 1596,
+            "height": 1016,
+            "right": 1920
+          },
+          "overflowX": "hidden"
+        },
+        "workspace": {
+          "tag": "div",
+          "className": "_workspaceScroll_1t6vo_418",
+          "clientWidth": 1596,
+          "scrollWidth": 1596,
+          "offsetWidth": 1596,
+          "rect": {
+            "x": 324,
+            "y": 115,
+            "width": 1596,
+            "height": 965,
+            "right": 1920
+          },
+          "overflowX": "auto"
+        },
+        "pageRoot": {
+          "tag": "div",
+          "className": "",
+          "clientWidth": 1548,
+          "scrollWidth": 1548,
+          "offsetWidth": 1548,
+          "rect": {
+            "x": 348,
+            "y": 139,
+            "width": 1548,
+            "height": 761,
+            "right": 1896
+          },
+          "overflowX": "visible"
+        },
+        "pageHeader": {
+          "tag": "header",
+          "className": "_pageHeader_18yfy_6",
+          "clientWidth": 1548,
+          "scrollWidth": 1548,
+          "offsetWidth": 1548,
+          "rect": {
+            "x": 348,
+            "y": 243,
+            "width": 1548,
+            "height": 36,
+            "right": 1896
+          },
+          "overflowX": "visible"
+        },
+        "headerActions": {
+          "tag": "div",
+          "className": "_actions_18yfy_36",
+          "clientWidth": 64,
+          "scrollWidth": 64,
+          "offsetWidth": 64,
+          "rect": {
+            "x": 1832.2,
+            "y": 243,
+            "width": 63.8,
+            "height": 36,
+            "right": 1896
+          },
+          "overflowX": "visible"
+        },
+        "filterBar": {
+          "present": false,
+          "toolbar": null,
+          "controlCount": 0,
+          "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+        },
+        "tables": {
+          "ChaseDraft": {
+            "label": "ChaseDraft",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 1548,
+              "scrollWidth": 1548,
+              "offsetWidth": 1548,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1548,
+                "height": 605,
+                "right": 1896
+              },
+              "overflowX": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 1548,
+              "scrollWidth": 1548,
+              "offsetWidth": 1548,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1548,
+                "height": 549,
+                "right": 1896
+              },
+              "overflowX": "auto"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 1548,
+              "scrollWidth": 1548,
+              "offsetWidth": 1548,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1548,
+                "height": 549,
+                "right": 1896
+              },
+              "overflowX": "visible"
+            },
+            "headers": [
+              "催货单",
+              "状态",
+              "供应商",
+              "行数",
+              "批次",
+              "创建人",
+              "操作"
+            ],
+            "rowCount": 10,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 0,
+              "scrolledTo": 0,
+              "canScroll": false,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "操作"
+            }
+          },
+          "allListTables": [
+            {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 1548,
+                "scrollWidth": 1548,
+                "offsetWidth": 1548,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1548,
+                  "height": 605,
+                  "right": 1896
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 1548,
+                "scrollWidth": 1548,
+                "offsetWidth": 1548,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1548,
+                  "height": 549,
+                  "right": 1896
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1548,
+                "scrollWidth": 1548,
+                "offsetWidth": 1548,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1548,
+                  "height": 549,
+                  "right": 1896
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 0,
+                "scrolledTo": 0,
+                "canScroll": false,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            }
+          ]
+        },
+        "widestChildren": [],
+        "widestChildOverall": {
+          "tag": "div",
+          "className": "",
+          "scrollWidth": 1548,
+          "clientWidth": 1548,
+          "rectWidth": 1548,
+          "snippet": "返回应用目录采购协同工作区 采购 Copilot 采购智能体目录 待到货跟踪 催"
+        },
+        "tableCountInWorkspace": 1,
+        "tableRowCount": 10,
+        "pagination": {
+          "tag": "ul",
+          "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 1548,
+          "scrollWidth": 1548,
+          "offsetWidth": 1548,
+          "rect": {
+            "x": 348,
+            "y": 860,
+            "width": 1548,
+            "height": 24,
+            "right": 1896
+          },
+          "overflowX": "visible"
+        },
+        "mobileNavOpen": false
+      },
+      "modal": {
+        "present": true,
+        "title": "催货单详情",
+        "innerWidth": 1920,
+        "docScrollWidth": 1920,
+        "modal": {
+          "tag": "div",
+          "className": "ant-modal css-dev-only-do-not-override-1jm1evb ant-zoom-appear ant-zoom-appear-active ant-zoom",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 510.1,
+            "y": 100,
+            "width": 899.9,
+            "height": 696.2,
+            "right": 1410
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalContent": {
+          "tag": "div",
+          "className": "ant-modal-content",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 510.1,
+            "y": 100,
+            "width": 899.9,
+            "height": 672.2,
+            "right": 1410
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalBody": {
+          "tag": "div",
+          "className": "ant-modal-body",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 534.1,
+            "y": 152,
+            "width": 851.9,
+            "height": 552.2,
+            "right": 1386
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalFooter": {
+          "tag": "div",
+          "className": "ant-modal-footer",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 534.1,
+            "y": 716.2,
+            "width": 851.9,
+            "height": 36,
+            "right": 1386
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "descriptions": {
+          "tag": "div",
+          "className": "ant-descriptions ant-descriptions-small ant-descriptions-bordered css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 534.1,
+            "y": 152,
+            "width": 851.9,
+            "height": 119,
+            "right": 1386
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "tables": {
+          "ChaseLine": {
+            "label": "ChaseLine",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 534.1,
+                "y": 327.6,
+                "width": 851.9,
+                "height": 122,
+                "right": 1386
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 890,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 534.1,
+                "y": 327.6,
+                "width": 851.9,
+                "height": 122,
+                "right": 1386
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 890,
+              "scrollWidth": 890,
+              "offsetWidth": 890,
+              "rect": {
+                "x": 534.1,
+                "y": 327.6,
+                "width": 889.9,
+                "height": 122,
+                "right": 1424
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "采购订单",
+              "行号",
+              "物料",
+              "欠交",
+              "预计到货",
+              "逾期天数",
+              "核对"
+            ],
+            "rowCount": 1,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 38,
+              "scrolledTo": 38,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "核对"
+            }
+          },
+          "ChaseDecision": {
+            "label": "ChaseDecision",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 534.1,
+                "y": 506.2,
+                "width": 851.9,
+                "height": 198,
+                "right": 1386
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 534.1,
+                "y": 506.2,
+                "width": 851.9,
+                "height": 198,
+                "right": 1386
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 534.1,
+                "y": 506.2,
+                "width": 851.9,
+                "height": 198,
+                "right": 1386
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "动作",
+              "操作人",
+              "意见",
+              "时间"
+            ],
+            "rowCount": 0,
+            "empty": true,
+            "reach": {
+              "maxScrollLeft": 0,
+              "scrolledTo": 0,
+              "canScroll": false,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": null,
+              "lastHeaderText": "时间"
+            }
+          },
+          "all": [
+            {
+              "label": "ChaseLine",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 534.1,
+                  "y": 327.6,
+                  "width": 851.9,
+                  "height": 122,
+                  "right": 1386
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 890,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 534.1,
+                  "y": 327.6,
+                  "width": 851.9,
+                  "height": 122,
+                  "right": 1386
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 890,
+                "scrollWidth": 890,
+                "offsetWidth": 890,
+                "rect": {
+                  "x": 534.1,
+                  "y": 327.6,
+                  "width": 889.9,
+                  "height": 122,
+                  "right": 1424
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "采购订单",
+                "行号",
+                "物料",
+                "欠交",
+                "预计到货",
+                "逾期天数",
+                "核对"
+              ],
+              "rowCount": 1,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 38,
+                "scrolledTo": 38,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "核对"
+              }
+            },
+            {
+              "label": "ChaseDecision",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 534.1,
+                  "y": 506.2,
+                  "width": 851.9,
+                  "height": 198,
+                  "right": 1386
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 534.1,
+                  "y": 506.2,
+                  "width": 851.9,
+                  "height": 198,
+                  "right": 1386
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 534.1,
+                  "y": 506.2,
+                  "width": 851.9,
+                  "height": 198,
+                  "right": 1386
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "动作",
+                "操作人",
+                "意见",
+                "时间"
+              ],
+              "rowCount": 0,
+              "empty": true,
+              "reach": {
+                "maxScrollLeft": 0,
+                "scrolledTo": 0,
+                "canScroll": false,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": null,
+                "lastHeaderText": "时间"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.3,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.3,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.3,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.9,
+            "overRight": 38,
+            "snippet": "T22611POH01641000kun10/kun30/N1/N2 尾门内板加"
+          }
+        ],
+        "textSample": "催货单详情状态DRAFT催货单202612160001供应商武汉富为汽车零部件有限公司（Q1787）答复期限2026/12/20 07:59:59批次P20261216141735001催货行采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun10/kun30/N1/N2 尾门内板加强板 左 P00002136600115000.00002026-11-0640正常决策时间线动作操作人意见时间动作操作人意见时间暂无数据暂无数据校 验"
+      },
+      "modalScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_detail_1920x1080_after_17854a48.png",
+      "assertion": {
+        "ok": true,
+        "issues": []
+      },
+      "allOk": true
+    },
+    "1280x800": {
+      "viewport": "1280x800",
+      "screenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_1280x800_after_17854a48.png",
+      "list": {
+        "url": "/procurement/chase",
+        "title": "企业通用AI底座",
+        "h1": "催货管理",
+        "doc": {
+          "innerWidth": 1280,
+          "innerHeight": 800,
+          "documentElement": {
+            "tag": "html",
+            "className": "",
+            "clientWidth": 1280,
+            "scrollWidth": 1280,
+            "offsetWidth": 1280,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 800,
+              "right": 1280
+            },
+            "overflowX": "visible"
+          },
+          "body": {
+            "tag": "body",
+            "className": "",
+            "clientWidth": 1280,
+            "scrollWidth": 1280,
+            "offsetWidth": 1280,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 800,
+              "right": 1280
+            },
+            "overflowX": "visible"
+          }
+        },
+        "shellRoot": {
+          "tag": "main",
+          "className": "_centerWorkspace_1t6vo_353",
+          "clientWidth": 956,
+          "scrollWidth": 956,
+          "offsetWidth": 956,
+          "rect": {
+            "x": 324,
+            "y": 64,
+            "width": 956,
+            "height": 736,
+            "right": 1280
+          },
+          "overflowX": "hidden"
+        },
+        "workspace": {
+          "tag": "div",
+          "className": "_workspaceScroll_1t6vo_418",
+          "clientWidth": 956,
+          "scrollWidth": 956,
+          "offsetWidth": 956,
+          "rect": {
+            "x": 324,
+            "y": 115,
+            "width": 956,
+            "height": 685,
+            "right": 1280
+          },
+          "overflowX": "auto"
+        },
+        "pageRoot": {
+          "tag": "div",
+          "className": "",
+          "clientWidth": 908,
+          "scrollWidth": 908,
+          "offsetWidth": 908,
+          "rect": {
+            "x": 348,
+            "y": 139,
+            "width": 908,
+            "height": 927,
+            "right": 1256
+          },
+          "overflowX": "visible"
+        },
+        "pageHeader": {
+          "tag": "header",
+          "className": "_pageHeader_18yfy_6",
+          "clientWidth": 908,
+          "scrollWidth": 908,
+          "offsetWidth": 908,
+          "rect": {
+            "x": 348,
+            "y": 243,
+            "width": 908,
+            "height": 36,
+            "right": 1256
+          },
+          "overflowX": "visible"
+        },
+        "headerActions": {
+          "tag": "div",
+          "className": "_actions_18yfy_36",
+          "clientWidth": 64,
+          "scrollWidth": 64,
+          "offsetWidth": 64,
+          "rect": {
+            "x": 1192.2,
+            "y": 243,
+            "width": 63.8,
+            "height": 36,
+            "right": 1256
+          },
+          "overflowX": "visible"
+        },
+        "filterBar": {
+          "present": false,
+          "toolbar": null,
+          "controlCount": 0,
+          "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+        },
+        "tables": {
+          "ChaseDraft": {
+            "label": "ChaseDraft",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 908,
+              "scrollWidth": 908,
+              "offsetWidth": 908,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 908,
+                "height": 771,
+                "right": 1256
+              },
+              "overflowX": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 908,
+              "scrollWidth": 1220,
+              "offsetWidth": 908,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 908,
+                "height": 715,
+                "right": 1256
+              },
+              "overflowX": "auto"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 1220,
+              "scrollWidth": 1220,
+              "offsetWidth": 1220,
+              "rect": {
+                "x": 348,
+                "y": 295,
+                "width": 1220,
+                "height": 715,
+                "right": 1568
+              },
+              "overflowX": "visible"
+            },
+            "headers": [
+              "催货单",
+              "状态",
+              "供应商",
+              "行数",
+              "批次",
+              "创建人",
+              "操作"
+            ],
+            "rowCount": 10,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 312,
+              "scrolledTo": 312,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "操作"
+            }
+          },
+          "allListTables": [
+            {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 908,
+                "scrollWidth": 908,
+                "offsetWidth": 908,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 908,
+                  "height": 771,
+                  "right": 1256
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 908,
+                "scrollWidth": 1220,
+                "offsetWidth": 908,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 908,
+                  "height": 715,
+                  "right": 1256
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1220,
+                "scrollWidth": 1220,
+                "offsetWidth": 1220,
+                "rect": {
+                  "x": 348,
+                  "y": 295,
+                  "width": 1220,
+                  "height": 715,
+                  "right": 1568
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 312,
+                "scrolledTo": 312,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "div",
+            "className": "ant-table-content",
+            "scrollWidth": 1220,
+            "clientWidth": 908,
+            "rectWidth": 908,
+            "overRight": -24,
+            "overScroll": 312,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作202612160001DRAFT武汉富为汽车"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P2"
+          },
+          {
+            "tag": "td",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 288,
+            "overScroll": 0,
+            "snippet": "ExcelWord详情"
+          }
+        ],
+        "widestChildOverall": {
+          "tag": "table",
+          "className": "",
+          "scrollWidth": 1220,
+          "clientWidth": 1220,
+          "rectWidth": 1220,
+          "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+        },
+        "tableCountInWorkspace": 1,
+        "tableRowCount": 10,
+        "pagination": {
+          "tag": "ul",
+          "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 908,
+          "scrollWidth": 908,
+          "offsetWidth": 908,
+          "rect": {
+            "x": 348,
+            "y": 1026,
+            "width": 908,
+            "height": 24,
+            "right": 1256
+          },
+          "overflowX": "visible"
+        },
+        "mobileNavOpen": false
+      },
+      "modal": {
+        "present": true,
+        "title": "催货单详情",
+        "innerWidth": 1280,
+        "docScrollWidth": 1280,
+        "modal": {
+          "tag": "div",
+          "className": "ant-modal css-dev-only-do-not-override-1jm1evb ant-zoom-appear ant-zoom-appear-active ant-zoom",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 191,
+            "y": 100.3,
+            "width": 899.1,
+            "height": 695.5,
+            "right": 1090.1
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalContent": {
+          "tag": "div",
+          "className": "ant-modal-content",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 191,
+            "y": 100.3,
+            "width": 899.1,
+            "height": 671.6,
+            "right": 1090.1
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalBody": {
+          "tag": "div",
+          "className": "ant-modal-body",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 214.9,
+            "y": 152.2,
+            "width": 851.2,
+            "height": 551.7,
+            "right": 1066.1
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalFooter": {
+          "tag": "div",
+          "className": "ant-modal-footer",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 214.9,
+            "y": 715.9,
+            "width": 851.2,
+            "height": 36,
+            "right": 1066.1
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "descriptions": {
+          "tag": "div",
+          "className": "ant-descriptions ant-descriptions-small ant-descriptions-bordered css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 214.9,
+            "y": 152.2,
+            "width": 851.2,
+            "height": 118.9,
+            "right": 1066.1
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "tables": {
+          "ChaseLine": {
+            "label": "ChaseLine",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 214.9,
+                "y": 327.6,
+                "width": 851.2,
+                "height": 121.9,
+                "right": 1066.1
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 890,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 214.9,
+                "y": 327.6,
+                "width": 851.2,
+                "height": 121.9,
+                "right": 1066.1
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 890,
+              "scrollWidth": 890,
+              "offsetWidth": 890,
+              "rect": {
+                "x": 214.9,
+                "y": 327.6,
+                "width": 889.1,
+                "height": 121.9,
+                "right": 1104.1
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "采购订单",
+              "行号",
+              "物料",
+              "欠交",
+              "预计到货",
+              "逾期天数",
+              "核对"
+            ],
+            "rowCount": 1,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 38,
+              "scrolledTo": 38,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "核对"
+            }
+          },
+          "ChaseDecision": {
+            "label": "ChaseDecision",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 214.9,
+                "y": 506.1,
+                "width": 851.2,
+                "height": 197.8,
+                "right": 1066.1
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 214.9,
+                "y": 506.1,
+                "width": 851.2,
+                "height": 197.8,
+                "right": 1066.1
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 214.9,
+                "y": 506.1,
+                "width": 851.2,
+                "height": 197.8,
+                "right": 1066.1
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "动作",
+              "操作人",
+              "意见",
+              "时间"
+            ],
+            "rowCount": 0,
+            "empty": true,
+            "reach": {
+              "maxScrollLeft": 0,
+              "scrolledTo": 0,
+              "canScroll": false,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": null,
+              "lastHeaderText": "时间"
+            }
+          },
+          "all": [
+            {
+              "label": "ChaseLine",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 214.9,
+                  "y": 327.6,
+                  "width": 851.2,
+                  "height": 121.9,
+                  "right": 1066.1
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 890,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 214.9,
+                  "y": 327.6,
+                  "width": 851.2,
+                  "height": 121.9,
+                  "right": 1066.1
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 890,
+                "scrollWidth": 890,
+                "offsetWidth": 890,
+                "rect": {
+                  "x": 214.9,
+                  "y": 327.6,
+                  "width": 889.1,
+                  "height": 121.9,
+                  "right": 1104.1
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "采购订单",
+                "行号",
+                "物料",
+                "欠交",
+                "预计到货",
+                "逾期天数",
+                "核对"
+              ],
+              "rowCount": 1,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 38,
+                "scrolledTo": 38,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "核对"
+              }
+            },
+            {
+              "label": "ChaseDecision",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 214.9,
+                  "y": 506.1,
+                  "width": 851.2,
+                  "height": 197.8,
+                  "right": 1066.1
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 214.9,
+                  "y": 506.1,
+                  "width": 851.2,
+                  "height": 197.8,
+                  "right": 1066.1
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 214.9,
+                  "y": 506.1,
+                  "width": 851.2,
+                  "height": 197.8,
+                  "right": 1066.1
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "动作",
+                "操作人",
+                "意见",
+                "时间"
+              ],
+              "rowCount": 0,
+              "empty": true,
+              "reach": {
+                "maxScrollLeft": 0,
+                "scrolledTo": 0,
+                "canScroll": false,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": null,
+                "lastHeaderText": "时间"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.1,
+            "overRight": 38,
+            "snippet": "T22611POH01641000kun10/kun30/N1/N2 尾门内板加"
+          }
+        ],
+        "textSample": "催货单详情状态DRAFT催货单202612160001供应商武汉富为汽车零部件有限公司（Q1787）答复期限2026/12/20 07:59:59批次P20261216141735001催货行采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun10/kun30/N1/N2 尾门内板加强板 左 P00002136600115000.00002026-11-0640正常决策时间线动作操作人意见时间动作操作人意见时间暂无数据暂无数据校 验"
+      },
+      "modalScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_detail_1280x800_after_17854a48.png",
+      "assertion": {
+        "ok": true,
+        "issues": []
+      },
+      "allOk": true
+    },
+    "1024x768": {
+      "viewport": "1024x768",
+      "screenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_1024x768_after_17854a48.png",
+      "list": {
+        "url": "/procurement/chase",
+        "title": "企业通用AI底座",
+        "h1": "催货管理",
+        "doc": {
+          "innerWidth": 1024,
+          "innerHeight": 768,
+          "documentElement": {
+            "tag": "html",
+            "className": "",
+            "clientWidth": 1024,
+            "scrollWidth": 1024,
+            "offsetWidth": 1024,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1024,
+              "height": 768,
+              "right": 1024
+            },
+            "overflowX": "visible"
+          },
+          "body": {
+            "tag": "body",
+            "className": "",
+            "clientWidth": 1024,
+            "scrollWidth": 1024,
+            "offsetWidth": 1024,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 1024,
+              "height": 768,
+              "right": 1024
+            },
+            "overflowX": "visible"
+          }
+        },
+        "shellRoot": {
+          "tag": "main",
+          "className": "_centerWorkspace_1t6vo_353",
+          "clientWidth": 936,
+          "scrollWidth": 936,
+          "offsetWidth": 936,
+          "rect": {
+            "x": 88,
+            "y": 64,
+            "width": 936,
+            "height": 704,
+            "right": 1024
+          },
+          "overflowX": "hidden"
+        },
+        "workspace": {
+          "tag": "div",
+          "className": "_workspaceScroll_1t6vo_418",
+          "clientWidth": 936,
+          "scrollWidth": 936,
+          "offsetWidth": 936,
+          "rect": {
+            "x": 88,
+            "y": 115,
+            "width": 936,
+            "height": 653,
+            "right": 1024
+          },
+          "overflowX": "auto"
+        },
+        "pageRoot": {
+          "tag": "div",
+          "className": "",
+          "clientWidth": 888,
+          "scrollWidth": 888,
+          "offsetWidth": 888,
+          "rect": {
+            "x": 112,
+            "y": 139,
+            "width": 888,
+            "height": 927,
+            "right": 1000
+          },
+          "overflowX": "visible"
+        },
+        "pageHeader": {
+          "tag": "header",
+          "className": "_pageHeader_18yfy_6",
+          "clientWidth": 888,
+          "scrollWidth": 888,
+          "offsetWidth": 888,
+          "rect": {
+            "x": 112,
+            "y": 243,
+            "width": 888,
+            "height": 36,
+            "right": 1000
+          },
+          "overflowX": "visible"
+        },
+        "headerActions": {
+          "tag": "div",
+          "className": "_actions_18yfy_36",
+          "clientWidth": 64,
+          "scrollWidth": 64,
+          "offsetWidth": 64,
+          "rect": {
+            "x": 936.2,
+            "y": 243,
+            "width": 63.8,
+            "height": 36,
+            "right": 1000
+          },
+          "overflowX": "visible"
+        },
+        "filterBar": {
+          "present": false,
+          "toolbar": null,
+          "controlCount": 0,
+          "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+        },
+        "tables": {
+          "ChaseDraft": {
+            "label": "ChaseDraft",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 888,
+              "scrollWidth": 888,
+              "offsetWidth": 888,
+              "rect": {
+                "x": 112,
+                "y": 295,
+                "width": 888,
+                "height": 771,
+                "right": 1000
+              },
+              "overflowX": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 888,
+              "scrollWidth": 1220,
+              "offsetWidth": 888,
+              "rect": {
+                "x": 112,
+                "y": 295,
+                "width": 888,
+                "height": 715,
+                "right": 1000
+              },
+              "overflowX": "auto"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 1220,
+              "scrollWidth": 1220,
+              "offsetWidth": 1220,
+              "rect": {
+                "x": 112,
+                "y": 295,
+                "width": 1220,
+                "height": 715,
+                "right": 1332
+              },
+              "overflowX": "visible"
+            },
+            "headers": [
+              "催货单",
+              "状态",
+              "供应商",
+              "行数",
+              "批次",
+              "创建人",
+              "操作"
+            ],
+            "rowCount": 10,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 332,
+              "scrolledTo": 332,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "操作"
+            }
+          },
+          "allListTables": [
+            {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 888,
+                "scrollWidth": 888,
+                "offsetWidth": 888,
+                "rect": {
+                  "x": 112,
+                  "y": 295,
+                  "width": 888,
+                  "height": 771,
+                  "right": 1000
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 888,
+                "scrollWidth": 1220,
+                "offsetWidth": 888,
+                "rect": {
+                  "x": 112,
+                  "y": 295,
+                  "width": 888,
+                  "height": 715,
+                  "right": 1000
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1220,
+                "scrollWidth": 1220,
+                "offsetWidth": 1220,
+                "rect": {
+                  "x": 112,
+                  "y": 295,
+                  "width": 1220,
+                  "height": 715,
+                  "right": 1332
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 332,
+                "scrolledTo": 332,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "div",
+            "className": "ant-table-content",
+            "scrollWidth": 1220,
+            "clientWidth": 888,
+            "rectWidth": 888,
+            "overRight": -24,
+            "overScroll": 332,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作202612160001DRAFT武汉富为汽车"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P2"
+          },
+          {
+            "tag": "td",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 308,
+            "overScroll": 0,
+            "snippet": "ExcelWord详情"
+          }
+        ],
+        "widestChildOverall": {
+          "tag": "table",
+          "className": "",
+          "scrollWidth": 1220,
+          "clientWidth": 1220,
+          "rectWidth": 1220,
+          "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+        },
+        "tableCountInWorkspace": 1,
+        "tableRowCount": 10,
+        "pagination": {
+          "tag": "ul",
+          "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 888,
+          "scrollWidth": 888,
+          "offsetWidth": 888,
+          "rect": {
+            "x": 112,
+            "y": 1026,
+            "width": 888,
+            "height": 24,
+            "right": 1000
+          },
+          "overflowX": "visible"
+        },
+        "mobileNavOpen": false
+      },
+      "modal": {
+        "present": true,
+        "title": "催货单详情",
+        "innerWidth": 1024,
+        "docScrollWidth": 1024,
+        "modal": {
+          "tag": "div",
+          "className": "ant-modal css-dev-only-do-not-override-1jm1evb ant-zoom-appear ant-zoom-appear-active ant-zoom",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 62.5,
+            "y": 100.1,
+            "width": 899.5,
+            "height": 695.8,
+            "right": 962
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalContent": {
+          "tag": "div",
+          "className": "ant-modal-content",
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "offsetWidth": 900,
+          "rect": {
+            "x": 62.5,
+            "y": 100.1,
+            "width": 899.5,
+            "height": 671.9,
+            "right": 962
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalBody": {
+          "tag": "div",
+          "className": "ant-modal-body",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 86.4,
+            "y": 152.1,
+            "width": 851.5,
+            "height": 551.9,
+            "right": 938
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalFooter": {
+          "tag": "div",
+          "className": "ant-modal-footer",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 86.4,
+            "y": 716,
+            "width": 851.5,
+            "height": 36,
+            "right": 938
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "descriptions": {
+          "tag": "div",
+          "className": "ant-descriptions ant-descriptions-small ant-descriptions-bordered css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 852,
+          "scrollWidth": 852,
+          "offsetWidth": 852,
+          "rect": {
+            "x": 86.4,
+            "y": 152.1,
+            "width": 851.5,
+            "height": 118.9,
+            "right": 938
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "tables": {
+          "ChaseLine": {
+            "label": "ChaseLine",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 86.4,
+                "y": 327.6,
+                "width": 851.5,
+                "height": 121.9,
+                "right": 938
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 890,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 86.4,
+                "y": 327.6,
+                "width": 851.5,
+                "height": 121.9,
+                "right": 938
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 890,
+              "scrollWidth": 890,
+              "offsetWidth": 890,
+              "rect": {
+                "x": 86.4,
+                "y": 327.6,
+                "width": 889.5,
+                "height": 121.9,
+                "right": 976
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "采购订单",
+              "行号",
+              "物料",
+              "欠交",
+              "预计到货",
+              "逾期天数",
+              "核对"
+            ],
+            "rowCount": 1,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 38,
+              "scrolledTo": 38,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "核对"
+            }
+          },
+          "ChaseDecision": {
+            "label": "ChaseDecision",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 86.4,
+                "y": 506.1,
+                "width": 851.5,
+                "height": 197.9,
+                "right": 938
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 86.4,
+                "y": 506.1,
+                "width": 851.5,
+                "height": 197.9,
+                "right": 938
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 852,
+              "scrollWidth": 852,
+              "offsetWidth": 852,
+              "rect": {
+                "x": 86.4,
+                "y": 506.1,
+                "width": 851.5,
+                "height": 197.9,
+                "right": 938
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "动作",
+              "操作人",
+              "意见",
+              "时间"
+            ],
+            "rowCount": 0,
+            "empty": true,
+            "reach": {
+              "maxScrollLeft": 0,
+              "scrolledTo": 0,
+              "canScroll": false,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": null,
+              "lastHeaderText": "时间"
+            }
+          },
+          "all": [
+            {
+              "label": "ChaseLine",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 86.4,
+                  "y": 327.6,
+                  "width": 851.5,
+                  "height": 121.9,
+                  "right": 938
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 890,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 86.4,
+                  "y": 327.6,
+                  "width": 851.5,
+                  "height": 121.9,
+                  "right": 938
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 890,
+                "scrollWidth": 890,
+                "offsetWidth": 890,
+                "rect": {
+                  "x": 86.4,
+                  "y": 327.6,
+                  "width": 889.5,
+                  "height": 121.9,
+                  "right": 976
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "采购订单",
+                "行号",
+                "物料",
+                "欠交",
+                "预计到货",
+                "逾期天数",
+                "核对"
+              ],
+              "rowCount": 1,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 38,
+                "scrolledTo": 38,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "核对"
+              }
+            },
+            {
+              "label": "ChaseDecision",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 86.4,
+                  "y": 506.1,
+                  "width": 851.5,
+                  "height": 197.9,
+                  "right": 938
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 86.4,
+                  "y": 506.1,
+                  "width": 851.5,
+                  "height": 197.9,
+                  "right": 938
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 852,
+                "scrollWidth": 852,
+                "offsetWidth": 852,
+                "rect": {
+                  "x": 86.4,
+                  "y": 506.1,
+                  "width": 851.5,
+                  "height": 197.9,
+                  "right": 938
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "动作",
+                "操作人",
+                "意见",
+                "时间"
+              ],
+              "rowCount": 0,
+              "empty": true,
+              "reach": {
+                "maxScrollLeft": 0,
+                "scrolledTo": 0,
+                "canScroll": false,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": null,
+                "lastHeaderText": "时间"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 38,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 38,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 38,
+            "snippet": "T22611POH01641000kun10/kun30/N1/N2 尾门内板加"
+          }
+        ],
+        "textSample": "催货单详情状态DRAFT催货单202612160001供应商武汉富为汽车零部件有限公司（Q1787）答复期限2026/12/20 07:59:59批次P20261216141735001催货行采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun10/kun30/N1/N2 尾门内板加强板 左 P00002136600115000.00002026-11-0640正常决策时间线动作操作人意见时间动作操作人意见时间暂无数据暂无数据校 验"
+      },
+      "modalScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_detail_1024x768_after_17854a48.png",
+      "assertion": {
+        "ok": true,
+        "issues": []
+      },
+      "allOk": true
+    },
+    "390x844": {
+      "viewport": "390x844",
+      "screenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_390x844_after_17854a48.png",
+      "list": {
+        "url": "/procurement/chase",
+        "title": "企业通用AI底座",
+        "h1": "催货管理",
+        "doc": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "documentElement": {
+            "tag": "html",
+            "className": "",
+            "clientWidth": 390,
+            "scrollWidth": 390,
+            "offsetWidth": 390,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "right": 390
+            },
+            "overflowX": "visible"
+          },
+          "body": {
+            "tag": "body",
+            "className": "",
+            "clientWidth": 390,
+            "scrollWidth": 390,
+            "offsetWidth": 390,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "right": 390
+            },
+            "overflowX": "visible"
+          }
+        },
+        "shellRoot": {
+          "tag": "main",
+          "className": "_centerWorkspace_1t6vo_353",
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "offsetWidth": 390,
+          "rect": {
+            "x": 0,
+            "y": 64,
+            "width": 390,
+            "height": 780,
+            "right": 390
+          },
+          "overflowX": "hidden"
+        },
+        "workspace": {
+          "tag": "div",
+          "className": "_workspaceScroll_1t6vo_418",
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "offsetWidth": 390,
+          "rect": {
+            "x": 0,
+            "y": 115,
+            "width": 390,
+            "height": 729,
+            "right": 390
+          },
+          "overflowX": "auto"
+        },
+        "pageRoot": {
+          "tag": "div",
+          "className": "",
+          "clientWidth": 342,
+          "scrollWidth": 342,
+          "offsetWidth": 342,
+          "rect": {
+            "x": 24,
+            "y": 139,
+            "width": 342,
+            "height": 1059,
+            "right": 366
+          },
+          "overflowX": "visible"
+        },
+        "pageHeader": {
+          "tag": "header",
+          "className": "_pageHeader_18yfy_6",
+          "clientWidth": 342,
+          "scrollWidth": 342,
+          "offsetWidth": 342,
+          "rect": {
+            "x": 24,
+            "y": 375,
+            "width": 342,
+            "height": 36,
+            "right": 366
+          },
+          "overflowX": "visible"
+        },
+        "headerActions": {
+          "tag": "div",
+          "className": "_actions_18yfy_36",
+          "clientWidth": 64,
+          "scrollWidth": 64,
+          "offsetWidth": 64,
+          "rect": {
+            "x": 302.2,
+            "y": 375,
+            "width": 63.8,
+            "height": 36,
+            "right": 366
+          },
+          "overflowX": "visible"
+        },
+        "filterBar": {
+          "present": false,
+          "toolbar": null,
+          "controlCount": 0,
+          "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+        },
+        "tables": {
+          "ChaseDraft": {
+            "label": "ChaseDraft",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 342,
+              "scrollWidth": 342,
+              "offsetWidth": 342,
+              "rect": {
+                "x": 24,
+                "y": 427,
+                "width": 342,
+                "height": 771,
+                "right": 366
+              },
+              "overflowX": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 342,
+              "scrollWidth": 1220,
+              "offsetWidth": 342,
+              "rect": {
+                "x": 24,
+                "y": 427,
+                "width": 342,
+                "height": 715,
+                "right": 366
+              },
+              "overflowX": "auto"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 1220,
+              "scrollWidth": 1220,
+              "offsetWidth": 1220,
+              "rect": {
+                "x": 24,
+                "y": 427,
+                "width": 1220,
+                "height": 715,
+                "right": 1244
+              },
+              "overflowX": "visible"
+            },
+            "headers": [
+              "催货单",
+              "状态",
+              "供应商",
+              "行数",
+              "批次",
+              "创建人",
+              "操作"
+            ],
+            "rowCount": 10,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 878,
+              "scrolledTo": 878,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "操作"
+            }
+          },
+          "allListTables": [
+            {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 342,
+                "scrollWidth": 342,
+                "offsetWidth": 342,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 342,
+                  "height": 771,
+                  "right": 366
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 342,
+                "scrollWidth": 1220,
+                "offsetWidth": 342,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 342,
+                  "height": 715,
+                  "right": 366
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1220,
+                "scrollWidth": 1220,
+                "offsetWidth": 1220,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 1220,
+                  "height": 715,
+                  "right": 1244
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 878,
+                "scrolledTo": 878,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "div",
+            "className": "ant-table-content",
+            "scrollWidth": 1220,
+            "clientWidth": 342,
+            "rectWidth": 342,
+            "overRight": -24,
+            "overScroll": 878,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作202612160001DRAFT武汉富为汽车"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "催货单状态供应商行数批次创建人操作"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "操作"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P2"
+          },
+          {
+            "tag": "td",
+            "className": "ant-table-cell",
+            "scrollWidth": 212,
+            "clientWidth": 212,
+            "rectWidth": 211.8,
+            "overRight": 854,
+            "overScroll": 0,
+            "snippet": "ExcelWord详情"
+          }
+        ],
+        "widestChildOverall": {
+          "tag": "table",
+          "className": "",
+          "scrollWidth": 1220,
+          "clientWidth": 1220,
+          "rectWidth": 1220,
+          "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+        },
+        "tableCountInWorkspace": 1,
+        "tableRowCount": 10,
+        "pagination": {
+          "tag": "ul",
+          "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 342,
+          "scrollWidth": 342,
+          "offsetWidth": 342,
+          "rect": {
+            "x": 24,
+            "y": 1158,
+            "width": 342,
+            "height": 24,
+            "right": 366
+          },
+          "overflowX": "visible"
+        },
+        "mobileNavOpen": false
+      },
+      "modal": {
+        "present": true,
+        "title": "催货单详情",
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "modal": {
+          "tag": "div",
+          "className": "ant-modal css-dev-only-do-not-override-1jm1evb ant-zoom-appear ant-zoom-appear-active ant-zoom",
+          "clientWidth": 374,
+          "scrollWidth": 374,
+          "offsetWidth": 374,
+          "rect": {
+            "x": 8.2,
+            "y": 108.2,
+            "width": 373.8,
+            "height": 817.8,
+            "right": 381.9
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalContent": {
+          "tag": "div",
+          "className": "ant-modal-content",
+          "clientWidth": 374,
+          "scrollWidth": 374,
+          "offsetWidth": 374,
+          "rect": {
+            "x": 8.2,
+            "y": 108.2,
+            "width": 373.8,
+            "height": 793.8,
+            "right": 381.9
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalBody": {
+          "tag": "div",
+          "className": "ant-modal-body",
+          "clientWidth": 326,
+          "scrollWidth": 326,
+          "offsetWidth": 326,
+          "rect": {
+            "x": 32.1,
+            "y": 160.2,
+            "width": 325.8,
+            "height": 673.8,
+            "right": 358
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "modalFooter": {
+          "tag": "div",
+          "className": "ant-modal-footer",
+          "clientWidth": 326,
+          "scrollWidth": 326,
+          "offsetWidth": 326,
+          "rect": {
+            "x": 32.1,
+            "y": 846,
+            "width": 325.8,
+            "height": 36,
+            "right": 358
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "descriptions": {
+          "tag": "div",
+          "className": "ant-descriptions ant-descriptions-small ant-descriptions-bordered css-dev-only-do-not-override-1jm1evb",
+          "clientWidth": 326,
+          "scrollWidth": 326,
+          "offsetWidth": 326,
+          "rect": {
+            "x": 32.1,
+            "y": 160.2,
+            "width": 325.8,
+            "height": 240.9,
+            "right": 358
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "tables": {
+          "ChaseLine": {
+            "label": "ChaseLine",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 326,
+              "scrollWidth": 326,
+              "offsetWidth": 326,
+              "rect": {
+                "x": 32.1,
+                "y": 457.6,
+                "width": 325.8,
+                "height": 121.9,
+                "right": 358
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 326,
+              "scrollWidth": 890,
+              "offsetWidth": 326,
+              "rect": {
+                "x": 32.1,
+                "y": 457.6,
+                "width": 325.8,
+                "height": 121.9,
+                "right": 358
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 890,
+              "scrollWidth": 890,
+              "offsetWidth": 890,
+              "rect": {
+                "x": 32.1,
+                "y": 457.6,
+                "width": 889.5,
+                "height": 121.9,
+                "right": 921.6
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "采购订单",
+              "行号",
+              "物料",
+              "欠交",
+              "预计到货",
+              "逾期天数",
+              "核对"
+            ],
+            "rowCount": 1,
+            "empty": false,
+            "reach": {
+              "maxScrollLeft": 564,
+              "scrolledTo": 564,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": true,
+              "lastHeaderText": "核对"
+            }
+          },
+          "ChaseDecision": {
+            "label": "ChaseDecision",
+            "wrapper": {
+              "tag": "div",
+              "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+              "clientWidth": 326,
+              "scrollWidth": 326,
+              "offsetWidth": 326,
+              "rect": {
+                "x": 32.1,
+                "y": 636.1,
+                "width": 325.8,
+                "height": 197.9,
+                "right": 358
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "content": {
+              "tag": "div",
+              "className": "ant-table-content",
+              "clientWidth": 326,
+              "scrollWidth": 600,
+              "offsetWidth": 326,
+              "rect": {
+                "x": 32.1,
+                "y": 636.1,
+                "width": 325.8,
+                "height": 197.9,
+                "right": 358
+              },
+              "overflowX": "auto",
+              "overflowY": "hidden"
+            },
+            "table": {
+              "tag": "table",
+              "className": "",
+              "clientWidth": 600,
+              "scrollWidth": 600,
+              "offsetWidth": 600,
+              "rect": {
+                "x": 32.1,
+                "y": 636.1,
+                "width": 599.7,
+                "height": 197.9,
+                "right": 631.8
+              },
+              "overflowX": "visible",
+              "overflowY": "visible"
+            },
+            "headers": [
+              "动作",
+              "操作人",
+              "意见",
+              "时间"
+            ],
+            "rowCount": 0,
+            "empty": true,
+            "reach": {
+              "maxScrollLeft": 274,
+              "scrolledTo": 274,
+              "canScroll": true,
+              "lastHeaderVisibleAfterScroll": true,
+              "lastCellVisibleAfterScroll": null,
+              "lastHeaderText": "时间"
+            }
+          },
+          "all": [
+            {
+              "label": "ChaseLine",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 326,
+                "scrollWidth": 326,
+                "offsetWidth": 326,
+                "rect": {
+                  "x": 32.1,
+                  "y": 457.6,
+                  "width": 325.8,
+                  "height": 121.9,
+                  "right": 358
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 326,
+                "scrollWidth": 890,
+                "offsetWidth": 326,
+                "rect": {
+                  "x": 32.1,
+                  "y": 457.6,
+                  "width": 325.8,
+                  "height": 121.9,
+                  "right": 358
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 890,
+                "scrollWidth": 890,
+                "offsetWidth": 890,
+                "rect": {
+                  "x": 32.1,
+                  "y": 457.6,
+                  "width": 889.5,
+                  "height": 121.9,
+                  "right": 921.6
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "采购订单",
+                "行号",
+                "物料",
+                "欠交",
+                "预计到货",
+                "逾期天数",
+                "核对"
+              ],
+              "rowCount": 1,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 564,
+                "scrolledTo": 564,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "核对"
+              }
+            },
+            {
+              "label": "ChaseDecision",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 326,
+                "scrollWidth": 326,
+                "offsetWidth": 326,
+                "rect": {
+                  "x": 32.1,
+                  "y": 636.1,
+                  "width": 325.8,
+                  "height": 197.9,
+                  "right": 358
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 326,
+                "scrollWidth": 600,
+                "offsetWidth": 326,
+                "rect": {
+                  "x": 32.1,
+                  "y": 636.1,
+                  "width": 325.8,
+                  "height": 197.9,
+                  "right": 358
+                },
+                "overflowX": "auto",
+                "overflowY": "hidden"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 600,
+                "scrollWidth": 600,
+                "offsetWidth": 600,
+                "rect": {
+                  "x": 32.1,
+                  "y": 636.1,
+                  "width": 599.7,
+                  "height": 197.9,
+                  "right": 631.8
+                },
+                "overflowX": "visible",
+                "overflowY": "visible"
+              },
+              "headers": [
+                "动作",
+                "操作人",
+                "意见",
+                "时间"
+              ],
+              "rowCount": 0,
+              "empty": true,
+              "reach": {
+                "maxScrollLeft": 274,
+                "scrolledTo": 274,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": null,
+                "lastHeaderText": "时间"
+              }
+            }
+          ]
+        },
+        "widestChildren": [
+          {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "colgroup",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": ""
+          },
+          {
+            "tag": "col",
+            "className": "",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 563.7,
+            "snippet": ""
+          },
+          {
+            "tag": "thead",
+            "className": "ant-table-thead",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "tr",
+            "className": "",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 563.7,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tbody",
+            "className": "ant-table-tbody",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-measure-row",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": "采购订单行号物料欠交预计到货逾期天数核对"
+          },
+          {
+            "tag": "th",
+            "className": "ant-table-measure-cell",
+            "scrollWidth": 188,
+            "clientWidth": 188,
+            "rectWidth": 188.2,
+            "overRight": 563.7,
+            "snippet": "核对"
+          },
+          {
+            "tag": "tr",
+            "className": "ant-table-row ant-table-row-level-0",
+            "scrollWidth": 890,
+            "clientWidth": 890,
+            "rectWidth": 889.5,
+            "overRight": 563.7,
+            "snippet": "T22611POH01641000kun10/kun30/N1/N2 尾门内板加"
+          }
+        ],
+        "textSample": "催货单详情状态DRAFT催货单202612160001供应商武汉富为汽车零部件有限公司（Q1787）答复期限2026/12/20 07:59:59批次P20261216141735001催货行采购订单行号物料欠交预计到货逾期天数核对采购订单行号物料欠交预计到货逾期天数核对T22611POH01641000kun10/kun30/N1/N2 尾门内板加强板 左 P00002136600115000.00002026-11-0640正常决策时间线动作操作人意见时间动作操作人意见时间暂无数据暂无数据校 验"
+      },
+      "modalScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_detail_390x844_after_17854a48.png",
+      "menu": {
+        "open": {
+          "url": "/procurement/chase",
+          "title": "企业通用AI底座",
+          "h1": "催货管理",
+          "doc": {
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "documentElement": {
+              "tag": "html",
+              "className": "",
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "offsetWidth": 390,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844,
+                "right": 390
+              },
+              "overflowX": "visible"
+            },
+            "body": {
+              "tag": "body",
+              "className": "",
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "offsetWidth": 390,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844,
+                "right": 390
+              },
+              "overflowX": "auto"
+            }
+          },
+          "shellRoot": {
+            "tag": "main",
+            "className": "_centerWorkspace_1t6vo_353",
+            "clientWidth": 390,
+            "scrollWidth": 390,
+            "offsetWidth": 390,
+            "rect": {
+              "x": 0,
+              "y": 64,
+              "width": 390,
+              "height": 780,
+              "right": 390
+            },
+            "overflowX": "hidden"
+          },
+          "workspace": {
+            "tag": "div",
+            "className": "_workspaceScroll_1t6vo_418",
+            "clientWidth": 390,
+            "scrollWidth": 390,
+            "offsetWidth": 390,
+            "rect": {
+              "x": 0,
+              "y": 115,
+              "width": 390,
+              "height": 729,
+              "right": 390
+            },
+            "overflowX": "auto"
+          },
+          "pageRoot": {
+            "tag": "div",
+            "className": "",
+            "clientWidth": 342,
+            "scrollWidth": 342,
+            "offsetWidth": 342,
+            "rect": {
+              "x": 24,
+              "y": 139,
+              "width": 342,
+              "height": 1059,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "pageHeader": {
+            "tag": "header",
+            "className": "_pageHeader_18yfy_6",
+            "clientWidth": 342,
+            "scrollWidth": 342,
+            "offsetWidth": 342,
+            "rect": {
+              "x": 24,
+              "y": 375,
+              "width": 342,
+              "height": 36,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "headerActions": {
+            "tag": "div",
+            "className": "_actions_18yfy_36",
+            "clientWidth": 64,
+            "scrollWidth": 64,
+            "offsetWidth": 64,
+            "rect": {
+              "x": 302.2,
+              "y": 375,
+              "width": 63.8,
+              "height": 36,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "filterBar": {
+            "present": false,
+            "toolbar": null,
+            "controlCount": 0,
+            "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+          },
+          "tables": {
+            "ChaseDraft": {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 342,
+                "scrollWidth": 342,
+                "offsetWidth": 342,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 342,
+                  "height": 771,
+                  "right": 366
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 342,
+                "scrollWidth": 1220,
+                "offsetWidth": 342,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 342,
+                  "height": 715,
+                  "right": 366
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1220,
+                "scrollWidth": 1220,
+                "offsetWidth": 1220,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 1220,
+                  "height": 715,
+                  "right": 1244
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 878,
+                "scrolledTo": 878,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            },
+            "allListTables": [
+              {
+                "label": "ChaseDraft",
+                "wrapper": {
+                  "tag": "div",
+                  "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                  "clientWidth": 342,
+                  "scrollWidth": 342,
+                  "offsetWidth": 342,
+                  "rect": {
+                    "x": 24,
+                    "y": 427,
+                    "width": 342,
+                    "height": 771,
+                    "right": 366
+                  },
+                  "overflowX": "visible"
+                },
+                "content": {
+                  "tag": "div",
+                  "className": "ant-table-content",
+                  "clientWidth": 342,
+                  "scrollWidth": 1220,
+                  "offsetWidth": 342,
+                  "rect": {
+                    "x": 24,
+                    "y": 427,
+                    "width": 342,
+                    "height": 715,
+                    "right": 366
+                  },
+                  "overflowX": "auto"
+                },
+                "table": {
+                  "tag": "table",
+                  "className": "",
+                  "clientWidth": 1220,
+                  "scrollWidth": 1220,
+                  "offsetWidth": 1220,
+                  "rect": {
+                    "x": 24,
+                    "y": 427,
+                    "width": 1220,
+                    "height": 715,
+                    "right": 1244
+                  },
+                  "overflowX": "visible"
+                },
+                "headers": [
+                  "催货单",
+                  "状态",
+                  "供应商",
+                  "行数",
+                  "批次",
+                  "创建人",
+                  "操作"
+                ],
+                "rowCount": 10,
+                "empty": false,
+                "reach": {
+                  "maxScrollLeft": 878,
+                  "scrolledTo": 878,
+                  "canScroll": true,
+                  "lastHeaderVisibleAfterScroll": true,
+                  "lastCellVisibleAfterScroll": true,
+                  "lastHeaderText": "操作"
+                }
+              }
+            ]
+          },
+          "widestChildren": [
+            {
+              "tag": "div",
+              "className": "ant-table-content",
+              "scrollWidth": 1220,
+              "clientWidth": 342,
+              "rectWidth": 342,
+              "overRight": -24,
+              "overScroll": 878,
+              "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+            },
+            {
+              "tag": "table",
+              "className": "",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+            },
+            {
+              "tag": "colgroup",
+              "className": "",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": ""
+            },
+            {
+              "tag": "col",
+              "className": "",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": ""
+            },
+            {
+              "tag": "thead",
+              "className": "ant-table-thead",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作"
+            },
+            {
+              "tag": "tr",
+              "className": "",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作"
+            },
+            {
+              "tag": "th",
+              "className": "ant-table-cell",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "操作"
+            },
+            {
+              "tag": "tbody",
+              "className": "ant-table-tbody",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作202612160001DRAFT武汉富为汽车"
+            },
+            {
+              "tag": "tr",
+              "className": "ant-table-measure-row",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作"
+            },
+            {
+              "tag": "th",
+              "className": "ant-table-measure-cell",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "操作"
+            },
+            {
+              "tag": "tr",
+              "className": "ant-table-row ant-table-row-level-0",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P2"
+            },
+            {
+              "tag": "td",
+              "className": "ant-table-cell",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "ExcelWord详情"
+            }
+          ],
+          "widestChildOverall": {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          "tableCountInWorkspace": 1,
+          "tableRowCount": 10,
+          "pagination": {
+            "tag": "ul",
+            "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+            "clientWidth": 342,
+            "scrollWidth": 342,
+            "offsetWidth": 342,
+            "rect": {
+              "x": 24,
+              "y": 1158,
+              "width": 342,
+              "height": 24,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "mobileNavOpen": true
+        },
+        "closed": {
+          "url": "/procurement/chase",
+          "title": "企业通用AI底座",
+          "h1": "催货管理",
+          "doc": {
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "documentElement": {
+              "tag": "html",
+              "className": "",
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "offsetWidth": 390,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844,
+                "right": 390
+              },
+              "overflowX": "visible"
+            },
+            "body": {
+              "tag": "body",
+              "className": "",
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "offsetWidth": 390,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 844,
+                "right": 390
+              },
+              "overflowX": "visible"
+            }
+          },
+          "shellRoot": {
+            "tag": "main",
+            "className": "_centerWorkspace_1t6vo_353",
+            "clientWidth": 390,
+            "scrollWidth": 390,
+            "offsetWidth": 390,
+            "rect": {
+              "x": 0,
+              "y": 64,
+              "width": 390,
+              "height": 780,
+              "right": 390
+            },
+            "overflowX": "hidden"
+          },
+          "workspace": {
+            "tag": "div",
+            "className": "_workspaceScroll_1t6vo_418",
+            "clientWidth": 390,
+            "scrollWidth": 390,
+            "offsetWidth": 390,
+            "rect": {
+              "x": 0,
+              "y": 115,
+              "width": 390,
+              "height": 729,
+              "right": 390
+            },
+            "overflowX": "auto"
+          },
+          "pageRoot": {
+            "tag": "div",
+            "className": "",
+            "clientWidth": 342,
+            "scrollWidth": 342,
+            "offsetWidth": 342,
+            "rect": {
+              "x": 24,
+              "y": 139,
+              "width": 342,
+              "height": 1059,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "pageHeader": {
+            "tag": "header",
+            "className": "_pageHeader_18yfy_6",
+            "clientWidth": 342,
+            "scrollWidth": 342,
+            "offsetWidth": 342,
+            "rect": {
+              "x": 24,
+              "y": 375,
+              "width": 342,
+              "height": 36,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "headerActions": {
+            "tag": "div",
+            "className": "_actions_18yfy_36",
+            "clientWidth": 64,
+            "scrollWidth": 64,
+            "offsetWidth": 64,
+            "rect": {
+              "x": 302.2,
+              "y": 375,
+              "width": 63.8,
+              "height": 36,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "filterBar": {
+            "present": false,
+            "toolbar": null,
+            "controlCount": 0,
+            "note": "页面无筛选栏（无 toolbar 插槽 / 无输入或下拉筛选控件）"
+          },
+          "tables": {
+            "ChaseDraft": {
+              "label": "ChaseDraft",
+              "wrapper": {
+                "tag": "div",
+                "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                "clientWidth": 342,
+                "scrollWidth": 342,
+                "offsetWidth": 342,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 342,
+                  "height": 771,
+                  "right": 366
+                },
+                "overflowX": "visible"
+              },
+              "content": {
+                "tag": "div",
+                "className": "ant-table-content",
+                "clientWidth": 342,
+                "scrollWidth": 1220,
+                "offsetWidth": 342,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 342,
+                  "height": 715,
+                  "right": 366
+                },
+                "overflowX": "auto"
+              },
+              "table": {
+                "tag": "table",
+                "className": "",
+                "clientWidth": 1220,
+                "scrollWidth": 1220,
+                "offsetWidth": 1220,
+                "rect": {
+                  "x": 24,
+                  "y": 427,
+                  "width": 1220,
+                  "height": 715,
+                  "right": 1244
+                },
+                "overflowX": "visible"
+              },
+              "headers": [
+                "催货单",
+                "状态",
+                "供应商",
+                "行数",
+                "批次",
+                "创建人",
+                "操作"
+              ],
+              "rowCount": 10,
+              "empty": false,
+              "reach": {
+                "maxScrollLeft": 878,
+                "scrolledTo": 878,
+                "canScroll": true,
+                "lastHeaderVisibleAfterScroll": true,
+                "lastCellVisibleAfterScroll": true,
+                "lastHeaderText": "操作"
+              }
+            },
+            "allListTables": [
+              {
+                "label": "ChaseDraft",
+                "wrapper": {
+                  "tag": "div",
+                  "className": "ant-table-wrapper css-dev-only-do-not-override-1jm1evb",
+                  "clientWidth": 342,
+                  "scrollWidth": 342,
+                  "offsetWidth": 342,
+                  "rect": {
+                    "x": 24,
+                    "y": 427,
+                    "width": 342,
+                    "height": 771,
+                    "right": 366
+                  },
+                  "overflowX": "visible"
+                },
+                "content": {
+                  "tag": "div",
+                  "className": "ant-table-content",
+                  "clientWidth": 342,
+                  "scrollWidth": 1220,
+                  "offsetWidth": 342,
+                  "rect": {
+                    "x": 24,
+                    "y": 427,
+                    "width": 342,
+                    "height": 715,
+                    "right": 366
+                  },
+                  "overflowX": "auto"
+                },
+                "table": {
+                  "tag": "table",
+                  "className": "",
+                  "clientWidth": 1220,
+                  "scrollWidth": 1220,
+                  "offsetWidth": 1220,
+                  "rect": {
+                    "x": 24,
+                    "y": 427,
+                    "width": 1220,
+                    "height": 715,
+                    "right": 1244
+                  },
+                  "overflowX": "visible"
+                },
+                "headers": [
+                  "催货单",
+                  "状态",
+                  "供应商",
+                  "行数",
+                  "批次",
+                  "创建人",
+                  "操作"
+                ],
+                "rowCount": 10,
+                "empty": false,
+                "reach": {
+                  "maxScrollLeft": 878,
+                  "scrolledTo": 878,
+                  "canScroll": true,
+                  "lastHeaderVisibleAfterScroll": true,
+                  "lastCellVisibleAfterScroll": true,
+                  "lastHeaderText": "操作"
+                }
+              }
+            ]
+          },
+          "widestChildren": [
+            {
+              "tag": "div",
+              "className": "ant-table-content",
+              "scrollWidth": 1220,
+              "clientWidth": 342,
+              "rectWidth": 342,
+              "overRight": -24,
+              "overScroll": 878,
+              "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+            },
+            {
+              "tag": "table",
+              "className": "",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+            },
+            {
+              "tag": "colgroup",
+              "className": "",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": ""
+            },
+            {
+              "tag": "col",
+              "className": "",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": ""
+            },
+            {
+              "tag": "thead",
+              "className": "ant-table-thead",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作"
+            },
+            {
+              "tag": "tr",
+              "className": "",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作"
+            },
+            {
+              "tag": "th",
+              "className": "ant-table-cell",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "操作"
+            },
+            {
+              "tag": "tbody",
+              "className": "ant-table-tbody",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作202612160001DRAFT武汉富为汽车"
+            },
+            {
+              "tag": "tr",
+              "className": "ant-table-measure-row",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "催货单状态供应商行数批次创建人操作"
+            },
+            {
+              "tag": "th",
+              "className": "ant-table-measure-cell",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "操作"
+            },
+            {
+              "tag": "tr",
+              "className": "ant-table-row ant-table-row-level-0",
+              "scrollWidth": 1220,
+              "clientWidth": 1220,
+              "rectWidth": 1220,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "202612160001DRAFT武汉富为汽车零部件有限公司（Q1787）1P2"
+            },
+            {
+              "tag": "td",
+              "className": "ant-table-cell",
+              "scrollWidth": 212,
+              "clientWidth": 212,
+              "rectWidth": 211.8,
+              "overRight": 854,
+              "overScroll": 0,
+              "snippet": "ExcelWord详情"
+            }
+          ],
+          "widestChildOverall": {
+            "tag": "table",
+            "className": "",
+            "scrollWidth": 1220,
+            "clientWidth": 1220,
+            "rectWidth": 1220,
+            "snippet": "催货单状态供应商行数批次创建人操作催货单状态供应商行数批次创建人操作202612"
+          },
+          "tableCountInWorkspace": 1,
+          "tableRowCount": 10,
+          "pagination": {
+            "tag": "ul",
+            "className": "ant-pagination ant-pagination-end ant-pagination-mini ant-table-pagination css-dev-only-do-not-override-1jm1evb",
+            "clientWidth": 342,
+            "scrollWidth": 342,
+            "offsetWidth": 342,
+            "rect": {
+              "x": 24,
+              "y": 1158,
+              "width": 342,
+              "height": 24,
+              "right": 366
+            },
+            "overflowX": "visible"
+          },
+          "mobileNavOpen": false
+        },
+        "openScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_390x844_menu_open_after_17854a48.png",
+        "closedScreenshot": "docs/nav/evidence/NAV-F07/v07_recheck/after/V07_procurement_chase_390x844_menu_closed_after_17854a48.png",
+        "openAssertion": {
+          "ok": true,
+          "issues": []
+        },
+        "closedAssertion": {
+          "ok": true,
+          "issues": []
+        },
+        "toggled": true
+      },
+      "assertion": {
+        "ok": true,
+        "issues": []
+      },
+      "allOk": true
+    }
+  },
+  "scenarios": {},
+  "assertions": {
+    "ok": true,
+    "failures": []
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "mutations": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8076/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8076/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8076/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8076/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:8076/api/v1/auth/login"
+    }
+  ],
+  "finishedAt": "2027-01-02T11:16:49.073Z"
+}

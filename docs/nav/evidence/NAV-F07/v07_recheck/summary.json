@@ -1,0 +1,220 @@
+{
+  "assertions": {
+    "ok": true,
+    "failures": []
+  },
+  "viewports": {
+    "1440x900": {
+      "assertion_ok": true,
+      "issues": [],
+      "url": "/procurement/chase",
+      "h1": "催货管理",
+      "workspace": {
+        "scrollWidth": 1116,
+        "clientWidth": 1116,
+        "horizontalOverflow": null
+      },
+      "pageRoot": {
+        "clientWidth": 1068,
+        "scrollWidth": 1068,
+        "overflowX": "visible"
+      },
+      "ChaseDraft": {
+        "clientWidth": 1068,
+        "scrollWidth": 1220,
+        "overflowX": "auto",
+        "maxScrollLeft": 152,
+        "lastHeaderText": "操作",
+        "lastHeaderVisible": true,
+        "lastCellVisible": true
+      },
+      "modal": {
+        "present": true,
+        "modalContent": {
+          "clientWidth": 900,
+          "scrollWidth": 900
+        },
+        "modalBody": {
+          "clientWidth": 852,
+          "scrollWidth": 852
+        },
+        "ChaseLine": {
+          "clientWidth": 852,
+          "scrollWidth": 890,
+          "overflowX": "auto"
+        }
+      }
+    },
+    "1920x1080": {
+      "assertion_ok": true,
+      "issues": [],
+      "url": "/procurement/chase",
+      "h1": "催货管理",
+      "workspace": {
+        "scrollWidth": 1596,
+        "clientWidth": 1596,
+        "horizontalOverflow": null
+      },
+      "pageRoot": {
+        "clientWidth": 1548,
+        "scrollWidth": 1548,
+        "overflowX": "visible"
+      },
+      "ChaseDraft": {
+        "clientWidth": 1548,
+        "scrollWidth": 1548,
+        "overflowX": "auto",
+        "maxScrollLeft": 0,
+        "lastHeaderText": "操作",
+        "lastHeaderVisible": true,
+        "lastCellVisible": true
+      },
+      "modal": {
+        "present": true,
+        "modalContent": {
+          "clientWidth": 900,
+          "scrollWidth": 900
+        },
+        "modalBody": {
+          "clientWidth": 852,
+          "scrollWidth": 852
+        },
+        "ChaseLine": {
+          "clientWidth": 852,
+          "scrollWidth": 890,
+          "overflowX": "auto"
+        }
+      }
+    },
+    "1280x800": {
+      "assertion_ok": true,
+      "issues": [],
+      "url": "/procurement/chase",
+      "h1": "催货管理",
+      "workspace": {
+        "scrollWidth": 956,
+        "clientWidth": 956,
+        "horizontalOverflow": null
+      },
+      "pageRoot": {
+        "clientWidth": 908,
+        "scrollWidth": 908,
+        "overflowX": "visible"
+      },
+      "ChaseDraft": {
+        "clientWidth": 908,
+        "scrollWidth": 1220,
+        "overflowX": "auto",
+        "maxScrollLeft": 312,
+        "lastHeaderText": "操作",
+        "lastHeaderVisible": true,
+        "lastCellVisible": true
+      },
+      "modal": {
+        "present": true,
+        "modalContent": {
+          "clientWidth": 900,
+          "scrollWidth": 900
+        },
+        "modalBody": {
+          "clientWidth": 852,
+          "scrollWidth": 852
+        },
+        "ChaseLine": {
+          "clientWidth": 852,
+          "scrollWidth": 890,
+          "overflowX": "auto"
+        }
+      }
+    },
+    "1024x768": {
+      "assertion_ok": true,
+      "issues": [],
+      "url": "/procurement/chase",
+      "h1": "催货管理",
+      "workspace": {
+        "scrollWidth": 936,
+        "clientWidth": 936,
+        "horizontalOverflow": null
+      },
+      "pageRoot": {
+        "clientWidth": 888,
+        "scrollWidth": 888,
+        "overflowX": "visible"
+      },
+      "ChaseDraft": {
+        "clientWidth": 888,
+        "scrollWidth": 1220,
+        "overflowX": "auto",
+        "maxScrollLeft": 332,
+        "lastHeaderText": "操作",
+        "lastHeaderVisible": true,
+        "lastCellVisible": true
+      },
+      "modal": {
+        "present": true,
+        "modalContent": {
+          "clientWidth": 900,
+          "scrollWidth": 900
+        },
+        "modalBody": {
+          "clientWidth": 852,
+          "scrollWidth": 852
+        },
+        "ChaseLine": {
+          "clientWidth": 852,
+          "scrollWidth": 890,
+          "overflowX": "auto"
+        }
+      }
+    },
+    "390x844": {
+      "assertion_ok": true,
+      "issues": [],
+      "url": "/procurement/chase",
+      "h1": "催货管理",
+      "workspace": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": null
+      },
+      "pageRoot": {
+        "clientWidth": 342,
+        "scrollWidth": 342,
+        "overflowX": "visible"
+      },
+      "ChaseDraft": {
+        "clientWidth": 342,
+        "scrollWidth": 1220,
+        "overflowX": "auto",
+        "maxScrollLeft": 878,
+        "lastHeaderText": "操作",
+        "lastHeaderVisible": true,
+        "lastCellVisible": true
+      },
+      "modal": {
+        "present": true,
+        "modalContent": {
+          "clientWidth": 374,
+          "scrollWidth": 374
+        },
+        "modalBody": {
+          "clientWidth": 326,
+          "scrollWidth": 326
+        },
+        "ChaseLine": {
+          "clientWidth": 326,
+          "scrollWidth": 890,
+          "overflowX": "auto"
+        }
+      },
+      "menu": {
+        "open_ok": true,
+        "closed_ok": true,
+        "toggled": true,
+        "open_mobileNav": true,
+        "closed_mobileNav": false
+      }
+    }
+  }
+}

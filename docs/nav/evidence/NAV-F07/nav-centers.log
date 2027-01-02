@@ -1,0 +1,20 @@
+
+Running 15 tests using 1 worker
+
+  ✓   1 e2e/nav-centers.spec.ts:48:3 › 三栏布局 1920×1080：七中心轨、三级导航与选中态 (2.1s)
+  ✓   2 e2e/nav-centers.spec.ts:48:3 › 三栏布局 1440×900：七中心轨、三级导航与选中态 (729ms)
+  ✓   3 e2e/nav-centers.spec.ts:48:3 › 三栏布局 1280×800：七中心轨、三级导航与选中态 (777ms)
+  ✓   4 e2e/nav-centers.spec.ts:129:1 › 1024×768：图标轨浮层、Tab 顺序、Esc 恢复焦点与 Enter/Space 键盘操作 (824ms)
+  ✓   5 e2e/nav-centers.spec.ts:194:1 › 390×844：Drawer 导航覆盖全部授权中心、分组可展开、选中叶子跳转并关闭 (3.9s)
+  ✓   6 e2e/nav-centers.spec.ts:260:1 › 390×844：顶栏「打开菜单」按钮可被指针点击（不被他控件遮挡） (711ms)
+  ✓   7 e2e/nav-centers.spec.ts:277:1 › 路由高亮：重定向、query 页签深链、详情内页与旧书签均定位到正确叶子 (3.3s)
+  ✓   8 e2e/nav-centers.spec.ts:351:1 › 未授权/隐藏路径不高亮、不回落父叶或首个菜单 (681ms)
+  ✓   9 e2e/nav-centers.spec.ts:371:1 › 旧收藏：旧叶 code 星标高亮、点击切换并全量保存，退役码不渲染 (1.2s)
+  ✓  10 e2e/nav-centers.spec.ts:420:1 › 双视角：默认业务、切换技术不重复实体、切回业务保留导航上下文 (759ms)
+  ✓  11 e2e/nav-centers.spec.ts:470:1 › 单视角：不渲染视角切换器，仅显示授权视角分组 (551ms)
+  ✓  12 e2e/nav-centers.spec.ts:497:1 › 空授权：展示空态，不伪造中心/菜单，也不回退旧壳 (455ms)
+  ✓  13 e2e/nav-centers.spec.ts:514:1 › 5xx 错误：显式错误态 + 重试后恢复新壳，不静默回退旧壳 (601ms)
+  ✓  14 e2e/nav-centers.spec.ts:550:1 › 网络错误：同样进入显式错误态，不回退旧壳 (577ms)
+  ✓  15 e2e/nav-centers.spec.ts:565:1 › 404 旧壳回退：ENABLE_NAV_CENTERS 关闭时调用旧接口并渲染旧壳与旧收藏 (566ms)
+
+  15 passed (19.4s)

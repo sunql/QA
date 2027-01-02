@@ -1,0 +1,5 @@
+    at startTests (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at startTests (file:///Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/@vitest/runner/dist/index.js:1271:3)
+ Test Files  412 passed (412)
+      Tests  4324 passed (4324)
+   Duration  81.57s (transform 10.53s, setup 37.77s, collect 399.35s, tests 758.96s, environment 109.58s, prepare 16.35s)

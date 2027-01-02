@@ -35,6 +35,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import DataQualityRuleGeneratePage from "./DataQualityRuleGeneratePage";
 import DataQualityReportListPage from "./DataQualityReportListPage";
 import GovernanceQualityPanel from "./quality/GovernanceQualityPanel";
@@ -142,6 +143,9 @@ function scoreColor(score: string): string {
 // ---------------------------------------------------------------------------
 // Tab 0：规则
 // ---------------------------------------------------------------------------
+
+/** 列宽合计：200+200+100+140+130+100+100+90+120+220 = 1400（NAV-F05 局部横滚）。 */
+const DATA_QUALITY_RULES_SCROLL_X = 1400;
 
 function RulesTab() {
   const { t } = useTranslation();
@@ -643,6 +647,7 @@ function RulesTab() {
       title: t("dataQuality.ruleName"),
       dataIndex: "ruleName",
       key: "ruleName",
+      width: 200,
     },
     {
       title: t("dataQuality.datasource"),
@@ -858,6 +863,7 @@ function RulesTab() {
         loading={loading}
         columns={columns}
         dataSource={rules}
+        scroll={{ x: DATA_QUALITY_RULES_SCROLL_X }}
         rowSelection={{
           selectedRowKeys: [...selectedIds],
           onChange: (keys) => setSelectedIds(new Set(keys as number[])),
@@ -1638,12 +1644,14 @@ export default function DataQualityPage() {
   ];
 
   return (
-    <Tabs
-      activeKey={activeKey}
-      items={items}
-      onChange={handleTabChange}
-      // 左 padding 24px 让 tab 距离侧边栏有一定呼吸空间（原 4px 太贴边）
-      style={{ padding: "8px 24px" }}
-    />
+    <div>
+      <PageHeader title={t("pages.dataQuality")} />
+      <Tabs
+        activeKey={activeKey}
+        items={items}
+        onChange={handleTabChange}
+        style={{ padding: "8px 0" }}
+      />
+    </div>
   );
 }

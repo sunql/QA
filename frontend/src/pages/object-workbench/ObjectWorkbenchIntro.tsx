@@ -10,6 +10,7 @@
 
 import type { ReactNode } from "react";
 import { Alert, Button, Space, Tag, Tooltip, Typography } from "antd";
+import PageHeader from "../../components/layout/PageHeader";
 import type { ObjectWorkbench, WorkbenchClass } from "../../types/objectWorkbench";
 import type { BusinessObject } from "../../types/businessObject";
 import {
@@ -95,94 +96,90 @@ export function WorkbenchIdentity({
       : `${t("nav05.objectCard.status")}：${summaryStatusLabel}`;
   const pendingLabel = t("nav05.objectCard.pending");
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        gap: 16,
-        flexWrap: "wrap",
-      }}
-    >
-      <Space direction="vertical" size={2}>
-        <Space size={8} wrap>
-          <h2 style={{ margin: 0 }}>{workbench.name}</h2>
-          <IdentifierTag
-            kindLabel={t("objectWorkbench.idKind.objectCode")}
-            raw={workbench.code}
-            hint={t("objectWorkbench.listIntro.cardCode")}
-          />
-          {!workbench.bound ? (
-            <Tag color="orange">{t("objectWorkbench.unbound")}</Tag>
+    <PageHeader
+      title={workbench.name}
+      actions={
+        <Space wrap>
+          {helpSlot}
+          {onBack ? (
+            <Button onClick={onBack}>{t("objectWorkbench.back")}</Button>
           ) : null}
-        </Space>
-        <Space size={8} wrap>
-          <IdentifierTag
-            kindLabel={t("objectWorkbench.idKind.domainCode")}
-            raw={workbench.primaryDomainId}
-            color="blue"
-            hint={t("objectWorkbench.listIntro.cardDomain")}
-          />
-          {headerClass ? (
-            <IdentifierTag
-              kindLabel={t("objectWorkbench.idKind.className")}
-              raw={headerClass.className}
-              color="cyan"
-              hint={t("objectWorkbench.idKind.className")}
-            />
-          ) : null}
-          {headerClass?.objectType ? (
-            <Tag>{enumLabel(t, "objectType", headerClass.objectType)}</Tag>
-          ) : null}
-          {headerClass?.objectOwner ? (
-            <Tag>{headerClass.objectOwner}</Tag>
-          ) : null}
-          <Tooltip title={t("objectWorkbench.version.classVersion")}>
-            <Tag>
-              {t("objectWorkbench.version.classVersion")}
-              {` v${headerClass?.version ?? "-"}`}
-            </Tag>
-          </Tooltip>
-          {workbench.graphLabel ? (
-            <Tooltip title={t("objectWorkbench.listIntro.cardGraph")}>
-              <Tag>{workbench.graphLabel}</Tag>
+          {canModel ? (
+            <Tooltip title={t("objectWorkbench.actionHint.wizard")}>
+              <Button onClick={onOpenWizard}>
+                {t("objectWorkbench.openWizard")}
+              </Button>
             </Tooltip>
           ) : null}
-          {summaryMeta ? (
-            <>
-              <Tooltip title={summaryStatusTitle}>
-                <Tag
-                  color={businessObjectStatusColor(summaryMeta.status)}
-                  data-testid="workbench-publish-status"
-                >
-                  {t("nav05.objectCard.status")}：{summaryStatusLabel}
-                </Tag>
-              </Tooltip>
-              <Tag data-testid="workbench-responsible-department">
-                {t("nav05.objectCard.responsibleDepartment")}：
-                {summaryMeta.department ?? pendingLabel}
-              </Tag>
-              <Tag data-testid="workbench-responsible-user">
-                {t("nav05.objectCard.responsibility")}：
-                {summaryMeta.user ?? pendingLabel}
-              </Tag>
-            </>
-          ) : null}
         </Space>
-      </Space>
-      <Space wrap>
-        {helpSlot}
-        {onBack ? (
-          <Button onClick={onBack}>{t("objectWorkbench.back")}</Button>
-        ) : null}
-        {canModel ? (
-          <Tooltip title={t("objectWorkbench.actionHint.wizard")}>
-            <Button onClick={onOpenWizard}>
-              {t("objectWorkbench.openWizard")}
-            </Button>
-          </Tooltip>
-        ) : null}
-      </Space>
-    </div>
+      }
+      toolbar={
+        <Space direction="vertical" size={4} style={{ width: "100%" }}>
+          <Space size={8} wrap>
+            <IdentifierTag
+              kindLabel={t("objectWorkbench.idKind.objectCode")}
+              raw={workbench.code}
+              hint={t("objectWorkbench.listIntro.cardCode")}
+            />
+            {!workbench.bound ? (
+              <Tag color="orange">{t("objectWorkbench.unbound")}</Tag>
+            ) : null}
+          </Space>
+          <Space size={8} wrap>
+            <IdentifierTag
+              kindLabel={t("objectWorkbench.idKind.domainCode")}
+              raw={workbench.primaryDomainId}
+              color="blue"
+              hint={t("objectWorkbench.listIntro.cardDomain")}
+            />
+            {headerClass ? (
+              <IdentifierTag
+                kindLabel={t("objectWorkbench.idKind.className")}
+                raw={headerClass.className}
+                color="cyan"
+                hint={t("objectWorkbench.idKind.className")}
+              />
+            ) : null}
+            {headerClass?.objectType ? (
+              <Tag>{enumLabel(t, "objectType", headerClass.objectType)}</Tag>
+            ) : null}
+            {headerClass?.objectOwner ? (
+              <Tag>{headerClass.objectOwner}</Tag>
+            ) : null}
+            <Tooltip title={t("objectWorkbench.version.classVersion")}>
+              <Tag>
+                {t("objectWorkbench.version.classVersion")}
+                {` v${headerClass?.version ?? "-"}`}
+              </Tag>
+            </Tooltip>
+            {workbench.graphLabel ? (
+              <Tooltip title={t("objectWorkbench.listIntro.cardGraph")}>
+                <Tag>{workbench.graphLabel}</Tag>
+              </Tooltip>
+            ) : null}
+            {summaryMeta ? (
+              <>
+                <Tooltip title={summaryStatusTitle}>
+                  <Tag
+                    color={businessObjectStatusColor(summaryMeta.status)}
+                    data-testid="workbench-publish-status"
+                  >
+                    {t("nav05.objectCard.status")}：{summaryStatusLabel}
+                  </Tag>
+                </Tooltip>
+                <Tag data-testid="workbench-responsible-department">
+                  {t("nav05.objectCard.responsibleDepartment")}：
+                  {summaryMeta.department ?? pendingLabel}
+                </Tag>
+                <Tag data-testid="workbench-responsible-user">
+                  {t("nav05.objectCard.responsibility")}：
+                  {summaryMeta.user ?? pendingLabel}
+                </Tag>
+              </>
+            ) : null}
+          </Space>
+        </Space>
+      }
+    />
   );
 }

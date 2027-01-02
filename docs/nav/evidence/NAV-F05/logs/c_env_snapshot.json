@@ -1,0 +1,25 @@
+{
+  "task": "NAV-F05-C",
+  "date": "2027-01-02",
+  "baseUrl": "http://127.0.0.1:5225",
+  "backendUrl": "http://127.0.0.1:8075",
+  "database": "5434/qa_metadata_test_navf05 (TEMPLATE qa_metadata_test_q4d04, alembic 0235)",
+  "identity": "合成 admin navf05_admin（仅专用库；口令经 /tmp/navf05_pw 环境文件传入，未入库未入证据）",
+  "flags": {
+    "ENABLE_NAV_CENTERS": true,
+    "AUTH_MODE": "real",
+    "RATE_LIMIT_ENABLED": false,
+    "DB_POOL_SIZE": 2,
+    "DB_MAX_OVERFLOW": 0,
+    "WIKI_VECTOR_SYNC_ENABLED": false,
+    "KNOWLEDGE_VECTOR_SYNC_ENABLED": false,
+    "DOCS_EMBEDDING_ENABLED": false
+  },
+  "real_browser": "Playwright chromium (playwright-core), locale zh-CN, light/dark, DPR 1, no page.route/mock/static HTML/DOM edits",
+  "git": {
+    "branch": "nav/nav-f05",
+    "base": "96dbb8e6",
+    "a_head_at_start": "ecc457ee"
+  },
+  "generatedAt": "2027-01-02T04:42:48.780537Z"
+}

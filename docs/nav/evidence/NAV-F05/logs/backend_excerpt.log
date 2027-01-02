@@ -1,0 +1,4 @@
+INFO:     Started server process [87479]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8075 (Press CTRL+C to quit)
+--- Fernet SECRET_KEY 未配置（环境观察，非布局缺陷）count: 264 ---

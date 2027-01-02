@@ -564,7 +564,7 @@ export default function DataQualityRuleGeneratePage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
+    <div>
       <h2 style={{ marginBottom: 24 }}>{t("dataQualityGenerate.title")}</h2>
 
       <Steps

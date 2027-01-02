@@ -30,6 +30,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 import {
     listFeatureRules,
@@ -288,15 +289,20 @@ export default function AdminFeatureRulesPage(): JSX.Element {
     ];
 
     return (
-        <div style={{ padding: 24 }}>
-            <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" onClick={onCreate}>
-                    {t("featureRules.actions.create")}
-                </Button>
-                <Button onClick={() => void fetchList()}>
-                    {t("featureRules.actions.refresh")}
-                </Button>
-            </Space>
+        <div>
+            <PageHeader
+                title={t("featureRules.title")}
+                actions={
+                    <Space wrap>
+                        <Button type="primary" onClick={onCreate}>
+                            {t("featureRules.actions.create")}
+                        </Button>
+                        <Button onClick={() => void fetchList()}>
+                            {t("featureRules.actions.refresh")}
+                        </Button>
+                    </Space>
+                }
+            />
 
             <Table
                 rowKey="id"

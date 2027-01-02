@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Card, Empty, Select, Space, Spin, Typography } from "antd";
 import { ImportOutlined } from "@ant-design/icons";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { listDataSources } from "../api/datasource";
 import type { DataSource } from "../types/datasource";
 import ImportWizard from "../components/localImport/ImportWizard";
@@ -47,45 +48,45 @@ export default function LocalImportInitPage() {
   const options = datasources.map((d) => ({ value: d.id, label: d.name }));
 
   return (
-    <Card
-      title={t("localImport.initPage.title")}
-      styles={{ body: { paddingTop: 12 } }}
-    >
-      {loading ? (
-        <Spin />
-      ) : loadFailed ? (
-        <Alert type="error" message={t("localImport.initPage.loadFailed")} showIcon />
-      ) : datasources.length === 0 ? (
-        <Empty description={t("localImport.initPage.noDatasource")} />
-      ) : (
-        <Space wrap align="center">
-          <Text strong>{t("localImport.initPage.datasourceLabel")}</Text>
-          <Select
-            data-testid="datasourceSelect"
-            style={{ width: 320 }}
-            value={selectedId}
-            onChange={setSelectedId}
-            options={options}
-          />
-          <Button
-            type="primary"
-            icon={<ImportOutlined />}
-            disabled={selectedId === null}
-            onClick={() => {
-              if (selectedId !== null) setInitTargetId(selectedId);
-            }}
-          >
-            {t("localImport.initPage.startButton")}
-          </Button>
-        </Space>
-      )}
+    <div>
+      <PageHeader title={t("localImport.initPage.title")} />
+      <Card size="small">
+        {loading ? (
+          <Spin />
+        ) : loadFailed ? (
+          <Alert type="error" message={t("localImport.initPage.loadFailed")} showIcon />
+        ) : datasources.length === 0 ? (
+          <Empty description={t("localImport.initPage.noDatasource")} />
+        ) : (
+          <Space wrap align="center">
+            <Text strong>{t("localImport.initPage.datasourceLabel")}</Text>
+            <Select
+              data-testid="datasourceSelect"
+              style={{ width: 320 }}
+              value={selectedId}
+              onChange={setSelectedId}
+              options={options}
+            />
+            <Button
+              type="primary"
+              icon={<ImportOutlined />}
+              disabled={selectedId === null}
+              onClick={() => {
+                if (selectedId !== null) setInitTargetId(selectedId);
+              }}
+            >
+              {t("localImport.initPage.startButton")}
+            </Button>
+          </Space>
+        )}
 
-      <ImportWizard
-        key={initTargetId ?? "none"}
-        open={initTargetId !== null}
-        datasourceId={initTargetId ?? 0}
-        onClose={() => setInitTargetId(null)}
-      />
-    </Card>
+        <ImportWizard
+          key={initTargetId ?? "none"}
+          open={initTargetId !== null}
+          datasourceId={initTargetId ?? 0}
+          onClose={() => setInitTargetId(null)}
+        />
+      </Card>
+    </div>
   );
 }

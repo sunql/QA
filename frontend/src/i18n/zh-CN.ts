@@ -1599,6 +1599,9 @@ export const zhCN = {
   reports: {
     title: "评估报告",
     newReport: "新建报告",
+    compare: {
+      title: "报告对比"
+    },
     empty: "暂无报告",
     columns: {
       name: "名称",
@@ -1834,6 +1837,7 @@ export const zhCN = {
   }
 },
   entityMapping: {
+  title: "编码映射",
   id: "ID",
   entityType: "实体类型",
   enterpriseKey: "企业代理键",
@@ -2783,6 +2787,7 @@ export const zhCN = {
   generatedAt: "生成时间（UTC）：{time}"
 },
   feature: {
+  title: "特征目录",
   newButton: "新建特征",
   createTitle: "新建特征",
   editTitle: "编辑特征",

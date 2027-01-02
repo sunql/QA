@@ -15,6 +15,7 @@ import { ReloadOutlined } from "@ant-design/icons";
 import { getKpiGovernanceSummary } from "../api/kpiGovernance";
 import type { KpiGovernanceSummary } from "../types/kpiGovernance";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 
 const KPI_STATUS_TAG_COLOR: Record<string, string> = {
@@ -142,19 +143,14 @@ export default function KpiGovernancePage() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>{t("kpiGovernance.title")}</h2>
-        <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
-          {t("common.refresh")}
-        </Button>
-      </div>
+      <PageHeader
+        title={t("kpiGovernance.title")}
+        actions={
+          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
+            {t("common.refresh")}
+          </Button>
+        }
+      />
 
       {loadFailed ? (
         <Alert

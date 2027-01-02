@@ -1,0 +1,1023 @@
+{
+  "meta": {
+    "task": "NAV-F05",
+    "date": "2027-01-02",
+    "baseUrl": "http://127.0.0.1:5225",
+    "identity": "合成 admin（navf05_admin，专用隔离库 qa_metadata_test_navf05）",
+    "startedAt": "2027-01-02T04:28:01.329Z",
+    "finishedAt": "2027-01-02T04:28:39.329Z",
+    "samples": [
+      "/agent-orchestrations",
+      "/data-domains"
+    ],
+    "regression": [
+      "/business-objects",
+      "/object-workbench",
+      "/applications",
+      "/procurement/copilot",
+      "/admin/ai-applications"
+    ],
+    "shotCount": 8
+  },
+  "shots": [
+    {
+      "file": "docs/nav/ui/shots/nav-f05/agent_orchestrations_after_1440x900.png",
+      "url": "http://127.0.0.1:5225/agent-orchestrations",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/agent_orchestrations_after_1920x1080.png",
+      "url": "http://127.0.0.1:5225/agent-orchestrations",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/data_domains_after_1440x900.png",
+      "url": "http://127.0.0.1:5225/data-domains",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/data_domains_after_1920x1080.png",
+      "url": "http://127.0.0.1:5225/data-domains",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/agent_orchestrations_after_dark_1440x900.png",
+      "url": "http://127.0.0.1:5225/agent-orchestrations",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/data_domains_after_dark_1440x900.png",
+      "url": "http://127.0.0.1:5225/data-domains",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/agent_orchestrations_after_en_1440x900.png",
+      "url": "http://127.0.0.1:5225/agent-orchestrations",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "file": "docs/nav/ui/shots/nav-f05/data_domains_after_en_1440x900.png",
+      "url": "http://127.0.0.1:5225/data-domains",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    }
+  ],
+  "measurements": {
+    "/agent-orchestrations@1440x900": {
+      "url": "/agent-orchestrations",
+      "h1s": [
+        {
+          "text": "Agent 编排配置",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Agent 编排配置",
+          "hasActions": true,
+          "hasHelp": true,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Agent 编排配置",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建配置"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 ",
+      "route": "/agent-orchestrations",
+      "consoleErrorCount": 0
+    },
+    "/agent-orchestrations@1920x1080": {
+      "url": "/agent-orchestrations",
+      "h1s": [
+        {
+          "text": "Agent 编排配置",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Agent 编排配置",
+          "hasActions": true,
+          "hasHelp": true,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Agent 编排配置",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建配置"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 ",
+      "route": "/agent-orchestrations",
+      "consoleErrorCount": 0
+    },
+    "/agent-orchestrations@1024x768": {
+      "url": "/agent-orchestrations",
+      "h1s": [
+        {
+          "text": "Agent 编排配置",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Agent 编排配置",
+          "hasActions": true,
+          "hasHelp": true,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Agent 编排配置",
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建配置"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 / Agent 管理 / 通用 Agent 编排 Agent 编排配置 新建配置 刷 新 为 Agent 配置编排指令、可绑定的只读工具与默认预算",
+      "route": "/agent-orchestrations",
+      "consoleErrorCount": 0
+    },
+    "/agent-orchestrations@390x844": {
+      "url": "/agent-orchestrations",
+      "h1s": [
+        {
+          "text": "Agent 编排配置",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Agent 编排配置",
+          "hasActions": true,
+          "hasHelp": true,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Agent 编排配置",
+      "scrollWidth": 692,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": true,
+      "overflowElements": [
+        {
+          "tag": "table",
+          "cls": "",
+          "text": "Agent 编码绑定工具启用版本操作DELIVERY_TRACKING_AGEN",
+          "width": 655,
+          "overBy": 302
+        },
+        {
+          "tag": "thead",
+          "cls": "ant-table-thead",
+          "text": "Agent 编码绑定工具启用版本操作",
+          "width": 655,
+          "overBy": 302
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "text": "Agent 编码绑定工具启用版本操作",
+          "width": 655,
+          "overBy": 302
+        },
+        {
+          "tag": "th",
+          "cls": "ant-table-cell",
+          "text": "操作",
+          "width": 80,
+          "overBy": 302
+        },
+        {
+          "tag": "tbody",
+          "cls": "ant-table-tbody",
+          "text": "DELIVERY_TRACKING_AGENT已绑定 1 个工具已启用3编 辑P",
+          "width": 655,
+          "overBy": 302
+        }
+      ],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建配置"
+      ],
+      "bodyTextSample": "AI N 应用中心 / Agent 管理 / 通用 Agent 编排 Agent 编排配置 新建配置 刷 新 为 Agent 配置编排指令、可绑定的只读工具与默认预算上限。新建配置默认停用，需显式切换后才会生效。 Agent 编码 绑定工具 启用 版本 操作 DELIVERY_T",
+      "route": "/agent-orchestrations",
+      "consoleErrorCount": 0
+    },
+    "/data-domains@1440x900": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "业务域管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务域管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务域管理",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建数据域"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 数据域 业务域管理 业务域",
+      "route": "/data-domains",
+      "consoleErrorCount": 0
+    },
+    "/data-domains@1920x1080": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "业务域管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务域管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务域管理",
+      "scrollWidth": 1596,
+      "clientWidth": 1596,
+      "docScrollWidth": 1920,
+      "innerWidth": 1920,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建数据域"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 数据域 业务域管理 业务域",
+      "route": "/data-domains",
+      "consoleErrorCount": 0
+    },
+    "/data-domains@1024x768": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "业务域管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务域管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务域管理",
+      "scrollWidth": 936,
+      "clientWidth": 936,
+      "docScrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建数据域"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 / 业务架构 / 数据域 业务域管理 业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。 新建数据域 代码 名称 主管理组织 描述 ",
+      "route": "/data-domains",
+      "consoleErrorCount": 0
+    },
+    "/data-domains@390x844": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "业务域管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务域管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务域管理",
+      "scrollWidth": 590,
+      "clientWidth": 390,
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": true,
+      "overflowElements": [
+        {
+          "tag": "table",
+          "cls": "",
+          "text": "代码名称主管理组织描述启用ASSET资产域—P6 第二板块 dry-run：零代",
+          "width": 566,
+          "overBy": 200
+        },
+        {
+          "tag": "thead",
+          "cls": "ant-table-thead",
+          "text": "代码名称主管理组织描述启用",
+          "width": 566,
+          "overBy": 200
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "text": "代码名称主管理组织描述启用",
+          "width": 566,
+          "overBy": 200
+        },
+        {
+          "tag": "th",
+          "cls": "ant-table-cell",
+          "text": "",
+          "width": 136,
+          "overBy": 200
+        },
+        {
+          "tag": "tbody",
+          "cls": "ant-table-tbody",
+          "text": "ASSET资产域—P6 第二板块 dry-run：零代码接入演练域编 辑删 除L",
+          "width": 566,
+          "overBy": 200
+        }
+      ],
+      "alerts": [
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建数据域"
+      ],
+      "bodyTextSample": "AI N 数据中心 / 业务架构 / 数据域 业务域管理 业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。 新建数据域 代码 名称 主管理组织 描述 启用 ASSET 资产域 — P6 第二板块 dry-run：零代码接入演练域 编 辑 删 除 LOGI",
+      "route": "/data-domains",
+      "consoleErrorCount": 0
+    },
+    "flow:data-domains->agent-orchestrations->back": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "业务域管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务域管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务域管理",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建数据域"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 数据域 业务域管理 业务域",
+      "route": "flow:back"
+    },
+    "/business-objects@1440x900": {
+      "url": "/business-objects",
+      "h1s": [
+        {
+          "text": "业务对象管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务对象管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务对象管理",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": false,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 业务对象管理 业务对象管理",
+      "route": "/business-objects"
+    },
+    "/object-workbench@1440x900": {
+      "url": "/object-workbench",
+      "h1s": [],
+      "visibleH1Count": 0,
+      "pageHeaderCount": 0,
+      "pageHeaders": [],
+      "headings": [
+        {
+          "tag": "h2",
+          "text": "对象工作台",
+          "fontSize": "21px",
+          "fontWeight": "700",
+          "color": "rgb(15, 23, 42)"
+        }
+      ],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 24,
+      "rootPaddingTop": 24,
+      "cumulativePaddingLeft": 48,
+      "effectiveInset": 48,
+      "contentAnchor": "heading:h2:对象工作台",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "副作用边界：这一页本身只读（只是列清单）；只有「新建对象并建模」会写入本体。"
+      ],
+      "toasts": [],
+      "hasTable": false,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 业务语义 指标管理 对象工作台 对象工作台 ☆ 数据中心 / 对象工作台 / 对象工作台 对象工作台 使用帮助 副作",
+      "route": "/object-workbench"
+    },
+    "/applications@1440x900": {
+      "url": "/applications",
+      "h1s": [
+        {
+          "text": "应用目录",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "应用目录",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h2",
+          "text": "采购协同",
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "color": "rgb(15, 23, 42)"
+        },
+        {
+          "tag": "h2",
+          "text": "应用设计",
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "color": "rgb(15, 23, 42)"
+        },
+        {
+          "tag": "h2",
+          "text": "Agent 管理",
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "color": "rgb(15, 23, 42)"
+        }
+      ],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:应用目录",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": false,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 智能问答中心 默认入口 应用目录 使用帮助 按当前账号授权汇总可进入的应用与工作区入口（不新增权限，也不要求先获得设计权限） 采购协同 采购协同 按当前授权",
+      "route": "/applications"
+    },
+    "/procurement/copilot@1440x900": {
+      "url": "/procurement/copilot",
+      "h1s": [
+        {
+          "text": "采购 Copilot",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "采购 Copilot",
+          "hasActions": false,
+          "hasHelp": false,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h4",
+          "text": "采购协同工作区",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(15, 23, 42)"
+        }
+      ],
+      "shellPaddingLeft": 0,
+      "shellPaddingTop": 0,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 0,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:采购 Copilot",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": false,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 应用中心 / 采购协同 / 采购 Copilot 返回应用目录 采购协同工作区 采购 Copilot 采购智能体目录 ",
+      "route": "/procurement/copilot"
+    },
+    "/admin/ai-applications@1440x900": {
+      "url": "/admin/ai-applications",
+      "h1s": [
+        {
+          "text": "AI 应用管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "AI 应用管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:AI 应用管理",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "副作用边界保存草稿与校验只写草稿版本，生效本体一个字都不变；只有「发布」才会切换线上生效版本。「停用 / 退役」只影响本应用的可用性，不会删除已发布版本与操作历史。"
+      ],
+      "toasts": [],
+      "hasTable": false,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 应用设计器 ☆ Agent 管理 应用中心 / 应用设计 / 应用设计器 AI 应用管理 刷 新 新建应用 使用帮助 管理应用清单、版本",
+      "route": "/admin/ai-applications"
+    },
+    "/agent-orchestrations@dark_1440x900": {
+      "url": "/agent-orchestrations",
+      "h1s": [
+        {
+          "text": "Agent 编排配置",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "22px",
+          "fontWeight": "600",
+          "color": "rgb(241, 245, 249)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Agent 编排配置",
+          "hasActions": true,
+          "hasHelp": true,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Agent 编排配置",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建配置"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 应用中心 应用设计 Agent 管理 Agent Registry ☆ Agent 运行时 ☆ 通用 Agent 编排 ☆ Agent 任务 ☆ 应用中心 ",
+      "route": "/agent-orchestrations"
+    },
+    "/data-domains@dark_1440x900": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "业务域管理",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "22px",
+          "fontWeight": "600",
+          "color": "rgb(241, 245, 249)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "业务域管理",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:业务域管理",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "业务域决定业务对象的主域与授权范围；本页复用既有数据域管理能力。"
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [
+        "新建数据域"
+      ],
+      "bodyTextSample": "AI 企业通用AI底座 N navf05_admin 智能问答 应用中心 企业知识 数据中心 配置运维 安全中心 系统管理 数据中心 业务视角 技术视角 业务架构 数据域 ☆ 业务对象管理 ☆ 业务语义 指标管理 对象工作台 数据中心 / 业务架构 / 数据域 业务域管理 业务域",
+      "route": "/data-domains"
+    },
+    "/agent-orchestrations@en_1440x900": {
+      "url": "/agent-orchestrations",
+      "h1s": [
+        {
+          "text": "Agent Orchestration Profiles",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Agent Orchestration Profiles",
+          "hasActions": true,
+          "hasHelp": true,
+          "hasToolbar": false
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Agent Orchestration Profiles",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI Enterprise AI Platform N navf05_admin Q&A Apps Knowledge Data Ops Security System Application Center App Design Agent Management Agent Re",
+      "route": "/agent-orchestrations"
+    },
+    "/data-domains@en_1440x900": {
+      "url": "/data-domains",
+      "h1s": [
+        {
+          "text": "Business domains",
+          "visible": true,
+          "inPageHeader": true,
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "color": "rgb(22, 27, 34)"
+        }
+      ],
+      "visibleH1Count": 1,
+      "pageHeaderCount": 1,
+      "pageHeaders": [
+        {
+          "visible": true,
+          "h1Text": "Business domains",
+          "hasActions": true,
+          "hasHelp": false,
+          "hasToolbar": true
+        }
+      ],
+      "headings": [],
+      "shellPaddingLeft": 24,
+      "shellPaddingTop": 24,
+      "rootPaddingLeft": 0,
+      "rootPaddingTop": 0,
+      "cumulativePaddingLeft": 24,
+      "effectiveInset": 24,
+      "contentAnchor": "heading:h1:Business domains",
+      "scrollWidth": 1116,
+      "clientWidth": 1116,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowElements": [],
+      "alerts": [
+        "Business domains determine each object's primary domain and authorization scope; this page reuses the existing data-domain management."
+      ],
+      "toasts": [],
+      "hasTable": true,
+      "hasModalTriggerButtons": [],
+      "bodyTextSample": "AI Enterprise AI Platform N navf05_admin Q&A Apps Knowledge Data Ops Security System Data Center Business view Technical view Business Archi",
+      "route": "/data-domains"
+    }
+  }
+}

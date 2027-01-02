@@ -20,6 +20,7 @@ import { listMetrics } from "../api/ontology";
 import type { MetricStatus, OntologyMetric } from "../types/ontology";
 import type { KpiCatalog, KpiStatus } from "../types/kpiCatalog";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import KpiCatalogFormModal from "../components/kpi/KpiCatalogFormModal";
 import { useAuthStore } from "../stores/authStore";
 import { useDatasourceOptions, datasourceName } from "../hooks/useDatasourceOptions";
@@ -40,6 +41,9 @@ const KPI_STATUS_TAG_COLOR: Record<KpiStatus, string> = {
 };
 
 /** 本体指标状态 Tag 配色（位于「技术形态挂靠」列）。 */
+/** 列宽合计：200+220+240+120+80+160+120+200+90+110+240 = 1780（NAV-F05 局部横滚）。 */
+const KPI_CATALOG_TABLE_SCROLL_X = 1780;
+
 const METRIC_STATUS_TAG_COLOR: Record<MetricStatus, string> = {
   DRAFT: "default",
   PUBLISHED: "green",
@@ -224,7 +228,7 @@ export default function KpiCatalogPage() {
             title: t("kpiCatalog.columns.actions"),
             width: 240,
             render: (_: unknown, record: KpiCatalog) => (
-              <Space>
+              <Space wrap>
                 <Button size="small" onClick={() => openEdit(record)}>
                   {t("common.edit")}
                 </Button>
@@ -273,56 +277,59 @@ export default function KpiCatalogPage() {
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-        <PerspectiveSwitcher isDirty={hasOpenDialog} />
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-            {t("common.refresh")}
-          </Button>
-          {isAdmin ? (
-            <Button
-              loading={syncingAll}
-              onClick={async () => {
-                setSyncingAll(true);
-                try {
-                  const r = await syncMissingKpi();
-                  // C11：有失败即不得宣称「无缺失」——失败优先，否则降级读会把
-                  // 「没能查出来」（计数全 0）报成绿色「已是最新」。
-                  const missing =
-                    r.vectorMissingCount +
-                    r.graphMissingCount +
-                    r.vectorOrphanCount;
-                  if (r.failedCount > 0) {
-                    void message.warning(
-                      t("kpiCatalog.syncAllPartial", { failed: r.failedCount }),
-                    );
-                  } else if (missing === 0) {
-                    void message.success(t("kpiCatalog.syncAllNone"));
-                  } else {
-                    void message.success(
-                      t("kpiCatalog.syncAllDone", {
-                        vector: r.vectorSyncedCount,
-                        graph: r.graphSyncedCount,
-                      }),
-                    );
+      <PageHeader
+        title={t("kpiCatalog.title")}
+        actions={
+          <Space wrap>
+            <PerspectiveSwitcher isDirty={hasOpenDialog} />
+            <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+              {t("common.refresh")}
+            </Button>
+            {isAdmin ? (
+              <Button
+                loading={syncingAll}
+                onClick={async () => {
+                  setSyncingAll(true);
+                  try {
+                    const r = await syncMissingKpi();
+                    // C11：有失败即不得宣称「无缺失」——失败优先，否则降级读会把
+                    // 「没能查出来」（计数全 0）报成绿色「已是最新」。
+                    const missing =
+                      r.vectorMissingCount +
+                      r.graphMissingCount +
+                      r.vectorOrphanCount;
+                    if (r.failedCount > 0) {
+                      void message.warning(
+                        t("kpiCatalog.syncAllPartial", { failed: r.failedCount }),
+                      );
+                    } else if (missing === 0) {
+                      void message.success(t("kpiCatalog.syncAllNone"));
+                    } else {
+                      void message.success(
+                        t("kpiCatalog.syncAllDone", {
+                          vector: r.vectorSyncedCount,
+                          graph: r.graphSyncedCount,
+                        }),
+                      );
+                    }
+                  } catch {
+                    void message.error(t("kpiCatalog.syncAllFailed"));
+                  } finally {
+                    setSyncingAll(false);
                   }
-                } catch {
-                  void message.error(t("kpiCatalog.syncAllFailed"));
-                } finally {
-                  setSyncingAll(false);
-                }
-              }}
-            >
-              {t("kpiCatalog.syncAllButton")}
-            </Button>
-          ) : null}
-          {isAdmin ? (
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              {t("kpiCatalog.newButton")}
-            </Button>
-          ) : null}
-        </Space>
-      </div>
+                }}
+              >
+                {t("kpiCatalog.syncAllButton")}
+              </Button>
+            ) : null}
+            {isAdmin ? (
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+                {t("kpiCatalog.newButton")}
+              </Button>
+            ) : null}
+          </Space>
+        }
+      />
       {perspective === "business" ? (
         <Alert
           type="info"
@@ -338,7 +345,14 @@ export default function KpiCatalogPage() {
         onChange={updateFilter}
         onReset={resetFilters}
       />
-      <Table rowKey="id" loading={loading} dataSource={filtered} columns={columns} pagination={pagination} />
+      <Table
+        rowKey="id"
+        loading={loading}
+        dataSource={filtered}
+        columns={columns}
+        pagination={pagination}
+        scroll={{ x: KPI_CATALOG_TABLE_SCROLL_X }}
+      />
       <KpiCatalogFormModal
         open={modalOpen}
         record={editing}

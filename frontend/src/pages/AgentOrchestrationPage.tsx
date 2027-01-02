@@ -1,4 +1,4 @@
-import { Alert, App, Card, Space } from "antd";
+import { Alert, App, Card } from "antd";
 import { useTranslation } from "../i18n";
 import OrchestrationProfileHeader from "../components/agent/OrchestrationProfileHeader";
 import OrchestrationProfileModal from "../components/agent/OrchestrationProfileModal";
@@ -10,14 +10,19 @@ export default function AgentOrchestrationPage() {
   const { message } = App.useApp();
   const controller = useOrchestrationProfiles(t, message);
   return (
-    <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+    <div>
       <OrchestrationProfileHeader
         onCreate={controller.openCreate}
         onRefresh={() => void controller.refreshProfiles()}
       />
 
       {controller.pageError ? (
-        <Alert type="error" showIcon message={controller.pageError} />
+        <Alert
+          type="error"
+          showIcon
+          message={controller.pageError}
+          style={{ marginBottom: 12 }}
+        />
       ) : null}
 
       <Card size="small">
@@ -40,6 +45,6 @@ export default function AgentOrchestrationPage() {
         onOk={() => void controller.handleSubmit()}
         onCancel={controller.closeModal}
       />
-    </Space>
+    </div>
   );
 }

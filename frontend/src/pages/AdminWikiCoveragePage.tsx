@@ -26,6 +26,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
     createDomainMapping,
     deleteDomainMapping,
@@ -259,8 +260,8 @@ export default function AdminWikiCoveragePage() {
     const unlinked = overview?.unlinked;
 
     return (
-        <div style={{ padding: 24 }}>
-            <h2 style={{ marginBottom: 16 }}>{t("wikiCoverage.title")}</h2>
+        <div>
+            <PageHeader title={t("wikiCoverage.title")} />
 
             {errorMsg && (
                 <Alert

@@ -19,6 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { App, Button, Card, Input, Select, Space, Typography } from "antd";
 import { HistoryOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../../components/layout/PageHeader";
 import { useDatasourceOptions } from "../../hooks/useDatasourceOptions";
 import { createResearchSession } from "../../api/research";
 import { listModels } from "../../api/modelConfig";
@@ -202,20 +203,20 @@ export default function ResearchListPage() {
   const sources = useDatasourceOptions();
 
   return (
-    <div style={{ padding: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {t("research.list.title")}
-        </Typography.Title>
-        {/* 历史会话拆到独立路由 /research/history 维护（多选/删除/对比都在那边），
-            本页只做「发起新研究」。点此按钮直达历史页。 */}
-        <Button
-          icon={<HistoryOutlined />}
-          onClick={() => navigate("/research/history")}
-        >
-          {t("research.list.history")}
-        </Button>
-      </div>
+    <div>
+      <PageHeader
+        title={t("research.list.title")}
+        actions={
+          /* 历史会话拆到独立路由 /research/history 维护（多选/删除/对比都在那边），
+             本页只做「发起新研究」。点此按钮直达历史页。 */
+          <Button
+            icon={<HistoryOutlined />}
+            onClick={() => navigate("/research/history")}
+          >
+            {t("research.list.history")}
+          </Button>
+        }
+      />
       <NewResearchCard sources={sources} />
     </div>
   );

@@ -14,6 +14,7 @@ import {
   TreeSelect,
 } from "antd";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 import type {
   DataDomain,
@@ -162,34 +163,28 @@ export default function DataDomainPage() {
   };
 
   return (
-    <div style={{ padding: 24 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>
-          {perspective === "business"
+    <div>
+      <PageHeader
+        title={
+          perspective === "business"
             ? t("nav05.dataDomain.businessTitle")
-            : t("dataDomain.title")}
-        </h2>
-        <PerspectiveSwitcher
-          isDirty={() => modalOpen && form.isFieldsTouched(true)}
-        />
-      </div>
-      {perspective === "business" ? (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 12 }}
-          message={t("nav05.dataDomain.businessNotice")}
-        />
-      ) : null}
+            : t("dataDomain.title")
+        }
+        actions={
+          <PerspectiveSwitcher
+            isDirty={() => modalOpen && form.isFieldsTouched(true)}
+          />
+        }
+        toolbar={
+          perspective === "business" ? (
+            <Alert
+              type="info"
+              showIcon
+              message={t("nav05.dataDomain.businessNotice")}
+            />
+          ) : undefined
+        }
+      />
       <Space style={{ marginBottom: 16 }}>
         <Button type="primary" onClick={onCreate}>
           {t("dataDomain.newButton")}

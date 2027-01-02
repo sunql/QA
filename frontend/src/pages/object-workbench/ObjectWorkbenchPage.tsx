@@ -404,7 +404,7 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
 
   if (error) {
     return (
-      <div style={{ padding: 24 }}>
+      <div>
         <Alert
           type="error"
           showIcon
@@ -421,7 +421,7 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
   }
   if (!workbench) {
     return (
-      <div style={{ padding: 24 }}>
+      <div>
         <Empty description={loading ? t("common.loading") : t("common.empty")} />
       </div>
     );
@@ -501,8 +501,7 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
   };
 
   return (
-    <div style={{ padding: 24 }}>
-      <WorkbenchBoundaryNotice t={t} />
+    <div>
       <WorkbenchIdentity
         workbench={workbench}
         summary={summary}
@@ -523,6 +522,7 @@ export default function ObjectWorkbenchPage({ code, summary = null, onBack, onNa
           </HelpDrawer>
         }
       />
+      <WorkbenchBoundaryNotice t={t} />
 
       <div
         style={{

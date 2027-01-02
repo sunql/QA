@@ -374,6 +374,38 @@ Oracle / PostgreSQL 的未加引号标识符**允许** `$`（只能出现在首�
 | 7 | stub 鉴权下匿名即 admin（平台级问题；生产由 `validateProduction()` 硬闸兜住） |
 | 8 | `procurement_binding_validation.py` 已接近 800 行上限 ⇒ 下轮应把「SQL 表达式闸门」拆成独立纯函数模块 |
 
+## 生产组织键缺口与修复脚本（2027-01-02）
+
+生产开启七中心后「待到货/逾期未到」报 `422 BINDING_MISSING_ORG_KEY`（收货行绑定缺少同口径组织键属性）。
+
+只读核对（生产 5433）：
+
+| 类 | BASE 绑定 | 生效属性绑定 | 解析到的组织键 |
+|---|---|---|---|
+| `DWD_PURCHASE_ORDER_DTL` | 已确认 | 含 `COM_CODE` | **COM_CODE** |
+| `DWD_GOODS_RECEIPT_DTL` | 已确认 | **仅 5 条**（`PO_NO`/`PO_LINE_NO`/`RCV_DATE`/`RCV_QTY_STU`/`ITEM_DESC`） | **空** |
+
+- 判定口径：`backend/app/services/procurement_query_utils.py::resolveQueryBindingCapabilities`
+  —— 两侧必须解析出**同一个**组织键属性名（候选顺序 `ORG_CODE` → `COM_CODE` →
+  `COMPANY_CODE` → `ORGANIZATION_CODE` → `PUR_ORG_CODE`），否则 fail-closed；
+- 本地 5433 收货行有 41 条生效绑定（含 `COM_CODE`）⇒ 两侧同为 `COM_CODE` ⇒ 不报
+  ⇒ 属**生产绑定数据不完整**（不是回归）。
+
+### 修复脚本（运维入口）
+
+`backend/scripts/repair_procurement_binding_org_key.py`：
+
+- 默认**只读报告**；`--apply` 才写库；写正式库需 `--allow-prod-write`（只读不需要）；
+- 走既有 `ProcurementBindingService`：**父已确认 ⇒ 子集合冻结** ⇒ 必须
+  「失效旧源绑定 → 建候选 → 补属性绑定 → 逐条确认 → 确认源绑定」；
+- **只补组织键**：收货侧单位属性不补（可选；补了可能触发 `BINDING_UNIT_KEY_MISMATCH`）；
+  订单侧行状态键不补（源表无该列 ⇒ 属数据治理）；
+- 幂等（已对齐即返回；中断留下的候选绑定会续做）+ 可回滚（快照 JSON 精确还原）；
+- 修复后仍缺的缺口**如实列出**（当前预期还有 `BINDING_MISSING_STATUS` / `BINDING_MISSING_UNIT`）。
+
+> ⚠️ **不要**用「调整候选名单顺序 / 加候选名」绕过；**不要**重跑
+> `seed_procurement_bindings`（终态校验同口径 ⇒ 必然失败）。
+
 ## 相关条目
 
 - [[data-model]] — 采购源绑定两张表在平台数据模型里的位置与库层约束

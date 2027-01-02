@@ -32,6 +32,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 import {
   listKnowledgeDrafts,
@@ -346,8 +347,8 @@ export default function SemanticReleasePage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t("semanticRelease.title")}</h2>
+    <div>
+      <PageHeader title={t("semanticRelease.title")} />
       {!isAdmin && (
         <Alert
           type="info"

@@ -1,6 +1,7 @@
 /** 本体发现（发现源 → 快照 → 运行 → 评审 → AI 建模）工作台。 */
 import { Tabs } from "antd";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import SourcesPanel from "./discovery/SourcesPanel";
 import RunsPanel from "./discovery/RunsPanel";
 import ModelingPanel from "./discovery/ModelingPanel";
@@ -10,8 +11,8 @@ export default function OntologyDiscoveryPage() {
   const { t } = useTranslation();
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t("discoveryAdmin.title")}</h2>
+    <div>
+      <PageHeader title={t("discoveryAdmin.title")} />
       <Tabs
         items={[
           { key: "sources", label: t("discoveryAdmin.tabSources"), children: <SourcesPanel /> },

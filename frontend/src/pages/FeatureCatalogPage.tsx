@@ -46,6 +46,7 @@ import {
 } from "../types/feature";
 import type { EntityType } from "../types/entityMapping";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 import FilterBar from "../components/ontology/FilterBar";
 import type { FilterField } from "../components/ontology/FilterBar";
@@ -53,6 +54,9 @@ import { contains, matchSelect } from "../utils/ontologyFilter";
 import type { FilterValues } from "../utils/ontologyFilter";
 
 /** 状态 Tag 配色（Phase 4.3）。 */
+/** 列宽合计：190+160+100+110+80+120+80+100+80+280 = 1300（NAV-F05 局部横滚）。 */
+const FEATURE_TABLE_SCROLL_X = 1300;
+
 const FEATURE_STATUS_TAG_COLOR: Record<FeatureStatus, string> = {
   DRAFT: "default",
   ACTIVE: "green",
@@ -317,7 +321,7 @@ export default function FeatureCatalogPage() {
       title: t("feature.columns.actions"),
       width: 280,
       render: (_: unknown, record: FeatureDefinition) => (
-        <Space>
+        <Space wrap>
           <Button size="small" onClick={() => void openValues(record)} icon={<UnorderedListOutlined />}>
             {t("feature.values")}
           </Button>
@@ -350,20 +354,22 @@ export default function FeatureCatalogPage() {
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-        <span />
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-            {t("common.refresh")}
-          </Button>
-          <Button icon={<ThunderboltOutlined />} onClick={() => void handleComputeAll()}>
-            {t("feature.computeAll")}
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            {t("feature.newButton")}
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title={t("feature.title")}
+        actions={
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+              {t("common.refresh")}
+            </Button>
+            <Button icon={<ThunderboltOutlined />} onClick={() => void handleComputeAll()}>
+              {t("feature.computeAll")}
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              {t("feature.newButton")}
+            </Button>
+          </Space>
+        }
+      />
       <Alert
         type="info"
         showIcon
@@ -376,7 +382,14 @@ export default function FeatureCatalogPage() {
         onChange={updateFilter}
         onReset={resetFilters}
       />
-      <Table rowKey="id" loading={loading} dataSource={filtered} columns={columns} pagination={pagination} />
+      <Table
+        rowKey="id"
+        loading={loading}
+        dataSource={filtered}
+        columns={columns}
+        pagination={pagination}
+        scroll={{ x: FEATURE_TABLE_SCROLL_X }}
+      />
       <Modal
         title={editing ? t("feature.editTitle") : t("feature.createTitle")}
         open={modalOpen}

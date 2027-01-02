@@ -28,6 +28,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
   confirmPropertyBinding,
   confirmSourceBinding,
@@ -339,22 +340,22 @@ export default function ProcurementBindingsPage() {
   );
 
   return (
-    <div style={{ padding: 24 }}>
-      <Space direction="vertical" style={{ width: "100%" }} size="large">
-        <Space style={{ width: "100%", justifyContent: "space-between" }}>
-          <h2>{t("procurement.bindings.title")}</h2>
+    <div>
+      <PageHeader
+        title={t("procurement.bindings.title")}
+        actions={
           <Button type="primary" onClick={() => void openWizard()}>
             {t("procurement.bindings.wizard.open")}
           </Button>
-        </Space>
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={bindings}
-          loading={loading}
-          pagination={{ pageSize: 10, showSizeChanger: false }}
-        />
-      </Space>
+        }
+      />
+      <Table
+        rowKey="id"
+        columns={columns}
+        dataSource={bindings}
+        loading={loading}
+        pagination={{ pageSize: 10, showSizeChanger: false }}
+      />
 
       <Modal
         open={wizardOpen}

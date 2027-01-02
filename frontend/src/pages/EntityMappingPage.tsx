@@ -14,6 +14,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 import {
   createMapping,
@@ -276,6 +277,7 @@ export default function EntityMappingPage() {
 
   return (
     <div>
+      <PageHeader title={t("entityMapping.title")} />
       <Space style={{ marginBottom: 16 }}>
         <Select
           allowClear

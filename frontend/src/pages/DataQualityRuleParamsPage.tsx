@@ -16,6 +16,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../components/layout/PageHeader";
 import {
   Badge,
   Button,
@@ -70,6 +71,8 @@ function severityColor(s: string): string {
 }
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100, 200, 500];
+/** 列宽合计：200+200+100+140+110+100+90+80+120+100+220+220 = 1680（NAV-F05 局部横滚）。 */
+const RULE_PARAMS_TABLE_SCROLL_X = 1680;
 
 interface TableColumn {
   columnName: string;
@@ -597,19 +600,20 @@ export function DataQualityRuleParamsPage() {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t("dqRuleParams.title")}</h2>
-      <Button
-        type="primary"
-        onClick={() => setOpen(true)}
-        style={{ marginBottom: 16 }}
-      >
-        {t("dqRuleParams.create")}
-      </Button>
+    <div>
+      <PageHeader
+        title={t("dqRuleParams.title")}
+        actions={
+          <Button type="primary" onClick={() => setOpen(true)}>
+            {t("dqRuleParams.create")}
+          </Button>
+        }
+      />
       <Table
         rowKey="id"
         loading={loading}
         dataSource={rows}
+        scroll={{ x: RULE_PARAMS_TABLE_SCROLL_X }}
         pagination={{
           pageSize,
           pageSizeOptions: PAGE_SIZE_OPTIONS,
@@ -623,7 +627,7 @@ export function DataQualityRuleParamsPage() {
             dataIndex: "ruleCode",
             width: 200,
           },
-          { title: t("dataQuality.ruleName"), dataIndex: "ruleName" },
+          { title: t("dataQuality.ruleName"), dataIndex: "ruleName", width: 200 },
           {
             title: t("dataQuality.datasource"),
             dataIndex: "datasourceId",
@@ -682,6 +686,7 @@ export function DataQualityRuleParamsPage() {
           {
             title: t("dqRuleParams.table.params"),
             dataIndex: "ruleParams",
+            width: 220,
             render: (params: unknown, row: RuleParamsReadDto) =>
               params
                 ? summarizeRuleParams(

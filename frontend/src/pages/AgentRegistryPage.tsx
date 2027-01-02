@@ -15,6 +15,7 @@ import {
 import type { FormInstance } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useAgentOptions } from "../hooks/useAgentOptions";
 import {
   addAgentPolicy,
@@ -43,6 +44,8 @@ import type {
 const STATUSES: AgentStatus[] = ["active", "draft", "deprecated"];
 const TRIGGER_TYPES: AgentTriggerType[] = ["user_question", "scheduled", "event"];
 const RESPONSE_LATENCIES: AgentResponseLatency[] = ["realtime", "batch"];
+/** 列宽合计：200+160+110+140+140+160+120+90+200 = 1320（NAV-F05 局部横滚）。 */
+const AGENT_REGISTRY_TABLE_SCROLL_X = 1320;
 const PERMISSIONS: AgentPermission[] = [
   "read",
   "masked_read",
@@ -293,6 +296,7 @@ export default function AgentRegistryPage() {
       title: t("agentRegistry.columns.name"),
       dataIndex: "agentName",
       key: "agentName",
+      width: 160,
     },
     {
       title: t("agentRegistry.columns.status"),
@@ -319,6 +323,7 @@ export default function AgentRegistryPage() {
       title: t("agentRegistry.columns.dataDomains"),
       dataIndex: "dataDomains",
       key: "dataDomains",
+      width: 160,
       render: (domains: string[]) =>
         domains.length > 0 ? (
           <Space size={4} wrap>
@@ -385,40 +390,54 @@ export default function AgentRegistryPage() {
 
   return (
     <div>
-      <Space style={{ marginBottom: 16 }}>
-        <Select
-          allowClear
-          placeholder={t("agentRegistry.filter.statusPlaceholder")}
-          style={{ width: 180 }}
-          value={filterStatus}
-          onChange={(v) => setFilterStatus(v)}
-        >
-          {STATUSES.map((s) => (
-            <Select.Option key={s} value={s}>
-              {s}
-            </Select.Option>
-          ))}
-        </Select>
-        <Select
-          mode="multiple"
-          allowClear
-          placeholder={t("agentRegistry.filter.domainPlaceholder")}
-          style={{ width: 240 }}
-          value={filterDomains}
-          onChange={(v) => setFilterDomains(v)}
-          options={domains.map((d) => ({ value: d, label: d }))}
-        />
-        <Button
-          type="primary"
-          onClick={() => {
-            setCreating(true);
-            createForm.resetFields();
-          }}
-        >
-          {t("agentRegistry.actions.create")}
-        </Button>
-        <Button onClick={() => void refresh()}>{t("agentRegistry.actions.refresh")}</Button>
-      </Space>
+      <PageHeader
+        title={t("agentRegistry.pageTitle")}
+        help={
+          <span style={{ color: "var(--color-text-secondary)" }}>
+            {t("agentRegistry.pageHint")}
+          </span>
+        }
+        toolbar={
+          <Space wrap>
+            <Select
+              allowClear
+              placeholder={t("agentRegistry.filter.statusPlaceholder")}
+              style={{ width: 180 }}
+              value={filterStatus}
+              onChange={(v) => setFilterStatus(v)}
+            >
+              {STATUSES.map((s) => (
+                <Select.Option key={s} value={s}>
+                  {s}
+                </Select.Option>
+              ))}
+            </Select>
+            <Select
+              mode="multiple"
+              allowClear
+              placeholder={t("agentRegistry.filter.domainPlaceholder")}
+              style={{ width: 240 }}
+              value={filterDomains}
+              onChange={(v) => setFilterDomains(v)}
+              options={domains.map((d) => ({ value: d, label: d }))}
+            />
+          </Space>
+        }
+        actions={
+          <Space wrap>
+            <Button
+              type="primary"
+              onClick={() => {
+                setCreating(true);
+                createForm.resetFields();
+              }}
+            >
+              {t("agentRegistry.actions.create")}
+            </Button>
+            <Button onClick={() => void refresh()}>{t("agentRegistry.actions.refresh")}</Button>
+          </Space>
+        }
+      />
 
       <Table
         rowKey="agentCode"
@@ -426,6 +445,7 @@ export default function AgentRegistryPage() {
         columns={columns}
         dataSource={agents}
         pagination={{ pageSize: 20 }}
+        scroll={{ x: AGENT_REGISTRY_TABLE_SCROLL_X }}
       />
 
       {/* 创建对话框 */}

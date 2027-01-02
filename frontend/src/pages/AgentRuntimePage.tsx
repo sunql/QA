@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, Input, Select, Space, Typography } from "antd";
+import PageHeader from "../components/layout/PageHeader";
 import AgentResponseCard from "../components/chat/AgentResponseCard";
 import { listAgents, runAgent } from "../api/agentRegistry";
 import { useTranslation } from "../i18n";
 import type { AgentDefinition } from "../types/agentRegistry";
 import type { AgentRunRead } from "../types/agentRuntime";
 
-const { Title, Paragraph } = Typography;
+const { Paragraph } = Typography;
 
 interface StatusError extends Error {
   status?: number;
@@ -102,14 +103,16 @@ export default function AgentRuntimePage() {
   }, [agentCode, input, t]);
 
   return (
-    <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+    <div>
+      <PageHeader
+        title={t("agentRuntimePage.title")}
+        help={
+          <Paragraph type="secondary" style={{ margin: 0 }}>
+            {t("agentRuntimePage.hint")}
+          </Paragraph>
+        }
+      />
       <Card size="small">
-        <Title level={4} style={{ marginTop: 0 }}>
-          {t("agentRuntimePage.title")}
-        </Title>
-        <Paragraph type="secondary" style={{ marginBottom: 12 }}>
-          {t("agentRuntimePage.hint")}
-        </Paragraph>
         <Space wrap>
           <Select
             value={agentCode}
@@ -137,9 +140,15 @@ export default function AgentRuntimePage() {
         </Space>
       </Card>
 
-      {error ? <Alert type="error" showIcon message={error} /> : null}
+      {error ? (
+        <Alert type="error" showIcon message={error} style={{ marginTop: 16 }} />
+      ) : null}
 
-      {data ? <AgentResponseCard data={data} /> : null}
-    </Space>
+      {data ? (
+        <div style={{ marginTop: 16 }}>
+          <AgentResponseCard data={data} />
+        </div>
+      ) : null}
+    </div>
   );
 }

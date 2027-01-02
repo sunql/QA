@@ -358,7 +358,19 @@
 
 ---
 
-<!-- BATCH_3_PLACEHOLDER -->
+### 供 F05 批次 3（运维安全系统）
+
+**批次范围**：配置运维中心 + 安全中心 + 系统管理（21 路由：P1 **0** / 仅缺证据 0 / 阻塞 0 / 已达标 **21**）。
+
+**已审 — 待 F05 整改（0）**：**无**。本批全部路由 1440 实测已达标（唯一可见 h1 = PageHeader `20px/600`，单层 24，无横滚），**F05 无页面整改任务**（复用、不改）。
+
+**已达标（21，复用不改）**：`/admin/audit`、`/admin/menus`、`/admin/organizations`、`/admin/roles`（含 V65/V72 授权弹窗上下文）、`/admin/system-config`、`/admin/tools`、`/admin/users`、`/change-password`（V68 隐藏直达）、`/datasource`、`/dictionaries`、`/embeddings`、`/graph`（canvas 模式 h1 达标）、`/models`、`/ops-dashboard`（V61 隐藏直达）、`/profile`、`/status`、`/usage`、`/vectors`、`/workflow`、`/workflow/approvals`、`/workflow/definitions`。
+
+**交接注意**：
+- 无 P1、无阻塞、无 F05 改动；仅作为 F05 回归边界（`REUSE` 行不改）。
+- 存量隐藏 `ops-dashboard`（V61）、`change-password`（V68）为 admin 直达实测达标；仍保持隐藏（不改菜单/授权）。
+- 本批无 F03 38 项交集。
+
 
 ## 11. 阻塞 / 待裁定汇总（跨线）
 
@@ -418,4 +430,4 @@
 - 2027-01-02：S1 静态扫描 / S2 隔离环境+合成 admin / S3 真实浏览器实测 / S4 分组+CSV（本提交）
 - 2027-01-02：**供 F05 批次 1（应用与数据）交接**（本提交，§10 批次 1）
 - 2027-01-02：**供 F05 批次 2（知识问答）交接**（本提交）
-- 待续：供 F05 批次 3（运维安全系统）+ 收尾清理
+- 2027-01-02：**供 F05 批次 3（运维安全系统）交接** + 收尾清理（停 8071/5221、删除临时口令与临时日志、`/tmp/navf04*` 已清空；状态 EVIDENCE_READY，待 D 审计）

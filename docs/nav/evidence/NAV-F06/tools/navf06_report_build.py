@@ -158,7 +158,7 @@ for c in retired_set:
 # ---------- 1. nav-visibility-matrix.csv ----------
 order_ids = CORE + EXTRA + ["navf06_revoke"]
 with open(HERE / "nav-visibility-matrix.csv", "w", encoding="utf8", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(
         ["V场景", "菜单码", "名称", "路径", "设计隐藏", "存量隐藏", "分类", "admin导航", "biz导航", "tech导航", "none导航", "dual导航", "po_chase导航", "po_design导航", "hidden_grant导航"]
     )
@@ -180,7 +180,7 @@ with open(HERE / "nav-visibility-matrix.csv", "w", encoding="utf8", newline="") 
 
 # ---------- 2. page-probe-matrix.csv ----------
 with open(HERE / "page-probe-matrix.csv", "w", encoding="utf8", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(
         ["身份", "角色说明", "V场景", "菜单码", "请求路径", "导航可见", "实际路径", "center-empty", "h1", "高亮", "flags", "业务API响应", "截图"]
     )
@@ -207,7 +207,7 @@ with open(HERE / "page-probe-matrix.csv", "w", encoding="utf8", newline="") as f
 
 # ---------- 3. api-probe-matrix.csv ----------
 with open(HERE / "api-probe-matrix.csv", "w", encoding="utf8", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     keys = list(next(iter(NAV["apiProbes"].values())).keys())
     w.writerow(["身份", "角色说明"] + keys)
     for ident in ALL_IDENTITIES:
@@ -380,7 +380,7 @@ rows.append(
 
 header = ["菜单码", "设计值", "存量值", "角色", "接口叶", "页面入口", "深链响应", "授权依据", "预期", "原因", "裁定人及时间", "复测", "证据"]
 with open(HERE / "F06权限差异.filled.csv", "w", encoding="utf8", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(header)
     w.writerows(rows)
 

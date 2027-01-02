@@ -1,0 +1,1652 @@
+{
+ "version": "nav-v1",
+ "configVersion": "nav-config-v1",
+ "centers": [
+  {
+   "code": "center.qa",
+   "kind": "center",
+   "labelKey": "nav.center.qa",
+   "shortLabelKey": "nav.center.qa.short",
+   "iconCode": "message",
+   "sortOrder": 10,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.qa.entry",
+     "kind": "group",
+     "labelKey": "nav.group.qa.entry",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.chat",
+       "kind": "page",
+       "labelKey": "SI智脑",
+       "iconCode": "message",
+       "sortOrder": 10,
+       "path": "/chat",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.chat#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.chat#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "SI智脑"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.app",
+   "kind": "center",
+   "labelKey": "nav.center.app",
+   "shortLabelKey": "nav.center.app.short",
+   "iconCode": "appstore",
+   "sortOrder": 20,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.app.design",
+     "kind": "group",
+     "labelKey": "nav.group.app.design",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.aiApplications",
+       "kind": "page",
+       "labelKey": "应用设计器",
+       "iconCode": "appstore",
+       "sortOrder": 10,
+       "path": "/admin/ai-applications",
+       "placement": "global",
+       "flag": "ENABLE_AI_APPLICATIONS",
+       "presentationId": "item.aiApplications#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.aiApplications#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "应用设计器"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.app.procurement",
+     "kind": "group",
+     "labelKey": "nav.group.app.procurement",
+     "sortOrder": 30,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.procurementCopilot",
+       "kind": "page",
+       "labelKey": "采购 Copilot",
+       "iconCode": "message",
+       "sortOrder": 10,
+       "path": "/procurement/copilot",
+       "placement": "workspace",
+       "flag": null,
+       "presentationId": "item.procurementCopilot#workspace",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.procurementCopilot#workspace",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "采购 Copilot"
+        }
+       ]
+      },
+      {
+       "code": "item.procurementAgents",
+       "kind": "page",
+       "labelKey": "menu.item.procurementAgents",
+       "iconCode": "appstore",
+       "sortOrder": 20,
+       "path": "/procurement/agents",
+       "placement": "workspace",
+       "flag": null,
+       "presentationId": "item.procurementAgents#workspace",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.procurementAgents#workspace",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.procurementAgents"
+        }
+       ]
+      },
+      {
+       "code": "item.procurementPendingDelivery",
+       "kind": "page",
+       "labelKey": "menu.item.procurementPendingDelivery",
+       "iconCode": "tags",
+       "sortOrder": 30,
+       "path": "/procurement/pending-delivery",
+       "placement": "workspace",
+       "flag": null,
+       "presentationId": "item.procurementPendingDelivery#workspace",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.procurementPendingDelivery#workspace",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.procurementPendingDelivery"
+        }
+       ]
+      },
+      {
+       "code": "item.procurementChase",
+       "kind": "page",
+       "labelKey": "menu.item.procurementChase",
+       "iconCode": "partition",
+       "sortOrder": 40,
+       "path": "/procurement/chase",
+       "placement": "workspace",
+       "flag": null,
+       "presentationId": "item.procurementChase#workspace",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.procurementChase#workspace",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.procurementChase"
+        }
+       ]
+      },
+      {
+       "code": "item.procurementBindings",
+       "kind": "page",
+       "labelKey": "采购源绑定",
+       "iconCode": "partition",
+       "sortOrder": 60,
+       "path": "/procurement/bindings",
+       "placement": "workspace",
+       "flag": null,
+       "presentationId": "item.procurementBindings#workspace",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.procurementBindings#workspace",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "采购源绑定"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.app.agents",
+     "kind": "group",
+     "labelKey": "nav.group.app.agents",
+     "sortOrder": 40,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.agents",
+       "kind": "page",
+       "labelKey": "menu.item.agents",
+       "iconCode": "appstore",
+       "sortOrder": 10,
+       "path": "/agents",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.agents#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.agents#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.agents"
+        }
+       ]
+      },
+      {
+       "code": "item.agentRuntime",
+       "kind": "page",
+       "labelKey": "menu.item.agentRuntime",
+       "iconCode": "thunderbolt",
+       "sortOrder": 20,
+       "path": "/agents/run",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.agentRuntime#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.agentRuntime#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.agentRuntime"
+        }
+       ]
+      },
+      {
+       "code": "item.agentOrchestration",
+       "kind": "page",
+       "labelKey": "通用 Agent 编排",
+       "iconCode": "cluster",
+       "sortOrder": 30,
+       "path": "/agent-orchestrations",
+       "placement": "global",
+       "flag": "ENABLE_AGENT_ORCHESTRATION",
+       "presentationId": "item.agentOrchestration#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.agentOrchestration#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "通用 Agent 编排"
+        }
+       ]
+      },
+      {
+       "code": "item.agentTasks",
+       "kind": "page",
+       "labelKey": "Agent 任务",
+       "iconCode": "cluster",
+       "sortOrder": 40,
+       "path": "/agent-tasks",
+       "placement": "global",
+       "flag": "ENABLE_AGENT_ORCHESTRATION",
+       "presentationId": "item.agentTasks#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.agentTasks#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "Agent 任务"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.knowledge",
+   "kind": "center",
+   "labelKey": "nav.center.knowledge",
+   "shortLabelKey": "nav.center.knowledge.short",
+   "iconCode": "book",
+   "sortOrder": 30,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.knowledge.asset",
+     "kind": "group",
+     "labelKey": "nav.group.knowledge.asset",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.documents",
+       "kind": "page",
+       "labelKey": "文档中心",
+       "iconCode": "file",
+       "sortOrder": 10,
+       "path": "/documents",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.documents#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.documents#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "文档中心"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.knowledge.qa",
+     "kind": "group",
+     "labelKey": "nav.group.knowledge.qa",
+     "sortOrder": 20,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.wikiChat",
+       "kind": "page",
+       "labelKey": "Wiki Chat",
+       "iconCode": "message",
+       "sortOrder": 10,
+       "path": "/wiki-chat",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.wikiChat#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.wikiChat#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "Wiki Chat"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.knowledge.category",
+     "kind": "group",
+     "labelKey": "nav.group.knowledge.category",
+     "sortOrder": 30,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.wikiCategories",
+       "kind": "page",
+       "labelKey": "Wiki 分类管理",
+       "iconCode": "partition",
+       "sortOrder": 10,
+       "path": "/admin/wiki-categories",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.wikiCategories#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.wikiCategories#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "Wiki 分类管理"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.knowledge.governance",
+     "kind": "group",
+     "labelKey": "nav.group.knowledge.governance",
+     "sortOrder": 40,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.wikiLinks",
+       "kind": "page",
+       "labelKey": "Wiki 链接管理",
+       "iconCode": "link",
+       "sortOrder": 10,
+       "path": "/admin/wiki-links",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.wikiLinks#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.wikiLinks#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "Wiki 链接管理"
+        }
+       ]
+      },
+      {
+       "code": "item.documentRelationReview",
+       "kind": "page",
+       "labelKey": "menu.item.documentRelationReview",
+       "iconCode": "link",
+       "sortOrder": 30,
+       "path": "/admin/document-relations-review",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.documentRelationReview#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.documentRelationReview#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.documentRelationReview"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.knowledge.import",
+     "kind": "group",
+     "labelKey": "nav.group.knowledge.import",
+     "sortOrder": 50,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.contractClauses",
+       "kind": "page",
+       "labelKey": "合同条款复核",
+       "iconCode": "file",
+       "sortOrder": 20,
+       "path": "/contract-clauses",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.contractClauses#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.contractClauses#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "合同条款复核"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.data",
+   "kind": "center",
+   "labelKey": "nav.center.data",
+   "shortLabelKey": "nav.center.data.short",
+   "iconCode": "cluster",
+   "sortOrder": 40,
+   "perspectives": [
+    "business",
+    "technical"
+   ],
+   "defaultPerspective": "business",
+   "children": [
+    {
+     "code": "group.data.business.architecture",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.architecture",
+     "sortOrder": 10,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.dataDomains",
+       "kind": "page",
+       "labelKey": "数据域",
+       "iconCode": "cluster",
+       "sortOrder": 10,
+       "path": "/data-domains",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.dataDomains#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.dataDomains#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "数据域"
+        }
+       ]
+      },
+      {
+       "code": "item.businessObjects",
+       "kind": "page",
+       "labelKey": "业务对象管理",
+       "iconCode": "cluster",
+       "sortOrder": 20,
+       "path": "/business-objects",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.businessObjects#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.businessObjects#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "业务对象管理"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.semantics",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.semantics",
+     "sortOrder": 20,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.ontologyProperties",
+       "kind": "page",
+       "labelKey": "业务属性定义",
+       "iconCode": "tags",
+       "sortOrder": 10,
+       "path": "/ontology-properties",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontologyProperties#business-property",
+       "canonical": false,
+       "aliasOf": "item.ontologyProperties",
+       "focusTarget": {
+        "path": "/ontology",
+        "query": {
+         "tab": "property"
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontologyProperties#business-property",
+         "perspective": "business",
+         "canonical": false,
+         "labelKey": "业务属性定义",
+         "focusTarget": {
+          "path": "/ontology",
+          "query": {
+           "tab": "property"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "code": "item.ontology",
+       "kind": "page",
+       "labelKey": "业务语义管理",
+       "iconCode": "partition",
+       "sortOrder": 20,
+       "path": "/ontology",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontology#business-semantics",
+       "canonical": false,
+       "aliasOf": "item.ontology",
+       "focusTarget": {
+        "path": "/ontology",
+        "query": {
+         "tab": "class"
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontology#business-semantics",
+         "perspective": "business",
+         "canonical": false,
+         "labelKey": "业务语义管理",
+         "focusTarget": {
+          "path": "/ontology",
+          "query": {
+           "tab": "class"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "code": "item.ontology",
+       "kind": "page",
+       "labelKey": "业务关系定义",
+       "iconCode": "partition",
+       "sortOrder": 30,
+       "path": "/ontology",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontology#business-relation",
+       "canonical": false,
+       "aliasOf": "item.ontology",
+       "focusTarget": {
+        "path": "/ontology",
+        "query": {
+         "tab": "semanticRelation"
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontology#business-relation",
+         "perspective": "business",
+         "canonical": false,
+         "labelKey": "业务关系定义",
+         "focusTarget": {
+          "path": "/ontology",
+          "query": {
+           "tab": "semanticRelation"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.metrics",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.metrics",
+     "sortOrder": 30,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.kpiCatalog",
+       "kind": "page",
+       "labelKey": "业务指标",
+       "iconCode": "number",
+       "sortOrder": 10,
+       "path": "/kpi-catalog",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.kpiCatalog#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.kpiCatalog#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "业务指标"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.workbench",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.workbench",
+     "sortOrder": 40,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.objectWorkbench",
+       "kind": "page",
+       "labelKey": "对象工作台",
+       "iconCode": "appstore",
+       "sortOrder": 10,
+       "path": "/object-workbench",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.objectWorkbench#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.objectWorkbench#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "对象工作台"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.ingest",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.ingest",
+     "sortOrder": 60,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.localImport",
+       "kind": "page",
+       "labelKey": "menu.item.localImport",
+       "iconCode": "import",
+       "sortOrder": 10,
+       "path": "/local-import",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.localImport#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.localImport#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.localImport"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.ontology",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.ontology",
+     "sortOrder": 70,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.ontology",
+       "kind": "page",
+       "labelKey": "本体管理",
+       "iconCode": "partition",
+       "sortOrder": 10,
+       "path": "/ontology",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontology#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "focusTarget": {
+        "path": "/ontology",
+        "allowedQuery": {
+         "tab": [
+          "class",
+          "property",
+          "metric",
+          "join",
+          "semanticRelation",
+          "canvas",
+          "drafts"
+         ]
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontology#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "本体管理",
+         "focusTarget": {
+          "path": "/ontology",
+          "allowedQuery": {
+           "tab": [
+            "class",
+            "property",
+            "metric",
+            "join",
+            "semanticRelation",
+            "canvas",
+            "drafts"
+           ]
+          }
+         }
+        }
+       ]
+      },
+      {
+       "code": "item.ontologyProperties",
+       "kind": "page",
+       "labelKey": "本体属性管理",
+       "iconCode": "tags",
+       "sortOrder": 20,
+       "path": "/ontology-properties",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontologyProperties#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.ontologyProperties#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "本体属性管理"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.ontologyGov",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.ontologyGov",
+     "sortOrder": 80,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.discoveryReview",
+       "kind": "page",
+       "labelKey": "本体发现",
+       "iconCode": "audit",
+       "sortOrder": 10,
+       "path": "/discovery-review",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.discoveryReview#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.discoveryReview#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "本体发现"
+        }
+       ]
+      },
+      {
+       "code": "item.semanticRelease",
+       "kind": "page",
+       "labelKey": "menu.item.semanticRelease",
+       "iconCode": "workflow",
+       "sortOrder": 20,
+       "path": "/semantic-release",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.semanticRelease#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.semanticRelease#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.semanticRelease"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.semantics",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.semantics",
+     "sortOrder": 90,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.features",
+       "kind": "page",
+       "labelKey": "menu.item.features",
+       "iconCode": "cluster",
+       "sortOrder": 10,
+       "path": "/features",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.features#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.features#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.features"
+        }
+       ]
+      },
+      {
+       "code": "item.entityMapping",
+       "kind": "page",
+       "labelKey": "编码映射",
+       "iconCode": "code",
+       "sortOrder": 20,
+       "path": "/entity-mapping",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.entityMapping#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.entityMapping#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "编码映射"
+        }
+       ]
+      },
+      {
+       "code": "item.adminFeatureRules",
+       "kind": "page",
+       "labelKey": "Feature 规则",
+       "iconCode": "tool",
+       "sortOrder": 30,
+       "path": "/admin/feature-rules",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminFeatureRules#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminFeatureRules#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "Feature 规则"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.quality",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.quality",
+     "sortOrder": 100,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.dataQuality",
+       "kind": "page",
+       "labelKey": "menu.item.dataQuality",
+       "iconCode": "audit",
+       "sortOrder": 10,
+       "path": "/data-quality",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.dataQuality#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "focusTarget": {
+        "path": "/data-quality",
+        "allowedQuery": {
+         "tab": [
+          "rules",
+          "scores",
+          "governanceQuality",
+          "reports",
+          "generate"
+         ]
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.dataQuality#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.dataQuality",
+         "focusTarget": {
+          "path": "/data-quality",
+          "allowedQuery": {
+           "tab": [
+            "rules",
+            "scores",
+            "governanceQuality",
+            "reports",
+            "generate"
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.lineage",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.lineage",
+     "sortOrder": 110,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.lineage",
+       "kind": "page",
+       "labelKey": "menu.item.lineage",
+       "iconCode": "node",
+       "sortOrder": 10,
+       "path": "/lineage",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.lineage#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.lineage#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.lineage"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.ops",
+   "kind": "center",
+   "labelKey": "nav.center.ops",
+   "shortLabelKey": "nav.center.ops.short",
+   "iconCode": "setting",
+   "sortOrder": 50,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.ops.workflow",
+     "kind": "group",
+     "labelKey": "nav.group.ops.workflow",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.workflowDefinitions",
+       "kind": "page",
+       "labelKey": "menu.item.workflowDefinitions",
+       "iconCode": "workflow",
+       "sortOrder": 10,
+       "path": "/workflow/definitions",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.workflowDefinitions#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.workflowDefinitions#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.workflowDefinitions"
+        }
+       ]
+      },
+      {
+       "code": "item.workflowInstances",
+       "kind": "page",
+       "labelKey": "menu.item.workflowInstances",
+       "iconCode": "workflow",
+       "sortOrder": 20,
+       "path": "/workflow",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.workflowInstances#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.workflowInstances#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.workflowInstances"
+        }
+       ]
+      },
+      {
+       "code": "item.workflowApprovals",
+       "kind": "page",
+       "labelKey": "menu.item.workflowApprovals",
+       "iconCode": "approval",
+       "sortOrder": 30,
+       "path": "/workflow/approvals",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.workflowApprovals#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.workflowApprovals#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.workflowApprovals"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.ops.config",
+     "kind": "group",
+     "labelKey": "nav.group.ops.config",
+     "sortOrder": 20,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.datasource",
+       "kind": "page",
+       "labelKey": "menu.item.datasource",
+       "iconCode": "database",
+       "sortOrder": 10,
+       "path": "/datasource",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.datasource#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.datasource#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.datasource"
+        }
+       ]
+      },
+      {
+       "code": "item.dictionaryConfig",
+       "kind": "page",
+       "labelKey": "menu.item.dictionaryConfig",
+       "iconCode": "database",
+       "sortOrder": 20,
+       "path": "/dictionaries",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.dictionaryConfig#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.dictionaryConfig#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.dictionaryConfig"
+        }
+       ]
+      },
+      {
+       "code": "item.adminSystemConfig",
+       "kind": "page",
+       "labelKey": "menu.item.adminSystemConfig",
+       "iconCode": "setting",
+       "sortOrder": 30,
+       "path": "/admin/system-config",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminSystemConfig#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminSystemConfig#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminSystemConfig"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.ops.aiServices",
+     "kind": "group",
+     "labelKey": "nav.group.ops.aiServices",
+     "sortOrder": 30,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.models",
+       "kind": "page",
+       "labelKey": "menu.item.models",
+       "iconCode": "api",
+       "sortOrder": 10,
+       "path": "/models",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.models#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.models#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.models"
+        }
+       ]
+      },
+      {
+       "code": "item.embeddings",
+       "kind": "page",
+       "labelKey": "menu.item.embeddings",
+       "iconCode": "node",
+       "sortOrder": 20,
+       "path": "/embeddings",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.embeddings#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.embeddings#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.embeddings"
+        }
+       ]
+      },
+      {
+       "code": "item.adminTools",
+       "kind": "page",
+       "labelKey": "menu.item.adminTools",
+       "iconCode": "tool",
+       "sortOrder": 30,
+       "path": "/admin/tools",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminTools#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminTools#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminTools"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.ops.storage",
+     "kind": "group",
+     "labelKey": "nav.group.ops.storage",
+     "sortOrder": 40,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.graph",
+       "kind": "page",
+       "labelKey": "menu.item.graph",
+       "iconCode": "apartment",
+       "sortOrder": 10,
+       "path": "/graph",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.graph#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.graph#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.graph"
+        }
+       ]
+      },
+      {
+       "code": "item.vectors",
+       "kind": "page",
+       "labelKey": "menu.item.vectors",
+       "iconCode": "heart",
+       "sortOrder": 20,
+       "path": "/vectors",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.vectors#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.vectors#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.vectors"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.ops.monitor",
+     "kind": "group",
+     "labelKey": "nav.group.ops.monitor",
+     "sortOrder": 50,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.status",
+       "kind": "page",
+       "labelKey": "menu.item.status",
+       "iconCode": "heart",
+       "sortOrder": 10,
+       "path": "/status",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.status#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.status#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.status"
+        }
+       ]
+      },
+      {
+       "code": "item.usage",
+       "kind": "page",
+       "labelKey": "menu.item.usage",
+       "iconCode": "dashboard",
+       "sortOrder": 20,
+       "path": "/usage",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.usage#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.usage#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.usage"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.security",
+   "kind": "center",
+   "labelKey": "nav.center.security",
+   "shortLabelKey": "nav.center.security.short",
+   "iconCode": "safety",
+   "sortOrder": 60,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.security.audit",
+     "kind": "group",
+     "labelKey": "nav.group.security.audit",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.adminAudit",
+       "kind": "page",
+       "labelKey": "menu.item.adminAudit",
+       "iconCode": "audit",
+       "sortOrder": 10,
+       "path": "/admin/audit",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminAudit#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminAudit#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminAudit"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.system",
+   "kind": "center",
+   "labelKey": "nav.center.system",
+   "shortLabelKey": "nav.center.system.short",
+   "iconCode": "setting",
+   "sortOrder": 70,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.system.org",
+     "kind": "group",
+     "labelKey": "nav.group.system.org",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.adminOrganizations",
+       "kind": "page",
+       "labelKey": "menu.item.adminOrganizations",
+       "iconCode": "org",
+       "sortOrder": 10,
+       "path": "/admin/organizations",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminOrganizations#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminOrganizations#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminOrganizations"
+        }
+       ]
+      },
+      {
+       "code": "item.adminUsers",
+       "kind": "page",
+       "labelKey": "menu.item.adminUsers",
+       "iconCode": "user",
+       "sortOrder": 20,
+       "path": "/admin/users",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminUsers#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminUsers#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminUsers"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.system.permission",
+     "kind": "group",
+     "labelKey": "nav.group.system.permission",
+     "sortOrder": 20,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.adminRoles",
+       "kind": "page",
+       "labelKey": "menu.item.adminRoles",
+       "iconCode": "team",
+       "sortOrder": 10,
+       "path": "/admin/roles",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminRoles#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminRoles#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminRoles"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.system.menu",
+     "kind": "group",
+     "labelKey": "nav.group.system.menu",
+     "sortOrder": 30,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.adminMenus",
+       "kind": "page",
+       "labelKey": "menu.item.adminMenus",
+       "iconCode": "menu",
+       "sortOrder": 10,
+       "path": "/admin/menus",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.adminMenus#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.adminMenus#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.adminMenus"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.system.personal",
+     "kind": "group",
+     "labelKey": "nav.group.system.personal",
+     "sortOrder": 40,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.profile",
+       "kind": "page",
+       "labelKey": "menu.item.profile",
+       "iconCode": "user",
+       "sortOrder": 10,
+       "path": "/profile",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.profile#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.profile#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "menu.item.profile"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "utilities": [
+  {
+   "code": "item.home",
+   "kind": "page",
+   "labelKey": "首页",
+   "iconCode": "appstore",
+   "sortOrder": 10,
+   "path": "/home",
+   "placement": "utility",
+   "flag": null,
+   "presentationId": "item.home#utility",
+   "canonical": true,
+   "aliasOf": null,
+   "presentations": [
+    {
+     "id": "item.home#utility",
+     "perspective": null,
+     "canonical": true,
+     "labelKey": "首页"
+    }
+   ]
+  }
+ ],
+ "warnings": [
+  {
+   "code": "agentmg",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "ontologycon",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.aiAgent",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.analytics",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.auditSecurity",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.bizConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.enterpriseWiki",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.foundation",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.procurement",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.research",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.systemConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "sectionprocess",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "serviceconfig",
+   "reason": "OUTSIDE_CENTER"
+  }
+ ]
+}

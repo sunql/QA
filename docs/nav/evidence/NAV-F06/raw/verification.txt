@@ -1,0 +1,30 @@
+$ git grep -nE "DRIFT-Q4D02-02|po_chase|po_design" -- docs/nav/evidence
+docs/nav/evidence/NAV-F06.md:14:| 复用 | `docs/nav/menu-map.json`（68 码 / 7 中心 / 34 分组 / 3 投影 / 3 退役 / 基线隐藏 7）；D04 `06_投影与停用项复核.filled.csv`（3 投影 + 3 退役）；D02 `baseline.md`（存量口径 17 有效隐藏 / 51 有效叶 / `DRIFT-Q4D02-02`）；`docs/nav/evidence/UI-V14-FULLSITE.md`、`UI-06.md`、`UI-V14.md` |
+docs/nav/evidence/NAV-F06.md:15:| 仅补证 | 固定版本/租户/开关/身份，比对设计隐藏集合（7）与存量授权脱敏快照（17）的双向差集/交集/原因；四身份（全权/业务/技术/无权）实测导航叶、页面入口、深链、真实 API；含 `po_design`、`po_chase` 与撤权刷新；填报 `F06权限差异.filled.csv` 副本 |
+docs/nav/evidence/NAV-F06.md:23:## 2. 优先项逐项结论（V15/V16/V33/V44/V45/V46、V09、po_chase、po_design）（待填）
+docs/nav/evidence/UI-V14-FULLSITE.md:134:> 存量口径差（DRIFT-Q4D02-02）：03/10 表「静态隐藏」沿用基线 **7** 码（V08/V09/V10/V25/V26/V27/V68）；
+docs/nav/evidence/UI-V14-FULLSITE.md:148:| **角色切换 / 拒绝访问** | fail-closed：C04 `po_run/po_design/noauth` → 403 设计面（无入口/无弹窗）；C05 `know` 越权 403 / `noauth` 空态；C06 `ops/noauth` 管理 API 403、导航 0 叶；`q4c04_po_chase` 列表 403 既有闸门 | 拒绝证据：`shots/q4-c04/V03_run_designer_denied_1440x900.png`、`V04_noauth_1440x900.png`；`shots/q4-c05/role_know_wiki_links_403_1440x900.png`、`role_noauth_chat_1440x900.png`；`shots/q4-c06/role_ops_{audit,users,ops_dashboard}_403_1440x900.png`、`role_noauth_{datasource,audit,menus,users}_*.png`、`before_role_*` |
+docs/nav/evidence/UI-V14-FULLSITE.md:161:| C04 C5 | `po_design` 仅设计叶仍被服务端 403；`po_chase` 列表 403 | 既有权限缺口（B 线/D09） |
+docs/nav/evidence/UI-V14-FULLSITE.md:162:| C05 C1 | C05 相关 7 叶存量隐藏（V18/V22/V24/V28 等） | 存量口径（DRIFT-Q4D02-02） |
+docs/nav/evidence/UI-V14-FULLSITE.md:218:| G5 | 存量隐藏口径差（DRIFT-Q4D02-02） | 基线 7 vs 存量 17 item 码（含 V15/V16/V33/V44/V45/V46） | D09 裁定 | 口径统一或明确豁免 |
+docs/nav/evidence/UI-V14-FULLSITE.md:219:| G6 | 既有权限/观察项 | C04 C5（`po_design`/`po_chase` 403）、C04 C3（StrictMode toast）、C06 C5 分页白名单欠账 5 页 | B 线 / 控制器 / 后续 UI 包 | 各自复验条件见 UI-V14.md 各轮 |
+docs/nav/evidence/UI-V14-FULLSITE.md:263:| D04-C5 | **存量隐藏口径差**：03/10 表静态隐藏 7 码 vs 5433 存量 17 item 码（增量含 V15/V16/V33/V44/V45/V46 等；V09 反向可见） | 存量数据口径（DRIFT-Q4D02-02，同 C04/C05/C06 先例） | D09 裁定；未放开/未恢复隐藏菜单 |
+docs/nav/evidence/UI-V14.md:45:| `q4c04_po_chase` | user | `item.procurementChase` 1 码 | V70 仅催货权限 |
+docs/nav/evidence/UI-V14.md:46:| `q4c04_po_design` | user | `item.aiApplications` 1 码 | 设计/运行权限互不推导复核 |
+docs/nav/evidence/UI-V14.md:96:| **V69** 应用目录 | `/applications` | admin：h1「应用目录」20px/600；采购协同卡 **1** 张（存量 5 个子页标签）；应用设计入口 1 张；无横滚。`q4c04_po_design`：**无采购卡**（`procurementCards=0`）、只有应用设计入口 ⇒ 设计/运行互不推导 | **PASS** | `V69_applications_admin_1440x900.png`、`V69_applications_design_only_1440x900.png` |
+docs/nav/evidence/UI-V14.md:97:| **V70** 采购工作区入口 | `/procurement` | admin/`po_run` → 实际落地 **`/procurement/copilot`**（记录重定向）；`q4c04_po_chase` → **`/procurement/chase`**，局部导航仅 `item.procurementChase` 1 项 | **PASS** | `V70_procurement_redirect_admin_1440x900.png`、`V70_procurement_chase_only_1440x900.png` |
+docs/nav/evidence/UI-V14.md:101:| **V07** 催货管理 | `/procurement/chase` | `q4c04_po_chase` 落地 `/procurement/chase`；补 `PageHeader` 后 h1「催货管理」、raw key `common.action` 已消除（`rawKeys=[]`）；列表接口对非 admin 403（C07 既有身份闸门，未改）；`wsSlot=0`、`wsNav=1`（仅 chase） | **PASS**（既有 403 闸门留档） | `V70_procurement_chase_only_1440x900.png` |
+docs/nav/evidence/UI-V14.md:111:| 角色 / 权限 | `po_run`、`po_design`、`noauth` 访问 `/ai-applications` → **403「需要管理员权限」**；`po_run` 直达 V03 → `authDenied=true`（无设计面入口/弹窗）；`noauth` `/procurement/copilot` → `center-empty`（「暂无授权菜单」）；`po_design` `/applications` → 无采购卡 | **PASS（fail-closed）** |
+docs/nav/evidence/UI-V14.md:112:| 旧收藏 | 工作区收藏复用菜单码（`useHomeFavorites`）；`wsNav`/收藏星标按有效叶交集渲染（既有测试 20 文件 244 用例通过）；`po_chase` 仅 chase 星标 | **PASS** |
+docs/nav/evidence/UI-V14.md:113:| 重定向 | `/procurement` → `/procurement/copilot`（admin/`po_run`）；`po_chase` → `/procurement/chase` | **PASS** |
+docs/nav/evidence/UI-V14.md:174:| `po_run` / `po_design` / `noauth` `GET /ai-applications` **403 需要管理员权限** | 设计面 admin-only（服务端 fail-closed）；`po_design` 仅设计叶仍 403 = C07 已登记的既有缺口（服务端未开放非 admin 设计权限） | 否（既有缺口，登记） |
+docs/nav/evidence/UI-V14.md:175:| `po_chase` `GET /procurement/chase/drafts` **403** | 催货写面 `requireAdmin`（C07 既有身份闸门）；页面显示「请求失败 (HTTP 403)」，未越权 | 否（既有缺口，登记） |
+docs/nav/evidence/UI-V14.md:191:| C5 | **`q4c04_po_design` 仅设计叶仍被服务端 403**（C07 场景③既有缺口；设计面 `requireAdmin`）；`po_chase` 列表接口 403（C07 既有身份闸门） | 既有权限缺口（服务端未按设计叶放开；非本轮引入，未改） | 归 B 线/D09 裁定；本轮只确认「运行者不可进入设计面」fail-closed 成立 |
+EXIT=0
+
+$ git ls-files "*投影与停用*"
+Harness/changes/2027-01-01-q4-d04-full-site-regression/evidence/06_投影与停用项复核.filled.csv
+EXIT=0
+
+$ git diff --check
+EXIT=0

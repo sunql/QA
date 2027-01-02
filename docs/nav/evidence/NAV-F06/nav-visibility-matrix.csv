@@ -1,0 +1,72 @@
+V场景,菜单码,名称,路径,设计隐藏,存量隐藏,分类,admin导航,biz导航,tech导航,none导航,dual导航,po_chase导航,po_design导航,hidden_grant导航
+V62,item.adminAudit,审计安全,/admin/audit,N,N,visible,Y,N,N,N,N,N,N,N
+V42,item.adminFeatureRules,Feature 规则,/admin/feature-rules,N,N,visible,Y,N,N,N,N,N,N,N
+V66,item.adminMenus,菜单管理,/admin/menus,N,N,visible,Y,N,N,N,N,N,N,N
+V63,item.adminOrganizations,组织管理,/admin/organizations,N,N,visible,Y,N,N,N,N,N,N,N
+V65,item.adminRoles,角色管理,/admin/roles,N,N,visible,Y,N,N,N,N,N,N,N
+V53,item.adminSystemConfig,系统参数,/admin/system-config,N,N,visible,Y,N,N,N,N,N,N,N
+V56,item.adminTools,工具管理,/admin/tools,N,N,visible,Y,N,N,N,N,N,N,N
+V64,item.adminUsers,用户管理,/admin/users,N,N,visible,Y,N,N,N,N,N,N,N
+V13,item.agentOrchestration,Agent 编排,/agent-orchestrations,N,N,visible,Y,N,N,N,N,N,N,N
+V12,item.agentRuntime,Agent 运行,/agents/run,N,N,visible,Y,N,N,N,N,N,N,N
+V14,item.agentTasks,Agent 任务,/agent-tasks,N,N,visible,Y,N,N,N,N,N,N,N
+V11,item.agents,Agent 注册/管理,/agents,N,N,visible,Y,N,N,N,N,N,N,N
+V03,item.aiApplications,应用设计中心,/admin/ai-applications,N,N,visible,Y,N,N,N,N,N,Y,N
+V31,item.businessObjects,业务对象管理,/business-objects,N,N,visible,Y,Y,N,N,Y,N,N,N
+V68,item.changePassword,修改密码,/change-password,Y,Y,intersection,N,N,N,N,N,N,N,N
+V01,item.chat,智能问答,/chat,N,N,visible,Y,N,N,N,N,N,N,N
+V29,item.contractClauses,合同条款复核,/contract-clauses,N,N,visible,Y,N,N,N,N,N,N,N
+V30,item.dataDomains,业务域管理,/data-domains,N,N,visible,Y,Y,N,N,Y,N,N,N
+V43,item.dataQuality,数据质量管理,/data-quality,N,N,visible,Y,N,Y,N,Y,N,N,N
+V45,item.dataQualityGenerate,质量生成,/data-quality/generate,N,Y,stock_only,N,N,N,N,N,N,N,N
+V46,item.dataQualityReport,质量报告,/data-quality/reports,N,Y,stock_only,N,N,N,N,N,N,N,N
+V44,item.dataQualityRuleParams,规则参数,/data-quality/rule-params,N,Y,stock_only,N,N,N,N,N,N,N,N
+V51,item.datasource,数据源管理,/datasource,N,N,visible,Y,N,N,N,N,N,N,N
+V52,item.dictionaryConfig,字典管理,/dictionaries,N,N,visible,Y,N,N,N,N,N,N,N
+V38,item.discoveryReview,本体发现,/discovery-review,N,N,visible,Y,N,Y,N,Y,N,N,N
+V23,item.documentRelationReview,文档关系复核,/admin/document-relations-review,N,N,visible,Y,N,N,N,N,N,N,N
+V17,item.documents,文档管理,/documents,N,N,visible,Y,N,N,N,N,N,N,N
+V55,item.embeddings,Embedding 服务管理,/embeddings,N,N,visible,Y,N,N,N,N,N,N,N
+V41,item.entityMapping,编码映射,/entity-mapping,N,N,visible,Y,N,Y,N,Y,N,N,N
+V40,item.features,Feature 目录,/features,N,N,visible,Y,N,Y,N,Y,N,N,N
+V57,item.graph,Neo4j 图库,/graph,N,N,visible,Y,N,N,N,N,N,N,N
+V02,item.home,首页,/home,N,N,visible,Y,N,N,N,Y,N,N,N
+V32,item.kpiCatalog,指标目录,/kpi-catalog,N,N,visible,Y,Y,N,N,Y,N,N,N
+V33,item.kpiGovernance,指标治理,/kpi-governance,N,Y,stock_only,N,N,N,N,N,N,N,N
+V47,item.lineage,数据血缘,/lineage,N,N,visible,Y,N,Y,N,Y,N,N,N
+V35,item.localImport,本地数据初始化,/local-import,N,N,visible,Y,N,Y,N,Y,N,N,N
+V54,item.models,模型管理,/models,N,N,visible,Y,N,N,N,N,N,N,N
+V34,item.objectWorkbench,对象工作台,/object-workbench,N,N,visible,Y,Y,N,N,Y,N,N,N
+V36,item.ontology,本体类/模型管理,/ontology,N,N,visible,Y,N,N,N,Y,N,N,N
+V37,item.ontologyProperties,本体属性管理,/ontology-properties,N,N,visible,Y,N,N,N,Y,N,N,N
+V61,item.opsDashboard,运行看板,/ops-dashboard,N,Y,stock_only,N,N,N,N,N,N,N,N
+V05,item.procurementAgents,采购智能体目录,/procurement/agents,N,N,visible,Y,N,N,N,N,N,N,N
+V09,item.procurementBindings,采购源绑定,/procurement/bindings,Y,N,design_only,Y,N,N,N,N,N,N,Y
+V07,item.procurementChase,催货管理,/procurement/chase,N,N,visible,Y,N,N,N,N,Y,N,N
+V04,item.procurementCopilot,采购协同（采购 Copilot）,/procurement/copilot,N,N,visible,Y,N,N,N,N,N,N,N
+V10,item.procurementKnowledge,采购知识检索,/procurement/knowledge,Y,Y,intersection,N,N,N,N,N,N,N,N
+V06,item.procurementPendingDelivery,待到货跟踪,/procurement/pending-delivery,N,N,visible,Y,N,N,N,N,N,N,N
+V08,item.procurementRfq,询价草稿,/procurement/rfq,Y,Y,intersection,N,N,N,N,N,N,N,N
+V67,item.profile,个人信息,/profile,N,N,visible,Y,N,N,N,N,N,N,N
+,item.reports,分析报告,/reports,Y,Y,retired,N,N,N,N,N,N,N,N
+V16,item.researchCompare,研究对比,/research/compare,N,Y,stock_only,N,N,N,N,N,N,N,N
+V15,item.researchSession,研究分析,/research,N,Y,stock_only,N,N,N,N,N,N,N,N
+V24,item.retrievalEval,检索评估,/retrieval-evals,N,Y,stock_only,N,N,N,N,N,N,N,N
+V39,item.semanticRelease,语义发布,/semantic-release,N,N,visible,Y,N,Y,N,Y,N,N,N
+V59,item.status,服务状态,/status,N,N,visible,Y,N,N,N,N,N,N,N
+,item.supplier360,供应商360,/supplier-360,Y,Y,retired,N,N,N,N,N,N,N,N
+,item.supplierRisk,供应商风险,/supplier-risk,Y,Y,retired,N,N,N,N,N,N,N,N
+V60,item.usage,用量看板,/usage,N,N,visible,Y,N,N,N,N,N,N,N
+V58,item.vectors,Milvus 向量库,/vectors,N,N,visible,Y,N,N,N,N,N,N,N
+V20,item.wikiCategories,知识分类管理,/admin/wiki-categories,N,N,visible,Y,N,N,N,N,N,N,N
+V19,item.wikiChat,知识问答,/wiki-chat,N,N,visible,Y,N,N,N,N,N,N,N
+V25,item.wikiConflicts,冲突检测,/admin/wiki-conflicts,Y,Y,intersection,N,N,N,N,N,N,N,N
+V27,item.wikiCoverage,覆盖度看板,/admin/wiki-coverage,Y,Y,intersection,N,N,N,N,N,N,N,N
+V22,item.wikiGraph,知识图谱,/admin/wiki-graph,N,Y,stock_only,N,N,N,N,N,N,N,N
+V28,item.wikiImport,知识导入,/admin/wiki-import,N,Y,stock_only,N,N,N,N,N,N,N,N
+V21,item.wikiLinks,知识链接管理,/admin/wiki-links,N,N,visible,Y,N,N,N,N,N,N,N
+V18,item.wikiPages,知识条目,/admin/wiki-pages,N,Y,stock_only,N,N,N,N,N,N,N,N
+V26,item.wikiSuggestions,结构化建议,/admin/wiki-suggestions,Y,Y,intersection,N,N,N,N,N,N,N,N
+V50,item.workflowApprovals,流程审批,/workflow/approvals,N,N,visible,Y,N,N,N,N,N,N,N
+V48,item.workflowDefinitions,流程定义,/workflow/definitions,N,N,visible,Y,N,N,N,N,N,N,N
+V49,item.workflowInstances,流程实例,/workflow,N,N,visible,Y,N,N,N,N,N,N,N

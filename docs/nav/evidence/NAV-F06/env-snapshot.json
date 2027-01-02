@@ -1,0 +1,184 @@
+{
+ "schema": "navf06-env/v1",
+ "capturedAt": "2027-01-02T03:29:08.100976+00:00",
+ "date": "2027-01-02",
+ "branch": "nav/nav-f01-f06",
+ "worktree": ".worktrees/nav-f01-f06",
+ "codeSha": "b74c5e08eedff49ba8f774bf54601ca7b5cbdc37",
+ "baselineOriginMain": "96dbb8e63fdfc062ef46b3646d2f1120ffc20def",
+ "tenant": "default",
+ "stack": {
+  "backend": "http://127.0.0.1:8072 (uvicorn, worktree code)",
+  "frontend": "http://127.0.0.1:5222 (vite dev, VITE_API_BASE_URL=http://127.0.0.1:8072/api/v1)",
+  "db": "5434 / qa_metadata_test_navf06 (clone of qa_metadata_test_q4d04 TEMPLATE; 0235)",
+  "shared5433": "只读核对（pg_dump/SELECT 由 D04 克隆来源；本包零写入 5433）"
+ },
+ "flags": {
+  "ENABLE_NAV_CENTERS": true,
+  "ENABLE_AI_APPLICATIONS": true,
+  "ENABLE_AI_APP_DESIGNER": true,
+  "ENABLE_AGENT_ORCHESTRATION": true,
+  "ENABLE_SEMANTIC_RELEASE": true,
+  "ENABLE_WORKFLOW": true,
+  "ENABLE_KNOWLEDGE_FACADE": true,
+  "ENABLE_KNOWLEDGE_DRAFT": true,
+  "ENABLE_OBJECT_KNOWLEDGE": true,
+  "ENABLE_ONTOLOGY_MODELING": true,
+  "ENABLE_ONTOLOGY_GOVERNANCE": true,
+  "ENABLE_ANSWER_SAMPLES": true,
+  "ENABLE_CHAT_ANALYSIS": true,
+  "ENABLE_GOV_QUALITY_SCAN": true,
+  "ENABLE_OPEN_API_DOMAIN_PORT": true,
+  "ENABLE_OPS_METRICS": true,
+  "ENABLE_SEMANTIC_REGISTRY_NL2SQL": true,
+  "ENABLE_SEMANTIC_REGISTRY_RAG": true,
+  "AUTH_MODE": "real",
+  "RATE_LIMIT_ENABLED": false,
+  "WIKI_VECTOR_SYNC_ENABLED": false,
+  "KNOWLEDGE_VECTOR_SYNC_ENABLED": false,
+  "DOCS_EMBEDDING_ENABLED": false
+ },
+ "db": {
+  "database": "qa_metadata_test_navf06",
+  "alembic": "0235",
+  "menuRows": 125,
+  "menuVisibleFalse": 22,
+  "itemRows": 71,
+  "centers": 7,
+  "groups": 34,
+  "roles": 7,
+  "users": 33,
+  "syntheticUsers": 9,
+  "stockCloneUsers": 24,
+  "rolesList": [
+   "admin",
+   "user",
+   "procurement_business",
+   "legal_contract",
+   "security_permission",
+   "data_semantics",
+   "session_product"
+  ]
+ },
+ "identities": {
+  "navf06_admin": {
+   "role": "admin",
+   "directGrants": 0,
+   "kind": "全权（admin 旁路，仍受 visible/开关约束）"
+  },
+  "navf06_biz": {
+   "role": "user",
+   "directGrants": 4,
+   "kind": "业务视角（仅业务侧叶）",
+   "grantCodes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.kpiCatalog",
+    "item.objectWorkbench"
+   ]
+  },
+  "navf06_tech": {
+   "role": "user",
+   "directGrants": 7,
+   "kind": "技术视角（仅技术侧叶）",
+   "grantCodes": [
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.lineage",
+    "item.localImport",
+    "item.semanticRelease"
+   ]
+  },
+  "navf06_dual": {
+   "role": "user",
+   "directGrants": 14,
+   "kind": "双视角（业务+技术+home+本体）",
+   "grantCodes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.home",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.semanticRelease"
+   ]
+  },
+  "navf06_none": {
+   "role": "user",
+   "directGrants": 0,
+   "kind": "无权（已认证、无任何菜单授权）"
+  },
+  "navf06_po_chase": {
+   "role": "user",
+   "directGrants": 1,
+   "kind": "仅催货（V07）",
+   "grantCodes": [
+    "item.procurementChase"
+   ]
+  },
+  "navf06_po_design": {
+   "role": "user",
+   "directGrants": 1,
+   "kind": "仅设计（V03）",
+   "grantCodes": [
+    "item.aiApplications"
+   ]
+  },
+  "navf06_hidden_grant": {
+   "role": "user",
+   "directGrants": 21,
+   "kind": "隐藏授权对照（把 17 存量隐藏+3 退役墓碑显式直授）",
+   "grantCodes": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementBindings",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.reports"
+   ]
+  },
+  "navf06_revoke": {
+   "role": "user",
+   "directGrants": 3,
+   "kind": "撤权刷新核验（初始 chat+businessObjects+kpiCatalog）",
+   "grantCodes": [
+    "item.chat",
+    "item.businessObjects",
+    "item.kpiCatalog"
+   ]
+  }
+ },
+ "passwordHandling": "随机口令仅存于本机临时文件 /tmp/navf06_pw（600），不入库/不入证据/不入日志；用毕删除",
+ "referenceHashes": {
+  "docs/nav/menu-map.json": "0f701f773e375270",
+  "backend/app/nav/nav_config_v1.json": "7b4d42fd7c9c361b",
+  "D04-06投影与停用": "cef53ef139509c01",
+  "D02-baseline.md": "85737fdfb494dacd",
+  "UI-V14-FULLSITE.md": "87cfcf7e2275829b",
+  "docs/nav/ui/coverage.json": "10b32086159de72d"
+ }
+}

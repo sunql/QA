@@ -1,0 +1,599 @@
+{
+ "schema": "navf06-targeted-api/v1",
+ "capturedAt": "2027-01-02T03:31:52.974309+00:00",
+ "apiBase": "http://127.0.0.1:8072/api/v1",
+ "probes": {
+  "navf06_admin": {
+   "V03 GET /ai-applications": {
+    "status": 200,
+    "summary": "list(7)"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 200,
+    "summary": "keys=['steps', 'queryKinds', 'semanticReleases', 'objects', 'metrics', 'knowledgeSnapshots']"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 200,
+    "summary": "list(10)"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 200,
+    "summary": "list(10)"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 200,
+    "summary": "keys=['generatedAt', 'window', 'severity', 'queue', 'timing', 'failures']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 200,
+    "summary": "keys=['kpis', 'metrics', 'reconcile', 'runtime', 'syncHealth', 'gates']"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 200,
+    "summary": "list(125)"
+   }
+  },
+  "navf06_biz": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_tech": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_dual": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_none": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_po_chase": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_po_design": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_hidden_grant": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement-bindings": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings/effective": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V09 GET /procurement-bindings/effective": {
+    "status": 200,
+    "summary": "list(8)"
+   },
+   "V39 GET /semantic/releases": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V61 GET /ops-dashboard/summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V44 GET /dq-rule-params/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V46 GET /data-quality/reports": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V18 GET /wiki/pages": {
+    "status": 200,
+    "summary": "keys=['rows', 'total']"
+   },
+   "V33 GET /admin/kpi/governance-summary": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  }
+ }
+}

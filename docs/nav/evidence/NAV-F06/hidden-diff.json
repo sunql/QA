@@ -1,0 +1,139 @@
+{
+ "database": "qa_metadata_test_navf06",
+ "alembic": "0235",
+ "menuRows": 125,
+ "menuVisibleFalse": 22,
+ "menuItemRows": 71,
+ "canonicalItemCodes": 68,
+ "retiredCodes": [
+  "item.reports",
+  "item.supplier360",
+  "item.supplierRisk"
+ ],
+ "selfHiddenItemCodes": [
+  "item.changePassword",
+  "item.dataQualityGenerate",
+  "item.dataQualityReport",
+  "item.dataQualityRuleParams",
+  "item.kpiGovernance",
+  "item.opsDashboard",
+  "item.procurementKnowledge",
+  "item.procurementRfq",
+  "item.reports",
+  "item.researchCompare",
+  "item.researchSession",
+  "item.retrievalEval",
+  "item.supplier360",
+  "item.supplierRisk",
+  "item.wikiConflicts",
+  "item.wikiCoverage",
+  "item.wikiGraph",
+  "item.wikiImport",
+  "item.wikiPages",
+  "item.wikiSuggestions"
+ ],
+ "effectiveHiddenItemCodesAll": [
+  "item.changePassword",
+  "item.dataQualityGenerate",
+  "item.dataQualityReport",
+  "item.dataQualityRuleParams",
+  "item.kpiGovernance",
+  "item.opsDashboard",
+  "item.procurementKnowledge",
+  "item.procurementRfq",
+  "item.reports",
+  "item.researchCompare",
+  "item.researchSession",
+  "item.retrievalEval",
+  "item.supplier360",
+  "item.supplierRisk",
+  "item.wikiConflicts",
+  "item.wikiCoverage",
+  "item.wikiGraph",
+  "item.wikiImport",
+  "item.wikiPages",
+  "item.wikiSuggestions"
+ ],
+ "effectiveHiddenItemCodesCanonical": [
+  "item.changePassword",
+  "item.dataQualityGenerate",
+  "item.dataQualityReport",
+  "item.dataQualityRuleParams",
+  "item.kpiGovernance",
+  "item.opsDashboard",
+  "item.procurementKnowledge",
+  "item.procurementRfq",
+  "item.researchCompare",
+  "item.researchSession",
+  "item.retrievalEval",
+  "item.wikiConflicts",
+  "item.wikiCoverage",
+  "item.wikiGraph",
+  "item.wikiImport",
+  "item.wikiPages",
+  "item.wikiSuggestions"
+ ],
+ "hiddenNonItemRows": [
+  "section.analytics",
+  "section.research"
+ ],
+ "designHidden": [
+  "item.changePassword",
+  "item.procurementBindings",
+  "item.procurementKnowledge",
+  "item.procurementRfq",
+  "item.wikiConflicts",
+  "item.wikiCoverage",
+  "item.wikiSuggestions"
+ ],
+ "designHiddenCount": 7,
+ "stockHiddenCanonicalCount": 17,
+ "intersection": [
+  "item.changePassword",
+  "item.procurementKnowledge",
+  "item.procurementRfq",
+  "item.wikiConflicts",
+  "item.wikiCoverage",
+  "item.wikiSuggestions"
+ ],
+ "designOnlyHidden": [
+  "item.procurementBindings"
+ ],
+ "stockOnlyHidden": [
+  "item.dataQualityGenerate",
+  "item.dataQualityReport",
+  "item.dataQualityRuleParams",
+  "item.kpiGovernance",
+  "item.opsDashboard",
+  "item.researchCompare",
+  "item.researchSession",
+  "item.retrievalEval",
+  "item.wikiGraph",
+  "item.wikiImport",
+  "item.wikiPages"
+ ],
+ "stockVisibleEffectiveLeaves": 51,
+ "designRetiredHidden": [
+  "item.reports",
+  "item.supplier360",
+  "item.supplierRisk"
+ ],
+ "roles": [
+  "admin",
+  "user",
+  "procurement_business",
+  "legal_contract",
+  "security_permission",
+  "data_semantics",
+  "session_product"
+ ],
+ "organizations": [
+  "ad",
+  "procurement",
+  "quality",
+  "finance",
+  "data",
+  "product",
+  "tc"
+ ]
+}

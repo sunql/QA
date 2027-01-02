@@ -1,0 +1,181 @@
+{
+ "version": "nav-v1",
+ "configVersion": "nav-config-v1",
+ "centers": [
+  {
+   "code": "center.qa",
+   "kind": "center",
+   "labelKey": "nav.center.qa",
+   "shortLabelKey": "nav.center.qa.short",
+   "iconCode": "message",
+   "sortOrder": 10,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.qa.entry",
+     "kind": "group",
+     "labelKey": "nav.group.qa.entry",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.chat",
+       "kind": "page",
+       "labelKey": "SI智脑",
+       "iconCode": "message",
+       "sortOrder": 10,
+       "path": "/chat",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.chat#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.chat#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "SI智脑"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "center.data",
+   "kind": "center",
+   "labelKey": "nav.center.data",
+   "shortLabelKey": "nav.center.data.short",
+   "iconCode": "cluster",
+   "sortOrder": 40,
+   "perspectives": [
+    "business"
+   ],
+   "defaultPerspective": "business",
+   "children": [
+    {
+     "code": "group.data.business.architecture",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.architecture",
+     "sortOrder": 10,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.businessObjects",
+       "kind": "page",
+       "labelKey": "业务对象管理",
+       "iconCode": "cluster",
+       "sortOrder": 20,
+       "path": "/business-objects",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.businessObjects#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.businessObjects#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "业务对象管理"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.metrics",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.metrics",
+     "sortOrder": 30,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.kpiCatalog",
+       "kind": "page",
+       "labelKey": "业务指标",
+       "iconCode": "number",
+       "sortOrder": 10,
+       "path": "/kpi-catalog",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.kpiCatalog#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.kpiCatalog#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "业务指标"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "utilities": [],
+ "warnings": [
+  {
+   "code": "agentmg",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "ontologycon",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.aiAgent",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.analytics",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.auditSecurity",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.bizConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.enterpriseWiki",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.foundation",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.procurement",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.research",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.systemConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "sectionprocess",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "serviceconfig",
+   "reason": "OUTSIDE_CENTER"
+  }
+ ]
+}

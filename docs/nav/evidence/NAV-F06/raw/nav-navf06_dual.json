@@ -1,0 +1,632 @@
+{
+ "version": "nav-v1",
+ "configVersion": "nav-config-v1",
+ "centers": [
+  {
+   "code": "center.data",
+   "kind": "center",
+   "labelKey": "nav.center.data",
+   "shortLabelKey": "nav.center.data.short",
+   "iconCode": "cluster",
+   "sortOrder": 40,
+   "perspectives": [
+    "business",
+    "technical"
+   ],
+   "defaultPerspective": "business",
+   "children": [
+    {
+     "code": "group.data.business.architecture",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.architecture",
+     "sortOrder": 10,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.dataDomains",
+       "kind": "page",
+       "labelKey": "数据域",
+       "iconCode": "cluster",
+       "sortOrder": 10,
+       "path": "/data-domains",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.dataDomains#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.dataDomains#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "数据域"
+        }
+       ]
+      },
+      {
+       "code": "item.businessObjects",
+       "kind": "page",
+       "labelKey": "业务对象管理",
+       "iconCode": "cluster",
+       "sortOrder": 20,
+       "path": "/business-objects",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.businessObjects#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.businessObjects#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "业务对象管理"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.semantics",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.semantics",
+     "sortOrder": 20,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.ontologyProperties",
+       "kind": "page",
+       "labelKey": "业务属性定义",
+       "iconCode": "tags",
+       "sortOrder": 10,
+       "path": "/ontology-properties",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontologyProperties#business-property",
+       "canonical": false,
+       "aliasOf": "item.ontologyProperties",
+       "focusTarget": {
+        "path": "/ontology",
+        "query": {
+         "tab": "property"
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontologyProperties#business-property",
+         "perspective": "business",
+         "canonical": false,
+         "labelKey": "业务属性定义",
+         "focusTarget": {
+          "path": "/ontology",
+          "query": {
+           "tab": "property"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "code": "item.ontology",
+       "kind": "page",
+       "labelKey": "业务语义管理",
+       "iconCode": "partition",
+       "sortOrder": 20,
+       "path": "/ontology",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontology#business-semantics",
+       "canonical": false,
+       "aliasOf": "item.ontology",
+       "focusTarget": {
+        "path": "/ontology",
+        "query": {
+         "tab": "class"
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontology#business-semantics",
+         "perspective": "business",
+         "canonical": false,
+         "labelKey": "业务语义管理",
+         "focusTarget": {
+          "path": "/ontology",
+          "query": {
+           "tab": "class"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "code": "item.ontology",
+       "kind": "page",
+       "labelKey": "业务关系定义",
+       "iconCode": "partition",
+       "sortOrder": 30,
+       "path": "/ontology",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontology#business-relation",
+       "canonical": false,
+       "aliasOf": "item.ontology",
+       "focusTarget": {
+        "path": "/ontology",
+        "query": {
+         "tab": "semanticRelation"
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontology#business-relation",
+         "perspective": "business",
+         "canonical": false,
+         "labelKey": "业务关系定义",
+         "focusTarget": {
+          "path": "/ontology",
+          "query": {
+           "tab": "semanticRelation"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.metrics",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.metrics",
+     "sortOrder": 30,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.kpiCatalog",
+       "kind": "page",
+       "labelKey": "业务指标",
+       "iconCode": "number",
+       "sortOrder": 10,
+       "path": "/kpi-catalog",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.kpiCatalog#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.kpiCatalog#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "业务指标"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.business.workbench",
+     "kind": "group",
+     "labelKey": "nav.group.data.business.workbench",
+     "sortOrder": 40,
+     "perspectives": [
+      "business"
+     ],
+     "children": [
+      {
+       "code": "item.objectWorkbench",
+       "kind": "page",
+       "labelKey": "对象工作台",
+       "iconCode": "appstore",
+       "sortOrder": 10,
+       "path": "/object-workbench",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.objectWorkbench#business",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.objectWorkbench#business",
+         "perspective": "business",
+         "canonical": true,
+         "labelKey": "对象工作台"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.ingest",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.ingest",
+     "sortOrder": 60,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.localImport",
+       "kind": "page",
+       "labelKey": "menu.item.localImport",
+       "iconCode": "import",
+       "sortOrder": 10,
+       "path": "/local-import",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.localImport#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.localImport#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.localImport"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.ontology",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.ontology",
+     "sortOrder": 70,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.ontology",
+       "kind": "page",
+       "labelKey": "本体管理",
+       "iconCode": "partition",
+       "sortOrder": 10,
+       "path": "/ontology",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontology#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "focusTarget": {
+        "path": "/ontology",
+        "allowedQuery": {
+         "tab": [
+          "class",
+          "property",
+          "metric",
+          "join",
+          "semanticRelation",
+          "canvas",
+          "drafts"
+         ]
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.ontology#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "本体管理",
+         "focusTarget": {
+          "path": "/ontology",
+          "allowedQuery": {
+           "tab": [
+            "class",
+            "property",
+            "metric",
+            "join",
+            "semanticRelation",
+            "canvas",
+            "drafts"
+           ]
+          }
+         }
+        }
+       ]
+      },
+      {
+       "code": "item.ontologyProperties",
+       "kind": "page",
+       "labelKey": "本体属性管理",
+       "iconCode": "tags",
+       "sortOrder": 20,
+       "path": "/ontology-properties",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.ontologyProperties#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.ontologyProperties#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "本体属性管理"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.ontologyGov",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.ontologyGov",
+     "sortOrder": 80,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.discoveryReview",
+       "kind": "page",
+       "labelKey": "本体发现",
+       "iconCode": "audit",
+       "sortOrder": 10,
+       "path": "/discovery-review",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.discoveryReview#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.discoveryReview#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "本体发现"
+        }
+       ]
+      },
+      {
+       "code": "item.semanticRelease",
+       "kind": "page",
+       "labelKey": "menu.item.semanticRelease",
+       "iconCode": "workflow",
+       "sortOrder": 20,
+       "path": "/semantic-release",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.semanticRelease#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.semanticRelease#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.semanticRelease"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.semantics",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.semantics",
+     "sortOrder": 90,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.features",
+       "kind": "page",
+       "labelKey": "menu.item.features",
+       "iconCode": "cluster",
+       "sortOrder": 10,
+       "path": "/features",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.features#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.features#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.features"
+        }
+       ]
+      },
+      {
+       "code": "item.entityMapping",
+       "kind": "page",
+       "labelKey": "编码映射",
+       "iconCode": "code",
+       "sortOrder": 20,
+       "path": "/entity-mapping",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.entityMapping#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.entityMapping#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "编码映射"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.quality",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.quality",
+     "sortOrder": 100,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.dataQuality",
+       "kind": "page",
+       "labelKey": "menu.item.dataQuality",
+       "iconCode": "audit",
+       "sortOrder": 10,
+       "path": "/data-quality",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.dataQuality#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "focusTarget": {
+        "path": "/data-quality",
+        "allowedQuery": {
+         "tab": [
+          "rules",
+          "scores",
+          "governanceQuality",
+          "reports",
+          "generate"
+         ]
+        }
+       },
+       "presentations": [
+        {
+         "id": "item.dataQuality#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.dataQuality",
+         "focusTarget": {
+          "path": "/data-quality",
+          "allowedQuery": {
+           "tab": [
+            "rules",
+            "scores",
+            "governanceQuality",
+            "reports",
+            "generate"
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "group.data.tech.lineage",
+     "kind": "group",
+     "labelKey": "nav.group.data.tech.lineage",
+     "sortOrder": 110,
+     "perspectives": [
+      "technical"
+     ],
+     "children": [
+      {
+       "code": "item.lineage",
+       "kind": "page",
+       "labelKey": "menu.item.lineage",
+       "iconCode": "node",
+       "sortOrder": 10,
+       "path": "/lineage",
+       "placement": "global",
+       "flag": null,
+       "presentationId": "item.lineage#technical",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.lineage#technical",
+         "perspective": "technical",
+         "canonical": true,
+         "labelKey": "menu.item.lineage"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "utilities": [
+  {
+   "code": "item.home",
+   "kind": "page",
+   "labelKey": "首页",
+   "iconCode": "appstore",
+   "sortOrder": 10,
+   "path": "/home",
+   "placement": "utility",
+   "flag": null,
+   "presentationId": "item.home#utility",
+   "canonical": true,
+   "aliasOf": null,
+   "presentations": [
+    {
+     "id": "item.home#utility",
+     "perspective": null,
+     "canonical": true,
+     "labelKey": "首页"
+    }
+   ]
+  }
+ ],
+ "warnings": [
+  {
+   "code": "agentmg",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "ontologycon",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.aiAgent",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.analytics",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.auditSecurity",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.bizConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.enterpriseWiki",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.foundation",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.procurement",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.research",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.systemConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "sectionprocess",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "serviceconfig",
+   "reason": "OUTSIDE_CENTER"
+  }
+ ]
+}

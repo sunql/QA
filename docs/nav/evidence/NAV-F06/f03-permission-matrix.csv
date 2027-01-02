@@ -1,0 +1,20 @@
+场景,菜单码,路径,存量隐藏,admin_导航,admin_深链,admin_API,biz_导航,biz_深链,biz_API,tech_导航,tech_深链,tech_API,none_导航,none_深链,none_API
+V11,item.agents,/agents,N,Y,直达 渲染,/agents/options:200;/agents:200,N,直达 渲染,/agents/options:200;/agents:200,N,直达 渲染,/agents/options:200;/agents:200,N,直达 空态(暂无授权菜单),/agents/options:200;/agents:200
+V12,item.agentRuntime,/agents/run,N,Y,直达 渲染,/agents:200,N,直达 渲染,/agents:200,N,直达 渲染,/agents:200,N,直达 空态(暂无授权菜单),/agents:200
+V13,item.agentOrchestration,/agent-orchestrations,N,Y,直达 渲染,/agents:200;/agent-orchestrations/tool-options:200;/agent-orchestrations:200,N,直达 渲染,/agents:200;/agent-orchestrations/tool-options:200;/agent-orchestrations:200,N,直达 渲染,/agents:200;/agent-orchestrations/tool-options:200;/agent-orchestrations:200,N,直达 空态(暂无授权菜单),/agents:200;/agent-orchestrations/tool-options:200;/agent-orchestrations:200
+V14,item.agentTasks,/agent-tasks,N,Y,直达 渲染,/agent-orchestrations:200,N,直达 渲染,/agent-orchestrations:200,N,直达 渲染,/agent-orchestrations:200,N,直达 空态(暂无授权菜单),/agent-orchestrations:200
+V15,item.researchSession,/research,Y,N,直达 渲染,/datasources:200;/models:200,N,直达 渲染,/datasources:200;/models:200,N,直达 渲染,/datasources:200;/models:200,N,直达 空态(暂无授权菜单),/datasources:200;/models:200
+V16,item.researchCompare,/research/compare,Y,N,直达 渲染,无业务API,N,直达 渲染,无业务API,N,直达 渲染,无业务API,N,直达 空态(暂无授权菜单),无业务API
+V30,item.dataDomains,/data-domains,N,Y,直达 渲染,/data-domains:200,Y,直达 渲染,/data-domains:200,N,直达 渲染,/data-domains:200,N,直达 空态(暂无授权菜单),/data-domains:200
+V33,item.kpiGovernance,/kpi-governance,Y,N,直达 渲染,/admin/kpi/governance-summary:200,N,直达 渲染,无业务API,N,直达 渲染,无业务API,N,直达 空态(暂无授权菜单),无业务API
+V35,item.localImport,/local-import,N,Y,直达 渲染,/datasources:200,N,直达 渲染,/datasources:200,Y,直达 渲染,/datasources:200,N,直达 空态(暂无授权菜单),/datasources:200
+V37,item.ontologyProperties,/ontology-properties,N,Y,直达 渲染,/ontology/properties:200,N,直达 渲染,/ontology/properties:200,N,直达 渲染,/ontology/properties:200,N,直达 空态(暂无授权菜单),/ontology/properties:200
+V38,item.discoveryReview,/discovery-review,N,Y,直达 渲染,/ontology-discovery/sources:200,N,直达 渲染,/ontology-discovery/sources:200,Y,直达 渲染,/ontology-discovery/sources:200,N,直达 空态(暂无授权菜单),/ontology-discovery/sources:200
+V39,item.semanticRelease,/semantic-release,N,Y,直达 渲染,/semantic/releases:200,N,直达 渲染+requestFailed/forbidden403,/semantic/releases:403,Y,直达 渲染+requestFailed/forbidden403,/semantic/releases:403,N,直达 空态(暂无授权菜单),/semantic/releases:403
+V40,item.features,/features,N,Y,直达 渲染,/features:200,N,直达 渲染,/features:200,Y,直达 渲染,/features:200,N,直达 空态(暂无授权菜单),/features:200
+V41,item.entityMapping,/entity-mapping,N,Y,直达 渲染,/entity-mappings:200,N,直达 渲染,/entity-mappings:200,Y,直达 渲染,/entity-mappings:200,N,直达 空态(暂无授权菜单),/entity-mappings:200
+V42,item.adminFeatureRules,/admin/feature-rules,N,Y,直达 渲染,/feature-rules:200,N,直达 渲染,/feature-rules:200,N,直达 渲染,/feature-rules:200,N,直达 空态(暂无授权菜单),/feature-rules:200
+V43,item.dataQuality,/data-quality,N,Y,直达 渲染,/data-quality/rules/options:200;/data-quality/rules:200,N,直达 渲染,/data-quality/rules/options:200;/data-quality/rules:200,Y,直达 渲染,/data-quality/rules/options:200;/data-quality/rules:200,N,直达 空态(暂无授权菜单),/data-quality/rules/options:200;/data-quality/rules:200
+V44,item.dataQualityRuleParams,/data-quality/rule-params,Y,N,直达 渲染,/dq-rule-params/rules:200,N,直达 渲染,/dq-rule-params/rules:200,N,直达 渲染,/dq-rule-params/rules:200,N,直达 空态(暂无授权菜单),/dq-rule-params/rules:200
+V45,item.dataQualityGenerate,/data-quality/generate,Y,N,重定向/data-quality?tab=generate 渲染,/ontology/classes:200,N,重定向/data-quality?tab=generate 渲染,/ontology/classes:200,N,重定向/data-quality?tab=generate 渲染,/ontology/classes:200,N,重定向/data-quality?tab=generate 空态(暂无授权菜单),/ontology/classes:200
+V46,item.dataQualityReport,/data-quality/reports,Y,N,重定向/data-quality?tab=reports 渲染,/data-quality/reports:200,N,重定向/data-quality?tab=reports 渲染,/data-quality/reports:200,N,重定向/data-quality?tab=reports 渲染,/data-quality/reports:200,N,重定向/data-quality?tab=reports 空态(暂无授权菜单),无业务API

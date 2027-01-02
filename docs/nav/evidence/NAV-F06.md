@@ -98,7 +98,7 @@
 
 ## 3. 四身份权限矩阵（第一版，供 F03 使用）
 
-**产物**：`docs/nav/evidence/NAV-F06/nav-visibility-matrix.csv`（71 码 × 8 身份导航可见性）、`page-probe-matrix.csv`（46 目标 × 4 核心身份 + 27 目标 × 4 优先/补充身份 = 292 条深链/页面/接口记录）、`api-probe-matrix.csv`（9 身份 × 11 个直接 API 探针）、`targeted-api-probes.json`（8 身份 × 18 个缺陷定向探针）、截图 `shots/`（20 张 + 撤权 2 张）。
+**产物**：`docs/nav/evidence/NAV-F06/nav-visibility-matrix.csv`（71 码 × 8 身份导航可见性）、`f03-permission-matrix.csv`（F03 的 19 场景 × 四身份：导航/深链/API 速查）、`page-probe-matrix.csv`（46 目标 × 4 核心身份 + 27 目标 × 4 优先/补充身份 = 292 条深链/页面/接口记录）、`api-probe-matrix.csv`（9 身份 × 11 个直接 API 探针）、`targeted-api-probes.json`（8 身份 × 18 个缺陷定向探针）、截图 `shots/`（20 张 + 撤权 2 张）。
 
 **结论摘要（按身份）**
 - **全权 admin**：7 中心 / 50 唯一叶 + home utility + 3 投影；各可见页正常渲染、主导航高亮；隐藏/退役码不显示，直达隐藏页可渲染但不高亮，退役路径回落 `/home`；管理/设计/催货等 admin-only 接口 200。

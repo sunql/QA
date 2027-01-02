@@ -306,3 +306,18 @@ nginx **不改** Content-Type（透传），反代层不会掩盖或制造这个
 
 **未做**：`adminWikiLinks.ts` 整体迁到 axios `httpClient`（默认已带 Content-Type，
 迁了这类漏写在结构上不可能发生）——属独立重构，本次只做最小必要修复。
+
+## 应用中心固定入口与应用目录落点（2027-01-02）
+
+七中心外壳下「应用中心」（`center.app`）的两条固定口径（`feat/app-center-directory-entry`）：
+
+| 行为 | 实现位置 | 说明 |
+|---|---|---|
+| 点击应用中心 → 固定先落 `/applications` | `navigation/centerNavigationAdapter.ts` `resolveCenterEntryPath` | `center.app` 直接返回 `APPLICATION_DIRECTORY_PATH`（不按记忆路径 / 首个 global 叶 / 采购 workspace 优先级）；其他中心口径不变 |
+| `/applications` 归属应用中心 | `navigation/centerRouteMatcher.ts` | 虚拟叶 `center.app.applications`（labelKey `applicationDirectory.title`）参与路由匹配：中心轨高亮 + 面包屑「应用中心 / 应用目录」；无 `center.app` 授权则空匹配 |
+| 应用中心二级栏固定入口 | `components/layout/CenterSecondaryNav.tsx` `buildPinnedEntries` | 「应用目录」（始终，→ `/applications`）与「采购协同」（存在任一有效采购 workspace 叶时，→ 优先级最高页如 `/procurement/copilot`）；非授权叶码、不渲染收藏星 |
+
+背景：`placement=workspace` 叶（采购 Copilot 等 7 项）**永不渲染进二级侧栏**（`CenterSecondaryNav.tsx:199`），
+此前只能经工作区局部导航或手输 `/applications` 进入；生产 `center.app` 无可见 global 叶时二级栏为空。
+固定入口让应用中心在任何授权组合下都有稳定落点。测试：`navigationAdapterCenters` / `routeMatcherCenters` /
+`AppLayoutCenters` 覆盖（固定落点、记忆路径不覆盖、固定入口显示/隐藏与点击、无 center.app 授权空匹配）。

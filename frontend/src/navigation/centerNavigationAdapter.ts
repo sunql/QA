@@ -10,7 +10,11 @@ import type {
   NavPerspective,
   NavigationConfig,
 } from "../types/menuConfig";
+import { APPLICATION_DIRECTORY_PATH } from "../components/applications/applicationDirectoryModel";
 import { isRouteMatch, normalizePath } from "./routeMatcher";
+
+/** 应用中心（`center.app`）代码：点中心固定先落应用目录（`/applications`）。 */
+export const APP_CENTER_CODE = "center.app";
 
 export interface NormalizedNavigation extends NavigationConfig {}
 
@@ -263,6 +267,11 @@ export function resolveCenterEntryPath(
   perspective: NavPerspective | null,
   rememberedPath: string | null = null,
 ): string | null {
+  // 应用中心：固定先到应用目录（/applications）——应用目录是中心/工作区的统一入口，
+  // 不按「首个全局叶 / 采购 workspace 优先级」落地（用户 2027-01-02 确认口径）。
+  if (center.code === APP_CENTER_CODE) {
+    return APPLICATION_DIRECTORY_PATH;
+  }
   const pages = pagesOfCenter(center, perspective);
   if (rememberedPath && isRememberedAllowed(rememberedPath, pages)) {
     return rememberedPath;

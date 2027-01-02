@@ -19,7 +19,7 @@ import { SCENARIOS, VIEWPORTS } from "./support/navF03";
 for (const scenario of SCENARIOS) {
   for (const viewport of VIEWPORTS) {
     test(`${scenario.id} ${scenario.name} ${viewport.label}`, async ({ browser }) => {
-      const { runScenarioRow } = await import("./support/navF03");
+      const { runScenarioRow } = await import("./support/navF03Handlers");
       await runScenarioRow(browser, scenario, viewport);
     });
   }

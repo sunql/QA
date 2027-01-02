@@ -5,6 +5,7 @@
 > 基线：`origin/main` = `96dbb8e6`（本 worktree HEAD）；**本包只补证与提交交互测试，不改产品代码**
 > 台账副本：`docs/nav/evidence/NAV-F03/F03交互38项.filled.csv`（**未覆盖** `docs/1230` 原件）
 > 证据目录：`docs/nav/evidence/NAV-F03/`
+> 回填（2027-01-02）：F06 权限矩阵已交付（PR #407 head `9107edc2`）；12 行隐藏项结论改为「待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核」，最终统计 **26 通过 / 12 待业务裁定**（未关闭）— 见 §10。
 
 ---
 
@@ -190,3 +191,57 @@ npx playwright test -c e2e/nav-f03-interaction.playwright.config.ts --workers=1 
 5. **F05 碰触行**：任务书要求 F05 模版整改后相关行在 F07 重跑；本包未改产品，候选变更后须按同 spec 复跑（复测 SHA 待填）。
 6. **环境清理**：本包隔离后端 8074 / 前端 5224 进程已按收尾要求停止；`/tmp` 临时口令文件已删除；专用库 `qa_metadata_test_navf03` 保留（可复核），未触碰 5433 生产库/生产环境。
 7. **未做事项**：未改产品、未发布、未合并 PR、未推 main、未强推、未删改历史证据、未代签。
+
+---
+
+## 10. F06 裁定前回填（2027-01-02）
+
+> 输入：B 线 **NAV-F06**（Draft PR **#407**，分支 `nav/nav-f01-f06`，head **`9107edc2`**，只读引用）
+> 引用文件：`docs/nav/evidence/NAV-F06.md`、`docs/nav/evidence/NAV-F06/f03-permission-matrix.csv`、`NAV-F06/nav-visibility-matrix.csv`、`NAV-F06/hidden-diff.csv`、`NAV-F06/targeted-api-probes.json`
+> 回填范围：F03 38 行中 12 行隐藏项（V15/V16/V33/V44/V45/V46 × 1440×900 & 1920×1080）；**不关闭未决项、不代签**。
+
+### 10.1 F06 矩阵要点（仅引用，不展开 F06 其他项）
+
+- **设计隐藏 7** vs **存量有效隐藏 17**：交集 6；仅设计隐藏 1 = V09 `item.procurementBindings`（存量可见反向）；**仅存量隐藏 11** = V15/V16/V18/V22/V24/V28/V33/V44/V45/V46/V61（对应 `DRIFT-Q4D02-02`）。F03 的 6 个隐藏场景全部属于「仅存量隐藏 11」。
+- F06 本包**未改任何 `menu_config.visible`、未代签**；该口径差列入 **R1**（选项 A：按存量口径豁免 / 选项 B：存量行 `visible` 对齐设计 seed），**待业务负责人裁定（D09）**。
+- F06 实测与本包 F03 反向授权读数**一致**：6 场景均为存量隐藏；9 个身份（含 `hidden_grant` 直授）导航均不可见；导航 API 不含目标码；本包 `/applications` 应用目录入口均为 0；深链可渲染/重定向且无高亮；无权身份空态；V33 非 admin 提示「仅管理员可见」且直调 `/admin/kpi/governance-summary` 403（admin 200）；V16 无业务 API。
+- F06 额外发现 `DEF-NAVF06-01..04`（已授叶仍 403）与 `OBS-NAVF06-05`（API 层未授权读 200）、`OBS-06/07` 属 F06 阻断/待裁定面，**不在 F03 38 行范围**，本包仅引用不展开。
+
+### 10.2 12 行逐项回填（实际结果/缺陷或裁定/证据链接/结论）
+
+统一结论口径（**不写通过/关闭**）：**「待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核」**。原 F03 实测读数、断言结果与截图全部保留，仅在 12 行追加 F06 回填读数/裁定/证据链接。
+
+| 场景 | 视口 | F06 结论（逐项引用） | 与 F03 原实测对照 | 回填结论 |
+|---|---|---|---|---|
+| **V15** `/research` | 1440×900 | 存量隐藏（仅存量隐藏 11 码之一，`DRIFT-Q4D02-02`）；9 身份导航均 ✗（含 hidden_grant 直授）；深链 `/research` 渲染无高亮、none 空态；API `/datasources:200`、`/models:200` | 一致：F03 admin/biz/tech/noauth 导航叶均 0；应用目录入口 0；直达落 `center.qa` 外壳并渲染；未发现矛盾 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核 |
+| **V15** `/research` | 1920×1080 | 存量隐藏（仅存量隐藏 11 码之一，`DRIFT-Q4D02-02`）；9 身份导航均 ✗（含 hidden_grant 直授）；深链 `/research` 渲染无高亮、none 空态；API `/datasources:200`、`/models:200` | 一致：F03 admin/biz/tech/noauth 导航叶均 0；应用目录入口 0；直达落 `center.qa` 外壳并渲染；未发现矛盾 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核 |
+| **V16** `/research/compare` | 1440×900 | 存量隐藏；9 身份导航均 ✗；深链 `/research/compare` 渲染无高亮、none 空态；无业务 API | 一致：F03 导航 0/目录 0；无 ids 空态「暂无可对比的报告」；补充条件 `?ids=1,2` 触发 HTTP 422 ×8 属 F03 额外条件读数（F06 未涉） | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V16** `/research/compare` | 1920×1080 | 存量隐藏；9 身份导航均 ✗；深链 `/research/compare` 渲染无高亮、none 空态；无业务 API | 一致：F03 导航 0/目录 0；无 ids 空态「暂无可对比的报告」；补充条件 `?ids=1,2` 触发 HTTP 422 ×8 属 F03 额外条件读数（F06 未涉） | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V33** `/kpi-governance` | 1440×900 | 存量隐藏 + 管理面 admin-only；9 身份导航均 ✗；admin `/admin/kpi/governance-summary:200`、非 admin 直调 **403**；biz/tech 提示「仅管理员可见」，none 空态 | 一致：F03 admin 看板 stats/gate 可读；biz/tech 直达均为「仅管理员可见」；导航 0/目录 0 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V33** `/kpi-governance` | 1920×1080 | 存量隐藏 + 管理面 admin-only；9 身份导航均 ✗；admin `/admin/kpi/governance-summary:200`、非 admin 直调 **403**；biz/tech 提示「仅管理员可见」，none 空态 | 一致：F03 admin 看板 stats/gate 可读；biz/tech 直达均为「仅管理员可见」；导航 0/目录 0 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V44** `/data-quality/rule-params` | 1440×900 | 存量隐藏；9 身份导航均 ✗；深链渲染无高亮、none 空态；`/dq-rule-params/rules:200`（含无授权身份 → 见 F06 OBS-05 引用） | 一致：F03 导航 0/目录 0；编辑弹窗子流程/返回保留读数不变 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V44** `/data-quality/rule-params` | 1920×1080 | 存量隐藏；9 身份导航均 ✗；深链渲染无高亮、none 空态；`/dq-rule-params/rules:200`（含无授权身份 → 见 F06 OBS-05 引用） | 一致：F03 导航 0/目录 0；编辑弹窗子流程/返回保留读数不变 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V45** `/data-quality/generate` | 1440×900 | 存量隐藏；9 身份导航均 ✗；深链重定向 `/data-quality?tab=generate` 渲染无高亮、none 重定向空态；`/ontology/classes:200` | 一致：F03 观察重定向至 `?tab=generate`、向导步骤 1→2（确认落库前停止） | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V45** `/data-quality/generate` | 1920×1080 | 存量隐藏；9 身份导航均 ✗；深链重定向 `/data-quality?tab=generate` 渲染无高亮、none 重定向空态；`/ontology/classes:200` | 一致：F03 观察重定向至 `?tab=generate`、向导步骤 1→2（确认落库前停止） | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V46** `/data-quality/reports` | 1440×900 | 存量隐藏；9 身份导航均 ✗；深链重定向 `/data-quality?tab=reports` 渲染无高亮、none 重定向空态；`/data-quality/reports:200`（含无授权身份 → F06 OBS-05 引用） | 一致：F03 观察重定向至 `?tab=reports`、空态「暂无报告」、新建页子流程 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+| **V46** `/data-quality/reports` | 1920×1080 | 存量隐藏；9 身份导航均 ✗；深链重定向 `/data-quality?tab=reports` 渲染无高亮、none 重定向空态；`/data-quality/reports:200`（含无授权身份 → F06 OBS-05 引用） | 一致：F03 观察重定向至 `?tab=reports`、空态「暂无报告」、新建页子流程 | 待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核（替代断言待签认） |
+
+> 12 行逐行更新已写入 `docs/nav/evidence/NAV-F03/F03交互38项.filled.csv` 的「实际结果/缺陷或裁定/证据链接/结论」四列（保留原实测读数与截图链接，追加 `NAV-F06.md`、`f03-permission-matrix.csv`、`hidden-diff.csv`、`nav-visibility-matrix.csv` 等证据）。
+
+### 10.3 最终统计（回填后）
+
+| 结论 | 行数 | 场景/视口 |
+|---|---:|---|
+| **通过** | **26** | V11–V14、V30、V35、V37–V43 × 1440×900/1920×1080（可见项，交互断言 408/408 通过；其中 13 场景在 F05 批次 1 范围，待 F07 重跑） |
+| **待业务裁定（F06 R1，DRIFT-Q4D02-02）；F06 矩阵已核** | **12** | V15/V16/V33/V44/V45/V46 × 两视口（存量隐藏；**未关闭**；其中 10 行替代断言待签认） |
+| 失败 | 0 | 无产品缺陷 |
+| 阻塞 | 0 | 无环境阻塞 |
+| 合计 | **38** | 19 场景 × 2 视口无重漏 |
+
+**口径**：F06 矩阵已交付；F03 剩余未决 = **F06 R1 业务裁定（DRIFT-Q4D02-02）**（选项 A 按存量口径豁免 / 选项 B 对齐设计 seed）+ 10 行替代断言待签认。业务裁定落地后按 F06 矩阵复测并回填；在此之前 12 行不关闭、不写通过。
+
+### 10.4 与 F03 原实测一致性核对结论
+
+- **无矛盾**。6 场景导航不可见、应用目录入口 0、直达渲染/重定向、V33 非 admin 提示与 403 方向、V45/V46 重定向目标均与 F06 矩阵一致。
+- 差异仅属**测试条件/合成身份授权集合**不同，不影响结论：① F03 的合成业务/技术身份直授集合（6/12 叶）与 F06 的 biz/tech（4/7 叶）不同，但目标隐藏码可见性均为 0；② F03 额外测试了 V16 `?ids=1,2` 不存在会话（HTTP 422 ×8），F06 未覆盖该条件；③ F03 观察到隐藏直达落 `center.qa` 外壳，F06 记录为「深链渲染无高亮」，二者不冲突。
+- 基线说明：F03 改前基线（commit `7484ac38`，`run-results.json` + 38 截图 + 原 filled CSV）仍为 F05 批次 1 改前快照；本次 F06 回填只更新当前分支 CSV 的 12 行四列，不改 `run-results.json`/截图，也不改基线提交历史内容。

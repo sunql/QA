@@ -126,7 +126,9 @@ describe("催货单详情：欠交量异常行红色标识", () => {
   it("Q4-C04：列头「操作」走既有 key（不泄漏 raw key common.action）", async () => {
     renderPage();
     await screen.findByText("详情");
-    expect(screen.getByText("操作")).toBeTruthy();
+    // 表格开启 scroll.x 后 rc-table 会渲染 aria-hidden 的 measure row（其单元格
+    // 复制列标题文本）⇒ 用列头角色断言，避免误匹配隐藏测量行（NAV-F02）。
+    expect(screen.getByRole("columnheader", { name: "操作" })).toBeTruthy();
     expect(screen.queryByText("common.action")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "催货管理" })).toBeTruthy();
   });

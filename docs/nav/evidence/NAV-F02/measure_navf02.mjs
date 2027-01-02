@@ -383,10 +383,12 @@ async function measureModal(page) {
       };
     };
 
-    const modal = Array.from(document.querySelectorAll(".ant-modal")).find((m) => {
+    const visibleModals = Array.from(document.querySelectorAll(".ant-modal")).filter((m) => {
       const r = m.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     });
+    // 弹层可叠加（详情弹层 → 意见弹层）⇒ 取最上层（DOM 最后且可见）
+    const modal = visibleModals.at(-1);
     if (!modal) return { present: false };
 
     const modalContent = modal.querySelector(".ant-modal-content");
@@ -432,6 +434,7 @@ async function measureModal(page) {
         all: tables,
       },
       widestChildren: widest.slice(0, 10),
+      textSample: (modal.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 400),
     };
   });
 }
@@ -534,13 +537,13 @@ async function openDetailByChaseNo(page, chaseNo) {
 }
 
 async function closeModal(page) {
-  const closeBtn = page.locator(".ant-modal-close").first();
+  const closeBtn = page.locator(".ant-modal:visible .ant-modal-close").first();
   if (await closeBtn.count()) {
     await closeBtn.click();
   } else {
     await page.keyboard.press("Escape");
   }
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(400);
 }
 
 async function runBaseline() {
@@ -795,12 +798,14 @@ async function runScenarios() {
       if (!labels.some((l) => l.includes("详情"))) issues.push("按钮触达：未找到详情链接");
     }
 
-    // 导出（点第一行 Excel；等待下载，不发送催货）
+    // 导出（点合成有明细单 202701020003 的 Excel；等待下载，不发送催货）
     try {
-      const excelBtn = page
-        .locator("[data-testid='center-workspace-scroll'] tbody tr.ant-table-row")
-        .first()
-        .getByRole("button", { name: "Excel" });
+      const exportRow = page
+        .locator("[data-testid='center-workspace-scroll'] tbody tr.ant-table-row", {
+          hasText: "202701020003",
+        })
+        .first();
+      const excelBtn = exportRow.getByRole("button", { name: "Excel" });
       const downloadPromise = page.waitForEvent("download", { timeout: 12000 }).catch(() => null);
       await excelBtn.click();
       const download = await downloadPromise;
@@ -816,9 +821,9 @@ async function runScenarios() {
     }
     await page.waitForTimeout(500);
 
-    // 详情（有明细 + 决策时间线）：现有 7 行明细单 202612150001 / 或 a51fb946（2 行 + 1 决策）
+    // 详情（有明细 + 决策时间线）：合成 READY_TO_SEND 单 202701020003（2 行 + 2 决策）
     await gotoChase(page);
-    await openDetailByChaseNo(page, "202612040001");
+    await openDetailByChaseNo(page, "202701020003");
     const modalWithLines = await measureModal(page);
     results.scenarios.detailWithLines = {
       screenshot: await shoot(page, `s05_detail_lines_decisions_390x844_${PHASE}_${SHA}`),
@@ -866,22 +871,40 @@ async function runScenarios() {
     }
     await closeModal(page);
 
-    // 长供应商（合成 NAVF02000002）
+    // 长供应商（合成 202701020002）
     await gotoChase(page);
     const longRow = page.locator("tbody tr.ant-table-row", { hasText: "202701020002" }).first();
     results.scenarios.longSupplier = {
       rowVisible: (await longRow.count()) > 0,
-      screenshot: await shoot(page, `s07_long_supplier_list_390x844_${PHASE}_${SHA}`),
     };
     if ((await longRow.count()) === 0) issues.push("长供应商：合成行 202701020002 未出现");
     else {
+      // 列表表滚至最右，让长供应商列可见后截图
+      await page.evaluate(() => {
+        for (const c of document.querySelectorAll(
+          "[data-testid='center-workspace-scroll'] .ant-table-content",
+        )) {
+          c.scrollLeft = 400;
+        }
+      });
+      await page.waitForTimeout(150);
+      await longRow.scrollIntoViewIfNeeded().catch(() => undefined);
+      await page.waitForTimeout(200);
+      results.scenarios.longSupplier.screenshot = await shoot(
+        page,
+        `s07_long_supplier_list_390x844_${PHASE}_${SHA}`,
+      );
       await openDetailByChaseNo(page, "202701020002");
       const modalLong = await measureModal(page);
       results.scenarios.longSupplier.detail = {
         screenshot: await shoot(page, `s07b_long_supplier_detail_390x844_${PHASE}_${SHA}`),
         measurement: modalLong,
       };
-      if (modalLong.present) {
+      if (!modalLong.present) issues.push("长供应商：详情弹层未打开");
+      else {
+        if (!(modalLong.textSample ?? "").includes("浙江台州超长名称")) {
+          issues.push("长供应商：详情未显示合成长供应商名称");
+        }
         const check = checkViewport("详情(长供应商)", await measureList(page), modalLong);
         for (const msg of check.issues.filter((x) => x.includes("弹层") || x.includes("ChaseLine") || x.includes("ChaseDecision"))) {
           issues.push(msg);
@@ -925,13 +948,27 @@ async function runScenarios() {
         measurement: noteModal,
       };
       if (!noteModal.present) issues.push("决策弹层：意见弹层未打开");
-      else if (noteModal.modal.rect.right > noteModal.innerWidth + 1 || noteModal.modal.rect.x < -1) {
-        issues.push(
-          `决策弹层：意见弹层超出视口 x=${noteModal.modal.rect.x} right=${noteModal.modal.rect.right}`,
-        );
+      else {
+        if (noteModal.title !== "取消") {
+          issues.push(`决策弹层：意见弹层标题应为「取消」，实际「${noteModal.title}」`);
+        }
+        if (noteModal.modal.rect.right > noteModal.innerWidth + 1 || noteModal.modal.rect.x < -1) {
+          issues.push(
+            `决策弹层：意见弹层超出视口 x=${noteModal.modal.rect.x} right=${noteModal.modal.rect.right}`,
+          );
+        }
+        if (noteModal.modalBody.scrollWidth > noteModal.modalBody.clientWidth + 1) {
+          issues.push(
+            `决策弹层：意见弹层正文横向溢出 ${noteModal.modalBody.scrollWidth} > ${noteModal.modalBody.clientWidth}`,
+          );
+        }
+        if (!(noteModal.textSample ?? "").includes("意见")) {
+          issues.push("决策弹层：意见弹层未渲染「意见」输入项");
+        }
       }
       // 关闭意见弹层（点弹层右下「取 消」，不提交）
-      const closeNote = noteModalLocator
+      const visibleNoteModal = page.locator(".ant-modal:visible").last();
+      const closeNote = visibleNoteModal
         .locator(".ant-modal-footer .ant-btn")
         .filter({ hasText: /取\s*消/ })
         .first();
@@ -940,7 +977,7 @@ async function runScenarios() {
       } else {
         await page.keyboard.press("Escape");
       }
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(500);
       // 关闭详情弹层
       await closeModal(page);
     }
@@ -971,6 +1008,14 @@ async function runScenarios() {
       checkScenario("菜单关闭", closedM, issues);
     } else {
       issues.push("菜单：未找到 center-menu-button");
+    }
+
+    // 不实际发送催货：断言全程无任何催货写接口（仅登录 POST 允许）
+    const chaseMutations = mutations.filter((m) => m.url.includes("/procurement/chase"));
+    if (chaseMutations.length > 0) {
+      issues.push(
+        `检测到催货写接口调用（应仅只读验证、不发送催货）：${chaseMutations.map((m) => `${m.method} ${m.url}`).join(", ")}`,
+      );
     }
 
     results.assertions = { ok: issues.length === 0, issues };

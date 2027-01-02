@@ -1,0 +1,544 @@
+
+ RUN  v2.1.9 /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend
+
+stderr | src/tests/procurementChaseMobileLayout.test.tsx > NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 渲染口径：列表 ChaseDraft 与详情 ChaseLine / ChaseDecision 均为局部横滚容器
+Error: Not implemented: window.getComputedStyle(elt, pseudoElt)
+    at module.exports (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at window.getComputedStyle (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:897:7)
+    at getComputedStyleShim (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/.worktrees/nav-f02/frontend/src/tests/setup.ts:95:34)
+    at measureScrollbarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:35:32)
+    at getTargetScrollBarSize (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/getScrollBarSize.js:83:10)
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-table/lib/Table.js:427:71
+    at /Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/rc-util/lib/hooks/useLayoutEffect.js:18:12
+    at commitHookEffectListMount (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+    at commitPassiveMountEffects_complete (/Users/sunql/Prejectcode-th/MyWiki/wiki/aicode/qa-system/frontend/node_modules/react-dom/cjs/react-dom.development.js:24930:9) undefined
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ❯ src/tests/procurementChaseMobileLayout.test.tsx (3 tests | 3 failed) 150ms
+   × NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 源码口径：三张表都配置显式 scroll.x，且未用根级 overflow:hidden 掩盖 2ms
+     → ProcurementChasePage.tsx 仅有 0 处显式 scroll.x（期望 ≥3：ChaseDraft / ChaseLine / ChaseDecision）: expected 0 to be greater than or equal to 3
+   × NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 渲染口径：列表 ChaseDraft 与详情 ChaseLine / ChaseDecision 均为局部横滚容器 146ms
+     → ChaseDraft: 未配置局部横向滚动（.ant-table-content overflow-x=空）: expected '' to be 'auto' // Object.is equality
+   × NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 详情弹层在窄屏为 Descriptions 使用响应式列数、底部按钮区可换行 0ms
+     → expected '/** 催货单管理页（feat/delivery-chase-closed…' to match /column=\{\{\s*xs:\s*1/
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/procurementChaseMobileLayout.test.tsx > NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 源码口径：三张表都配置显式 scroll.x，且未用根级 overflow:hidden 掩盖
+AssertionError: ProcurementChasePage.tsx 仅有 0 处显式 scroll.x（期望 ≥3：ChaseDraft / ChaseLine / ChaseDecision）: expected 0 to be greater than or equal to 3
+ ❯ src/tests/procurementChaseMobileLayout.test.tsx:164:7
+    162|       scrollMatches.length,
+    163|       `ProcurementChasePage.tsx 仅有 ${scrollMatches.length} 处显式 sc…
+    164|     ).toBeGreaterThanOrEqual(3);
+       |       ^
+    165|     // 不得用 max-content 撑宽（会永远按内容撑出横向滚动）
+    166|     expect(PAGE_SRC).not.toMatch(/scroll=\{\{\s*x:\s*["']max-content["…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/tests/procurementChaseMobileLayout.test.tsx > NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 渲染口径：列表 ChaseDraft 与详情 ChaseLine / ChaseDecision 均为局部横滚容器
+AssertionError: ChaseDraft: 未配置局部横向滚动（.ant-table-content overflow-x=空）: expected '' to be 'auto' // Object.is equality
+
+- Expected
++ Received
+
+- auto
+
+ ❯ expectLocalHorizontalScroll src/tests/procurementChaseMobileLayout.test.tsx:122:5
+    120|     content!.style.overflowX,
+    121|     `${label}: 未配置局部横向滚动（.ant-table-content overflow-x=${con…
+    122|   ).toBe("auto");
+       |     ^
+    123|   const table = wrapper!.querySelector("table") as HTMLElement | null;
+    124|   expect(table, `${label}: 未找到 table`).toBeTruthy();
+ ❯ src/tests/procurementChaseMobileLayout.test.tsx:177:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/tests/procurementChaseMobileLayout.test.tsx > NAV-F02 · V07 催货管理三表局部横滚（390px 不撑开工作区） > 详情弹层在窄屏为 Descriptions 使用响应式列数、底部按钮区可换行
+AssertionError: expected '/** 催货单管理页（feat/delivery-chase-closed…' to match /column=\{\{\s*xs:\s*1/
+
+- Expected: 
+/column=\{\{\s*xs:\s*1/
+
++ Received: 
+"/** 催货单管理页（feat/delivery-chase-closed-loop）。
+ *
+ * 与 `ProcurementRfqPage` 同构：列表 / 详情（行 + 决策时间线）/ 操作链
+ * （validate → approve/reject → send / cancel）。admin-only（对外动作）。
+ */
+
+import { useCallback, useEffect, useState } from \"react\";
+import {
+  Button,
+  Descriptions,
+  Form,
+  Input,
+  Modal,
+  Result,
+  Space,
+  Table,
+  Tag,
+  message,
+} from \"antd\";
+import type { ColumnsType } from \"antd/es/table\";
+import { useTranslation } from \"react-i18next\";
+import PageHeader from \"../components/layout/PageHeader\";
+import { useAuthStore } from \"../stores/authStore\";
+import { THBI_DATASOURCE_ID } from \"../api/dataPermission\";
+import { useFeatureAccess } from \"../hooks/useFeatureAccess\";
+import {
+  decideChase,
+  downloadChaseDraft,
+  getChaseDraft,
+  listChaseDrafts,
+  sendChaseDraft,
+  validateChaseDraft,
+  type ChaseDecision,
+  type ChaseDraft,
+  type ChaseDraftDetail,
+  type ChaseExportFormat,
+  type ChaseLine,
+} from \"../api/procurementChase\";
+
+const STATUS_COLOR: Record<string, string> = {
+  DRAFT: \"default\",
+  VALIDATING: \"processing\",
+  NEEDS_CORRECTION: \"warning\",
+  PENDING_APPROVAL: \"processing\",
+  READY_TO_SEND: \"cyan\",
+  REJECTED: \"error\",
+  CANCELLED: \"default\",
+  SENDING: \"processing\",
+  SENT: \"success\",
+  FAILED: \"error\",
+  CLOSED: \"default\",
+};
+
+const DECISION_COLOR: Record<string, string> = {
+  SUBMIT: \"processing\",
+  APPROVE: \"success\",
+  REJECT: \"error\",
+  CANCEL: \"default\",
+  SEND: \"cyan\",
+};
+
+interface CreateFormValues {
+  note: string;
+}
+
+/** 本页对应的确定性功能码（后端 `FEATURE_REQUIRED_CLASSES` 的键）。 */
+const PROCUREMENT_CHASE_FEATURE = \"procurement_chase\";
+
+/**
+ * 展示口径（**列表与详情共用同一组函数** ⇒ 口径由结构保证，不靠人工对齐）。
+ *
+ * ⚠️ 入参刻意收窄成「展示所需的最小字段」而不是整张 `ChaseDraft`：
+ * 列表行与详情草稿（`ChaseDraftDetail.draft`）都是 `ChaseDraft`，但本模块
+ * 只依赖下面这几个字段 ⇒ 详情**不可能**绕开列表的口径另写一份。
+ */
+
+/** 业务单号（YYYYMMDD+4位）；存量行无 chaseNo ⇒ 回落内部 id 前 8 位。 */
+interface ChaseNoDisplay {
+  chaseDraftId: string;
+  chaseNo: string | null;
+}
+
+function formatChaseNo(draft: ChaseNoDisplay): string {
+  return draft.chaseNo ?? draft.chaseDraftId.slice(0, 8);
+}
+
+/** 供应商：名称（编码）；MDM 查不到名称 ⇒ 只显示编码。 */
+interface SupplierDisplay {
+  supplierCode: string;
+  supplierName: string | null;
+}
+
+function formatSupplier(draft: SupplierDisplay): string {
+  return draft.supplierName
+    ? `${draft.supplierName}（${draft.supplierCode}）`
+    : draft.supplierCode;
+}
+
+/** 批次号（P+年月日+时分秒+3位）；存量行无 requestNo ⇒ 回落旧的内部标识。 */
+interface RequestNoDisplay {
+  requestId: string;
+  requestNo: string | null;
+}
+
+function formatRequestNo(draft: RequestNoDisplay): string {
+  return draft.requestNo ?? draft.requestId;
+}
+
+export default function ProcurementChasePage() {
+  const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = (user?.roles ?? []).includes(\"admin\");
+  // 表级可用性（fail-open：加载中/接口失败先放行，执行层 403 兜底）。
+  const featureAccess = useFeatureAccess(THBI_DATASOURCE_ID);
+  const chaseAllowed = featureAccess.isAllowed(PROCUREMENT_CHASE_FEATURE);
+  const canLoad = !featureAccess.loading && chaseAllowed;
+  const [drafts, setDrafts] = useState<ChaseDraft[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [detail, setDetail] = useState<ChaseDraftDetail | null>(null);
+  const [noteModal, setNoteModal] = useState<{
+    title: string;
+    action: () => Promise<void>;
+  } | null>(null);
+  const [noteForm] = Form.useForm<CreateFormValues>();
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      setDrafts(await listChaseDrafts());
+    } catch {
+      // interceptor 已提示
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!canLoad) return;
+    void reload();
+  }, [reload, canLoad]);
+
+  const openDetail = useCallback(
+    async (chaseDraftId: string) => {
+      try {
+        setDetail(await getChaseDraft(chaseDraftId));
+      } catch {
+        // interceptor 已提示
+      }
+    },
+    [],
+  );
+
+  const runAction = useCallback(
+    async (fn: () => Promise<unknown>, successText: string) => {
+      try {
+        await fn();
+        void message.success(successText);
+        setDetail(null);
+        await reload();
+      } catch {
+        // interceptor 已提示
+      }
+    },
+    [reload],
+  );
+
+  const askNote = useCallback(
+    (title: string, action: (note: string) => Promise<void>) => {
+      noteForm.resetFields();
+      setNoteModal({
+        title,
+        action: async () => {
+          const values = await noteForm.validateFields();
+          await action(values.note ?? \"\");
+        },
+      });
+    },
+    [noteForm],
+  );
+
+  /**
+   * 下载催货单（Excel 明细表 / Word 催货函）。
+   *
+   * 失败提示取服务端文案（两种错误包络兼容，解析在 api 层完成）；
+   * 解析不出文案时才落回通用兜底 ⇒ 用户至少知道「下载失败」而不是静默无反应。
+   */
+  const handleExport = useCallback(
+    async (chaseDraftId: string, format: ChaseExportFormat) => {
+      try {
+        await downloadChaseDraft(chaseDraftId, format);
+        void message.success(t(\"chase.export.success\"));
+      } catch (error) {
+        const text = error instanceof Error ? error.message : \"\";
+        void message.error(text || t(\"chase.export.failed\"));
+      }
+    },
+    [t],
+  );
+
+  const lineColumns: ColumnsType<ChaseLine> = [
+    { title: t(\"chase.line.poNo\"), dataIndex: \"poNo\", width: 140 },
+    { title: t(\"chase.line.poLine\"), dataIndex: \"poLine\", width: 70 },
+    { title: t(\"chase.line.material\"), render: (_, line) => line.materialDesc ?? line.materialCode ?? \"—\" },
+    { title: t(\"chase.line.openQty\"), dataIndex: \"openQty\", width: 90 },
+    { title: t(\"chase.line.expectedDate\"), dataIndex: \"expectedDate\", width: 110 },
+    { title: t(\"chase.line.overdueDays\"), dataIndex: \"overdueDays\", width: 90 },
+    {
+      title: t(\"chase.line.status\"),
+      width: 190,
+      render: (_: unknown, line: ChaseLine) =>
+        line.isDirty ? (
+          <Tag color=\"red\" data-testid=\"chase-line-dirty\">
+            {t(\"chase.line.dirty\")}
+          </Tag>
+        ) : (
+          <Tag color=\"green\">{t(\"chase.line.normal\")}</Tag>
+        ),
+    },
+  ];
+
+  const decisionColumns: ColumnsType<ChaseDecision> = [
+    {
+      title: t(\"chase.decision.decision\"),
+      dataIndex: \"decision\",
+      width: 90,
+      render: (value: string) => <Tag color={DECISION_COLOR[value] ?? \"default\"}>{value}</Tag>,
+    },
+    { title: t(\"chase.decision.actor\"), dataIndex: \"actor\", width: 120 },
+    { title: t(\"chase.decision.note\"), dataIndex: \"note\" },
+    {
+      title: t(\"chase.decision.decidedTime\"),
+      dataIndex: \"decidedTime\",
+      width: 170,
+      render: (value: string | null) => (value ? new Date(value).toLocaleString() : \"—\"),
+    },
+  ];
+
+  const statusActions = detail ? detail.draft.status : null;
+  // 欠交量异常的行（红色标识，要求重点核对）
+  const dirtyLineCount = detail
+    ? detail.lines.filter((line) => line.isDirty).length
+    : 0;
+
+  if (!chaseAllowed) {
+    return (
+      <div data-testid=\"feature-access-denied\">
+        <Result
+          status=\"403\"
+          title={t(\"procurement.featureAccess.deniedTitle\")}
+          subTitle={t(\"procurement.featureAccess.deniedDescription\")}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title={t(\"applicationDirectory.leaf.chase\")}
+        actions={
+          <Button onClick={() => void reload()}>{t(\"common.refresh\")}</Button>
+        }
+      />
+      <Table<ChaseDraft>
+        rowKey=\"chaseDraftId\"
+        size=\"small\"
+        loading={loading}
+        dataSource={drafts}
+        pagination={{ pageSize: 20 }}
+        columns={[
+          { title: t(\"chase.column.id\"), dataIndex: \"chaseNo\", width: 300,
+            render: (_: unknown, record: ChaseDraft) => formatChaseNo(record) },
+          { title: t(\"chase.column.status\"), dataIndex: \"status\", width: 140,
+            render: (v: string) => <Tag color={STATUS_COLOR[v] ?? \"default\"}>{v}</Tag> },
+          { title: t(\"chase.column.supplier\"), dataIndex: \"supplierCode\", width: 200,
+            render: (_: unknown, record: ChaseDraft) => formatSupplier(record) },
+          { title: t(\"chase.column.lines\"), dataIndex: \"lineCount\", width: 80 },
+          { title: t(\"chase.column.request\"), dataIndex: \"requestNo\",
+            render: (_: unknown, record: ChaseDraft) => formatRequestNo(record) },
+          { title: t(\"chase.column.createdBy\"), dataIndex: \"createdBy\", width: 120 },
+          {
+            title: t(\"common.actions\"),
+            width: 220,
+            render: (_, record) => (
+              <Space size={4}>
+                <Button
+                  size=\"small\"
+                  onClick={() => void handleExport(record.chaseDraftId, \"xlsx\")}
+                >
+                  {t(\"chase.export.excel\")}
+                </Button>
+                <Button
+                  size=\"small\"
+                  onClick={() => void handleExport(record.chaseDraftId, \"docx\")}
+                >
+                  {t(\"chase.export.word\")}
+                </Button>
+                <a onClick={() => void openDetail(record.chaseDraftId)}>
+                  {t(\"chase.column.detail\")}
+                </a>
+              </Space>
+            ),
+          },
+        ]}
+      />
+
+      <Modal
+        title={t(\"chase.detail.title\")}
+        open={detail !== null}
+        onCancel={() => setDetail(null)}
+        footer={
+          isAdmin && detail ? (
+            <Space>
+              {statusActions === \"DRAFT\" && (
+                <Button
+                  type=\"primary\"
+                  onClick={() =>
+                    void runAction(
+                      () => validateChaseDraft(detail.draft.chaseDraftId),
+                      t(\"chase.action.validated\"),
+                    )
+                  }
+                >
+                  {t(\"chase.action.validate\")}
+                </Button>
+              )}
+              {statusActions === \"PENDING_APPROVAL\" && (
+                <>
+                  <Button
+                    type=\"primary\"
+                    onClick={() =>
+                      void runAction(
+                        () => decideChase(detail.draft.chaseDraftId, \"approve\"),
+                        t(\"chase.action.approved\"),
+                      )
+                    }
+                  >
+                    {t(\"chase.action.approve\")}
+                  </Button>
+                  <Button
+                    danger
+                    onClick={() =>
+                      askNote(t(\"chase.action.reject\"), (note) =>
+                        runAction(
+                          () => decideChase(detail.draft.chaseDraftId, \"reject\", note),
+                          t(\"chase.action.rejected\"),
+                        ),
+                      )
+                    }
+                  >
+                    {t(\"chase.action.reject\")}
+                  </Button>
+                </>
+              )}
+              {statusActions === \"READY_TO_SEND\" && (
+                <>
+                  <Button
+                    type=\"primary\"
+                    onClick={() =>
+                      void runAction(
+                        () => sendChaseDraft(detail.draft.chaseDraftId),
+                        t(\"chase.action.sent\"),
+                      )
+                    }
+                  >
+                    {t(\"chase.action.send\")}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      askNote(t(\"chase.action.cancel\"), (note) =>
+                        runAction(
+                          () => decideChase(detail.draft.chaseDraftId, \"cancel\", note),
+                          t(\"chase.action.cancelled\"),
+                        ),
+                      )
+                    }
+                  >
+                    {t(\"chase.action.cancel\")}
+                  </Button>
+                </>
+              )}
+            </Space>
+          ) : null
+        }
+        width={900}
+      >
+        {detail && (
+          <>
+            <Descriptions size=\"small\" column={2} bordered>
+              <Descriptions.Item label={t(\"chase.detail.status\")}>
+                <Tag color={STATUS_COLOR[detail.draft.status] ?? \"default\"}>
+                  {detail.draft.status}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label={t(\"chase.detail.chaseNo\")}>
+                {formatChaseNo(detail.draft)}
+              </Descriptions.Item>
+              <Descriptions.Item label={t(\"chase.detail.supplier\")}>
+                {formatSupplier(detail.draft)}
+              </Descriptions.Item>
+              <Descriptions.Item label={t(\"chase.detail.deadline\")}>
+                {new Date(detail.draft.expectedReplyDeadline).toLocaleString()}
+              </Descriptions.Item>
+              <Descriptions.Item label={t(\"chase.detail.request\")}>
+                {formatRequestNo(detail.draft)}
+              </Descriptions.Item>
+            </Descriptions>
+            <h4 style={{ marginTop: 16 }}>
+              {t(\"chase.detail.lines\")}
+              {dirtyLineCount > 0 && (
+                <Tag color=\"red\" style={{ marginLeft: 8 }}>
+                  {t(\"chase.detail.dirtyLines\", { count: String(dirtyLineCount) })}
+                </Tag>
+              )}
+            </h4>
+            <Table<ChaseLine>
+              rowKey={(line) => `${line.poNo}-${line.poLine}`}
+              size=\"small\"
+              pagination={false}
+              dataSource={detail.lines}
+              columns={lineColumns}
+            />
+            <h4 style={{ marginTop: 16 }}>{t(\"chase.detail.decisions\")}</h4>
+            <Table<ChaseDecision>
+              rowKey={(d) => `${d.decision}-${d.decidedTime}`}
+              size=\"small\"
+              pagination={false}
+              dataSource={detail.decisions}
+              columns={decisionColumns}
+            />
+          </>
+        )}
+      </Modal>
+
+      <Modal
+        title={noteModal?.title}
+        open={noteModal !== null}
+        onCancel={() => setNoteModal(null)}
+        onOk={async () => {
+          if (!noteModal) return;
+          try {
+            await noteModal.action();
+            void message.success(t(\"chase.action.done\"));
+            setNoteModal(null);
+            setDetail(null);
+            await reload();
+          } catch {
+            // interceptor 已提示
+          }
+        }}
+      >
+        <Form form={noteForm} layout=\"vertical\">
+          <Form.Item name=\"note\" label={t(\"chase.action.note\")}>
+            <Input.TextArea rows={3} maxLength={2000} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+"
+
+ ❯ src/tests/procurementChaseMobileLayout.test.tsx:196:22
+    194|   it("详情弹层在窄屏为 Descriptions 使用响应式列数、底部按钮区可换行",…
+    195|     // 结构守卫：Descriptions 列数必须响应式（xs:1），footer Space 必…
+    196|     expect(PAGE_SRC).toMatch(/column=\{\{\s*xs:\s*1/);
+       |                      ^
+    197|     expect(PAGE_SRC).toMatch(/wrap/);
+    198|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  11:22:55
+   Duration  2.70s (transform 236ms, setup 192ms, collect 1.40s, tests 150ms, environment 714ms, prepare 48ms)
+

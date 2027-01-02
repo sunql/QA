@@ -329,7 +329,32 @@
 
 ---
 
-<!-- BATCH_2_PLACEHOLDER -->
+### 供 F05 批次 2（知识问答）
+
+**批次范围**：智能问答中心 + 企业知识中心（17 路由：P1 5 / 仅缺证据 0 / 阻塞 0 / 已达标 12）。
+
+**已审 — 待 F05 整改（5 P1视觉）**：
+
+| # | 路由 | 场景 | 组件文件 | 问题（最小改动候选） |
+|---:|---|---|---|---|
+| 1 | `/home` | V02 | `frontend/src/pages/HomeDashboardPage.tsx` | h1 20px/600 为自定义问候（非 PageHeader）；外壳24 + 页根24 = **48 双留白** → 去页面外层 24（保留问候区内部留白）；若需统一标题则 `PageHeader` 标题/问候并存口径需 D 确认（保持 V02 `h1=1 20px/600`） |
+| 2 | `/admin/wiki-conflicts` | V25（存量隐藏，直达） | `frontend/src/pages/AdminWikiConflictsPage.tsx` | 无 h1（h2「冲突检测」21px/700）；24+24=**48** → PageHeader + 去根 padding；**不恢复隐藏菜单**（C05 C2/C1） |
+| 3 | `/admin/wiki-suggestions` | V26（存量隐藏，直达） | `frontend/src/pages/AdminWikiSuggestionsPage.tsx` | 无 h1（h2「结构化建议」21px/700）；24+24=**48** → 同上 |
+| 4 | `/admin/wiki-coverage` | V27（存量隐藏，直达） | `frontend/src/pages/AdminWikiCoveragePage.tsx` | 无 h1（h2「覆盖度看板」21px/700）；24+24=**48** → 同上 |
+| 5 | `/documents/workbook-review/:catalogId` | —（动态子路由，catalogId=303 真实数据） | `frontend/src/pages/WorkInstructionReviewPage.tsx` | 无 h1；24+24=**48** → PageHeader + 去根 padding（保留版式告警与复核操作） |
+
+**已审 — 仅缺证据/待裁定（0）**：无。
+
+**待审 — 阻塞（0）**：无。
+
+**已达标（12，复用不改）**：`/admin/document-relations-review`、`/admin/wiki-categories`、`/admin/wiki-graph`、`/admin/wiki-import`（注：环境 SECRET_KEY Fernet toast 观察见 §12，非布局）、`/admin/wiki-links`、`/admin/wiki-pages`、`/chat`、`/contract-clauses`、`/documents`、`/preview`（V75 上下文）、`/retrieval-evals`、`/wiki-chat`。
+
+**交接注意**：
+- 本批 P1 仅 4 个独占页面 + `/home`；其中 V25/V26/V27 为存量隐藏页（C05 C2 已登记未对齐），**F05 只改页面模板，不改菜单可见性/授权**（隐藏口径由 F06/D09 裁定）；若 D 决定隐藏页不投入整改，可批准范围裁剪（须写范围/依据/责任人/风险/到期/复测）。
+- `/home` 是 V02（C05 责任包）已判通过页，F05 若改须 F03/F07 回归指标卡与 V02 证据。
+- `/documents/workbook-review/:catalogId` 为 76 场景外动态子路由（F03 38 项未含）；F05 改后需用真实 catalogId 303 复测（1440/1920 + 告警态）。
+- 本批无 F03 38 项交集（V02 不在 38 行；V25–27 为隐藏上下文），无需 F03 改前基线，但 F05 改后仍由 F07 统一候选复测。
+
 
 ---
 
@@ -392,4 +417,5 @@
 - 2027-01-02：证据骨架 + PR #408 Draft（`9a10c150`）
 - 2027-01-02：S1 静态扫描 / S2 隔离环境+合成 admin / S3 真实浏览器实测 / S4 分组+CSV（本提交）
 - 2027-01-02：**供 F05 批次 1（应用与数据）交接**（本提交，§10 批次 1）
-- 待续：供 F05 批次 2（知识问答）、批次 3（运维安全系统）+ 收尾清理
+- 2027-01-02：**供 F05 批次 2（知识问答）交接**（本提交）
+- 待续：供 F05 批次 3（运维安全系统）+ 收尾清理

@@ -1,0 +1,178 @@
+{
+  "/agent-orchestrations@1440x900": {
+    "url": "/agent-orchestrations",
+    "h1s": [],
+    "visibleH1Count": 0,
+    "pageHeaderCount": 0,
+    "headings": [
+      {
+        "tag": "h4",
+        "text": "Agent 编排配置",
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(15, 23, 42)"
+      }
+    ],
+    "shellPaddingLeft": 24,
+    "rootPaddingLeft": 0,
+    "cumulativePaddingLeft": 24,
+    "effectiveInset": 37,
+    "contentAnchor": "heading:h4:Agent 编排配置",
+    "scrollWidth": 1116,
+    "clientWidth": 1116,
+    "horizontalOverflow": false,
+    "overflowElements": []
+  },
+  "/agent-orchestrations@1920x1080": {
+    "url": "/agent-orchestrations",
+    "h1s": [],
+    "visibleH1Count": 0,
+    "pageHeaderCount": 0,
+    "headings": [
+      {
+        "tag": "h4",
+        "text": "Agent 编排配置",
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(15, 23, 42)"
+      }
+    ],
+    "shellPaddingLeft": 24,
+    "rootPaddingLeft": 0,
+    "cumulativePaddingLeft": 24,
+    "effectiveInset": 37,
+    "contentAnchor": "heading:h4:Agent 编排配置",
+    "scrollWidth": 1596,
+    "clientWidth": 1596,
+    "horizontalOverflow": false,
+    "overflowElements": []
+  },
+  "/agent-orchestrations@390x844": {
+    "url": "/agent-orchestrations",
+    "h1s": [],
+    "visibleH1Count": 0,
+    "pageHeaderCount": 0,
+    "headings": [
+      {
+        "tag": "h4",
+        "text": "Agent 编排配置",
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "color": "rgb(15, 23, 42)"
+      }
+    ],
+    "shellPaddingLeft": 24,
+    "rootPaddingLeft": 0,
+    "cumulativePaddingLeft": 24,
+    "effectiveInset": 37,
+    "contentAnchor": "heading:h4:Agent 编排配置",
+    "scrollWidth": 692,
+    "clientWidth": 390,
+    "horizontalOverflow": true,
+    "overflowElements": [
+      {
+        "tag": "table",
+        "width": 655,
+        "overBy": 302
+      },
+      {
+        "tag": "thead",
+        "width": 655,
+        "overBy": 302
+      },
+      {
+        "tag": "tr",
+        "width": 655,
+        "overBy": 302
+      }
+    ]
+  },
+  "/data-domains@1440x900": {
+    "url": "/data-domains",
+    "h1s": [],
+    "visibleH1Count": 0,
+    "pageHeaderCount": 0,
+    "headings": [
+      {
+        "tag": "h2",
+        "text": "业务域管理",
+        "fontSize": "21px",
+        "fontWeight": "700",
+        "color": "rgb(15, 23, 42)"
+      }
+    ],
+    "shellPaddingLeft": 24,
+    "rootPaddingLeft": 24,
+    "cumulativePaddingLeft": 48,
+    "effectiveInset": 48,
+    "contentAnchor": "heading:h2:业务域管理",
+    "scrollWidth": 1116,
+    "clientWidth": 1116,
+    "horizontalOverflow": false,
+    "overflowElements": []
+  },
+  "/data-domains@1920x1080": {
+    "url": "/data-domains",
+    "h1s": [],
+    "visibleH1Count": 0,
+    "pageHeaderCount": 0,
+    "headings": [
+      {
+        "tag": "h2",
+        "text": "业务域管理",
+        "fontSize": "21px",
+        "fontWeight": "700",
+        "color": "rgb(15, 23, 42)"
+      }
+    ],
+    "shellPaddingLeft": 24,
+    "rootPaddingLeft": 24,
+    "cumulativePaddingLeft": 48,
+    "effectiveInset": 48,
+    "contentAnchor": "heading:h2:业务域管理",
+    "scrollWidth": 1596,
+    "clientWidth": 1596,
+    "horizontalOverflow": false,
+    "overflowElements": []
+  },
+  "/data-domains@390x844": {
+    "url": "/data-domains",
+    "h1s": [],
+    "visibleH1Count": 0,
+    "pageHeaderCount": 0,
+    "headings": [
+      {
+        "tag": "h2",
+        "text": "业务域管理",
+        "fontSize": "21px",
+        "fontWeight": "700",
+        "color": "rgb(15, 23, 42)"
+      }
+    ],
+    "shellPaddingLeft": 24,
+    "rootPaddingLeft": 24,
+    "cumulativePaddingLeft": 48,
+    "effectiveInset": 48,
+    "contentAnchor": "heading:h2:业务域管理",
+    "scrollWidth": 614,
+    "clientWidth": 390,
+    "horizontalOverflow": true,
+    "overflowElements": [
+      {
+        "tag": "table",
+        "width": 566,
+        "overBy": 224
+      },
+      {
+        "tag": "thead",
+        "width": 566,
+        "overBy": 224
+      },
+      {
+        "tag": "tr",
+        "width": 566,
+        "overBy": 224
+      }
+    ]
+  }
+}

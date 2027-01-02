@@ -1,0 +1,10 @@
+  PR_RUN_ID: 53181758358
+  PR_RUN_ID: 53181758358
+  HEAD_SHA: 6c93d5704ad9ceea0cc580d0df23f1c95ad0386f
+  PR_RUN_CREATED_AT: 2027-01-01T18:37:22Z
+  RUN_EVENT: pull_request
+  RUN_BRANCH: fix/recall-vector-scope-ods
+judged_kind=pull request
+tool_exit_code=0
+core_check_exit_code=0
+{"conclusion":"success","html_url":"https://github.com/sunql/QA/runs/164710360275","name":"merge-gate / failure-set-diff"}

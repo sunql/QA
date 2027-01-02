@@ -27,6 +27,7 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 
+import PageHeader from "../components/layout/PageHeader";
 import { listClasses, listPropertiesByClass } from "../api/ontology";
 import {
   getDatasourceSchema,
@@ -47,7 +48,6 @@ import type { DataSource } from "../types/datasource";
 import type { OntologyClass } from "../types/ontology";
 import type { RuleType, Severity } from "../types/dataQuality";
 
-const { Title } = Typography;
 
 export interface BatchDraftRule {
   /** 行 key（用列名 + 类型 + 索引稳定） */
@@ -334,7 +334,7 @@ export default function DataQualityRuleBatchCreatePage() {
 
   if (loadingBoot) {
     return (
-      <div style={{ padding: 24 }}>
+      <div>
         <Spin tip="Loading..." />
       </div>
     );
@@ -408,7 +408,7 @@ export default function DataQualityRuleBatchCreatePage() {
   // 完成后跳回
   if (saveResult && saveResult.failed === 0 && saveResult.success > 0) {
     return (
-      <div style={{ padding: 24 }}>
+      <div>
         <Result
           status="success"
           title={t("dataQuality.batchCreate.saveSuccess", {
@@ -430,17 +430,16 @@ export default function DataQualityRuleBatchCreatePage() {
   }
 
   return (
-    <div style={{ padding: 24, maxWidth: 1200, margin: "0 auto" }}>
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
-        <div>
-          <Title level={3} style={{ margin: 0 }}>
-            {t("dataQuality.batchCreate.pageTitle")}
-          </Title>
+    <div>
+      <PageHeader
+        title={t("dataQuality.batchCreate.pageTitle")}
+        help={
           <Typography.Text type="secondary">
             {t("dataQuality.batchCreate.pageSubtitle")}
           </Typography.Text>
-        </div>
-
+        }
+      />
+      <Space direction="vertical" size={16} style={{ width: "100%" }}>
         <Steps
           current={step}
           items={[

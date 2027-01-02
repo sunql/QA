@@ -9,9 +9,10 @@
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { App, Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Typography } from "antd";
+import { App, Button, Checkbox, Empty, List, Popconfirm, Space, Tag } from "antd";
 import { ArrowLeftOutlined, DeleteOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../../components/layout/PageHeader";
 import { useResearchStore } from "../../stores/researchStore";
 import { useDatasourceOptions, datasourceName } from "../../hooks/useDatasourceOptions";
 import type { DataSource } from "../../types/datasource";
@@ -212,28 +213,28 @@ export default function ResearchHistoryPage() {
   };
 
   return (
-    <div style={{ padding: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <Space>
-          {/* 返回列表页（发起新研究）。点「开始研究」或这里都能回到 /research。 */}
-          <Button
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate("/research")}
-          >
-            {t("research.history.back")}
-          </Button>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {t("research.history.title")}
-          </Typography.Title>
-        </Space>
-        <Button
-          type="primary"
-          disabled={selectedIds.length < 2}
-          onClick={openCompare}
-        >
-          {t("research.list.compare")}
-        </Button>
-      </div>
+    <div>
+      <PageHeader
+        title={t("research.history.title")}
+        actions={
+          <Space wrap>
+            {/* 返回列表页（发起新研究）。点「开始研究」或这里都能回到 /research。 */}
+            <Button
+              icon={<ArrowLeftOutlined />}
+              onClick={() => navigate("/research")}
+            >
+              {t("research.history.back")}
+            </Button>
+            <Button
+              type="primary"
+              disabled={selectedIds.length < 2}
+              onClick={openCompare}
+            >
+              {t("research.list.compare")}
+            </Button>
+          </Space>
+        }
+      />
       <SessionList
         sessions={sessions}
         loading={sessionsLoading}

@@ -1,0 +1,9 @@
+  PR_RUN_ID: 53240476894
+  PR_RUN_ID: 53240476894
+  HEAD_SHA: 96dbb8e63fdfc062ef46b3646d2f1120ffc20def
+  RUN_EVENT: push
+  RUN_BRANCH: main
+judged_kind=main push
+tool_exit_code=0
+core_check_exit_code=0
+{"conclusion":"success","html_url":"https://github.com/sunql/QA/runs/164897968774","name":"merge-gate / failure-set-diff"}

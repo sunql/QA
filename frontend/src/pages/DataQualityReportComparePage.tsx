@@ -22,9 +22,10 @@ import {
   Spin,
   Table,
   Tag,
-  Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
+import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
   compareReports,
   listReports,
@@ -65,6 +66,7 @@ function formatPct(n: number | null | undefined): string {
 }
 
 export default function DataQualityReportComparePage() {
+  const { t } = useTranslation();
   const { message } = App.useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -197,7 +199,7 @@ export default function DataQualityReportComparePage() {
 
   return (
     <div>
-      <Typography.Title level={3}>报告对比</Typography.Title>
+      <PageHeader title={t("dataQuality.reports.compare.title")} />
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
           placeholder="左侧报告"

@@ -149,3 +149,14 @@ describe("research.checkpoint hints", () => {
     });
   }
 });
+
+describe("NAV-F05 shared title keys", () => {
+  it("zh-CN/en-US provide the locked title keys for batch 1 pages", () => {
+    expect(zhCN.feature.title).toBe("特征目录");
+    expect(enUS.feature.title).toBe("Feature Catalog");
+    expect(zhCN.entityMapping.title).toBe("编码映射");
+    expect(enUS.entityMapping.title).toBe("Code Mapping");
+    expect(zhCN.dataQuality.reports.compare.title).toBe("报告对比");
+    expect(enUS.dataQuality.reports.compare.title).toBe("Report Comparison");
+  });
+});

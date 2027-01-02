@@ -1,0 +1,23 @@
+$ git grep -n 'NAV_UI_ONLY' -- frontend/e2e
+frontend/e2e/nav-ui-real.spec.ts:21: *   NAV_UI_ONLY=V01,V31（仅跑指定行）
+frontend/e2e/support/navUiReal.ts:151:    only: (process.env.NAV_UI_ONLY ?? "")
+exit=0
+
+$ (cd frontend && npx playwright test -c e2e/nav-ui-real.playwright.config.ts --list)
+  nav-ui-real.spec.ts:401:3 › V74 数据 · 草稿页签（/ontology?tab=drafts｜D 档）
+  nav-ui-real.spec.ts:401:3 › V75 企业知识 · 已授权文档预览（/preview｜D 档）
+  nav-ui-real.spec.ts:401:3 › V76 应用 · 设计器打开态（/admin/ai-applications｜D 档）
+  nav-ui-real.spec.ts:413:1 › UI-06 采集汇总（run report 与矩阵分母核对）
+Total: 77 tests in 1 file
+exit=0
+
+$ (cd frontend && npx playwright test -c e2e/nav-f03-interaction.playwright.config.ts --list)
+  nav-f03-interaction.spec.ts:21:5 › V45 质量生成 1440x900
+  nav-f03-interaction.spec.ts:21:5 › V45 质量生成 1920x1080
+  nav-f03-interaction.spec.ts:21:5 › V46 质量报告 1440x900
+  nav-f03-interaction.spec.ts:21:5 › V46 质量报告 1920x1080
+Total: 38 tests in 1 file
+exit=0
+
+$ git diff --check
+exit=0

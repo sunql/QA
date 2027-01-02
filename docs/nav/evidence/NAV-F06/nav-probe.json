@@ -1,0 +1,2458 @@
+{
+ "schema": "navf06-nav-probe/v1",
+ "capturedAt": "2027-01-02T03:25:20.819709+00:00",
+ "apiBase": "http://127.0.0.1:8072/api/v1",
+ "tenant": "default",
+ "stack": "frontend 5222 -> backend 8072 -> 5434/qa_metadata_test_navf06",
+ "identities": {
+  "navf06_admin": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.qa",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.qa.entry"
+     ]
+    },
+    {
+     "code": "center.app",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.app.design",
+      "group.app.procurement",
+      "group.app.agents"
+     ]
+    },
+    {
+     "code": "center.knowledge",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.knowledge.asset",
+      "group.knowledge.qa",
+      "group.knowledge.category",
+      "group.knowledge.governance",
+      "group.knowledge.import"
+     ]
+    },
+    {
+     "code": "center.data",
+     "perspectives": [
+      "business",
+      "technical"
+     ],
+     "defaultPerspective": "business",
+     "groups": [
+      "group.data.business.architecture",
+      "group.data.business.semantics",
+      "group.data.business.metrics",
+      "group.data.business.workbench",
+      "group.data.tech.ingest",
+      "group.data.tech.ontology",
+      "group.data.tech.ontologyGov",
+      "group.data.tech.semantics",
+      "group.data.tech.quality",
+      "group.data.tech.lineage"
+     ]
+    },
+    {
+     "code": "center.ops",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.ops.workflow",
+      "group.ops.config",
+      "group.ops.aiServices",
+      "group.ops.storage",
+      "group.ops.monitor"
+     ]
+    },
+    {
+     "code": "center.security",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.security.audit"
+     ]
+    },
+    {
+     "code": "center.system",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.system.org",
+      "group.system.permission",
+      "group.system.menu",
+      "group.system.personal"
+     ]
+    }
+   ],
+   "utilityCodes": [
+    "item.home"
+   ],
+   "leafRows": 53,
+   "uniqueLeafCodes": 50,
+   "codes": [
+    "item.adminAudit",
+    "item.adminFeatureRules",
+    "item.adminMenus",
+    "item.adminOrganizations",
+    "item.adminRoles",
+    "item.adminSystemConfig",
+    "item.adminTools",
+    "item.adminUsers",
+    "item.agentOrchestration",
+    "item.agentRuntime",
+    "item.agentTasks",
+    "item.agents",
+    "item.aiApplications",
+    "item.businessObjects",
+    "item.chat",
+    "item.contractClauses",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.datasource",
+    "item.dictionaryConfig",
+    "item.discoveryReview",
+    "item.documentRelationReview",
+    "item.documents",
+    "item.embeddings",
+    "item.entityMapping",
+    "item.features",
+    "item.graph",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.models",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.procurementAgents",
+    "item.procurementBindings",
+    "item.procurementChase",
+    "item.procurementCopilot",
+    "item.procurementPendingDelivery",
+    "item.profile",
+    "item.semanticRelease",
+    "item.status",
+    "item.usage",
+    "item.vectors",
+    "item.wikiCategories",
+    "item.wikiChat",
+    "item.wikiLinks",
+    "item.workflowApprovals",
+    "item.workflowDefinitions",
+    "item.workflowInstances"
+   ],
+   "leaves": [
+    {
+     "center": "center.qa",
+     "group": "group.qa.entry",
+     "code": "item.chat",
+     "path": "/chat",
+     "placement": "global",
+     "presentationId": "item.chat#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.design",
+     "code": "item.aiApplications",
+     "path": "/admin/ai-applications",
+     "placement": "global",
+     "presentationId": "item.aiApplications#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": "ENABLE_AI_APPLICATIONS",
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementCopilot",
+     "path": "/procurement/copilot",
+     "placement": "workspace",
+     "presentationId": "item.procurementCopilot#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementAgents",
+     "path": "/procurement/agents",
+     "placement": "workspace",
+     "presentationId": "item.procurementAgents#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementPendingDelivery",
+     "path": "/procurement/pending-delivery",
+     "placement": "workspace",
+     "presentationId": "item.procurementPendingDelivery#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementChase",
+     "path": "/procurement/chase",
+     "placement": "workspace",
+     "presentationId": "item.procurementChase#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementBindings",
+     "path": "/procurement/bindings",
+     "placement": "workspace",
+     "presentationId": "item.procurementBindings#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.agents",
+     "code": "item.agents",
+     "path": "/agents",
+     "placement": "global",
+     "presentationId": "item.agents#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.agents",
+     "code": "item.agentRuntime",
+     "path": "/agents/run",
+     "placement": "global",
+     "presentationId": "item.agentRuntime#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.agents",
+     "code": "item.agentOrchestration",
+     "path": "/agent-orchestrations",
+     "placement": "global",
+     "presentationId": "item.agentOrchestration#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": "ENABLE_AGENT_ORCHESTRATION",
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.app",
+     "group": "group.app.agents",
+     "code": "item.agentTasks",
+     "path": "/agent-tasks",
+     "placement": "global",
+     "presentationId": "item.agentTasks#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": "ENABLE_AGENT_ORCHESTRATION",
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.knowledge",
+     "group": "group.knowledge.asset",
+     "code": "item.documents",
+     "path": "/documents",
+     "placement": "global",
+     "presentationId": "item.documents#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.knowledge",
+     "group": "group.knowledge.qa",
+     "code": "item.wikiChat",
+     "path": "/wiki-chat",
+     "placement": "global",
+     "presentationId": "item.wikiChat#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.knowledge",
+     "group": "group.knowledge.category",
+     "code": "item.wikiCategories",
+     "path": "/admin/wiki-categories",
+     "placement": "global",
+     "presentationId": "item.wikiCategories#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.knowledge",
+     "group": "group.knowledge.governance",
+     "code": "item.wikiLinks",
+     "path": "/admin/wiki-links",
+     "placement": "global",
+     "presentationId": "item.wikiLinks#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.knowledge",
+     "group": "group.knowledge.governance",
+     "code": "item.documentRelationReview",
+     "path": "/admin/document-relations-review",
+     "placement": "global",
+     "presentationId": "item.documentRelationReview#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.knowledge",
+     "group": "group.knowledge.import",
+     "code": "item.contractClauses",
+     "path": "/contract-clauses",
+     "placement": "global",
+     "presentationId": "item.contractClauses#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.dataDomains",
+     "path": "/data-domains",
+     "placement": "global",
+     "presentationId": "item.dataDomains#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.businessObjects",
+     "path": "/business-objects",
+     "placement": "global",
+     "presentationId": "item.businessObjects#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.semantics",
+     "code": "item.ontologyProperties",
+     "path": "/ontology-properties",
+     "placement": "global",
+     "presentationId": "item.ontologyProperties#business-property",
+     "canonical": false,
+     "aliasOf": "item.ontologyProperties",
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.semantics",
+     "code": "item.ontology",
+     "path": "/ontology",
+     "placement": "global",
+     "presentationId": "item.ontology#business-semantics",
+     "canonical": false,
+     "aliasOf": "item.ontology",
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.semantics",
+     "code": "item.ontology",
+     "path": "/ontology",
+     "placement": "global",
+     "presentationId": "item.ontology#business-relation",
+     "canonical": false,
+     "aliasOf": "item.ontology",
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.metrics",
+     "code": "item.kpiCatalog",
+     "path": "/kpi-catalog",
+     "placement": "global",
+     "presentationId": "item.kpiCatalog#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.workbench",
+     "code": "item.objectWorkbench",
+     "path": "/object-workbench",
+     "placement": "global",
+     "presentationId": "item.objectWorkbench#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ingest",
+     "code": "item.localImport",
+     "path": "/local-import",
+     "placement": "global",
+     "presentationId": "item.localImport#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontology",
+     "code": "item.ontology",
+     "path": "/ontology",
+     "placement": "global",
+     "presentationId": "item.ontology#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontology",
+     "code": "item.ontologyProperties",
+     "path": "/ontology-properties",
+     "placement": "global",
+     "presentationId": "item.ontologyProperties#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontologyGov",
+     "code": "item.discoveryReview",
+     "path": "/discovery-review",
+     "placement": "global",
+     "presentationId": "item.discoveryReview#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontologyGov",
+     "code": "item.semanticRelease",
+     "path": "/semantic-release",
+     "placement": "global",
+     "presentationId": "item.semanticRelease#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.features",
+     "path": "/features",
+     "placement": "global",
+     "presentationId": "item.features#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.entityMapping",
+     "path": "/entity-mapping",
+     "placement": "global",
+     "presentationId": "item.entityMapping#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.adminFeatureRules",
+     "path": "/admin/feature-rules",
+     "placement": "global",
+     "presentationId": "item.adminFeatureRules#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.quality",
+     "code": "item.dataQuality",
+     "path": "/data-quality",
+     "placement": "global",
+     "presentationId": "item.dataQuality#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.lineage",
+     "code": "item.lineage",
+     "path": "/lineage",
+     "placement": "global",
+     "presentationId": "item.lineage#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.workflow",
+     "code": "item.workflowDefinitions",
+     "path": "/workflow/definitions",
+     "placement": "global",
+     "presentationId": "item.workflowDefinitions#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.workflow",
+     "code": "item.workflowInstances",
+     "path": "/workflow",
+     "placement": "global",
+     "presentationId": "item.workflowInstances#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.workflow",
+     "code": "item.workflowApprovals",
+     "path": "/workflow/approvals",
+     "placement": "global",
+     "presentationId": "item.workflowApprovals#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.config",
+     "code": "item.datasource",
+     "path": "/datasource",
+     "placement": "global",
+     "presentationId": "item.datasource#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.config",
+     "code": "item.dictionaryConfig",
+     "path": "/dictionaries",
+     "placement": "global",
+     "presentationId": "item.dictionaryConfig#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.config",
+     "code": "item.adminSystemConfig",
+     "path": "/admin/system-config",
+     "placement": "global",
+     "presentationId": "item.adminSystemConfig#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.aiServices",
+     "code": "item.models",
+     "path": "/models",
+     "placement": "global",
+     "presentationId": "item.models#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.aiServices",
+     "code": "item.embeddings",
+     "path": "/embeddings",
+     "placement": "global",
+     "presentationId": "item.embeddings#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.aiServices",
+     "code": "item.adminTools",
+     "path": "/admin/tools",
+     "placement": "global",
+     "presentationId": "item.adminTools#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.storage",
+     "code": "item.graph",
+     "path": "/graph",
+     "placement": "global",
+     "presentationId": "item.graph#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.storage",
+     "code": "item.vectors",
+     "path": "/vectors",
+     "placement": "global",
+     "presentationId": "item.vectors#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.monitor",
+     "code": "item.status",
+     "path": "/status",
+     "placement": "global",
+     "presentationId": "item.status#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.ops",
+     "group": "group.ops.monitor",
+     "code": "item.usage",
+     "path": "/usage",
+     "placement": "global",
+     "presentationId": "item.usage#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.security",
+     "group": "group.security.audit",
+     "code": "item.adminAudit",
+     "path": "/admin/audit",
+     "placement": "global",
+     "presentationId": "item.adminAudit#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.system",
+     "group": "group.system.org",
+     "code": "item.adminOrganizations",
+     "path": "/admin/organizations",
+     "placement": "global",
+     "presentationId": "item.adminOrganizations#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.system",
+     "group": "group.system.org",
+     "code": "item.adminUsers",
+     "path": "/admin/users",
+     "placement": "global",
+     "presentationId": "item.adminUsers#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.system",
+     "group": "group.system.permission",
+     "code": "item.adminRoles",
+     "path": "/admin/roles",
+     "placement": "global",
+     "presentationId": "item.adminRoles#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.system",
+     "group": "group.system.menu",
+     "code": "item.adminMenus",
+     "path": "/admin/menus",
+     "placement": "global",
+     "presentationId": "item.adminMenus#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.system",
+     "group": "group.system.personal",
+     "code": "item.profile",
+     "path": "/profile",
+     "placement": "global",
+     "presentationId": "item.profile#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.adminAudit",
+    "item.adminFeatureRules",
+    "item.adminMenus",
+    "item.adminOrganizations",
+    "item.adminRoles",
+    "item.adminSystemConfig",
+    "item.adminTools",
+    "item.adminUsers",
+    "item.agentOrchestration",
+    "item.agentRuntime",
+    "item.agentTasks",
+    "item.agents",
+    "item.aiApplications",
+    "item.businessObjects",
+    "item.chat",
+    "item.contractClauses",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.datasource",
+    "item.dictionaryConfig",
+    "item.discoveryReview",
+    "item.documentRelationReview",
+    "item.documents",
+    "item.embeddings",
+    "item.entityMapping",
+    "item.features",
+    "item.graph",
+    "item.home",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.models",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.procurementAgents",
+    "item.procurementBindings",
+    "item.procurementChase",
+    "item.procurementCopilot",
+    "item.procurementPendingDelivery",
+    "item.profile",
+    "item.semanticRelease",
+    "item.status",
+    "item.usage",
+    "item.vectors",
+    "item.wikiCategories",
+    "item.wikiChat",
+    "item.wikiLinks",
+    "item.workflowApprovals",
+    "item.workflowDefinitions",
+    "item.workflowInstances"
+   ]
+  },
+  "navf06_biz": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.data",
+     "perspectives": [
+      "business"
+     ],
+     "defaultPerspective": "business",
+     "groups": [
+      "group.data.business.architecture",
+      "group.data.business.metrics",
+      "group.data.business.workbench"
+     ]
+    }
+   ],
+   "utilityCodes": [],
+   "leafRows": 4,
+   "uniqueLeafCodes": 4,
+   "codes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.kpiCatalog",
+    "item.objectWorkbench"
+   ],
+   "leaves": [
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.dataDomains",
+     "path": "/data-domains",
+     "placement": "global",
+     "presentationId": "item.dataDomains#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.businessObjects",
+     "path": "/business-objects",
+     "placement": "global",
+     "presentationId": "item.businessObjects#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.metrics",
+     "code": "item.kpiCatalog",
+     "path": "/kpi-catalog",
+     "placement": "global",
+     "presentationId": "item.kpiCatalog#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.workbench",
+     "code": "item.objectWorkbench",
+     "path": "/object-workbench",
+     "placement": "global",
+     "presentationId": "item.objectWorkbench#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.kpiCatalog",
+    "item.objectWorkbench"
+   ]
+  },
+  "navf06_tech": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.data",
+     "perspectives": [
+      "technical"
+     ],
+     "defaultPerspective": "technical",
+     "groups": [
+      "group.data.tech.ingest",
+      "group.data.tech.ontologyGov",
+      "group.data.tech.semantics",
+      "group.data.tech.quality",
+      "group.data.tech.lineage"
+     ]
+    }
+   ],
+   "utilityCodes": [],
+   "leafRows": 7,
+   "uniqueLeafCodes": 7,
+   "codes": [
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.lineage",
+    "item.localImport",
+    "item.semanticRelease"
+   ],
+   "leaves": [
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ingest",
+     "code": "item.localImport",
+     "path": "/local-import",
+     "placement": "global",
+     "presentationId": "item.localImport#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontologyGov",
+     "code": "item.discoveryReview",
+     "path": "/discovery-review",
+     "placement": "global",
+     "presentationId": "item.discoveryReview#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontologyGov",
+     "code": "item.semanticRelease",
+     "path": "/semantic-release",
+     "placement": "global",
+     "presentationId": "item.semanticRelease#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.features",
+     "path": "/features",
+     "placement": "global",
+     "presentationId": "item.features#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.entityMapping",
+     "path": "/entity-mapping",
+     "placement": "global",
+     "presentationId": "item.entityMapping#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.quality",
+     "code": "item.dataQuality",
+     "path": "/data-quality",
+     "placement": "global",
+     "presentationId": "item.dataQuality#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.lineage",
+     "code": "item.lineage",
+     "path": "/lineage",
+     "placement": "global",
+     "presentationId": "item.lineage#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.lineage",
+    "item.localImport",
+    "item.semanticRelease"
+   ]
+  },
+  "navf06_dual": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.data",
+     "perspectives": [
+      "business",
+      "technical"
+     ],
+     "defaultPerspective": "business",
+     "groups": [
+      "group.data.business.architecture",
+      "group.data.business.semantics",
+      "group.data.business.metrics",
+      "group.data.business.workbench",
+      "group.data.tech.ingest",
+      "group.data.tech.ontology",
+      "group.data.tech.ontologyGov",
+      "group.data.tech.semantics",
+      "group.data.tech.quality",
+      "group.data.tech.lineage"
+     ]
+    }
+   ],
+   "utilityCodes": [
+    "item.home"
+   ],
+   "leafRows": 16,
+   "uniqueLeafCodes": 13,
+   "codes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.semanticRelease"
+   ],
+   "leaves": [
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.dataDomains",
+     "path": "/data-domains",
+     "placement": "global",
+     "presentationId": "item.dataDomains#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.businessObjects",
+     "path": "/business-objects",
+     "placement": "global",
+     "presentationId": "item.businessObjects#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.semantics",
+     "code": "item.ontologyProperties",
+     "path": "/ontology-properties",
+     "placement": "global",
+     "presentationId": "item.ontologyProperties#business-property",
+     "canonical": false,
+     "aliasOf": "item.ontologyProperties",
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.semantics",
+     "code": "item.ontology",
+     "path": "/ontology",
+     "placement": "global",
+     "presentationId": "item.ontology#business-semantics",
+     "canonical": false,
+     "aliasOf": "item.ontology",
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.semantics",
+     "code": "item.ontology",
+     "path": "/ontology",
+     "placement": "global",
+     "presentationId": "item.ontology#business-relation",
+     "canonical": false,
+     "aliasOf": "item.ontology",
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.metrics",
+     "code": "item.kpiCatalog",
+     "path": "/kpi-catalog",
+     "placement": "global",
+     "presentationId": "item.kpiCatalog#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.workbench",
+     "code": "item.objectWorkbench",
+     "path": "/object-workbench",
+     "placement": "global",
+     "presentationId": "item.objectWorkbench#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ingest",
+     "code": "item.localImport",
+     "path": "/local-import",
+     "placement": "global",
+     "presentationId": "item.localImport#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontology",
+     "code": "item.ontology",
+     "path": "/ontology",
+     "placement": "global",
+     "presentationId": "item.ontology#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontology",
+     "code": "item.ontologyProperties",
+     "path": "/ontology-properties",
+     "placement": "global",
+     "presentationId": "item.ontologyProperties#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontologyGov",
+     "code": "item.discoveryReview",
+     "path": "/discovery-review",
+     "placement": "global",
+     "presentationId": "item.discoveryReview#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.ontologyGov",
+     "code": "item.semanticRelease",
+     "path": "/semantic-release",
+     "placement": "global",
+     "presentationId": "item.semanticRelease#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.features",
+     "path": "/features",
+     "placement": "global",
+     "presentationId": "item.features#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.semantics",
+     "code": "item.entityMapping",
+     "path": "/entity-mapping",
+     "placement": "global",
+     "presentationId": "item.entityMapping#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.quality",
+     "code": "item.dataQuality",
+     "path": "/data-quality",
+     "placement": "global",
+     "presentationId": "item.dataQuality#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.tech.lineage",
+     "code": "item.lineage",
+     "path": "/lineage",
+     "placement": "global",
+     "presentationId": "item.lineage#technical",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "technical"
+     ],
+     "groupPerspectives": [
+      "technical"
+     ]
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.home",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.semanticRelease"
+   ]
+  },
+  "navf06_none": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [],
+   "utilityCodes": [],
+   "leafRows": 0,
+   "uniqueLeafCodes": 0,
+   "codes": [],
+   "leaves": [],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": []
+  },
+  "navf06_po_chase": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.app",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.app.procurement"
+     ]
+    }
+   ],
+   "utilityCodes": [],
+   "leafRows": 1,
+   "uniqueLeafCodes": 1,
+   "codes": [
+    "item.procurementChase"
+   ],
+   "leaves": [
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementChase",
+     "path": "/procurement/chase",
+     "placement": "workspace",
+     "presentationId": "item.procurementChase#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.procurementChase"
+   ]
+  },
+  "navf06_po_design": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.app",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.app.design"
+     ]
+    }
+   ],
+   "utilityCodes": [],
+   "leafRows": 1,
+   "uniqueLeafCodes": 1,
+   "codes": [
+    "item.aiApplications"
+   ],
+   "leaves": [
+    {
+     "center": "center.app",
+     "group": "group.app.design",
+     "code": "item.aiApplications",
+     "path": "/admin/ai-applications",
+     "placement": "global",
+     "presentationId": "item.aiApplications#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": "ENABLE_AI_APPLICATIONS",
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.aiApplications"
+   ]
+  },
+  "navf06_hidden_grant": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.app",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.app.procurement"
+     ]
+    }
+   ],
+   "utilityCodes": [],
+   "leafRows": 1,
+   "uniqueLeafCodes": 1,
+   "codes": [
+    "item.procurementBindings"
+   ],
+   "leaves": [
+    {
+     "center": "center.app",
+     "group": "group.app.procurement",
+     "code": "item.procurementBindings",
+     "path": "/procurement/bindings",
+     "placement": "workspace",
+     "presentationId": "item.procurementBindings#workspace",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.procurementBindings"
+   ]
+  },
+  "navf06_revoke": {
+   "loginStatus": 200,
+   "navStatus": 200,
+   "centers": [
+    {
+     "code": "center.qa",
+     "perspectives": [],
+     "defaultPerspective": null,
+     "groups": [
+      "group.qa.entry"
+     ]
+    },
+    {
+     "code": "center.data",
+     "perspectives": [
+      "business"
+     ],
+     "defaultPerspective": "business",
+     "groups": [
+      "group.data.business.architecture",
+      "group.data.business.metrics"
+     ]
+    }
+   ],
+   "utilityCodes": [],
+   "leafRows": 3,
+   "uniqueLeafCodes": 3,
+   "codes": [
+    "item.businessObjects",
+    "item.chat",
+    "item.kpiCatalog"
+   ],
+   "leaves": [
+    {
+     "center": "center.qa",
+     "group": "group.qa.entry",
+     "code": "item.chat",
+     "path": "/chat",
+     "placement": "global",
+     "presentationId": "item.chat#global",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      null
+     ],
+     "groupPerspectives": []
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.architecture",
+     "code": "item.businessObjects",
+     "path": "/business-objects",
+     "placement": "global",
+     "presentationId": "item.businessObjects#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    },
+    {
+     "center": "center.data",
+     "group": "group.data.business.metrics",
+     "code": "item.kpiCatalog",
+     "path": "/kpi-catalog",
+     "placement": "global",
+     "presentationId": "item.kpiCatalog#business",
+     "canonical": true,
+     "aliasOf": null,
+     "flag": null,
+     "perspectives": [
+      "business"
+     ],
+     "groupPerspectives": [
+      "business"
+     ]
+    }
+   ],
+   "warningsCount": 13,
+   "warningReasons": [
+    "OUTSIDE_CENTER"
+   ],
+   "oldMenuStatus": 200,
+   "oldMenuCodes": [
+    "item.businessObjects",
+    "item.chat",
+    "item.kpiCatalog"
+   ]
+  }
+ },
+ "apiProbes": {
+  "navf06_admin": {
+   "V03 GET /ai-applications": {
+    "status": 200,
+    "summary": "list(7)"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 200,
+    "summary": "keys=['steps', 'queryKinds', 'semanticReleases', 'objects', 'metrics', 'knowledgeSnapshots']"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 200,
+    "summary": "list(10)"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(10)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 200,
+    "summary": "list(125)"
+   }
+  },
+  "navf06_biz": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_tech": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_dual": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_none": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_po_chase": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_po_design": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_hidden_grant": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  },
+  "navf06_revoke": {
+   "V03 GET /ai-applications": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V03 GET /ai-applications/designer/catalog": {
+    "status": 403,
+    "summary": "None"
+   },
+   "V07 GET /procurement/chase/drafts": {
+    "status": 403,
+    "summary": "{'code': 'PERMISSION_DENIED', 'message': '需要 admin 角色'}"
+   },
+   "V09 GET /procurement/bindings": {
+    "status": 404,
+    "summary": "Not Found"
+   },
+   "V31 GET /business-objects": {
+    "status": 200,
+    "summary": "list(0)"
+   },
+   "V30 GET /data-domains": {
+    "status": 200,
+    "summary": "list(5)"
+   },
+   "V32 GET /kpi-catalog": {
+    "status": 200,
+    "summary": "list(12)"
+   },
+   "V47 GET /lineage/edges": {
+    "status": 200,
+    "summary": "list(109)"
+   },
+   "V36 GET /ontology/canvas/tree": {
+    "status": 200,
+    "summary": "keys=['roots', 'total']"
+   },
+   "V43 GET /data-quality/rules": {
+    "status": 200,
+    "summary": "list(6)"
+   },
+   "V66 GET /menu-config/admin": {
+    "status": 403,
+    "summary": "仅 admin 可访问审计 API"
+   }
+  }
+ },
+ "hiddenDiff": {
+  "database": "qa_metadata_test_navf06",
+  "alembic": "0235",
+  "menuRows": 125,
+  "menuVisibleFalse": 22,
+  "menuItemRows": 71,
+  "canonicalItemCodes": 68,
+  "retiredCodes": [
+   "item.reports",
+   "item.supplier360",
+   "item.supplierRisk"
+  ],
+  "selfHiddenItemCodes": [
+   "item.changePassword",
+   "item.dataQualityGenerate",
+   "item.dataQualityReport",
+   "item.dataQualityRuleParams",
+   "item.kpiGovernance",
+   "item.opsDashboard",
+   "item.procurementKnowledge",
+   "item.procurementRfq",
+   "item.reports",
+   "item.researchCompare",
+   "item.researchSession",
+   "item.retrievalEval",
+   "item.supplier360",
+   "item.supplierRisk",
+   "item.wikiConflicts",
+   "item.wikiCoverage",
+   "item.wikiGraph",
+   "item.wikiImport",
+   "item.wikiPages",
+   "item.wikiSuggestions"
+  ],
+  "effectiveHiddenItemCodesAll": [
+   "item.changePassword",
+   "item.dataQualityGenerate",
+   "item.dataQualityReport",
+   "item.dataQualityRuleParams",
+   "item.kpiGovernance",
+   "item.opsDashboard",
+   "item.procurementKnowledge",
+   "item.procurementRfq",
+   "item.reports",
+   "item.researchCompare",
+   "item.researchSession",
+   "item.retrievalEval",
+   "item.supplier360",
+   "item.supplierRisk",
+   "item.wikiConflicts",
+   "item.wikiCoverage",
+   "item.wikiGraph",
+   "item.wikiImport",
+   "item.wikiPages",
+   "item.wikiSuggestions"
+  ],
+  "effectiveHiddenItemCodesCanonical": [
+   "item.changePassword",
+   "item.dataQualityGenerate",
+   "item.dataQualityReport",
+   "item.dataQualityRuleParams",
+   "item.kpiGovernance",
+   "item.opsDashboard",
+   "item.procurementKnowledge",
+   "item.procurementRfq",
+   "item.researchCompare",
+   "item.researchSession",
+   "item.retrievalEval",
+   "item.wikiConflicts",
+   "item.wikiCoverage",
+   "item.wikiGraph",
+   "item.wikiImport",
+   "item.wikiPages",
+   "item.wikiSuggestions"
+  ],
+  "hiddenNonItemRows": [
+   "section.analytics",
+   "section.research"
+  ],
+  "designHidden": [
+   "item.changePassword",
+   "item.procurementBindings",
+   "item.procurementKnowledge",
+   "item.procurementRfq",
+   "item.wikiConflicts",
+   "item.wikiCoverage",
+   "item.wikiSuggestions"
+  ],
+  "designHiddenCount": 7,
+  "stockHiddenCanonicalCount": 17,
+  "intersection": [
+   "item.changePassword",
+   "item.procurementKnowledge",
+   "item.procurementRfq",
+   "item.wikiConflicts",
+   "item.wikiCoverage",
+   "item.wikiSuggestions"
+  ],
+  "designOnlyHidden": [
+   "item.procurementBindings"
+  ],
+  "stockOnlyHidden": [
+   "item.dataQualityGenerate",
+   "item.dataQualityReport",
+   "item.dataQualityRuleParams",
+   "item.kpiGovernance",
+   "item.opsDashboard",
+   "item.researchCompare",
+   "item.researchSession",
+   "item.retrievalEval",
+   "item.wikiGraph",
+   "item.wikiImport",
+   "item.wikiPages"
+  ],
+  "stockVisibleEffectiveLeaves": 51,
+  "designRetiredHidden": [
+   "item.reports",
+   "item.supplier360",
+   "item.supplierRisk"
+  ],
+  "roles": [
+   "admin",
+   "user",
+   "procurement_business",
+   "legal_contract",
+   "security_permission",
+   "data_semantics",
+   "session_product"
+  ],
+  "organizations": [
+   "ad",
+   "procurement",
+   "quality",
+   "finance",
+   "data",
+   "product",
+   "tc"
+  ]
+ }
+}

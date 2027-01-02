@@ -1,0 +1,16 @@
+=== targeted: npx vitest run PageHeader navSampleScope (exit=0) ===
+ ✓ src/tests/navSampleScope.test.tsx (23 tests) 3ms
+ ✓ src/tests/PageHeader.test.tsx (9 tests) 95ms
+ ✓ src/tests/navSampleScopeApply.test.tsx (3 tests) 197ms
+ Test Files  3 passed (3)
+      Tests  35 passed (35)
+   Duration  1.60s (transform 286ms, setup 508ms, collect 1.50s, tests 295ms, environment 416ms, prepare 88ms)
+
+=== full: npx vitest run (exit=0) ===
+ Test Files  411 passed (411)
+      Tests  4292 passed (4292)
+   Duration  78.45s (transform 10.47s, setup 36.48s, collect 386.29s, tests 726.18s, environment 104.70s, prepare 16.05s)
+
+=== npx tsc -b (exit=0) ===
+=== npm run build (exit=0): built in 4.14s ===
+=== git diff --check (exit=0) ===

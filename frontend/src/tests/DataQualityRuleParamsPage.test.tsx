@@ -126,19 +126,20 @@ describe("DataQualityRuleParamsPage", () => {
         <DataQualityRuleParamsPage />
       </I18nextProvider>,
     );
-    // 规则 tab 对齐的全部列头
-    expect(await screen.findByText("规则编码")).toBeInTheDocument();
-    expect(screen.getByText("规则名称")).toBeInTheDocument();
-    expect(screen.getByText("数据源")).toBeInTheDocument();
-    expect(screen.getByText("目标表")).toBeInTheDocument();
-    expect(screen.getByText("规则类型")).toBeInTheDocument();
-    expect(screen.getByText("严重级别")).toBeInTheDocument();
-    expect(screen.getByText("阈值（%）")).toBeInTheDocument();
-    expect(screen.getByText("启用")).toBeInTheDocument();
-    expect(screen.getByText("责任方")).toBeInTheDocument();
-    expect(screen.getByText("操作")).toBeInTheDocument();
+    // 规则 tab 对齐的全部列头（scroll.x 会渲染 aria-hidden 的 measure row，
+    // 用 columnheader 角色断言列头，避免误匹配隐藏测量行 —— NAV-F05）
+    expect(await screen.findByRole("columnheader", { name: "规则编码" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "规则名称" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "数据源" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "目标表" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "规则类型" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "严重级别" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "阈值（%）" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "启用" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "责任方" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "操作" })).toBeInTheDocument();
     // 本页特有列
-    expect(screen.getByText("配置模式")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "配置模式" })).toBeInTheDocument();
     // 规则类型值映射中文 + 治理列渲染
     expect(screen.getByText("有效性")).toBeInTheDocument();
     expect(screen.getByText("中")).toBeInTheDocument();

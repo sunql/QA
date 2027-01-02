@@ -1,5 +1,6 @@
 import { Alert, Card, Space, Typography } from "antd";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import AgentCreateRunCard from "../components/agent/AgentCreateRunCard";
 import AgentResumePanel from "../components/agent/AgentResumePanel";
 import AgentRunStatusCard from "../components/agent/AgentRunStatusCard";
@@ -16,22 +17,7 @@ import type {
 export { RUN_POLL_MS, mergeStepLists } from "../components/agent/task/useAgentRunTracker";
 export type { BudgetKey } from "../types/agentTask";
 
-const { Title, Paragraph } = Typography;
-
-/** 页面标题与说明。 */
-function PageHeader() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Title level={4} style={{ marginTop: 0 }}>
-        {t("agentTask.title")}
-      </Title>
-      <Paragraph type="secondary" style={{ marginBottom: 12 }}>
-        {t("agentTask.subtitle")}
-      </Paragraph>
-    </>
-  );
-}
+const { Paragraph } = Typography;
 
 /** 页面级错误提示：可选项加载失败与动作失败各一条。 */
 function ErrorAlerts({
@@ -115,20 +101,29 @@ export default function AgentTaskPage() {
   const resume = useResumeControls(t, run, resumeRun, cancelRun, reportError);
 
   return (
-    <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-      <Card size="small">
-        <PageHeader />
-        <AgentCreateRunCard form={form} />
-      </Card>
-      <ErrorAlerts loadError={form.loadError} actionError={actionError} />
-      {run ? (
-        <RunSection
-          run={run}
-          steps={steps}
-          isCancelPending={isCancelPending}
-          resume={resume}
-        />
-      ) : null}
-    </Space>
+    <>
+      <PageHeader
+        title={t("agentTask.title")}
+        help={
+          <Paragraph type="secondary" style={{ margin: 0 }}>
+            {t("agentTask.subtitle")}
+          </Paragraph>
+        }
+      />
+      <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+        <Card size="small">
+          <AgentCreateRunCard form={form} />
+        </Card>
+        <ErrorAlerts loadError={form.loadError} actionError={actionError} />
+        {run ? (
+          <RunSection
+            run={run}
+            steps={steps}
+            isCancelPending={isCancelPending}
+            resume={resume}
+          />
+        ) : null}
+      </Space>
+    </>
   );
 }

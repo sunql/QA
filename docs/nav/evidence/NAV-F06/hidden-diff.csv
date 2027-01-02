@@ -1,0 +1,22 @@
+菜单码,V场景,路径,名称,设计基线(seed),存量(5434副本),分类
+item.changePassword,V68,/change-password,修改密码,hidden,hidden,交集（设计隐藏 ∧ 存量隐藏，6 个）
+item.dataQualityGenerate,V45,/data-quality/generate,质量生成,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.dataQualityReport,V46,/data-quality/reports,质量报告,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.dataQualityRuleParams,V44,/data-quality/rule-params,规则参数,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.kpiGovernance,V33,/kpi-governance,指标治理,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.opsDashboard,V61,/ops-dashboard,运行看板,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.procurementBindings,V09,/procurement/bindings,采购源绑定,hidden,visible,设计隐藏 ∧ 存量可见（反向可见，1 个）
+item.procurementKnowledge,V10,/procurement/knowledge,采购知识检索,hidden,hidden,交集（设计隐藏 ∧ 存量隐藏，6 个）
+item.procurementRfq,V08,/procurement/rfq,询价草稿,hidden,hidden,交集（设计隐藏 ∧ 存量隐藏，6 个）
+item.reports,,,,hidden,hidden,退役墓碑（设计下线+存量 visible=false；不计入 68 码，3 个）
+item.researchCompare,V16,/research/compare,研究对比,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.researchSession,V15,/research,研究分析,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.retrievalEval,V24,/retrieval-evals,检索评估,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.supplier360,,,,hidden,hidden,退役墓碑（设计下线+存量 visible=false；不计入 68 码，3 个）
+item.supplierRisk,,,,hidden,hidden,退役墓碑（设计下线+存量 visible=false；不计入 68 码，3 个）
+item.wikiConflicts,V25,/admin/wiki-conflicts,冲突检测,hidden,hidden,交集（设计隐藏 ∧ 存量隐藏，6 个）
+item.wikiCoverage,V27,/admin/wiki-coverage,覆盖度看板,hidden,hidden,交集（设计隐藏 ∧ 存量隐藏，6 个）
+item.wikiGraph,V22,/admin/wiki-graph,知识图谱,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.wikiImport,V28,/admin/wiki-import,知识导入,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.wikiPages,V18,/admin/wiki-pages,知识条目,visible,hidden,设计可见 ∧ 存量隐藏（增量隐藏，11 个）
+item.wikiSuggestions,V26,/admin/wiki-suggestions,结构化建议,hidden,hidden,交集（设计隐藏 ∧ 存量隐藏，6 个）

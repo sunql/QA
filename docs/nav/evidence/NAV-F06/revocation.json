@@ -1,0 +1,42 @@
+{
+ "schema": "navf06-revoke/v1",
+ "capturedAt": "2027-01-02T03:29:28.473284+00:00",
+ "identity": "navf06_revoke",
+ "revokedMenuCode": "item.businessObjects",
+ "steps": {
+  "before": {
+   "navStatus": 200,
+   "navCodes": [
+    "item.businessObjects",
+    "item.chat",
+    "item.kpiCatalog"
+   ],
+   "oldMenuCodes": [
+    "item.businessObjects",
+    "item.chat",
+    "item.kpiCatalog"
+   ]
+  },
+  "revokeDb": {
+   "userId": 1013,
+   "deleteResult": "DELETE 1"
+  },
+  "after": {
+   "navStatus": 200,
+   "navCodes": [
+    "item.chat",
+    "item.kpiCatalog"
+   ],
+   "oldMenuCodes": [
+    "item.chat",
+    "item.kpiCatalog"
+   ],
+   "businessObjectsApiStatus": 200,
+   "businessObjectsSummary": "list(0)"
+  },
+  "restore": {
+   "grantRowCount": 1
+  }
+ },
+ "verdict": true
+}

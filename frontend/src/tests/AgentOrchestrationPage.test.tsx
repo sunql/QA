@@ -459,6 +459,23 @@ describe("AgentOrchestrationPage", () => {
     expect(await screen.findByText("创建编排配置失败")).toBeInTheDocument();
   });
 
+  it("页头接入共享 PageHeader：唯一可见 h1 + actions/help 插槽", async () => {
+    renderPage();
+    await waitFor(() => expect(agentApi.listAgents).toHaveBeenCalled());
+
+    const pageHeader = screen.getByTestId("page-header");
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("Agent 编排配置");
+    const actions = pageHeader.querySelector('[data-slot="actions"]') as HTMLElement;
+    const help = pageHeader.querySelector('[data-slot="help"]') as HTMLElement;
+    expect(within(actions).getByRole("button", { name: NEW_PROFILE_BUTTON })).toBeInTheDocument();
+    expect(within(actions).getByRole("button", { name: /刷\s*新/ })).toBeInTheDocument();
+    expect(help.textContent).toContain("为 Agent 配置编排指令");
+    // 旧 Card 内自绘 h4 标题已移除，避免重复标题层级
+    expect(screen.queryAllByRole("heading", { level: 4 })).toHaveLength(0);
+  });
+
   it("预算输入的上限与后端系统天花板一致", async () => {
     renderPage();
     await waitFor(() => expect(agentApi.listAgents).toHaveBeenCalled());

@@ -69,6 +69,9 @@ function formatTimeWindow(start: string, end: string): string {
   return `${s} → ${e}`;
 }
 
+/** 列宽合计：220+90+90+110+130+280+180+260 = 1360（NAV-F05 局部横滚）。 */
+const REPORT_LIST_TABLE_SCROLL_X = 1360;
+
 export default function DataQualityReportListPage() {
   const { t } = useTranslation();
   const { message } = App.useApp();
@@ -256,7 +259,7 @@ export default function DataQualityReportListPage() {
   );
 
   return (
-    <div style={{ padding: 24 }}>
+    <div>
       <div
         style={{
           display: "flex",
@@ -323,6 +326,7 @@ export default function DataQualityReportListPage() {
         dataSource={reports}
         columns={columns}
         loading={loading}
+        scroll={{ x: REPORT_LIST_TABLE_SCROLL_X }}
         pagination={{
           current: page,
           pageSize,

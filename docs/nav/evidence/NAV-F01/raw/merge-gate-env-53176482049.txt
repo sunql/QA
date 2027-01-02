@@ -1,0 +1,11 @@
+  PR_RUN_ID: 53168587531
+  PR_RUN_ID: 53168587531
+  HEAD_SHA: bce8c1c0427f44e17cc52b6408875113038165e3
+  PR_RUN_CREATED_AT: 2027-01-01T16:49:46Z
+  RUN_EVENT: pull_request
+  RUN_BRANCH: fix/merge-gate-main-push-freshness
+judged_kind=pull request
+tool_exit_code=6
+core_check_exit_code=0
+gate_title=退出码 6（CI 相关面差异**归因到本 PR** ⇒ 两次 run 的失败集合不可比）⇒ 须人工裁决
+{"conclusion":"failure","html_url":"https://github.com/sunql/QA/runs/164670462026","name":"merge-gate / failure-set-diff"}

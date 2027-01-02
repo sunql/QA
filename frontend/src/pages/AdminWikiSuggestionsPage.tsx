@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, message, Modal, Popconfirm, Select, Space, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import {
     acceptWikiSuggestion,
     generateWikiSuggestions,
@@ -245,8 +246,8 @@ export default function AdminWikiSuggestionsPage() {
     );
 
     return (
-        <div style={{ padding: 24 }}>
-            <h2 style={{ marginBottom: 16 }}>{t("wikiSuggestions.title")}</h2>
+        <div>
+            <PageHeader title={t("wikiSuggestions.title")} />
 
             {errorMsg && (
                 <Alert

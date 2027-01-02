@@ -1,0 +1,59 @@
+{
+ "schema": "navf06-revoke-ui/v1",
+ "capturedAt": "2027-01-02T03:31:42.755Z",
+ "identity": "navf06_revoke",
+ "revokedMenuCode": "item.businessObjects",
+ "landingAfterLogin": "/chat",
+ "deleteReturned": "287\nDELETE 1",
+ "beforeNavApi": {
+  "status": 200,
+  "codes": [
+   "item.businessObjects",
+   "item.chat",
+   "item.kpiCatalog"
+  ]
+ },
+ "beforeDom": {
+  "url": "/business-objects",
+  "navItems": [
+   "item.businessObjects"
+  ],
+  "railCenters": [
+   "智能问答",
+   "数据中心"
+  ],
+  "secondaryText": "数据中心业务架构业务对象管理☆指标管理",
+  "alerts": [
+   "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+  ],
+  "h1": [
+   "业务对象管理"
+  ],
+  "empty": false
+ },
+ "afterNavApi": {
+  "status": 200,
+  "codes": [
+   "item.chat",
+   "item.kpiCatalog"
+  ]
+ },
+ "afterDom": {
+  "url": "/business-objects",
+  "navItems": [],
+  "railCenters": [
+   "智能问答",
+   "数据中心"
+  ],
+  "secondaryText": "智能问答中心默认入口",
+  "alerts": [
+   "业务视角只读说明当前身份没有业务对象维护权限，页面保持只读。业务对象维护目前仍需管理员/维护范围授权（P-06 待补充业务负责人权限方案），不会因切换视角而放开写入口。"
+  ],
+  "h1": [
+   "业务对象管理"
+  ],
+  "empty": false
+ },
+ "restoredGrantRows": 1,
+ "verdict": true
+}

@@ -1,0 +1,11 @@
+  PR_RUN_ID: 53180798354
+  PR_RUN_ID: 53180798354
+  HEAD_SHA: 6af8e6e9131c2f3f4265b2c29b23dfdb9993fa19
+  PR_RUN_CREATED_AT: 2027-01-01T18:29:42Z
+  RUN_EVENT: push
+  RUN_BRANCH: main
+judged_kind=main push
+tool_exit_code=6
+core_check_exit_code=0
+gate_title=退出码 6（CI 相关面差异**归因不到本 PR** ⇒ main 侧推进造成的假拦）⇒ 等含该改动的 main push run 完成后重跑本 PR
+{"conclusion":"failure","html_url":"https://github.com/sunql/QA/runs/164709108960","name":"merge-gate / failure-set-diff"}

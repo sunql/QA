@@ -1,0 +1,103 @@
+{
+ "version": "nav-v1",
+ "configVersion": "nav-config-v1",
+ "centers": [
+  {
+   "code": "center.app",
+   "kind": "center",
+   "labelKey": "nav.center.app",
+   "shortLabelKey": "nav.center.app.short",
+   "iconCode": "appstore",
+   "sortOrder": 20,
+   "perspectives": [],
+   "defaultPerspective": null,
+   "children": [
+    {
+     "code": "group.app.design",
+     "kind": "group",
+     "labelKey": "nav.group.app.design",
+     "sortOrder": 10,
+     "perspectives": [],
+     "children": [
+      {
+       "code": "item.aiApplications",
+       "kind": "page",
+       "labelKey": "应用设计器",
+       "iconCode": "appstore",
+       "sortOrder": 10,
+       "path": "/admin/ai-applications",
+       "placement": "global",
+       "flag": "ENABLE_AI_APPLICATIONS",
+       "presentationId": "item.aiApplications#global",
+       "canonical": true,
+       "aliasOf": null,
+       "presentations": [
+        {
+         "id": "item.aiApplications#global",
+         "perspective": null,
+         "canonical": true,
+         "labelKey": "应用设计器"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "utilities": [],
+ "warnings": [
+  {
+   "code": "agentmg",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "ontologycon",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.aiAgent",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.analytics",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.auditSecurity",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.bizConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.enterpriseWiki",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.foundation",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.procurement",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.research",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "section.systemConfig",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "sectionprocess",
+   "reason": "OUTSIDE_CENTER"
+  },
+  {
+   "code": "serviceconfig",
+   "reason": "OUTSIDE_CENTER"
+  }
+ ]
+}

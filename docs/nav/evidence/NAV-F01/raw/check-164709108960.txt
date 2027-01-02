@@ -1,0 +1,61 @@
+check_run_id: 164709108960
+name: merge-gate / failure-set-diff
+conclusion: failure
+head_sha: 6af8e6e9131c2f3f4265b2c29b23dfdb9993fa19
+started_at: 2027-01-01T19:35:32Z
+completed_at: 2027-01-01T19:35:32Z
+html_url: https://github.com/sunql/QA/runs/164709108960
+title: 退出码 6（CI 相关面差异**归因不到本 PR** ⇒ main 侧推进造成的假拦）⇒ 等含该改动的 main push run 完成后重跑本 PR
+
+结论：不可合并（CI_SURFACE_CHANGED）
+基线 run 53163546448（head 78d770e749a874e8d7f17ff6a6635ce5f511cfa6）：失败 0 条
+PR    run 53180798354（head 6af8e6e9131c2f3f4265b2c29b23dfdb9993fa19）：失败 0 条
+PR run 的 main 侧底座（6af8e6e9131c2f3f4265b2c29b23dfdb9993fa19）：PR 的 CI 实际跑的是 merge(main@该 commit, PR 头)
+净新增 0 条 / 净丢失 0 条
+原因：两次 run 跑的 CI 相关面不同、但归因不到本 PR（['.github/CODEOWNERS', '.github/workflows/merge-gate.yml', 'backend/app/tests/unit/test_ci_failure_set_judged_kind.py', 'backend/app/tests/unit/test_ci_head.py', 'backend/…（已截断）
+提示：判据不含闸门自身的 job（merge-gate / failure-set-diff）：它是本工具自己的判定结果，不参与覆盖等价 / 可用性 / 失败集合对差
+提示：两次 run 跑的 CI 相关面不同、但归因不到本 PR：['.github/CODEOWNERS', '.github/workflows/merge-gate.yml', 'backend/app/tests/unit/test_ci_failure_set_judged_kind.py', 'backend/app/tests/unit/test_ci_head.py', 'backend/…（已截断）
+提示：基线 run 跑的 commit（78d770e749a8…）不是 PR run 的 main 侧底座（6af8e6e9131c…）⇒ main 在基线之后推进过 ⇒ 两次 run 的 CI 定义可能不同
+提示：处置（归因不到本 PR ⇒ main 侧推进造成的假拦）：等含该改动的 main push run 跑完（成为新基线）⇒ 再推新 commit 触发新的 CI 事件；基线前进之前，单纯推新 commit / 复跑本 run 仍得同样的 exit 6
+  - [基线] Frontend / typecheck + coverage [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 2 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 0 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [PR] Frontend / typecheck + coverage [success]：可用，失败 0 条
+gate-title: 退出码 6（CI 相关面差异**归因不到本 PR** ⇒ main 侧推进造成的假拦）⇒ 等含该改动的 main push run 完成后重跑本 PR
+
+===== 核心测试集合 =====
+核心测试集合检查（run 53180798354）
+- 定义：.github/ci-core-test-set.json v1
+- 判定模式：absolute
+  （核心集合内任何失败 ⇒ 红；白名单环境红除外）
+
+核心 job：
+  - Frontend / typecheck + coverage: success
+  - Backend / unit shard 0: success
+  - Backend / unit shard 1: success
+  - Backend / unit shard 2: success
+  - Backend / unit shard 3: success
+非核心 job（仅下列集成套件属核心）：
+  - Backend / integration shard 0: success
+  - Backend / integration shard 1: success
+  - Backend / integration shard 2: success
+  - Backend / integration shard 3: success
+
+核心集成套件：声明 51 个文件
+
+结果：OK
+

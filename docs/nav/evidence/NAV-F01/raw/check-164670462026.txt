@@ -1,0 +1,58 @@
+check_run_id: 164670462026
+name: merge-gate / failure-set-diff
+conclusion: failure
+head_sha: bce8c1c0427f44e17cc52b6408875113038165e3
+started_at: 2027-01-01T17:55:24Z
+completed_at: 2027-01-01T17:55:24Z
+html_url: https://github.com/sunql/QA/runs/164670462026
+title: 退出码 6（CI 相关面差异**归因到本 PR** ⇒ 两次 run 的失败集合不可比）⇒ 须人工裁决
+
+结论：不可合并（CI_SURFACE_CHANGED）
+基线 run 53163546448（head 78d770e749a874e8d7f17ff6a6635ce5f511cfa6）：失败 0 条
+PR    run 53168587531（head bce8c1c0427f44e17cc52b6408875113038165e3）：失败 0 条
+PR run 的 main 侧底座（78d770e749a874e8d7f17ff6a6635ce5f511cfa6）：PR 的 CI 实际跑的是 merge(main@该 commit, PR 头)
+净新增 0 条 / 净丢失 0 条
+原因：PR 改动了 CI 相关面 ⇒ 两次 run 的失败集合不可比 ⇒ 对差不成立：['.github/CODEOWNERS', '.github/workflows/merge-gate.yml', 'backend/app/tests/unit/test_ci_failure_set_judged_kind.py', 'backend/app/tests/unit/test_ci_head.py'…（已截断）
+提示：判据不含闸门自身的 job（merge-gate / failure-set-diff）：它是本工具自己的判定结果，不参与覆盖等价 / 可用性 / 失败集合对差
+  - [基线] Frontend / typecheck + coverage [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 2 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [基线] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [基线] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 1 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 0 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 3 [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 2 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 1 [success]：可用，失败 0 条
+  - [PR] Frontend / typecheck + coverage [success]：可用，失败 0 条
+  - [PR] Backend / unit shard 0 [success]：可用，失败 0 条
+  - [PR] Backend / integration shard 2 [success]：可用，失败 0 条
+gate-title: 退出码 6（CI 相关面差异**归因到本 PR** ⇒ 两次 run 的失败集合不可比）⇒ 须人工裁决
+
+===== 核心测试集合 =====
+核心测试集合检查（run 53168587531）
+- 定义：.github/ci-core-test-set.json v1
+- 判定模式：absolute
+  （核心集合内任何失败 ⇒ 红；白名单环境红除外）
+
+核心 job：
+  - Frontend / typecheck + coverage: success
+  - Backend / unit shard 0: success
+  - Backend / unit shard 1: success
+  - Backend / unit shard 2: success
+  - Backend / unit shard 3: success
+非核心 job（仅下列集成套件属核心）：
+  - Backend / integration shard 0: success
+  - Backend / integration shard 1: success
+  - Backend / integration shard 2: success
+  - Backend / integration shard 3: success
+
+核心集成套件：声明 51 个文件
+
+结果：OK
+

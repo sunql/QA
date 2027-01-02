@@ -23,6 +23,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useDataPerspective } from "../data-perspective/DataPerspectiveContext";
 import PerspectiveSwitcher from "../data-perspective/PerspectiveSwitcher";
 import HelpDrawer from "../../components/common/HelpDrawer";
+import PageHeader from "../../components/layout/PageHeader";
 import { appendPerspective } from "../data-perspective/dataPerspective";
 
 export default function ObjectWorkbenchListPage(): JSX.Element {
@@ -82,44 +83,30 @@ export default function ObjectWorkbenchListPage(): JSX.Element {
   }, [keyword, rows]);
 
   return (
-    <div style={{ padding: 24 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 8,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>{t("objectWorkbench.list.title")}</h2>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <PerspectiveSwitcher />
-          <HelpDrawer
-            title={t("ui02.help.title", {
-              page: t("objectWorkbench.list.title"),
-            })}
-            triggerAriaLabel={t("ui02.help.triggerLabel", {
-              page: t("objectWorkbench.list.title"),
-            })}
-            triggerTestId="ui02-workbench-list-help-trigger"
-            drawerTestId="ui02-workbench-list-help-content"
-          >
-            <Space direction="vertical" size={4} style={{ width: "100%" }}>
-              <strong>{t("objectWorkbench.listIntro.title")}</strong>
-              <span>{t("objectWorkbench.listIntro.purpose")}</span>
-            </Space>
-          </HelpDrawer>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        title={t("objectWorkbench.list.title")}
+        actions={
+          <Space wrap>
+            <PerspectiveSwitcher />
+            <HelpDrawer
+              title={t("ui02.help.title", {
+                page: t("objectWorkbench.list.title"),
+              })}
+              triggerAriaLabel={t("ui02.help.triggerLabel", {
+                page: t("objectWorkbench.list.title"),
+              })}
+              triggerTestId="ui02-workbench-list-help-trigger"
+              drawerTestId="ui02-workbench-list-help-content"
+            >
+              <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                <strong>{t("objectWorkbench.listIntro.title")}</strong>
+                <span>{t("objectWorkbench.listIntro.purpose")}</span>
+              </Space>
+            </HelpDrawer>
+          </Space>
+        }
+      />
       <Alert
         type="info"
         showIcon

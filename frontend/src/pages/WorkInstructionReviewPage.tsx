@@ -26,6 +26,7 @@ import {
 } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useAuthStore } from "../stores/authStore";
 import { pickErrorMessage, statusOf } from "../api/document";
 import {
@@ -234,28 +235,25 @@ export default function WorkInstructionReviewPage() {
   const templateUnmatched = bundle !== null && bundle.templateStatus !== "MATCHED";
 
   return (
-    <div style={{ padding: 24 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        <Space>
-          <strong>{t("workbookReview.title")}</strong>
+    <div>
+      <PageHeader
+        title={t("workbookReview.title")}
+        help={
           <Text type="secondary">
             {t("workbookReview.catalogId")}：{rawCatalogId}
           </Text>
-          <Button size="small" onClick={() => void navigate("/documents")}>
-            {t("workbookReview.backToDocuments")}
-          </Button>
-        </Space>
-        <Button loading={loading} onClick={() => void refresh()}>
-          {t("common.refresh")}
-        </Button>
-      </div>
+        }
+        actions={
+          <Space wrap>
+            <Button size="small" onClick={() => void navigate("/documents")}>
+              {t("workbookReview.backToDocuments")}
+            </Button>
+            <Button loading={loading} onClick={() => void refresh()}>
+              {t("common.refresh")}
+            </Button>
+          </Space>
+        }
+      />
 
       {!isAdmin && (
         <Alert

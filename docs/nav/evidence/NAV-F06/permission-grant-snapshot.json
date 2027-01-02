@@ -1,0 +1,352 @@
+{
+ "schema": "navf06-permission-grant-snapshot/v1",
+ "database": "qa_metadata_test_navf06",
+ "note": "脱敏：仅 subject_type/主体id/码；不含用户名/姓名/口令",
+ "subjects": [
+  {
+   "subject_type": "ORGANIZATION",
+   "subject_id": 1,
+   "grantCount": 28,
+   "menuCodes": [
+    "item.adminAudit",
+    "item.adminFeatureRules",
+    "item.adminMenus",
+    "item.adminOrganizations",
+    "item.adminRoles",
+    "item.adminUsers",
+    "item.businessObjects",
+    "item.changePassword",
+    "item.chat",
+    "item.datasource",
+    "item.documents",
+    "item.entityMapping",
+    "item.graph",
+    "item.localImport",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.profile",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.usage",
+    "item.vectors",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions",
+    "ontologycon",
+    "serviceconfig"
+   ]
+  },
+  {
+   "subject_type": "ORGANIZATION",
+   "subject_id": 2,
+   "grantCount": 12,
+   "menuCodes": [
+    "item.changePassword",
+    "item.chat",
+    "item.datasource",
+    "item.models",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.profile",
+    "item.status",
+    "item.supplier360",
+    "item.supplierRisk",
+    "ontologycon"
+   ]
+  },
+  {
+   "subject_type": "ORGANIZATION",
+   "subject_id": 3,
+   "grantCount": 12,
+   "menuCodes": [
+    "item.changePassword",
+    "item.chat",
+    "item.dataQuality",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.profile",
+    "item.status",
+    "ontologycon",
+    "serviceconfig"
+   ]
+  },
+  {
+   "subject_type": "ORGANIZATION",
+   "subject_id": 4,
+   "grantCount": 8,
+   "menuCodes": [
+    "item.changePassword",
+    "item.chat",
+    "item.features",
+    "item.kpiCatalog",
+    "item.models",
+    "item.profile",
+    "item.status",
+    "item.usage"
+   ]
+  },
+  {
+   "subject_type": "ORGANIZATION",
+   "subject_id": 5,
+   "grantCount": 15,
+   "menuCodes": [
+    "item.changePassword",
+    "item.chat",
+    "item.datasource",
+    "item.documents",
+    "item.entityMapping",
+    "item.graph",
+    "item.lineage",
+    "item.localImport",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.profile",
+    "item.status",
+    "item.vectors",
+    "ontologycon",
+    "serviceconfig"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 434,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 435,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 773,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 885,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 923,
+   "grantCount": 9,
+   "menuCodes": [
+    "item.changePassword",
+    "item.chat",
+    "item.documents",
+    "item.procurementAgents",
+    "item.procurementChase",
+    "item.procurementCopilot",
+    "item.procurementPendingDelivery",
+    "item.profile",
+    "item.wikiChat"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 929,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 932,
+   "grantCount": 7,
+   "menuCodes": [
+    "item.changePassword",
+    "item.chat",
+    "item.home",
+    "item.procurementChase",
+    "item.procurementCopilot",
+    "item.procurementPendingDelivery",
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 994,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  },
+  {
+   "subject_type": "USER",
+   "subject_id": 995,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.profile"
+   ]
+  }
+ ],
+ "hiddenGrantReferences": {
+  "ORGANIZATION:1": [
+   "item.changePassword",
+   "item.supplier360",
+   "item.supplierRisk",
+   "item.wikiConflicts",
+   "item.wikiCoverage",
+   "item.wikiImport",
+   "item.wikiPages",
+   "item.wikiSuggestions"
+  ],
+  "ORGANIZATION:2": [
+   "item.changePassword",
+   "item.supplier360",
+   "item.supplierRisk"
+  ],
+  "ORGANIZATION:3": [
+   "item.changePassword",
+   "item.dataQualityGenerate",
+   "item.dataQualityReport",
+   "item.dataQualityRuleParams"
+  ],
+  "ORGANIZATION:4": [
+   "item.changePassword"
+  ],
+  "ORGANIZATION:5": [
+   "item.changePassword"
+  ],
+  "USER:923": [
+   "item.changePassword"
+  ],
+  "USER:932": [
+   "item.changePassword"
+  ]
+ },
+ "syntheticUsers": [
+  {
+   "username": "navf06_admin",
+   "id": 1005,
+   "grantCount": 0,
+   "menuCodes": []
+  },
+  {
+   "username": "navf06_biz",
+   "id": 1006,
+   "grantCount": 4,
+   "menuCodes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.kpiCatalog",
+    "item.objectWorkbench"
+   ]
+  },
+  {
+   "username": "navf06_tech",
+   "id": 1007,
+   "grantCount": 7,
+   "menuCodes": [
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.lineage",
+    "item.localImport",
+    "item.semanticRelease"
+   ]
+  },
+  {
+   "username": "navf06_dual",
+   "id": 1008,
+   "grantCount": 14,
+   "menuCodes": [
+    "item.businessObjects",
+    "item.dataDomains",
+    "item.dataQuality",
+    "item.discoveryReview",
+    "item.entityMapping",
+    "item.features",
+    "item.home",
+    "item.kpiCatalog",
+    "item.lineage",
+    "item.localImport",
+    "item.objectWorkbench",
+    "item.ontology",
+    "item.ontologyProperties",
+    "item.semanticRelease"
+   ]
+  },
+  {
+   "username": "navf06_none",
+   "id": 1009,
+   "grantCount": 0,
+   "menuCodes": []
+  },
+  {
+   "username": "navf06_po_chase",
+   "id": 1010,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.procurementChase"
+   ]
+  },
+  {
+   "username": "navf06_po_design",
+   "id": 1011,
+   "grantCount": 1,
+   "menuCodes": [
+    "item.aiApplications"
+   ]
+  },
+  {
+   "username": "navf06_hidden_grant",
+   "id": 1012,
+   "grantCount": 21,
+   "menuCodes": [
+    "item.changePassword",
+    "item.dataQualityGenerate",
+    "item.dataQualityReport",
+    "item.dataQualityRuleParams",
+    "item.kpiGovernance",
+    "item.opsDashboard",
+    "item.procurementBindings",
+    "item.procurementKnowledge",
+    "item.procurementRfq",
+    "item.reports",
+    "item.researchCompare",
+    "item.researchSession",
+    "item.retrievalEval",
+    "item.supplier360",
+    "item.supplierRisk",
+    "item.wikiConflicts",
+    "item.wikiCoverage",
+    "item.wikiGraph",
+    "item.wikiImport",
+    "item.wikiPages",
+    "item.wikiSuggestions"
+   ]
+  },
+  {
+   "username": "navf06_revoke",
+   "id": 1013,
+   "grantCount": 3,
+   "menuCodes": [
+    "item.businessObjects",
+    "item.chat",
+    "item.kpiCatalog"
+   ]
+  }
+ ]
+}

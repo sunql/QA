@@ -30,6 +30,7 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import dayjs, { type Dayjs } from "dayjs";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { createReport } from "../api/evaluationReport";
 import { listClasses } from "../api/ontology";
 import { listRules } from "../api/dataQuality";
@@ -327,8 +328,8 @@ export default function DataQualityReportCreatePage() {
   const canGoNextFrom2 = combinedRows.length > 0;
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ marginTop: 0 }}>{t("dataQuality.reports.create.title")}</h2>
+    <div>
+      <PageHeader title={t("dataQuality.reports.create.title")} />
 
       <Card style={{ marginBottom: 16 }}>
         <Steps

@@ -44,9 +44,9 @@ import type {
   OntologyClass,
 } from "../types/ontology";
 import { useTranslation } from "../i18n";
+import PageHeader from "../components/layout/PageHeader";
 import { useTablePagination } from "../utils/useTablePagination";
 
-const { Title } = Typography;
 const { TextArea } = Input;
 
 interface EditFormValues {
@@ -275,11 +275,15 @@ export default function OntologyPropertyAdminPage(): JSX.Element {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <Title level={3}>{t("ontologyPropertyAdmin.title")}</Title>
-      <div style={{ marginBottom: 16, color: "#666" }}>
-        {t("ontologyPropertyAdmin.subtitle")}
-      </div>
+    <div>
+      <PageHeader
+        title={t("ontologyPropertyAdmin.title")}
+        help={
+          <Typography.Text type="secondary">
+            {t("ontologyPropertyAdmin.subtitle")}
+          </Typography.Text>
+        }
+      />
       <div
         style={{
           display: "flex",
